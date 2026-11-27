@@ -553,9 +553,6 @@ export const TEXTOS = {
     cargando: "Cargando movimientos…",
     primerMovimiento: "Este es tu primer movimiento de EXP.",
     paginacionEtiqueta: "Páginas de movimientos",
-    paginaAnterior: "Página anterior",
-    paginaSiguiente: "Página siguiente",
-    irAPagina: (pagina: number) => `Página ${n(pagina)}`,
     rangoDePagina: (desde: number, hasta: number, total: number) =>
       `${n(desde)}–${n(hasta)} de ${n(total)} ${plural(total, "movimiento", "movimientos")}`,
     vacioFiltro: "Todavía no tienes movimientos de este tipo.",
@@ -662,6 +659,12 @@ export const TEXTOS = {
    * Tarjetas de misión (2026-11-19; SRS v1.4: RF-GAM-43, 122; lienzo aprobado el mismo día): cuándo cuenta, la etiqueta
    * de las difíciles y la recompensa.
    */
+  /** Botones de la paginación numerada (components/gamificacion/Paginacion.tsx). */
+  paginacion: {
+    paginaAnterior: "Página anterior",
+    paginaSiguiente: "Página siguiente",
+    irAPagina: (pagina: number) => `Página ${n(pagina)}`,
+  },
   misiones: {
     titulo: "Misiones",
     intro: "Retos que cambian cada día y cada semana. Cada uno que completas te da EXP y te acerca al siguiente rango.",
@@ -690,6 +693,9 @@ export const TEXTOS = {
       "«Cuenta al enviar»: avanza en cuanto envías el aporte.",
       "«Cuenta cuando lo aceptan»: avanza cuando lo aceptan, aunque sea días después, y cuenta para el día en que lo enviaste.",
     ] as readonly string[],
+    historialPaginas: "Páginas del historial de misiones",
+    historialRango: (desde: number, hasta: number, total: number) =>
+      `${n(desde)}–${n(hasta)} de ${n(total)} ${plural(total, "misión", "misiones")}`,
   },
 
   /**

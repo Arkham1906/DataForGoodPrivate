@@ -13,6 +13,7 @@
 // Movimiento: el detalle entra con opacidad y 4 px (200 ms, curva de salida) y la flecha gira; con movimiento reducido,
 // nada se mueve. Textos en TEXTOS.historialDeExp.
 
+import Paginacion from "./Paginacion";
 import Ayuda from "./Ayuda";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -173,19 +174,6 @@ type Estado = {
 };
 
 type Pedido = { filtro: FiltroDeMovimientos; pagina: number; irA?: string };
-
-/** Números que se muestran en la paginación: la primera, la última y `vecinos` a cada lado de la actual; «…» en los huecos. */
-function numerosDePagina(actual: number, paginas: number, vecinos: number): (number | "…")[] {
-  const numeros = new Set<number>([1, paginas]);
-  for (let p = actual - vecinos; p <= actual + vecinos; p++) if (p >= 1 && p <= paginas) numeros.add(p);
-  const ordenados = [...numeros].sort((a, b) => a - b);
-  const lista: (number | "…")[] = [];
-  ordenados.forEach((p, i) => {
-    if (i > 0 && p - ordenados[i - 1] > 1) lista.push(p - ordenados[i - 1] === 2 ? p - 1 : "…");
-    lista.push(p);
-  });
-  return lista;
-}
 
 export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: PaginaDeMovimientos; hayDescuentos: boolean }) {
   const [estado, setEstado] = useState<Estado>({
@@ -370,86 +358,17 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
       </div>
 
       {estado.paginas > 1 && (
-        <Paginacion pagina={estado.pagina} paginas={estado.paginas} desde={desde} hasta={hasta} total={estado.total} cargando={cargando} ir={irAPagina} />
+        <Paginacion
+          pagina={estado.pagina}
+          paginas={estado.paginas}
+          etiqueta={T.paginacionEtiqueta}
+          rango={T.rangoDePagina(desde, hasta, estado.total)}
+          cargando={cargando}
+          ir={irAPagina}
+        />
       )}
 
     </section>
-  );
-}
-
-const BOTON_DE_PAGINA =
-  "inline-flex h-10 min-w-10 items-center justify-center rounded-pill px-2 font-mono text-[13.5px] font-bold transition-[transform,background-color] duration-150 ease-salida active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100";
-
-/**
- * Páginas numeradas: «‹», la primera, la actual con sus vecinas, la última y «›». En teléfono solo la actual entre la
- * primera y la última, para que quepa en 390 px. La actual lleva aria-current.
- */
-function Paginacion({
-  pagina,
-  paginas,
-  desde,
-  hasta,
-  total,
-  cargando,
-  ir,
-}: {
-  pagina: number;
-  paginas: number;
-  desde: number;
-  hasta: number;
-  total: number;
-  cargando: boolean;
-  ir: (pagina: number) => void;
-}) {
-  const lista = (vecinos: number, clase: string) => (
-    <ol className={`flex items-center gap-1 ${clase}`}>
-      {numerosDePagina(pagina, paginas, vecinos).map((p, i) =>
-        p === "…" ? (
-          <li key={`hueco-${i}`} aria-hidden="true" className="w-6 text-center text-system-500">
-            …
-          </li>
-        ) : (
-          <li key={p}>
-            <button
-              type="button"
-              onClick={() => ir(p)}
-              aria-current={p === pagina ? "page" : undefined}
-              aria-label={T.irAPagina(p)}
-              disabled={cargando && p !== pagina}
-              className={`${BOTON_DE_PAGINA} ${p === pagina ? "bg-brand-600 text-white" : "text-system-700 hover:bg-system-100"}`}
-            >
-              {p}
-            </button>
-          </li>
-        ),
-      )}
-    </ol>
-  );
-  const flecha = (direccion: -1 | 1) => (
-    <button
-      type="button"
-      onClick={() => ir(pagina + direccion)}
-      disabled={cargando || (direccion < 0 ? pagina <= 1 : pagina >= paginas)}
-      aria-label={direccion < 0 ? T.paginaAnterior : T.paginaSiguiente}
-      className={`${BOTON_DE_PAGINA} border border-system-300 text-system-700 hover:bg-system-50`}
-    >
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-        <path d={direccion < 0 ? "M15 18l-6-6 6-6" : "M9 18l6-6-6-6"} />
-      </svg>
-    </button>
-  );
-  return (
-    <nav aria-label={T.paginacionEtiqueta} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-system-100 pt-3 max-md:justify-center">
-      <p aria-live="polite" className="text-[12.5px] text-system-600 max-md:order-last max-md:w-full max-md:text-center">
-        {T.rangoDePagina(desde, hasta, total)}
-      </p>
-      <div className="flex items-center gap-1.5">
-        {flecha(-1)}
-        {lista(1, "max-md:hidden")}
-        {lista(0, "md:hidden")}
-        {flecha(1)}
-      </div>
-    </nav>
   );
 }
 

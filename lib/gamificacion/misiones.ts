@@ -51,7 +51,8 @@ import {
 } from "./misiones-reglas";
 import { TEXTOS } from "./textos";
 
-const LIMITE_DEL_HISTORIAL = 50;
+// El historial se pagina de 10 en 10 en la pantalla (HistorialDeMisiones); este tope solo protege la consulta.
+const LIMITE_DEL_HISTORIAL = 500;
 
 type FilaDeMision = {
   id: number;
