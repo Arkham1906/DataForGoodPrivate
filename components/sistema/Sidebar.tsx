@@ -63,7 +63,8 @@ const MENU: Entrada[] = [
   { href: "/sistema/organizaciones", etiqueta: "Organizaciones", Icono: IconoEdificio, seccion: ["/sistema/organizaciones"] },
   {
     // Reportes y sanciones están dentro (2026-10-13): lleva el número de reportes pendientes.
-    href: "/supervisar",
+    // Abre el Dashboard (2026-11-26), como /supervision del supervisor con cuenta; la lista sigue en /supervisar.
+    href: "/supervisar/dashboard",
     etiqueta: "Modo supervisor",
     Icono: IconoEscudo,
     seccion: ["/supervisar"],
@@ -92,7 +93,7 @@ export default function Sidebar({
   aviso: AvisoDelMenuTipo;
 }) {
   const pendientes: Record<string, { numero: number; texto: string }> = {
-    "/supervisar": { numero: reportesPendientes, texto: "reportes pendientes" },
+    "/supervisar/dashboard": { numero: reportesPendientes, texto: "reportes pendientes" },
     "/apelaciones": { numero: apelacionesPendientes, texto: "apelaciones por resolver" },
     "/tickets": { numero: ticketsPendientes, texto: "tickets por resolver" },
     // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.

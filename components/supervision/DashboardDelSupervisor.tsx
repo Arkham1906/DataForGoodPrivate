@@ -8,6 +8,7 @@
 // - "Esperan tu dictamen": las que más llevan en revisión, con "Revisar" a su ficha, y "Campañas que supervisas"
 //   (cuántas por estado y lo que espera algo de ti: reportes, datos abiertos por decidir, pausadas ya ajustadas).
 // Se actualiza solo: ActualizacionEnVivo refresca la página del servidor cuando cambia algo.
+// `zona` (2026-11-26): también lo usa el SuperUsuario en /supervisar/dashboard; los enlaces van a su zona.
 
 import Link from "next/link";
 import MetricCard from "@/components/ui/MetricCard";
@@ -19,6 +20,7 @@ import SelectorDePeriodo from "@/components/ui/SelectorDePeriodo";
 import { duracion, esperaDesde } from "@/lib/duracion";
 import type { DashboardDelSupervisor as Datos } from "@/lib/supervision/dashboard";
 import { NOMBRE_DE_UNIDAD, textoDelPeriodo, type Periodo } from "@/lib/periodo";
+import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 
 const nf = new Intl.NumberFormat("es-MX");
 
@@ -29,7 +31,16 @@ function plural(n: number, uno: string, varios: string) {
   return `${nf.format(n)} ${n === 1 ? uno : varios}`;
 }
 
-export default function DashboardDelSupervisor({ datos, periodo }: { datos: Datos; periodo: Periodo }) {
+export default function DashboardDelSupervisor({
+  datos,
+  periodo,
+  zona = "supervision",
+}: {
+  datos: Datos;
+  periodo: Periodo;
+  zona?: ZonaDeModeracion;
+}) {
+  const rutas = rutasDeModeracion(zona);
   // eslint-disable-next-line react-hooks/purity -- Server Component: la espera se calcula al armar la página.
   const ahora = Date.now();
   const dictaminadas = datos.aceptadas + datos.rechazadas;
@@ -150,7 +161,7 @@ export default function DashboardDelSupervisor({ datos, periodo }: { datos: Dato
                       {c.desde ? ` · en revisión desde hace ${esperaDesde(c.desde, ahora)}` : ""}
                     </p>
                   </div>
-                  <Link href={`/supervision/${c.id}`} className={CLASE_DE_ENLACE}>
+                  <Link href={`/${zona}/${c.id}`} className={CLASE_DE_ENLACE}>
                     Revisar<span className="sr-only"> {c.nombre}</span> →
                   </Link>
                 </li>
@@ -158,7 +169,7 @@ export default function DashboardDelSupervisor({ datos, periodo }: { datos: Dato
               {datos.porDictaminar > datos.enEspera.length && (
                 <li className="pt-2.5 text-[12px] text-system-500">
                   Y {nf.format(datos.porDictaminar - datos.enEspera.length)} más en &quot;Por supervisar&quot;, en la pestaña{" "}
-                  <Link href="/supervision/campanas" className="font-semibold text-brand-700 underline">
+                  <Link href={rutas.campanas} className="font-semibold text-brand-700 underline">
                     Campañas
                   </Link>
                   .
@@ -186,7 +197,7 @@ export default function DashboardDelSupervisor({ datos, periodo }: { datos: Dato
               {datos.reportes > 0 && (
                 <li className="flex items-center justify-between gap-3 py-2 first:pt-0">
                   <span className="min-w-0 text-system-700">{plural(datos.reportes, "reporte por resolver", "reportes por resolver")}</span>
-                  <Link href="/supervision/reportes" className={CLASE_DE_ENLACE}>
+                  <Link href={rutas.reportes} className={CLASE_DE_ENLACE}>
                     Ver<span className="sr-only"> los reportes</span> →
                   </Link>
                 </li>
@@ -199,7 +210,7 @@ export default function DashboardDelSupervisor({ datos, periodo }: { datos: Dato
                       {p.tipo === "datos" ? "Finalizó: decide si se publican sus datos" : "El creador ya la ajustó: puedes reanudarla"}
                     </p>
                   </div>
-                  <Link href={`/supervision/${p.id}`} className={CLASE_DE_ENLACE}>
+                  <Link href={`/${zona}/${p.id}`} className={CLASE_DE_ENLACE}>
                     Abrir<span className="sr-only"> {p.nombre}</span> →
                   </Link>
                 </li>

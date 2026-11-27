@@ -10,6 +10,11 @@
 //   (campana_datos_abiertos 'pendiente'), pausadas por la supervisión que el creador ya ajustó (ajustes_en) y
 //   reportes pendientes que le tocan (contarReportesPendientes, la misma cuenta que /supervision/reportes).
 // Si una consulta falla devuelve null y la pantalla muestra la lista sin el dashboard.
+// El SuperUsuario (2026-11-26, a pedido del usuario: /supervisar/dashboard, "lo mismo que se ve en el supervisor de
+// usuario común"): las mismas cifras con lo suyo. Por dictaminar: las de "Por supervisar" de /supervisar (libres o ya
+// suyas, supervisado_por_root); sus dictámenes: campana_supervisores con por_superusuario y sin supervisor_id; las
+// que supervisa: supervisado_por_root; datos abiertos por decidir: las suyas y las que no tienen supervisor (como
+// lib/pendientes/del-panel.ts); reportes: todos los pendientes (los ve todos en /supervisar/reportes).
 
 import { pool } from "@/lib/db";
 import { sqlSinTicketDeDatos } from "@/lib/tickets/crear";
@@ -73,15 +78,47 @@ function motivoDeLista(texto: string): string {
   return motivo ?? MOTIVO_SOLO_EXPLICACION;
 }
 
-export async function obtenerDashboardDelSupervisor(usuarioId: number, periodo: Periodo): Promise<DashboardDelSupervisor | null> {
+/** De quién es el dashboard: un usuario con rol de supervisor (/supervision) o el SuperUsuario (/supervisar). */
+export type QuienSupervisa = { tipo: "usuario"; id: number } | { tipo: "root" };
+
+/**
+ * Condiciones SQL de "lo suyo" según quién supervisa. Todas usan $1 (el id del usuario, o NULL para el SuperUsuario)
+ * para que cada consulta lleve los mismos parámetros en las dos zonas.
+ */
+function condicionesDe(quien: QuienSupervisa) {
+  if (quien.tipo === "root") {
+    return {
+      porDictaminar: `$1::int IS NULL AND (c.supervisado_por_root OR c.supervisor_id IS NULL)`,
+      tuya: `c.supervisado_por_root`,
+      dictamen: `$1::int IS NULL AND supervisor_id IS NULL AND por_superusuario`,
+      suyas: `$1::int IS NULL AND supervisado_por_root`,
+      datosPorDecidir: `$1::int IS NULL AND (c.supervisado_por_root OR c.supervisor_id IS NULL)`,
+      porReanudar: `$1::int IS NULL AND c.supervisado_por_root`,
+    };
+  }
+  return {
+    porDictaminar: `c.creator_id <> $1 AND ((c.supervisor_id IS NULL AND NOT c.supervisado_por_root) OR c.supervisor_id = $1)`,
+    tuya: `(c.supervisor_id = $1)`,
+    dictamen: `supervisor_id = $1`,
+    suyas: `supervisor_id = $1`,
+    datosPorDecidir: `c.supervisor_id = $1`,
+    porReanudar: `c.supervisor_id = $1`,
+  };
+}
+
+export async function obtenerDashboardDelSupervisor(
+  quien: QuienSupervisa,
+  periodo: Periodo,
+): Promise<DashboardDelSupervisor | null> {
+  const usuarioId = quien.tipo === "usuario" ? quien.id : null;
+  const de = condicionesDe(quien);
   try {
     const [esperaR, dictamenesR, actividadR, motivosR, supervisadasR, porResolverR, reportes] = await Promise.all([
       pool.query<{ id: number; name: string; creator_name: string | null; desde: Date | null; tuya: boolean }>(
-        `SELECT c.id, c.name, c.creator_name, c.en_revision_desde AS desde, (c.supervisor_id = $1) AS tuya
+        `SELECT c.id, c.name, c.creator_name, c.en_revision_desde AS desde, ${de.tuya} AS tuya
            FROM campanas c
           WHERE c.status = 'en_revision'
-            AND c.creator_id <> $1
-            AND ((c.supervisor_id IS NULL AND NOT c.supervisado_por_root) OR c.supervisor_id = $1)
+            AND ${de.porDictaminar}
           ORDER BY c.en_revision_desde ASC NULLS LAST, c.id ASC`,
         [usuarioId],
       ),
@@ -94,18 +131,18 @@ export async function obtenerDashboardDelSupervisor(usuarioId: number, periodo: 
                   FILTER (WHERE created_at >= NOW() - INTERVAL '30 days' AND en_revision_desde IS NOT NULL
                             AND en_revision_desde <= created_at) AS mediana
            FROM campana_supervisores
-          WHERE supervisor_id = $1 AND accion IN ('aceptada', 'rechazada')`,
+          WHERE ${de.dictamen} AND accion IN ('aceptada', 'rechazada')`,
         [usuarioId, ZONA_DE_CAMPANAS],
       ),
       serieDeTiempo({
         fuente: `SELECT created_at AS t, accion AS s FROM campana_supervisores
-                  WHERE supervisor_id = $1 AND accion IN ('aceptada', 'rechazada')`,
+                  WHERE ${de.dictamen} AND accion IN ('aceptada', 'rechazada')`,
         parametros: [usuarioId],
         series: ["aceptada", "rechazada"],
         periodo,
       }),
       pool.query<{ motivo: string | null }>(
-        `SELECT motivo FROM campana_supervisores WHERE supervisor_id = $1 AND accion = 'rechazada'`,
+        `SELECT motivo FROM campana_supervisores WHERE ${de.dictamen} AND accion = 'rechazada'`,
         [usuarioId],
       ),
       pool.query<{ activas: number; programadas: number; pausadas: number; finalizadas: number }>(
@@ -114,22 +151,23 @@ export async function obtenerDashboardDelSupervisor(usuarioId: number, periodo: 
                 COUNT(*) FILTER (WHERE status = 'pausada')::int AS pausadas,
                 COUNT(*) FILTER (WHERE status = 'finalizada')::int AS finalizadas
            FROM campanas
-          WHERE supervisor_id = $1`,
+          WHERE ${de.suyas}`,
         [usuarioId],
       ),
       pool.query<{ id: number; name: string; tipo: "datos" | "reanudar"; desde: Date | null }>(
         `SELECT c.id, c.name, 'datos' AS tipo, c.end_date::timestamptz AS desde
            FROM campanas c
            JOIN campana_datos_abiertos d ON d.campana_id = c.id AND d.estado = 'pendiente'
-          WHERE c.supervisor_id = $1 AND c.status = 'finalizada' AND ${sqlSinTicketDeDatos("c")}
+          WHERE ${de.datosPorDecidir} AND c.status = 'finalizada' AND ${sqlSinTicketDeDatos("c")}
          UNION ALL
          SELECT c.id, c.name, 'reanudar' AS tipo, c.ajustes_en AS desde
            FROM campanas c
-          WHERE c.supervisor_id = $1 AND c.status = 'pausada' AND c.pausa_por = 'supervision' AND c.ajustes_en IS NOT NULL
+          WHERE ${de.porReanudar} AND c.status = 'pausada' AND c.pausa_por = 'supervision' AND c.ajustes_en IS NOT NULL
          ORDER BY desde ASC NULLS LAST, id ASC`,
         [usuarioId],
       ),
-      contarReportesPendientes(usuarioId, usuarioId),
+      // El SuperUsuario ve todos los reportes pendientes (como /supervisar/reportes); el supervisor, los que le tocan.
+      usuarioId === null ? contarReportesPendientes() : contarReportesPendientes(usuarioId, usuarioId),
     ]);
 
     const espera = esperaR.rows;

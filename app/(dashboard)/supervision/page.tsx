@@ -23,7 +23,7 @@ export default async function SupervisionPage({
   const usuario = await exigirUsuario();
   if (!usuario.role.includes("supervisor")) redirect("/campanas");
   const periodo = periodoDesde(await searchParams, "mes");
-  const datos = await obtenerDashboardDelSupervisor(Number(usuario.id), periodo);
+  const datos = await obtenerDashboardDelSupervisor({ tipo: "usuario", id: Number(usuario.id) }, periodo);
 
   return (
     <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
