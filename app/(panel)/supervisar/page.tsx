@@ -1,7 +1,8 @@
 // Pantalla /supervisar: el SuperUsuario como supervisor (equivalente de /supervision con sesión raíz).
 // Server Component. Datos: listarCampanasParaRoot() de lib/supervision/root.ts (exige sesión raíz).
 // "Supervisadas", "Finalizadas" e incidencias muestran las de todos los supervisores, no solo las suyas (2026-10-15).
-// Arriba, las pestañas Campañas / Reportes / Sanciones (components/moderacion/PestanasDeModeracion).
+// Arriba, las pestañas Dashboard / Campañas / Reportes / Sanciones (components/moderacion/PestanasDeModeracion);
+// esta es "Campañas". El Dashboard está en /supervisar/dashboard (2026-11-26) y es lo que abre el menú lateral.
 
 import type { Metadata } from "next";
 import { listarCampanasParaRoot } from "@/lib/supervision/root";

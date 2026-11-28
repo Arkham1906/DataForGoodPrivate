@@ -88,7 +88,7 @@ export default async function SupervisarCampanaPage({
   ];
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full min-w-0">
       <BackLink href="/supervisar">Volver a supervisar</BackLink>
 
       <AccionesDeSupervision
@@ -98,7 +98,7 @@ export default async function SupervisarCampanaPage({
         supervision={campaign.supervision}
         similares={similares?.campanas.map(({ id, name, status }) => ({ id, name, status })) ?? []}
         encabezado={
-          <div>
+          <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
             <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}</h1>
             <p className="mt-1 text-[13px] text-system-600">
@@ -148,25 +148,31 @@ export default async function SupervisarCampanaPage({
 
       <section className="overflow-hidden rounded-lg border border-system-200 bg-white shadow-sm">
         {campaign.hasBanner && (
-          <div className="border-b border-system-200 bg-system-50 p-3 sm:p-4">
-            <img
-              src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`}
-              alt={`Banner de ${campaign.name}`}
-              className="aspect-[4/3] w-full rounded-lg bg-system-100 object-contain"
-              style={{ objectPosition: `${campaign.bannerPositionX}% ${campaign.bannerPositionY}%`, transform: `scale(${campaign.bannerScale})` }}
-            />
+          <div className="border-b border-system-200 bg-system-50 p-3 sm:p-5">
+            <div className="mx-auto w-1/2 max-w-md overflow-hidden rounded-lg bg-system-100">
+              <img
+                src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`}
+                alt={`Banner de ${campaign.name}`}
+                className="block aspect-[4/3] max-h-48 w-full object-contain"
+                style={{ objectPosition: `${campaign.bannerPositionX}% ${campaign.bannerPositionY}%`, transform: `scale(${campaign.bannerScale})` }}
+              />
+            </div>
           </div>
         )}
 
-        <div className="p-5">
-          <p className="text-[13.5px] leading-6 text-system-600">{campaign.description}</p>
+        <div className="p-4 sm:p-5 lg:p-6">
+          <p className="max-w-prose text-[13.5px] leading-6 text-system-600 [overflow-wrap:anywhere]">{campaign.description}</p>
 
-          <div className="mt-5 space-y-3">
-            {filas.flat().map(([etiqueta, valor]) => (
-              <div key={etiqueta} className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
-                <span className="text-system-600">{etiqueta}</span>
-                <span className="text-right">{valor}</span>
-              </div>
+          <div className="mt-5 grid gap-x-8 gap-y-3 xl:grid-cols-2">
+            {filas.map((grupo, indice) => (
+              <dl key={indice} className="min-w-0 space-y-3">
+                {grupo.map(([etiqueta, valor]) => (
+                  <div key={etiqueta} className="flex justify-between gap-3 border-b border-system-200 pb-3 text-[13px]">
+                    <dt className="text-system-600">{etiqueta}</dt>
+                    <dd className="min-w-0 text-right [overflow-wrap:anywhere]">{valor}</dd>
+                  </div>
+                ))}
+              </dl>
             ))}
           </div>
 

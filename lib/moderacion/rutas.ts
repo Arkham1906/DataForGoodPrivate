@@ -10,8 +10,11 @@ export const ZONAS_DE_MODERACION = new Set<string>(["supervisar", "supervision"]
 export function rutasDeModeracion(zona: ZonaDeModeracion) {
   const base = `/${zona}`;
   return {
-    /** La primera pestaña: en /supervision el dashboard (2026-11-13); en /supervisar, las campañas. */
-    inicio: base,
+    /**
+     * La primera pestaña, el dashboard: /supervision (2026-11-13) y /supervisar/dashboard (2026-11-26, a pedido del
+     * usuario: "lo mismo que se ve en el supervisor de usuario común"; /supervisar sigue siendo la lista de campañas).
+     */
+    dashboard: zona === "supervision" ? base : `${base}/dashboard`,
     /** Las listas de campañas (por supervisar, supervisadas...): en /supervision su propia pestaña desde el 2026-11-13. */
     campanas: zona === "supervision" ? `${base}/campanas` : base,
     reportes: `${base}/reportes`,
@@ -29,20 +32,13 @@ export function rutasDeModeracion(zona: ZonaDeModeracion) {
 }
 
 /**
- * Pestañas de arriba. /supervisar: Campañas / Reportes / Sanciones. /supervision (2026-11-13, a pedido del usuario):
- * Dashboard / Campañas / Reportes / Sanciones; el dashboard es lo primero que se abre.
+ * Pestañas de arriba, iguales en las dos zonas: Dashboard / Campañas / Reportes / Sanciones; el dashboard es lo
+ * primero que se abre (/supervision desde el 2026-11-13; /supervisar desde el 2026-11-26, que antes no lo tenía).
  */
 export function pestanasDeModeracion(zona: ZonaDeModeracion) {
   const r = rutasDeModeracion(zona);
-  if (zona === "supervision") {
-    return [
-      { href: r.inicio, etiqueta: "Dashboard" },
-      { href: r.campanas, etiqueta: "Campañas" },
-      { href: r.reportes, etiqueta: "Reportes" },
-      { href: r.sanciones, etiqueta: "Sanciones" },
-    ];
-  }
   return [
+    { href: r.dashboard, etiqueta: "Dashboard" },
     { href: r.campanas, etiqueta: "Campañas" },
     { href: r.reportes, etiqueta: "Reportes" },
     { href: r.sanciones, etiqueta: "Sanciones" },

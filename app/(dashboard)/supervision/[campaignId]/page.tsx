@@ -85,10 +85,6 @@ export default function CampaignDetailPage() {
   const [isCreator, setIsCreator] = useState(false);
   const [isMySupervision, setIsMySupervision] = useState(false);
   const [similares, setSimilares] = useState<Similares | null>(null);
-  const [proporcionBanner, setProporcionBanner] = useState<{ clave: string; valor: number } | null>(null);
-  const claveBanner = campaign ? `${campaign.id}:${campaign.bannerVersion ?? ""}` : "";
-  const proporcionActual = proporcionBanner?.clave === claveBanner ? proporcionBanner.valor : null;
-  const bannerCuadrado = proporcionActual === null || (proporcionActual >= 0.8 && proporcionActual <= 1.25);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -192,12 +188,12 @@ export default function CampaignDetailPage() {
   }
 
   if (loading) {
-    return <PantallaEsqueleto tipo="detalle" etiqueta="Cargando campaña…" className="mx-auto max-w-4xl" />;
+    return <PantallaEsqueleto tipo="detalle" etiqueta="Cargando campaña…" />;
   }
 
   if (error || !campaign) {
     return (
-      <div className="mx-auto max-w-4xl">
+      <div className="w-full min-w-0">
         <BackLink href="/supervision/campanas">Volver a Campañas</BackLink>
         <p className="text-[14px] text-system-600">{error ?? "No se encontró la campaña."}</p>
       </div>
@@ -231,11 +227,11 @@ export default function CampaignDetailPage() {
   const location = textoDeUbicacion({ todoElPais: campaign.todoElPais, colonia: campaign.locationColonia, municipio: campaign.locationCity, estado: campaign.locationState }, "Sin ubicación");
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="w-full min-w-0">
       <BackLink href="/supervision/campanas">Volver a Campañas</BackLink>
 
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
           <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}</h1>
           <p className="mt-1 text-[13px] text-system-600">
@@ -254,7 +250,7 @@ export default function CampaignDetailPage() {
         ) : !isAvailable && !isMySupervision ? (
           <Tag>La supervisa otro supervisor</Tag>
         ) : (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex max-w-full shrink-0 flex-wrap gap-2">
           {campaign.status === "en_revision" && (
             <button
               type="button"
@@ -334,31 +330,22 @@ export default function CampaignDetailPage() {
 
       <section className="overflow-hidden rounded-lg border border-system-200 bg-white shadow-sm">
         {campaign.hasBanner && (
-          <div className="border-b border-system-200 bg-system-50 p-3 sm:p-4">
-            <img
-              src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`}
-              alt={`Banner de ${campaign.name}`}
-              onLoad={(event) => {
-                const { naturalWidth, naturalHeight } = event.currentTarget;
-                setProporcionBanner({
-                  clave: claveBanner,
-                  valor: naturalWidth / naturalHeight,
-                });
-              }}
-              className={`mx-auto block rounded-lg bg-system-100 object-contain ${
-                bannerCuadrado
-                  ? "h-auto w-full max-w-[14rem]"
-                  : "max-h-[28rem] w-full max-w-4xl"
-              }`}
-              style={{ objectPosition: `${campaign.bannerPositionX ?? 50}% ${campaign.bannerPositionY ?? 50}%`, transform: `scale(${campaign.bannerScale ?? 1})` }}
-            />
+          <div className="border-b border-system-200 bg-system-50 p-3 sm:p-5">
+            <div className="mx-auto w-1/2 max-w-md overflow-hidden rounded-lg bg-system-100">
+              <img
+                src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`}
+                alt={`Banner de ${campaign.name}`}
+                className="block aspect-[4/3] max-h-48 w-full object-contain"
+                style={{ objectPosition: `${campaign.bannerPositionX ?? 50}% ${campaign.bannerPositionY ?? 50}%`, transform: `scale(${campaign.bannerScale ?? 1})` }}
+              />
+            </div>
           </div>
         )}
 
-        <div className="p-5">
-          <p className="text-[13.5px] leading-6 text-system-600">{campaign.description}</p>
+        <div className="p-4 sm:p-5 lg:p-6">
+          <p className="max-w-prose text-[13.5px] leading-6 text-system-600 [overflow-wrap:anywhere]">{campaign.description}</p>
 
-          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <div className="mt-5 grid gap-x-8 gap-y-3 [overflow-wrap:anywhere] xl:grid-cols-2">
           <div className="space-y-3">
             <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
               <span className="text-system-600">Usuario de la campaña</span>

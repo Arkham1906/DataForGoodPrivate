@@ -105,7 +105,7 @@ export default function AccionesDeSupervision({
         ? { motivoDeLista: rechazo.motivoDeLista, motivo: rechazo.motivo, sancion: rechazo.sancion, similares: rechazo.similares }
         : {},
     );
-    if (resultado.ok) router.push(accion === "aceptada" ? "/supervisar/campanas" : "/supervisar");
+    if (resultado.ok) router.push("/supervisar");
     return resultado;
   }
 
@@ -159,7 +159,7 @@ export default function AccionesDeSupervision({
         ) : supervision !== "mia" && (status === "finalizada" || status === "rechazada") ? (
           <Tag>{supervision === "otro" ? "La supervisa otro supervisor" : "Sin supervisor"}</Tag>
         ) : puedeDictaminar ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex max-w-full shrink-0 flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setShowRejectForm(true)}

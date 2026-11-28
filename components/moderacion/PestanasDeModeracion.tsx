@@ -1,6 +1,7 @@
 // Pestañas de arriba en las dos zonas de supervisión (2026-10-13): Campañas / Reportes / Sanciones.
-// En /supervisar (SuperUsuario en modo supervisor) y en /supervision (usuario con rol de supervisor), que desde el
-// 2026-11-13 tiene cuatro: Dashboard / Campañas / Reportes / Sanciones (en móvil, 2 × 2).
+// En /supervisar (SuperUsuario en modo supervisor) y en /supervision (usuario con rol de supervisor). Desde el
+// 2026-11-13 /supervision tiene cuatro: Dashboard / Campañas / Reportes / Sanciones (en móvil, 2 × 2), y
+// /supervisar también desde el 2026-11-26.
 // Rutas en lib/moderacion/rutas.ts; las pestañas son components/sistema/subtabs.
 
 import Subtabs from "@/components/sistema/subtabs";

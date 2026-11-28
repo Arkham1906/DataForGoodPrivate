@@ -183,7 +183,7 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/usuarios\/\d+$/, "a la ficha del usuario"],
   [/^\/usuarios\/\d+\/roles$/, "a los roles del usuario"],
   [/^\/supervisar$/, "a supervisar"],
-  [/^\/supervisar\/campanas$/, "a campañas supervisadas"],
+  [/^\/supervisar\/dashboard$/, "al dashboard de supervisión"],
   [/^\/supervisar\/reportes$/, "a reportes"],
   [/^\/supervisar\/sanciones$/, "a sanciones"],
   [/^\/supervisar\/sanciones\/\d+$/, "a la sanción del usuario"],
