@@ -169,7 +169,7 @@ export default function FormularioDeRechazo({
         <span>
           <span className="block text-[13px] font-semibold text-system-900">Sancionar al creador</span>
           <span className="block text-[12px] text-system-600">
-            La sanción queda en Reportes y Sanciones de la supervisión, con este motivo.
+            La sanción queda en Amonestaciones y Sanciones de la supervisión, con este motivo.
             {conTicket
               ? " Si suspende o banea (también un aviso que por la escala lo hace), va como ticket al SuperUsuario: el rechazo se aplica ya y la sanción solo si la aprueba."
               : ""}

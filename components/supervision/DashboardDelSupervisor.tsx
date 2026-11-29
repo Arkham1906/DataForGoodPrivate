@@ -20,7 +20,7 @@ import SelectorDePeriodo from "@/components/ui/SelectorDePeriodo";
 import { duracion, esperaDesde } from "@/lib/duracion";
 import type { DashboardDelSupervisor as Datos } from "@/lib/supervision/dashboard";
 import { NOMBRE_DE_UNIDAD, textoDelPeriodo, type Periodo } from "@/lib/periodo";
-import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 
 const nf = new Intl.NumberFormat("es-MX");
 
@@ -191,14 +191,14 @@ export default function DashboardDelSupervisor({
 
           <h4 className="mb-2 mt-4 text-[13px] font-semibold text-system-900">Por resolver</h4>
           {nadaPorResolver ? (
-            <p className="text-[13px] text-system-600">Nada pendiente: no hay reportes, datos abiertos ni reanudaciones esperándote.</p>
+            <p className="text-[13px] text-system-600">Nada pendiente: no hay {nombreDeReporte(zona, 2)}, datos abiertos ni reanudaciones esperándote.</p>
           ) : (
             <ul className="divide-y divide-system-200 text-[13px]">
               {datos.reportes > 0 && (
                 <li className="flex items-center justify-between gap-3 py-2 first:pt-0">
-                  <span className="min-w-0 text-system-700">{plural(datos.reportes, "reporte por resolver", "reportes por resolver")}</span>
+                  <span className="min-w-0 text-system-700">{plural(datos.reportes, `${nombreDeReporte(zona, 1)} por resolver`, `${nombreDeReporte(zona, 2)} por resolver`)}</span>
                   <Link href={rutas.reportes} className={CLASE_DE_ENLACE}>
-                    Ver<span className="sr-only"> los reportes</span> →
+                    Ver<span className="sr-only"> {zona === "supervision" ? "las" : "los"} {nombreDeReporte(zona, 2)}</span> →
                   </Link>
                 </li>
               )}

@@ -15,6 +15,7 @@ import { abrirArchivo, tamanoDeArchivo } from "@/lib/minio";
 import { extensionForMime } from "@/lib/open-data";
 import { borrarArchivoDeAporteAnonimo } from "@/lib/aportes/sanciones-anonimas";
 import { esAporteDeLaComunidad } from "@/lib/aportes/comunidad";
+import { sqlReporteVisibleParaSupervisor } from "@/lib/reportes/alcance";
 
 /**
  * Los tipos que puede tener un aporte (lib/aportes/limpiar-archivo.ts) y si el navegador lo
@@ -102,9 +103,19 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
       puedeVer = isOwner || isCampaignCreator || canViewAsReviewer;
     }
 
-    // El rol de supervisor no da acceso al archivo (dictamina campañas, no
-    // aportes), pero tampoco lo quita: un supervisor lo ve si es quien aportó,
-    // quien creó la campaña o revisor aceptado de ella, como cualquiera.
+    // Supervisión solo accede al archivo cuando atiende un reporte de este aporte.
+    if (!puedeVer && (root || user?.role.includes("supervisor"))) {
+      const supervisorId = root ? null : Number(user?.id);
+      const { rowCount } = await pool.query(
+        `SELECT 1 FROM reportes r JOIN campanas c ON c.id = r.campana_id
+         WHERE r.tipo = 'aporte' AND r.origen = 'supervision' AND r.aporte_id = $1
+           AND ($3::int IS NULL OR r.reportado_id IS DISTINCT FROM $3)
+           AND ${sqlReporteVisibleParaSupervisor("r", "c", "$2")}
+         LIMIT 1`,
+        [id, supervisorId, supervisorId],
+      );
+      puedeVer = (rowCount ?? 0) > 0;
+    }
     if (!puedeVer) {
       return NextResponse.json({ error: "No tienes permiso para ver este archivo" }, { status: 403 });
     }

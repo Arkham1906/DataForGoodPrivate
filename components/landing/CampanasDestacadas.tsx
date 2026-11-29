@@ -1,13 +1,8 @@
-"use client";
-
-// Vitrina de campañas de la landing (2026-11-06): pestañas "Más participación", "Recientes" y "Por cerrar"
-// sobre listas que app/page.tsx ya trajo de Postgres. Cliente solo para cambiar de pestaña sin recargar.
-// Sin imports de servidor: el tipo CampanaDePortada lo comparte con la página.
+// Campañas destacadas de la portada, ordenadas por participación en app/page.tsx.
 
 import Link from "next/link";
 import { BASE_PATH } from "@/lib/base-path";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
-import { useState } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Tag from "@/components/ui/Tag";
 
@@ -26,12 +21,6 @@ export interface CampanaDePortada {
   pct: number;
   /** "12 dic", o null si no tiene fecha de cierre. */
   cierre: string | null;
-}
-
-export interface PestanaDeCampanas {
-  clave: string;
-  nombre: string;
-  campanas: CampanaDePortada[];
 }
 
 function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
@@ -76,36 +65,14 @@ function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
   );
 }
 
-export default function PestanasDeCampanas({ pestanas }: { pestanas: PestanaDeCampanas[] }) {
-  const pestanasVisibles = pestanas.filter((p) => p.clave !== "participacion");
-  const [activa, setActiva] = useState(pestanasVisibles[0]?.clave);
-  const pestana = pestanasVisibles.find((p) => p.clave === activa) ?? pestanasVisibles[0];
-  if (!pestana) return null;
-
+export default function CampanasDestacadas({ campanas }: { campanas: CampanaDePortada[] }) {
   return (
-    <>
-      <div role="group" aria-label="Ordenar campañas" className="mb-5 flex gap-1.5 overflow-x-auto">
-        {pestanasVisibles.map((p) => (
-          <button
-            key={p.clave}
-            type="button"
-            aria-pressed={p.clave === pestana.clave}
-            onClick={() => setActiva(p.clave)}
-            className={`shrink-0 rounded-[10px] px-3.5 py-2 text-[13.5px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-              p.clave === pestana.clave ? "bg-system-900 font-semibold text-white" : "text-system-600 hover:text-system-900"
-            }`}
-          >
-            {p.nombre}
-          </button>
-        ))}
-      </div>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {pestana.campanas.slice(0, 4).map((c) => (
-          <li key={c.id}>
-            <TarjetaDeCampana campana={c} />
-          </li>
-        ))}
-      </ul>
-    </>
+    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {campanas.slice(0, 4).map((c) => (
+        <li key={c.id}>
+          <TarjetaDeCampana campana={c} />
+        </li>
+      ))}
+    </ul>
   );
 }

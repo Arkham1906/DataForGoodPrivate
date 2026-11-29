@@ -13,8 +13,8 @@ export type PestanaDeEstado = {
   clave: string;
   titulo: string;
   cantidad: number;
-  /** Clase del punto de color (bg-…). */
-  punto: string;
+  /** Punto opcional para las pantallas que distinguen estados con color. */
+  punto?: string;
 };
 
 /** El id que lleva cada pestaña: el panel lo usa en aria-labelledby. */
@@ -90,7 +90,7 @@ export default function PestanasDeEstado({
               activa ? "border-brand-600 text-system-900" : "border-transparent text-system-700 hover:text-system-900"
             }`}
           >
-            <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />
+            {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
             {p.titulo}
             <span className="font-mono text-[12px] text-system-500">({p.cantidad})</span>
           </button>

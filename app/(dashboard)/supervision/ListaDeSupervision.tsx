@@ -351,7 +351,7 @@ export default function ListaDeSupervision() {
       <PestanasDeModeracion zona="supervision" />
       <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
       {/* Qué muestra la categoría elegida (2026-11-25, a pedido del usuario). */}
-      <p className="mb-3 mt-1 text-[13px] text-system-600">{DESCRIPCION_DE_PESTANA[activeTab]}</p>
+      <p className="mb-3 mt-1 text-[13px] text-system-600">{activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}</p>
       {alcance && activeTab === "pending" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
       <p className="sr-only" role="status">{visibles.length} {resumen}</p>
 

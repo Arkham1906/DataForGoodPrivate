@@ -1,6 +1,6 @@
 // ¿El aporte ya tiene decisión? Regla única (dominio.md § 5): la decisión (aceptado o rechazado) ya no
-// se cambia, la haya tomado el creador o el revisor, y el aporte ya no se edita, no se marca inapropiado
-// ni se borra su archivo. (Quien aportó sí puede borrar uno rechazado; banear se puede siempre.)
+// se cambia, la haya tomado el creador o el revisor. Quien aportó puede corregir y reenviar
+// un rechazo normal; un reporte pendiente de Supervisión bloquea esa edición.
 // Sin imports de servidor: lo usan route handlers, lib/aportes/sanciones-anonimas.ts y las pantallas cliente.
 
 /**

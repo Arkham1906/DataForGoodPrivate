@@ -88,7 +88,7 @@ export default async function PantallaDeSanciones({
         titulo="Sanciones"
         descripcion={
           zona === "supervision"
-            ? "Usuarios sancionados por reportes o rechazos de tus campañas, y los reportes que resolviste."
+            ? "Usuarios sancionados por amonestaciones o rechazos de tus campañas, y las amonestaciones que resolviste."
             : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Aquí tienes la decisión final: sancionas o restauras el acceso; lo que piden los supervisores está en Tickets y lo que apelan las personas, en Apelaciones."
         }
         subtitulo={`${sanciones.length} ${sanciones.length === 1 ? "sanción" : "sanciones"} · ${vigentes} ${vigentes === 1 ? "vigente" : "vigentes"}`}
@@ -137,7 +137,7 @@ export default async function PantallaDeSanciones({
       {sanciones.length === 0 ? (
         <p className="py-7 text-[13px] text-system-600">
           {zona === "supervision"
-            ? "Todavía no hay sanciones de tus campañas ni de reportes que hayas resuelto."
+            ? "Todavía no hay sanciones de tus campañas ni de amonestaciones que hayas resuelto."
             : "Ningún usuario tiene sanciones."}
         </p>
       ) : (
@@ -187,7 +187,7 @@ export default async function PantallaDeSanciones({
         {" "}{AVISOS_PARA_BANEO}.º la banea y pone su correo en la lista negra. Los avisos no caducan ni se
         restauran (los strikes de antes cuentan como avisos). Restaurar un baneo saca el correo de la lista
         negra. El baneo en una campaña lo quita quien la creó, desde la lista de aportes de su campaña.
-        {" "}Para dar un aviso o banear a alguien, búscalo arriba o entra desde un reporte.
+        {" "}Para dar un aviso o banear a alguien, búscalo arriba o entra desde {zona === "supervision" ? "una amonestación" : "un reporte"}.
       </Aviso>
 
       <h2 className="mb-1 mt-10 text-[17px] font-extrabold text-system-900">Lista negra de correos</h2>

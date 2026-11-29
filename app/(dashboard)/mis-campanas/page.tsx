@@ -448,9 +448,11 @@ export default function MisCampanasPage() {
               clave: p.clave,
               titulo: p.titulo,
               cantidad: filtrarCampanas(delEstado(p.estado), filtros, tematicaDe).length,
-              punto: p.punto,
             }))}
           />
+          <div className="mb-2 flex justify-end">
+            {botonCambiarVista("")}
+          </div>
           <BarraDeFiltros
             valores={filtros}
             conTipo={false}
@@ -477,10 +479,7 @@ export default function MisCampanasPage() {
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">Todavía no has creado campañas.</p>
       ) : (
         <div role="tabpanel" id="panel-de-mis-campanas" aria-labelledby={idDePestana(actual.clave)}>
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="min-w-0 text-[12.5px] text-system-600">{actual.descripcion}</p>
-          {botonCambiarVista("")}
-        </div>
+        <p className="mb-3 text-[12.5px] text-system-600">{actual.descripcion}</p>
         {visibles.length === 0 ? (
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">
           {avisoSinResultados(

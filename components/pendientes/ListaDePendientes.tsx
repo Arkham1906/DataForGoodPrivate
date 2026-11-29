@@ -4,64 +4,52 @@
 // sección van de lo más urgente a lo menos (ya llegan ordenados). Sin pendientes, "Todo al día".
 // Sin estado ni imports de servidor: se pinta en el servidor.
 
-import Link from "next/link";
 import {
-  ETIQUETA_DE_URGENCIA,
   plural,
   type Pendiente,
   type Seccion,
-  type Urgencia,
 } from "@/lib/pendientes/tipos";
+import RenglonDePendiente from "@/components/pendientes/RenglonDePendiente";
 
-const CLASE_DE_URGENCIA: Record<Urgencia, string> = {
-  urgente: "border-error-700 bg-error-700 text-white",
-  pronto: "border-warning-300 bg-warning-50 text-warning-800",
-  normal: "",
-};
+export type GrupoDePendientes = { clave: string; titulo: string; secciones: string[] };
+type SeccionConPendientes = Seccion & { lista: Pendiente[] };
 
-/** Franja a la izquierda del renglón: dice la urgencia sin depender solo del color de la etiqueta. */
-const CLASE_DE_FRANJA: Record<Urgencia, string> = {
-  urgente: "border-l-error-700",
-  pronto: "border-l-warning-500",
-  normal: "border-l-system-200",
-};
-
-function Renglon({ p }: { p: Pendiente }) {
+function TarjetaDeSeccion({ s, nivel = "h2", usuarioId }: { s: SeccionConPendientes; nivel?: "h2" | "h3"; usuarioId?: number }) {
+  const Encabezado = nivel;
   return (
-    <li>
-      <Link
-        href={p.href}
-        className={`group flex items-start justify-between gap-3 border-l-4 px-4 py-3 transition-colors hover:bg-system-50 focus-visible:bg-system-50 ${CLASE_DE_FRANJA[p.urgencia]}`}
-      >
-        <span className="min-w-0">
-          <span className="block text-[14px] font-semibold text-system-900 group-hover:text-brand-700 group-hover:underline">
-            {p.texto}
+    <section aria-labelledby={`pendientes-${s.clave}`} className="space-y-2">
+      <header className="border-l-4 border-brand-600 pl-3">
+        <Encabezado id={`pendientes-${s.clave}`} className="flex items-center gap-2 text-[16px] font-bold text-system-900">
+          {s.titulo}
+          <span className="rounded-pill bg-brand-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-800">
+            {s.lista.length}
           </span>
-          {p.detalle ? <span className="mt-0.5 block text-[12.5px] text-system-600">{p.detalle}</span> : null}
-        </span>
-        <span className="flex shrink-0 items-center gap-2">
-          {p.urgencia !== "normal" ? (
-            <span className={`rounded-pill border px-2 py-0.5 text-[11px] font-bold ${CLASE_DE_URGENCIA[p.urgencia]}`}>
-              {ETIQUETA_DE_URGENCIA[p.urgencia]}
-            </span>
-          ) : null}
-          <span aria-hidden="true" className="text-system-500 group-hover:text-brand-700">
-            →
-          </span>
-        </span>
-      </Link>
-    </li>
+        </Encabezado>
+        <p className="mt-1 text-[13px] text-system-700">{s.descripcion}</p>
+      </header>
+      <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white">
+        {s.lista.map((p) => (
+          <RenglonDePendiente key={p.clave} p={p} usuarioId={usuarioId} />
+        ))}
+      </ul>
+    </section>
   );
 }
 
 export default function ListaDePendientes({
   pendientes,
   secciones,
+  grupos,
+  usuarioId,
   sugerencia,
   sinPendientes,
 }: {
   pendientes: Pendiente[];
   secciones: Seccion[];
+  /** Agrupación por rol en /pendientes; el panel conserva sus secciones directas. */
+  grupos?: GrupoDePendientes[];
+  /** Habilita el estado visto por persona en la zona de usuario. */
+  usuarioId?: number;
   /** Algo que no es pendiente pero conviene ver (zona de usuario): va al final, aparte. */
   sugerencia?: Pendiente | null;
   /** Texto de "Todo al día". */
@@ -94,35 +82,37 @@ export default function ListaDePendientes({
         </p>
       )}
 
-      {conPendientes.map((s) => (
-        <section key={s.clave} aria-labelledby={`pendientes-${s.clave}`} className="overflow-hidden rounded-[18px] border border-system-200 bg-white">
-          <header className="border-b border-system-200 px-4 py-3">
-            <h2 id={`pendientes-${s.clave}`} className="flex items-center gap-2 text-[15px] font-bold text-system-900">
-              {s.titulo}
-              <span className="rounded-pill bg-system-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-system-700">
-                {s.lista.length}
-              </span>
-            </h2>
-            <p className="mt-0.5 text-[12.5px] text-system-600">{s.descripcion}</p>
-          </header>
-          <ul className="divide-y divide-system-200">
-            {s.lista.map((p) => (
-              <Renglon key={p.clave} p={p} />
-            ))}
-          </ul>
-        </section>
-      ))}
+      {grupos && pendientes.length > 0
+        ? grupos.map((grupo) => {
+            const seccionesDelGrupo = grupo.secciones
+              .map((clave) => conPendientes.find((s) => s.clave === clave))
+              .filter((s): s is SeccionConPendientes => Boolean(s));
+            return (
+              <section key={grupo.clave} aria-labelledby={`pendientes-grupo-${grupo.clave}`} className="space-y-3">
+                <div className="flex items-center gap-2 border-b border-system-300 pb-2">
+                  <h2 id={`pendientes-grupo-${grupo.clave}`} className="text-[18px] font-bold text-system-900">{grupo.titulo}</h2>
+                  <span className="rounded-pill bg-system-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-system-700">
+                    {seccionesDelGrupo.reduce((total, s) => total + s.lista.length, 0)}
+                  </span>
+                </div>
+                {seccionesDelGrupo.length > 0
+                  ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" usuarioId={usuarioId} />)
+                  : <p className="text-[13px] text-system-600">Sin pendientes en este rol.</p>}
+              </section>
+            );
+          })
+        : conPendientes.map((s) => <TarjetaDeSeccion key={s.clave} s={s} usuarioId={usuarioId} />)}
 
       {sugerencia ? (
-        <section aria-labelledby="pendientes-sugerencia" className="overflow-hidden rounded-[18px] border border-dashed border-system-300 bg-white">
-          <header className="px-4 pt-3">
-            <h2 id="pendientes-sugerencia" className="text-[15px] font-bold text-system-900">
+        <section aria-labelledby="pendientes-sugerencia" className="space-y-2">
+          <header className="border-l-4 border-brand-600 pl-3">
+            <h2 id="pendientes-sugerencia" className="text-[16px] font-bold text-system-900">
               Te puede interesar
             </h2>
-            <p className="mt-0.5 text-[12.5px] text-system-600">No es un pendiente: una campaña que cierra pronto y necesita aportes.</p>
+            <p className="mt-1 text-[13px] text-system-700">No es un pendiente: una campaña que cierra pronto y necesita aportes.</p>
           </header>
-          <ul>
-            <Renglon p={sugerencia} />
+          <ul className="rounded-lg border border-dashed border-system-300 bg-white">
+            <RenglonDePendiente p={sugerencia} />
           </ul>
         </section>
       ) : null}

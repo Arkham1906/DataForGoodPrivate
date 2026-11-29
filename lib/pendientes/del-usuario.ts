@@ -156,7 +156,7 @@ async function deRevisor(usuarioId: number, terminados: string[]): Promise<Pendi
       const dias = diasDesde(r.desde);
       return {
         clave: `invitacion-${r.id}`,
-        seccion: "revision",
+        seccion: "invitaciones",
         texto: `Responder la invitación para revisar ${nombre(r.name)}`,
         href: "/notificaciones",
         urgencia: alMenosPronto(urgenciaPorEspera(dias)),
@@ -358,7 +358,10 @@ async function sugerenciaDeCampana(usuario: SessionUser, hoy: string, sin: strin
 }
 
 /** Los pendientes de esta persona. Puede lanzar: quien la llama decide qué mostrar si falla. */
-export async function pendientesDelUsuario(usuario: SessionUser): Promise<PendientesDelUsuario> {
+export async function pendientesDelUsuario(
+  usuario: SessionUser,
+  opciones: { incluirSugerencia?: boolean } = {},
+): Promise<PendientesDelUsuario> {
   const hoy = hoyEnTepic();
   const terminados = [...ESTADOS_TERMINADOS];
   const roles = usuario.role ?? [];
@@ -373,7 +376,12 @@ export async function pendientesDelUsuario(usuario: SessionUser): Promise<Pendie
     dePerfil(usuario),
   ]);
   const pendientes = ordenarPendientes(grupos.flat());
-  const yaListadas = pendientes.filter((p) => p.seccion === "aportar").map((p) => p.clave.replace("aportar-", ""));
-  const sugerencia = aporta ? await sugerenciaDeCampana(usuario, hoy, yaListadas) : null;
+  const sugerencia = aporta && opciones.incluirSugerencia !== false
+    ? await sugerenciaDeCampana(
+        usuario,
+        hoy,
+        pendientes.filter((p) => p.seccion === "aportar").map((p) => p.clave.replace("aportar-", "")),
+      )
+    : null;
   return { pendientes, sugerencia };
 }

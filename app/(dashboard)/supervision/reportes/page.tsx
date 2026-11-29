@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 import PantallaDeReportes from "@/components/moderacion/PantallaDeReportes";
 import { exigirModerador } from "@/lib/moderacion/moderador";
 
-export const metadata: Metadata = { title: "Reportes" };
+export const metadata: Metadata = { title: "Amonestaciones" };
 export const dynamic = "force-dynamic";
 
 export default async function ReportesPage({ searchParams }: { searchParams: Promise<{ estado?: string; q?: string; tipo?: string }> }) {

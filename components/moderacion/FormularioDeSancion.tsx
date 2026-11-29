@@ -66,7 +66,7 @@ export default function FormularioDeSancion({
         <>
           <p>
             Va como ticket: no se aplica hasta que el SuperUsuario lo apruebe. Mientras, {usuario} conserva su acceso
-            {reportes ? " y los reportes de este caso quedan «en revisión por el SuperUsuario»" : ""}.
+            {reportes ? " y las amonestaciones de este caso quedan «en revisión por el SuperUsuario»" : ""}.
           </p>
           <p>Si lo aprueba: {efecto.charAt(0).toLowerCase() + efecto.slice(1)}</p>
           <p>Te avisaremos de su respuesta.</p>
@@ -74,7 +74,7 @@ export default function FormularioDeSancion({
       ) : (
         <>
           <p>{efecto}</p>
-          <p>{usuario} recibe un aviso con el motivo que escribiste.{reportes ? " Los reportes de este caso quedan resueltos." : ""}</p>
+          <p>{usuario} recibe un aviso con el motivo que escribiste.{reportes ? zona === "supervision" ? " Las amonestaciones de este caso quedan resueltas." : " Los reportes de este caso quedan resueltos." : ""}</p>
           {sancion.tipo === "STRIKE" ? (
             <p>Un aviso no se puede quitar: cuenta para la escala para siempre.</p>
           ) : (

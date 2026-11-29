@@ -1,9 +1,5 @@
-// Recuadro azul al pie de los menús laterales (2026-11-10, a pedido del usuario): antes era una frase fija.
-// Lo usan components/layout/SidebarNav (zona de usuario, lib/usuarios/aviso-del-menu.ts) y components/sistema/Sidebar
-// (panel, lib/sistema/aviso-del-menu.ts). Desde el 2026-11-24 muestra los pendientes más urgentes (los urgentes con su
-// etiqueta) y "Ver todos" a la pantalla de pendientes (avisoConPendientes de lib/pendientes/tipos.ts). Solo pinta lo
-// que le llega; sin imports de servidor, así lo pueden usar componentes cliente. En móvil no se ve
-// (.dashboard-sidebar-callout en globals.css): por eso "Pendientes" también está en el menú, con su número.
+// Recuadro azul del menú lateral del panel de sistema (lib/sistema/aviso-del-menu.ts).
+// Muestra los pendientes más urgentes y el enlace a todos. En móvil no se ve.
 
 import Link from "next/link";
 import type { AvisoDePendientes } from "@/lib/pendientes/tipos";

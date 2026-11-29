@@ -713,6 +713,8 @@ export async function ensureAportesTable(): Promise<void> {
       calificacion SMALLINT,
       status VARCHAR(20) NOT NULL DEFAULT 'pendiente',
       rejection_reason TEXT,
+      revisiones JSONB NOT NULL DEFAULT '[]'::jsonb,
+      contenido_version INTEGER NOT NULL DEFAULT 1,
       first_pass_by VARCHAR(160),
       first_pass_by_user_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
       enlace_id INTEGER REFERENCES campana_enlaces(id) ON DELETE SET NULL,
@@ -731,6 +733,8 @@ export async function ensureAportesTable(): Promise<void> {
   await pool.query(`
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS calificacion SMALLINT;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
+    ALTER TABLE aportes ADD COLUMN IF NOT EXISTS revisiones JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE aportes ADD COLUMN IF NOT EXISTS contenido_version INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS first_pass_by VARCHAR(160);
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS first_pass_by_user_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS enlace_id INTEGER REFERENCES campana_enlaces(id) ON DELETE SET NULL;
@@ -1235,11 +1239,13 @@ export async function ensureReportesTable(): Promise<void> {
       -- usuario: lo hizo alguien con "Reportar"; rechazo: lo dejó la supervisión al rechazar la campaña con sanción (2026-10-16);
       -- supervision: "Reportar a supervisión" de un aporte (2026-10-30; antes en aportes.reporte_*).
       origen VARCHAR(20) NOT NULL DEFAULT 'usuario',
+      aporte_estado_anterior JSONB,
       CHECK (motivo IS NOT NULL OR descripcion IS NOT NULL),
       CHECK (tipo = 'aporte' OR aporte_id IS NULL)
     );
     ALTER TABLE reportes ADD COLUMN IF NOT EXISTS por_superusuario BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE reportes ADD COLUMN IF NOT EXISTS origen VARCHAR(20) NOT NULL DEFAULT 'usuario';
+    ALTER TABLE reportes ADD COLUMN IF NOT EXISTS aporte_estado_anterior JSONB;
     CREATE UNIQUE INDEX IF NOT EXISTS reportes_campana_una_por_persona
       ON reportes (campana_id, reportado_por) WHERE tipo = 'campana';
     CREATE UNIQUE INDEX IF NOT EXISTS reportes_aporte_uno_por_persona

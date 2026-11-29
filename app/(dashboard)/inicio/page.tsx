@@ -7,7 +7,7 @@
 // equipo: arriba de la página quedaba muy lejos de donde se actúa).
 // Server Component. Acceso: sesión de usuario (exigirUsuario). Datos: obtenerResumenDeInicio() de
 // lib/usuarios/inicio.ts y obtenerResumenDeProgreso() de lib/gamificacion/progreso.ts (null si aún no hay datos de
-// progreso: entonces se omiten esos dos bloques). Hasta 3 campañas activas para él, de sus temáticas de interés o de
+// progreso: entonces se omiten esos dos bloques). Hasta 8 campañas activas para él, de sus temáticas de interés o de
 // su ubicación. Sin temáticas de interés ni ubicación (zona por GPS o estado del perfil) "Campañas para ti" no
 // lista campañas, pero el título sigue, con el aviso debajo (2026-11-04, a pedido del usuario; igual que en /campanas).
 // La sección solo trae campañas de sus temáticas o de su ubicación, sin las "populares" de otras temáticas. Sin
@@ -129,6 +129,7 @@ export default async function InicioPage() {
         renderTarjeta={(c) => c.tarjeta ? <TarjetaDeCampanaPublica campana={c.tarjeta} indice={resumen.paraTi.indexOf(c)} nivel="h3" compacta /> : null}
         id="inicio-para-ti"
         campanas={conParaTi ? resumen.paraTi : []}
+        cuatroColumnas
         accion={
           <Link href="/campanas" className="text-[13px] font-semibold text-brand-600 hover:underline">
             Ver todas →

@@ -10,6 +10,13 @@ export type ZonaDeModeracion = "supervisar" | "supervision";
 
 export const ZONAS_DE_MODERACION = new Set<string>(["supervisar", "supervision"]);
 
+/** Nombre visible del caso; los nombres de rutas y datos conservan «reportes». */
+export function nombreDeReporte(zona: ZonaDeModeracion, cantidad: number): string {
+  return zona === "supervision"
+    ? cantidad === 1 ? "amonestación" : "amonestaciones"
+    : cantidad === 1 ? "reporte" : "reportes";
+}
+
 export function rutasDeModeracion(zona: ZonaDeModeracion) {
   const base = `/${zona}`;
   return {
@@ -45,7 +52,7 @@ export function pestanasDeModeracion(zona: ZonaDeModeracion) {
   return [
     { href: r.dashboard, etiqueta: "Tablero" },
     { href: r.campanas, etiqueta: "Campañas" },
-    { href: r.reportes, etiqueta: "Reportes" },
+    { href: r.reportes, etiqueta: zona === "supervision" ? "Amonestaciones" : "Reportes" },
     ...(zona === "supervision" ? [{ href: r.sanciones, etiqueta: "Sanciones" }] : []),
   ];
 }

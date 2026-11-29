@@ -21,7 +21,6 @@ import {
 } from "@/components/sistema/icons";
 import { claseDeOpcionMarcada, useIndicadorDeMenu } from "@/components/ui/useIndicadorDeMenu";
 import type { SessionUser } from "@/lib/session";
-import AvisoDelMenu, { type AvisoDelMenu as AvisoDelMenuTipo } from "@/components/layout/AvisoDelMenu";
 import PotenciadorDelMenu from "@/components/gamificacion/PotenciadorDelMenu";
 import type { ResumenDePotenciadores } from "@/lib/gamificacion/progreso-tipos";
 
@@ -52,12 +51,12 @@ const NAV_ITEMS: Opcion[] = [
 // como notificación a la campana (lib/notificaciones/avisos-a-supervisores.ts).
 export default function SidebarNav({
   usuario,
-  aviso,
+  pendientes,
   potenciadores,
 }: {
   usuario: SessionUser;
-  aviso: AvisoDelMenuTipo;
-  /** Potenciador activo, debajo del aviso (2026-11-23); null si no hay datos de progreso. */
+  pendientes: number;
+  /** Potenciador activo, debajo del total de pendientes; null si no hay datos de progreso. */
   potenciadores: ResumenDePotenciadores | null;
 }) {
   const pathname = usePathname();
@@ -65,9 +64,6 @@ export default function SidebarNav({
 
   const opciones: Opcion[] = [
     ...NAV_ITEMS,
-    ...(roles.includes("supervisor")
-      ? [{ href: "/supervision", label: "Supervisión", Icono: IconoEscudo, seccion: "Supervisar" }]
-      : []),
     ...(roles.includes("revisor")
       ? [{
           href: "/revisiones",
@@ -75,6 +71,9 @@ export default function SidebarNav({
           Icono: IconoRevisar,
           seccion: "Revisar",
         }]
+      : []),
+    ...(roles.includes("supervisor")
+      ? [{ href: "/supervision", label: "Supervisión", Icono: IconoEscudo, seccion: "Supervisar" }]
       : []),
   ];
 
@@ -112,9 +111,13 @@ export default function SidebarNav({
         })}
       </nav>
 
-      {/* Nota, no botón: fondo claro y franja lateral para no confundirse con la opción activa del menú. */}
-      {/* "Tu siguiente paso" (2026-11-10): lo calcula ShellDeUsuario con lib/usuarios/aviso-del-menu.ts. */}
-      <AvisoDelMenu aviso={aviso} className="mt-6" />
+      <Link
+        href="/pendientes"
+        aria-current={pathname === "/pendientes" ? "page" : undefined}
+        className="dashboard-sidebar-callout mt-6 block rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-[13px] font-semibold text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      >
+        {pendientes} {pendientes === 1 ? "pendiente" : "pendientes"}
+      </Link>
       <PotenciadorDelMenu potenciadores={potenciadores} />
     </aside>
   );

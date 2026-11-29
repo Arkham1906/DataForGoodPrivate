@@ -6,6 +6,7 @@ export type TipoDeNotificacion =
   // Sobre mis aportes
   | "aporte_aceptado"
   | "aporte_rechazado"
+  | "aporte_restituido"
   // Pasó un día sin aportes y la racha terminó (lib/gamificacion/racha.ts, RF-GAM-61).
   | "racha_interrumpida"
   // Se completó una misión y su recompensa ya se entregó (lib/gamificacion/misiones.ts, RF-GAM-61).
@@ -166,6 +167,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
       return "accion";
     // Buenas noticias.
     case "aporte_aceptado":
+    case "aporte_restituido":
     case "campana_aceptada":
     case "datos_publicados":
     case "datos_publicados_aporte":

@@ -7,11 +7,9 @@
 // "Mostrar" (todas, favoritas, tu localidad o cerca de ti), búsqueda, temática (las de tus intereses primero),
 // subtemática, tipo de dato y orden; sin vigencia.
 // "Campañas para ti" usa la misma barra con filtros independientes y orden inicial por fecha.
-// Tres partes separadas por una línea (2026-11-10, a pedido del usuario): "Campañas favoritas", "Campañas para
-// ti" (con sus filtros y sus avisos) y "Todas las campañas" (título visible, barra de filtros y lista).
+// Tres pestañas independientes: favoritas, para ti y todas, con ocho tarjetas por página.
 // La sección pide todas las recomendadas (?paraTi=true&todas=true) y muestra todas las coincidencias.
-// "Campañas favoritas" (2026-11-04, a pedido del usuario; antes "Guardadas"): sección sin filtros, arriba de
-// "Campañas para ti", con todas las favoritas activas; sin favoritas no sale.
+// "Campañas favoritas" (antes "Guardadas"): pestaña sin filtros, con estado vacío si no hay favoritas.
 // Aviso de temáticas (2026-11-02, a pedido del usuario): si la persona no tiene temáticas de interés (las
 // omitió al crear su cuenta), sale el recuadro campanas/AvisoSinTematicas (mismo estilo que el de ubicación),
 // que la lleva a "Mis intereses" de /cuenta; "Ahora no" lo oculta hasta recargar o volver a entrar. Desde el
@@ -41,11 +39,12 @@ import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import BotonCrearCampana from "@/components/campanas/BotonCrearCampana";
 
 // Qué lista se muestra (select "Mostrar"): todas, las favoritas o las de su localidad / cerca de ti.
-const FAVORITAS = "favoritas";
 const TODAS = "";
 const TU_LOCALIDAD = "localidad";
 // Tarjetas esqueleto mientras cargan: dos filas en escritorio (hasta 4 columnas), suficientes en móvil.
-const TARJETAS_DE_CARGA = 6;
+const TARJETAS_DE_CARGA = 8;
+const POR_PAGINA = 8;
+type Pestana = "favoritas" | "paraTi" | "todas";
 // Subtítulo de las secciones (Campañas favoritas y Todas las campañas; 2026-11-13). El de "Campañas para ti" lo pinta
 // CampanasParaTi con su prop `descripcion`, con las mismas clases.
 const CLASE_DE_SUBTITULO = "mt-1 max-w-2xl text-[13px] text-system-600 max-md:text-[12px] max-md:leading-5";
@@ -81,9 +80,22 @@ function guardarVistaDeCampanas(vistaCuadricula: boolean): void {
   window.dispatchEvent(new Event(EVENTO_VISTA_CAMPANAS));
 }
 
-/** Línea entre las partes de la pantalla: favoritas, para ti y todas las campañas (2026-11-10). */
-function Separador() {
-  return <hr className="mb-8 mt-3 border-system-200 max-md:mb-6 max-md:mt-2" />;
+function Paginacion({ pagina, total, alCambiar, nombre }: { pagina: number; total: number; alCambiar: (pagina: number) => void; nombre: string }) {
+  const paginas = Math.ceil(total / POR_PAGINA);
+  if (paginas <= 1) return null;
+  const inicio = Math.max(1, Math.min(pagina - 1, paginas - 2));
+  const visibles = Array.from({ length: Math.min(3, paginas) }, (_, i) => inicio + i);
+  return (
+    <nav aria-label={`Páginas de ${nombre}`} className="mt-5 flex flex-wrap items-center justify-center gap-2">
+      <button type="button" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] disabled:opacity-40">Anterior</button>
+      {visibles.map((numero) => (
+        <button key={numero} type="button" aria-label={`Página ${numero} de ${nombre}`} aria-current={numero === pagina ? "page" : undefined} onClick={() => alCambiar(numero)} className={`min-w-9 rounded-lg border px-3 py-2 text-[13px] font-semibold ${numero === pagina ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"}`}>
+          {numero}
+        </button>
+      ))}
+      <button type="button" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] disabled:opacity-40">Siguiente</button>
+    </nav>
+  );
 }
 
 /**
@@ -138,6 +150,9 @@ export default function CampanasPage() {
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   // "Campañas para ti" (2026-10-27): las mismas de /inicio, arriba de los filtros.
   const [paraTi, setParaTi] = useState<CampanaParaTi[]>([]);
+  const [pestanaActiva, setPestanaActiva] = useState<Pestana>("todas");
+  const [paginas, setPaginas] = useState<Record<Pestana, number>>({ favoritas: 1, paraTi: 1, todas: 1 });
+  const cambiarPagina = (pestana: Pestana, pagina: number) => setPaginas((actual) => ({ ...actual, [pestana]: pagina }));
   const [seleccionParaTi, setFiltrosParaTi] = useState<ValoresDeFiltros>({
     ...FILTROS_VACIOS, vista: TODAS,
   });
@@ -233,7 +248,6 @@ export default function CampanasPage() {
 
   const vistas = [
     { valor: TODAS, etiqueta: "Mostrar: todas" },
-    { valor: FAVORITAS, etiqueta: "Favoritas" },
     {
       valor: TU_LOCALIDAD,
       etiqueta: zona
@@ -244,7 +258,7 @@ export default function CampanasPage() {
     },
   ];
 
-  const porVista = vista === FAVORITAS ? favoritas : vista === TU_LOCALIDAD ? enMiEstado : campaigns;
+  const porVista = vista === TU_LOCALIDAD ? enMiEstado : campaigns;
 
   const esDeMisIntereses = (tema: string) => misIntereses.has(claveDeTematica(tema));
 
@@ -277,9 +291,20 @@ export default function CampanasPage() {
   const deLaVistaParaTi = filtrosParaTi.vista === TU_LOCALIDAD ? recomendadasLocales : recomendadas;
   const coincidencias = filtrarCampanas(deLaVistaParaTi, filtrosParaTi, (c) => c.tag, "alguno");
   const paraTiVisibles = coincidencias.map((c) => recomendacionPorId.get(c.id)!);
+  const paginaDe = (pestana: Pestana, total: number) => Math.min(paginas[pestana], Math.max(1, Math.ceil(total / POR_PAGINA)));
+  const paginaFavoritas = paginaDe("favoritas", favoritas.length);
+  const paginaParaTi = paginaDe("paraTi", paraTiVisibles.length);
+  const paginaTodas = paginaDe("todas", filtered.length);
+  const favoritasPaginadas = favoritas.slice((paginaFavoritas - 1) * POR_PAGINA, paginaFavoritas * POR_PAGINA);
+  const paraTiPaginadas = paraTiVisibles.slice((paginaParaTi - 1) * POR_PAGINA, paginaParaTi * POR_PAGINA);
+  const todasPaginadas = filtered.slice((paginaTodas - 1) * POR_PAGINA, paginaTodas * POR_PAGINA);
   const sinResultadosPorTipo = coincidencias.length === 0 && filtrosParaTi.tipo &&
     filtrarCampanas(deLaVistaParaTi, { ...filtrosParaTi, tipo: "" }, (c) => c.tag).length > 0;
-  const temasParaTi = [...new Set(recomendadas.map((c) => c.tag).filter(esDeMisIntereses))].sort((a, b) => a.localeCompare(b, "es"));
+  // Ofrecer todas las temáticas de las recomendaciones, también las que llegan por ubicación.
+  // Las elegidas en el perfil aparecen primero.
+  const temasParaTi = [...new Set(recomendadas.map((c) => c.tag).filter(Boolean))].sort(
+    (a, b) => Number(esDeMisIntereses(b)) - Number(esDeMisIntereses(a)) || a.localeCompare(b, "es")
+  );
   const vistasParaTi = [
     { valor: TODAS, etiqueta: "Mostrar: todas" },
     ...(lugarDelFiltro ? [{ valor: TU_LOCALIDAD, etiqueta: `${zona ? "Cerca de ti" : "Tu localidad"}: ${lugarDelFiltro}` }] : []),
@@ -299,6 +324,7 @@ export default function CampanasPage() {
   const avisoDeUbicacion = <AvisoDeUbicacion zona={zona} />;
 
   function cambiarBusqueda(clave: keyof ValoresDeFiltros, valor: string) {
+    cambiarPagina("todas", 1);
     if (clave === "q" || clave === "orden") setBusqueda((actual) => ({ ...actual, [clave]: valor }));
     else if (clave === "vista") {
       eligioVista.current = true;
@@ -321,16 +347,27 @@ export default function CampanasPage() {
             Explora las campañas activas y elige en cuáles participar con fotos, videos, audios, archivos o texto.
           </p>
         </div>
-        <div className="flex shrink-0 flex-col items-end gap-2">
+        <div className="shrink-0">
           <BotonCrearCampana variant="primary" size="sm" className="whitespace-nowrap max-md:max-w-[126px] max-md:px-2.5 max-md:py-1.5 max-md:text-[11.5px] max-md:leading-4">
             Crear campaña
           </BotonCrearCampana>
-          <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />
         </div>
       </div>
 
-      {!cargando && !error && favoritas.length > 0 && (
-        <>
+      <div role="tablist" aria-label="Secciones de campañas" className="mb-6 flex gap-5 overflow-x-auto border-b border-system-200">
+        {([
+          ["favoritas", "Campañas favoritas", favoritas.length],
+          ["paraTi", "Campañas para ti", paraTiVisibles.length],
+          ["todas", "Todas las campañas", filtered.length],
+        ] as const).map(([clave, titulo, cantidad]) => (
+          <button key={clave} id={`pestana-${clave}`} type="button" role="tab" aria-selected={pestanaActiva === clave} aria-controls={`panel-${clave}`} disabled={(cargando || Boolean(error)) && clave !== "todas"} onClick={() => setPestanaActiva(clave)} className={`shrink-0 border-b-2 px-1 pb-3 text-[14px] font-semibold disabled:opacity-50 ${pestanaActiva === clave ? "border-brand-600 text-brand-700" : "border-transparent text-system-600 hover:text-system-900"}`}>
+            {titulo} <span className="ml-1 text-[12px]">({cantidad})</span>
+          </button>
+        ))}
+      </div>
+
+      {pestanaActiva === "favoritas" && (
+        <div id="panel-favoritas" role="tabpanel" aria-labelledby="pestana-favoritas">
           <section aria-labelledby="campanas-favoritas" className="mb-6 max-md:mb-5">
             <div className="mb-3">
               <h2 id="campanas-favoritas" className="text-lg font-extrabold text-system-900">
@@ -341,20 +378,25 @@ export default function CampanasPage() {
                 Las campañas activas que marcaste con la estrella, para tenerlas a la mano y volver a participar.
               </p>
             </div>
+            <div className="mb-2 flex justify-end">
+              <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />
+            </div>
+            {favoritas.length === 0 && !cargando ? <p className="text-sm text-system-600">Aún no tienes campañas favoritas.</p> : null}
             <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3"}>
-              {favoritas.map((campaign) => (
+              {favoritasPaginadas.map((campaign) => (
                 <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} hrefAlAbrir={`/campanas/${campaign.id}`} />
               ))}
             </div>
+            <Paginacion pagina={paginaFavoritas} total={favoritas.length} alCambiar={(pagina) => cambiarPagina("favoritas", pagina)} nombre="campañas favoritas" />
           </section>
-          <Separador />
-        </>
+        </div>
       )}
 
-      {!cargando && !error && (
+      {pestanaActiva === "paraTi" && !cargando && !error && (
+        <div id="panel-paraTi" role="tabpanel" aria-labelledby="pestana-paraTi">
         <CampanasParaTi
           id="campanas-para-ti"
-          campanas={conParaTi ? paraTiVisibles : []}
+          campanas={conParaTi ? paraTiPaginadas : []}
           descripcion="Campañas activas de tus temáticas de interés o de tu zona."
           avisos={
             <>
@@ -363,18 +405,23 @@ export default function CampanasPage() {
             </>
           }
           filtros={
-            conParaTi && recomendadas.length > 0 ? (
+            <>
+              <div className="mb-2 flex justify-end">
+                <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />
+              </div>
+              {conParaTi && recomendadas.length > 0 ? (
               <BarraDeFiltros
                 valores={filtrosParaTi}
                 vistas={vistasParaTi}
                 tematicas={temasParaTi}
                 textoSinTematica="Cualquier temática"
                 etiquetasPorTematica={etiquetasAprobadasPorTema(recomendadas)}
-                onCambiar={(clave, valor) => setFiltrosParaTi((actual) => conFiltro(actual, clave, valor))}
+                onCambiar={(clave, valor) => { setFiltrosParaTi((actual) => conFiltro(actual, clave, valor)); cambiarPagina("paraTi", 1); }}
                 ordenRedondeado
                 colapsableEnMovil
               />
-            ) : null
+              ) : null}
+            </>
           }
           vacio={
             !conParaTi ? (
@@ -413,22 +460,25 @@ export default function CampanasPage() {
               />
             ) : null;
           }}
-          className="mb-6 max-md:mb-5"
+          paginacion={<Paginacion pagina={paginaParaTi} total={paraTiVisibles.length} alCambiar={(pagina) => cambiarPagina("paraTi", pagina)} nombre="campañas para ti" />}
         />
+        </div>
       )}
 
-      {!cargando && !error && <Separador />}
-
+      {pestanaActiva === "todas" && <div id="panel-todas" role="tabpanel" aria-labelledby="pestana-todas">
       <div className="mb-3">
         <h2 id="todas-las-campanas" className="text-lg font-extrabold text-system-900">
           Todas las campañas
         </h2>
         <p className={CLASE_DE_SUBTITULO}>
-          Todas las campañas activas de la plataforma. Con la barra de abajo puedes buscarlas, mostrar solo tus favoritas
-          o las de tu localidad, filtrarlas por temática, subtemática o tipo de dato y ordenarlas.
+          Todas las campañas activas de la plataforma. Con la barra de abajo puedes buscarlas, mostrar las de tu localidad,
+          filtrarlas por temática, subtemática o tipo de dato y ordenarlas.
         </p>
       </div>
 
+      <div className="mb-2 flex justify-end">
+        <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />
+      </div>
       {!cargando && !error && (
         <BarraDeFiltros
           ordenRedondeado
@@ -465,7 +515,6 @@ export default function CampanasPage() {
               ? mensajeSinTiposDeDato(
                   tipoActivo,
                   describirLista("campañas", {
-                    favoritas: vista === FAVORITAS,
                     tematica: temaActivo,
                     etiqueta: etiquetaActiva,
                     lugar: vista === TU_LOCALIDAD ? lugarDelAviso : "",
@@ -476,19 +525,19 @@ export default function CampanasPage() {
               : "Ninguna campaña coincide con la búsqueda."
             : temaActivo
               ? "No hay campañas de esta temática en esta lista."
-              : vista === FAVORITAS
-                ? "Aún no tienes campañas favoritas."
-                : vista === TU_LOCALIDAD
+              : vista === TU_LOCALIDAD
                   ? `Por ahora no hay campañas activas en ${lugarDelFiltro}.`
                   : "Todavía no hay campañas activas."}
         </p>
       ) : (
         <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3"}>
-          {filtered.map((campaign) => (
+          {todasPaginadas.map((campaign) => (
             <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} hrefAlAbrir={`/campanas/${campaign.id}`} />
           ))}
         </div>
       )}
+      <Paginacion pagina={paginaTodas} total={filtered.length} alCambiar={(pagina) => cambiarPagina("todas", pagina)} nombre="todas las campañas" />
+      </div>}
     </div>
   );
 }

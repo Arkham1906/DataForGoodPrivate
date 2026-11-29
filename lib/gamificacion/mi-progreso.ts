@@ -397,7 +397,9 @@ export async function obtenerCalendarioDeRacha(
         `SELECT a.id, c.name AS campana, a.description, a.status, a.calificacion,
                 to_char(a.submitted_at AT TIME ZONE $4, 'YYYY-MM-DD') AS dia,
                 (SELECT SUM(m.exp)::int FROM exp_movimientos m
-                  WHERE m.aporte_id = a.id AND m.usuario_id = $1 AND m.tipo IN ('aporte', 'ajuste_invalidacion')) AS exp
+                  WHERE m.aporte_id = a.id AND m.usuario_id = $1
+                    AND (m.tipo IN ('aporte', 'ajuste_invalidacion')
+                      OR (m.tipo = 'ajuste_admin' AND m.clave_idempotencia = 'reporte-descartado:' || a.id::text))) AS exp
           FROM aportes a JOIN campanas c ON c.id = a.campaign_id
           WHERE a.user_id = $1
             AND a.submitted_at >= ($2::date::timestamp AT TIME ZONE $4)

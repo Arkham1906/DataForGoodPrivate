@@ -1,4 +1,4 @@
-// "Campañas para ti": hasta 3 campañas activas para la persona (de sus intereses, de su estado o las
+// "Campañas para ti": campañas activas para la persona (de sus intereses, de su estado o las
 // más concurridas), con por qué se le recomiendan. Sin estado ni efectos: lo usan /inicio (Server
 // Component) y /campanas ("Explorar campañas" del menú, componente cliente; 2026-10-27). Los datos salen de
 // campanasParaTi() de lib/usuarios/inicio.ts (en /campanas, vía GET /api/campanas?paraTi=true).
@@ -27,6 +27,7 @@ export default function CampanasParaTi({
   accion,
   avisos,
   filtros,
+  paginacion,
   vacio,
   vistaCuadricula = true,
   cuatroColumnas = false,
@@ -47,11 +48,13 @@ export default function CampanasParaTi({
   avisos?: ReactNode;
   /** Filtros de la sección, debajo del título (en /campanas, las filas de botones; 2026-11-10). */
   filtros?: ReactNode;
+  /** Controles de página cuando hay más campañas que las visibles. */
+  paginacion?: ReactNode;
   /** Qué mostrar sin campañas; sin él, no se dibuja la sección. */
   vacio?: ReactNode;
   /** En /campanas, sigue la preferencia compartida de lista o cuadrícula. */
   vistaCuadricula?: boolean;
-  /** /campanas usa cuatro tarjetas por fila en pantallas amplias; /inicio conserva tres. */
+  /** Cuatro tarjetas por fila en pantallas amplias. */
   cuatroColumnas?: boolean;
   /** Permite que /campanas reutilice sus Campaign completos para mostrar el diseño de portada. */
   renderTarjeta?: (campana: CampanaParaTi) => ReactNode;
@@ -111,6 +114,7 @@ export default function CampanasParaTi({
               })}
         </div>
       )}
+      {paginacion}
     </section>
   );
 }

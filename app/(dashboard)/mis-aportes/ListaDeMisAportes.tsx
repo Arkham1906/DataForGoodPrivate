@@ -33,7 +33,6 @@ const PESTANAS_DE_ESTADO: {
   titulo: string;
   descripcion: string;
   vacia: string;
-  punto: string;
 }[] = [
   {
     estado: "rechazado",
@@ -41,7 +40,6 @@ const PESTANAS_DE_ESTADO: {
     titulo: "Rechazados",
     descripcion: "No se aceptaron. Abre cada uno para ver el motivo.",
     vacia: "No tienes aportes rechazados.",
-    punto: "bg-error-500",
   },
   {
     estado: "pendiente",
@@ -49,7 +47,6 @@ const PESTANAS_DE_ESTADO: {
     titulo: "En revisión",
     descripcion: "Esperan la decisión de quien creó la campaña o de su revisor.",
     vacia: "No tienes aportes en revisión.",
-    punto: "bg-warning-500",
   },
   {
     estado: "aceptado",
@@ -57,7 +54,6 @@ const PESTANAS_DE_ESTADO: {
     titulo: "Aceptados",
     descripcion: "Ya cuentan para la meta de su campaña.",
     vacia: "Todavía no tienes aportes aceptados.",
-    punto: "bg-success-500",
   },
 ];
 
@@ -177,25 +173,23 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
         idPanel="panel-de-mis-aportes"
         elegida={actual.clave}
         onElegir={elegirPestana}
-        pestanas={PESTANAS_DE_ESTADO.map((p) => ({ clave: p.clave, titulo: p.titulo, cantidad: porPestana[p.estado].length, punto: p.punto }))}
+        pestanas={PESTANAS_DE_ESTADO.map((p) => ({ clave: p.clave, titulo: p.titulo, cantidad: porPestana[p.estado].length }))}
       />
 
-      <div className="mb-3 hidden lg:flex">
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div>
-          {hayFiltros && <div className="mt-2 flex items-center justify-between gap-3"><p className="text-[12px] text-system-500">{filtrados.length} de {items.length} aportes</p><Button size="sm" onClick={limpiarFiltros}>Limpiar filtros</Button></div>}
-        </div>
+      <div className="mb-3 hidden lg:block">
+        <div className="mb-2 flex justify-end"><SelectorDeVistaAportes /></div>
+        <div className="flex flex-wrap items-center gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div>
+        {hayFiltros && <div className="mt-2 flex items-center justify-between gap-3"><p className="text-[12px] text-system-500">{filtrados.length} de {items.length} aportes</p><Button size="sm" onClick={limpiarFiltros}>Limpiar filtros</Button></div>}
       </div>
 
-      <div className="mb-5 flex gap-2 lg:hidden"><Button type="button" size="sm" onClick={() => setFiltrosAbiertos(true)} aria-haspopup="dialog" aria-expanded={filtrosAbiertos}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" /></svg>Filtros{hayFiltros ? ` (${filtrados.length})` : ""}</Button></div>
+      <div className="mb-5 flex items-center justify-between gap-2 lg:hidden"><Button type="button" size="sm" onClick={() => setFiltrosAbiertos(true)} aria-haspopup="dialog" aria-expanded={filtrosAbiertos}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" /></svg>Filtros{hayFiltros ? ` (${filtrados.length})` : ""}</Button><SelectorDeVistaAportes /></div>
 
 
       {filtrosAbiertos && <div className="fixed inset-0 z-50 flex items-end bg-system-900/40 p-3 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-filtros"><div className="max-h-[90vh] w-full overflow-y-auto rounded-xl bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="titulo-filtros" className="text-base font-extrabold text-system-900">Filtrar mis aportes</h2><button type="button" onClick={() => setFiltrosAbiertos(false)} className="rounded-full p-2 text-xl leading-none text-system-600 hover:bg-system-100" aria-label="Cerrar filtros">×</button></div><div className="flex flex-col gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div><div className="mt-5 flex items-center justify-between gap-3 border-t border-system-200 pt-4"><p className="text-[12px] text-system-500">{hayFiltros ? `${filtrados.length} de ${items.length} aportes` : "Sin filtros"}</p><div className="flex gap-2"><Button size="sm" onClick={limpiarFiltros}>Limpiar</Button><Button variant="primary" size="sm" onClick={() => setFiltrosAbiertos(false)}>Aplicar</Button></div></div></div></div>}
 
       <div role="tabpanel" id="panel-de-mis-aportes" aria-labelledby={idDePestana(actual.clave)}>
-        <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="mb-3">
           <p className="min-w-0 text-[12.5px] text-system-600">{actual.descripcion}</p>
-          <SelectorDeVistaAportes />
         </div>
         {porPestana[pestana].length > 0 ? <ListadoDeAportes items={porPestana[pestana]} /> : (
           <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">

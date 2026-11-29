@@ -33,8 +33,8 @@ import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacio
 
 
 /**
- * Los formularios de rechazo y de bloqueo aparecen en la columna derecha, lejos de los
- * botones del final: al abrirse, se llevan a la vista. Función fuera del componente para
+ * El formulario de rechazo aparece debajo del aporte, lejos de los botones del final:
+ * al abrirse, se lleva a la vista. Función fuera del componente para
  * que React la llame solo al montar el formulario (no en cada tecla).
  */
 function llevarALaVista(formulario: HTMLFormElement | null) {
@@ -60,6 +60,7 @@ export default function RevisionAportePage() {
   // Si el autor ya está baneado de la campaña se ofrece quitar el baneo en vez de banearlo otra vez.
   const [autorBaneado, setAutorBaneado] = useState(false);
   const [calificacion, setCalificacion] = useState<CalificacionDeAporte | 0>(0);
+  const [calificando, setCalificando] = useState(false);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -91,6 +92,7 @@ export default function RevisionAportePage() {
   if (!item) return <PantallaEsqueleto tipo="detalle" etiqueta="Cargando aporte…" />;
 
   const contributionId = item.id;
+  const contenidoVersion = item.contenidoVersion;
 
   async function review(status: "aceptado" | "rechazado", rejectionReason?: string) {
     // Solo se califica al aceptar (2026-11-07): un rechazo no pide estrellas.
@@ -106,6 +108,7 @@ export default function RevisionAportePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status,
+          contenidoVersion,
           rejectionReason,
           ...(status === "aceptado" ? { calificacion } : {}),
           ...(status === "rechazado" && inapropiado ? { inapropiado: true } : {}),
@@ -129,7 +132,9 @@ export default function RevisionAportePage() {
   }
 
   function approve() {
-    void review("aceptado");
+    setCalificacion(0);
+    setActionError(null);
+    setCalificando(true);
   }
 
   function confirmReject(e: React.FormEvent) {
@@ -232,7 +237,6 @@ export default function RevisionAportePage() {
   const canReject = Boolean(reason) || customReason.trim().length > 0;
   const alreadyReviewed = item.status === "aceptado" || item.status === "rechazado";
   const esAnonimo = item.userId === null;
-  const calificacionMostrada = item.calificacion != null;
 
 
   return (
@@ -270,147 +274,43 @@ export default function RevisionAportePage() {
       {aviso && <p className="mb-4 rounded border border-warning-500 bg-warning-50 p-3 text-[12.5px] text-warning-800">{aviso}</p>}
 
 
-      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1.35fr)_minmax(360px,1fr)]">
+      <div className="grid gap-6">
         {item.archivoBorrado ? (
-          <div className="flex h-44 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500">
+          <div className="order-2 flex h-44 w-full items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500 lg:mx-auto lg:h-[123px] lg:w-[44%]">
             Archivo borrado
           </div>
         ) : (
-          <BotonPantallaCompletaDeAporte
-            aporteId={item.id}
-            tipo={item.fileType}
-            mimeType={item.fileMimeType}
-            sinArchivo={item.sinArchivo}
-            alt="Archivo del aporte"
-            descripcion={item.description}
-          >
-            <ArchivoDelAporte aporteId={item.id} tipo={item.fileType} mimeType={item.fileMimeType} sinArchivo={item.sinArchivo} alt="Archivo del aporte" alto="h-44 lg:h-72" />
-          </BotonPantallaCompletaDeAporte>
+          <div className="order-2 w-full rounded-lg border border-system-200 bg-white p-5 shadow-sm lg:mx-auto lg:w-[44%]">
+            <h2 className="mb-3 text-lg font-extrabold text-system-900">Aporte enviado</h2>
+            <BotonPantallaCompletaDeAporte
+              aporteId={item.id}
+              tipo={item.fileType}
+              mimeType={item.fileMimeType}
+              sinArchivo={item.sinArchivo}
+              alt="Archivo del aporte"
+              descripcion={item.description}
+            >
+              <ArchivoDelAporte aporteId={item.id} tipo={item.fileType} mimeType={item.fileMimeType} sinArchivo={item.sinArchivo} alt="Archivo del aporte" alto="h-44 lg:h-[123px]" />
+            </BotonPantallaCompletaDeAporte>
+          </div>
         )}
 
-        <div>
-          <p className="mb-1.5 text-[12.5px] font-medium text-system-900">
-            Descripción del participante
-          </p>
-          <p className="mb-4 text-[14px] leading-relaxed text-system-600">{item.description}</p>
-
-          {item.caracteristicas && item.caracteristicas.length > 0 && (
-            <div className="mb-4">
-              <p className="mb-1.5 text-[12.5px] font-medium text-system-900">Marcó como aplicable</p>
-              <div className="flex flex-wrap gap-1.5">
-                {item.caracteristicas.map((c) => (
-                  <Tag key={c}>{c}</Tag>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <dl className="mb-4 flex flex-col gap-2 text-[13px]">
-            <div className="flex justify-between">
-              <dt className="text-system-600">Autor</dt>
-              <dd className="font-medium text-system-900">{item.participantName}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-system-600">Enviado</dt>
-              <dd className="font-mono font-medium text-system-900">
-                {new Date(item.submittedAt).toLocaleDateString("es-MX", {
-                  day: "numeric",
-                  month: "short",
-                })}{" "}
-                ·{" "}
-                {new Date(item.submittedAt).toLocaleTimeString("es-MX", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </dd>
-            </div>
-            {item.firstPassBy && (
-              <div className="flex justify-between">
-                <dt className="text-system-600">Revisor</dt>
-                <dd className="font-medium text-system-900">{item.firstPassBy}</dd>
-              </div>
+        <div className="order-1 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+          <h2 className="text-lg font-extrabold text-system-900">Datos del aporte</h2>
+          <dl className="mt-4 flex items-start gap-6 overflow-x-auto text-[13px]">
+            <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Autor</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
+            <div className="min-w-44 flex-1"><dt className="text-[11px] font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
+            {item.caracteristicas && item.caracteristicas.length > 0 && (
+              <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
             )}
-            {calificacionMostrada && (
-              <div className="flex justify-between">
-                <dt className="text-system-600">Calificación</dt>
-                <dd className="text-[16px]"><EstrellasDeCalificacion valor={item.calificacion} /></dd>
-              </div>
-            )}
-            {item.status === "rechazado" && item.rejectionReason && (
-              <div className="flex justify-between gap-4">
-                <dt className="text-system-600">Motivo de rechazo</dt>
-                <dd className="text-right font-medium text-error-700">{item.rejectionReason}</dd>
-              </div>
-            )}
+            <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Enviado</dt><dd className="whitespace-nowrap font-mono text-system-900">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {new Date(item.submittedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+            {item.firstPassBy && <div className="max-w-40 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Revisor</dt><dd className="truncate text-system-900" title={item.firstPassBy}>{item.firstPassBy}</dd></div>}
+            <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Calificación</dt><dd className="whitespace-nowrap">{item.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={item.calificacion} />}</dd></div>
+            {item.status === "rechazado" && item.rejectionReason && <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Motivo de rechazo</dt><dd className="truncate text-error-700" title={item.rejectionReason}>{item.rejectionReason}</dd></div>}
           </dl>
-
-          {!alreadyReviewed && !showRejectForm && (
-            <div className="border-t border-system-200 pt-4 text-center">
-              <p className="mb-2 text-[12.5px] font-semibold text-system-900">
-                Calificación del aporte <span className="text-error-700">*</span>
-              </p>
-              <p className="mb-2 text-[11.5px] text-system-500">Obligatoria para aprobarlo; al rechazar no se pide.</p>
-              <div className="flex justify-center">
-                <SelectorDeCalificacion value={calificacion} onChange={setCalificacion} disabled={submitting} />
-              </div>
-            </div>
-          )}
 
           {actionError && (
             <p className="mb-3 rounded border border-error-700 bg-error-50 p-2 text-[12px] text-error-700">{actionError}</p>
-          )}
-
-          {showRejectForm && (
-            <form ref={llevarALaVista} onSubmit={confirmReject} className="mb-4 rounded-lg border border-error-700 p-4">
-              <p className="mb-2 text-[13px] font-medium text-system-900">
-                Motivo del rechazo <span className="text-error-700">*</span>
-              </p>
-              <select
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                className="mb-2.5 w-full rounded border border-system-300 bg-white px-3 py-2.5 text-[13px] text-system-900 outline-none focus:border-brand-600"
-              >
-                <option value="">Selecciona un motivo ▾</option>
-                {MOTIVOS_DE_RECHAZO.map((r) => (
-                  <option key={r} value={r}>
-                    {r}
-                  </option>
-                ))}
-              </select>
-              <Field label="O redacta el motivo">
-                <Textarea
-                  rows={3}
-                  value={customReason}
-                  onChange={(e) => setCustomReason(e.target.value)}
-                  placeholder="Motivo técnico o de contenido"
-                />
-              </Field>
-              {esAnonimo && (
-                <label className="mb-3 flex items-start gap-2 text-[12.5px] text-system-900">
-                  <input
-                    type="checkbox"
-                    checked={inapropiado}
-                    onChange={(e) => setInapropiado(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    <span className="font-medium">Contenido inapropiado</span>
-                    <span className="block text-[11.5px] text-system-500">
-                      Úsalo solo si el contenido es ofensivo, ilegal o dañino. Si un mismo dispositivo junta varios, se
-                      bloquea en toda la plataforma.
-                    </span>
-                  </span>
-                </label>
-              )}
-              <p className="mb-3 text-[11.5px] text-system-500">
-                {item.userId === null
-                  ? "Obligatorio al rechazar. Es un aporte anónimo: queda registrado, pero nadie lo recibe."
-                  : "Obligatorio al rechazar. El participante lo verá en Mis aportes."}
-              </p>
-              <Button variant="danger" type="submit" disabled={!canReject || submitting}>
-                Confirmar rechazo
-              </Button>
-            </form>
           )}
 
           {item.reporte ? (
@@ -456,6 +356,44 @@ export default function RevisionAportePage() {
           </VentanaDeConfirmacion>
         </div>
       </div>
+
+      {showRejectForm && (
+        <form ref={llevarALaVista} onSubmit={confirmReject} className="mt-6 rounded-lg border border-error-700 bg-white p-4">
+          <p className="mb-2 text-[13px] font-medium text-system-900">
+            Motivo del rechazo <span className="text-error-700">*</span>
+          </p>
+          <select
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            className="mb-2.5 w-full rounded border border-system-300 bg-white px-3 py-2.5 text-[13px] text-system-900 outline-none focus:border-brand-600"
+          >
+            <option value="">Selecciona un motivo ▾</option>
+            {MOTIVOS_DE_RECHAZO.map((r) => (
+              <option key={r} value={r}>{r}</option>
+            ))}
+          </select>
+          <Field label="O redacta el motivo">
+            <Textarea rows={3} value={customReason} onChange={(e) => setCustomReason(e.target.value)} placeholder="Motivo técnico o de contenido" />
+          </Field>
+          {esAnonimo && (
+            <label className="mb-3 flex items-start gap-2 text-[12.5px] text-system-900">
+              <input type="checkbox" checked={inapropiado} onChange={(e) => setInapropiado(e.target.checked)} className="mt-0.5" />
+              <span>
+                <span className="font-medium">Contenido inapropiado</span>
+                <span className="block text-[11.5px] text-system-500">
+                  Úsalo solo si el contenido es ofensivo, ilegal o dañino. Si un mismo dispositivo junta varios, se bloquea en toda la plataforma.
+                </span>
+              </span>
+            </label>
+          )}
+          <p className="mb-3 text-[11.5px] text-system-500">
+            {item.userId === null
+              ? "Obligatorio al rechazar. Es un aporte anónimo: queda registrado, pero nadie lo recibe."
+              : "Obligatorio al rechazar. El participante lo verá en Mis aportes."}
+          </p>
+          <Button variant="danger" type="submit" disabled={!canReject || submitting}>Confirmar rechazo</Button>
+        </form>
+      )}
 
       {esAnonimo && !item.archivoBorrado && !item.sinArchivo && !alreadyReviewed && (
         <div className="mt-6 rounded-lg border border-system-200 p-4">
@@ -515,7 +453,7 @@ export default function RevisionAportePage() {
         ) : (
            <div className="order-1 flex w-full justify-center gap-2 sm:order-1 sm:col-start-2 sm:row-start-1 sm:w-auto sm:justify-self-center">
             <Button size="sm" onClick={() => setShowRejectForm(true)} disabled={submitting}>Rechazar</Button>
-            <Button size="sm" variant="primary" onClick={approve} disabled={submitting || !calificacion}>
+            <Button size="sm" variant="primary" onClick={approve} disabled={submitting || showRejectForm}>
               Aprobar aporte
             </Button>
           </div>
@@ -539,6 +477,20 @@ export default function RevisionAportePage() {
         )}
       </div>
 
+      <VentanaDeConfirmacion
+        abierto={calificando}
+        titulo="Calificar y aprobar aporte"
+        textoConfirmar="Confirmar aprobación"
+        textoOcupado="Guardando…"
+        ocupado={submitting}
+        confirmarDeshabilitado={!calificacion}
+        onCancelar={() => { setCalificando(false); setCalificacion(0); }}
+        onConfirmar={() => void review("aceptado")}
+      >
+        <p className="mb-3 text-[13px] text-system-600">Elige una calificación de 1 a 5 estrellas para aprobar este aporte.</p>
+        <SelectorDeCalificacion value={calificacion} onChange={setCalificacion} disabled={submitting} />
+        {actionError && <p className="mt-3 text-[12px] text-error-700">{actionError}</p>}
+      </VentanaDeConfirmacion>
     </div>
   );
 }

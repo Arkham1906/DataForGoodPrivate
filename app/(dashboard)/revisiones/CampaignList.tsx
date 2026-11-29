@@ -141,20 +141,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
         <p className="mt-1 text-[13px] text-system-600">Administra las campañas que tienes asignadas para revisar.</p>
       </div>
 
-      <BarraDeFiltros
-        ordenRedondeado
-        valores={{ ...filtros, vista: activeTab }}
-        vistas={ESTADOS_DEL_REVISOR}
-        tematicas={tematicas}
-        onCambiar={cambiarFiltro}
-        colapsableEnMovil
-      />
-
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <h2 className="truncate text-lg font-extrabold text-system-900">{title}</h2>
-          {!loading && <Tag tone={completed ? "default" : "on"}>{visibleCampaigns.length}</Tag>}
-        </div>
+      <div className="mb-2 flex justify-end">
         <div role="group" aria-label="Cambiar vista de campañas" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
           <span
             aria-hidden="true"
@@ -189,6 +176,22 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
               <rect x="14" y="14" width="6" height="6" rx="1" />
             </svg>
           </Button>
+        </div>
+      </div>
+
+      <BarraDeFiltros
+        ordenRedondeado
+        valores={{ ...filtros, vista: activeTab }}
+        vistas={ESTADOS_DEL_REVISOR}
+        tematicas={tematicas}
+        onCambiar={cambiarFiltro}
+        colapsableEnMovil
+      />
+
+      <div className="mb-4 flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className="truncate text-lg font-extrabold text-system-900">{title}</h2>
+          {!loading && <Tag tone={completed ? "default" : "on"}>{visibleCampaigns.length}</Tag>}
         </div>
       </div>
 

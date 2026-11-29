@@ -300,9 +300,9 @@ export default function CampaignDetailPage() {
         <>
           {reporteDeEstaCampana && campaign.creatorId && (
             <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4">
-              <h2 className="text-[13.5px] font-bold text-system-900">Reporte de esta campaña</h2>
+              <h2 className="text-[13.5px] font-bold text-system-900">Amonestación de esta campaña</h2>
               <p className="mt-1 text-[12.5px] text-system-600">
-                Puedes elegir un aviso, una suspensión o un baneo para el creador. La sanción resolverá los reportes pendientes de esta campaña.
+                Puedes elegir un aviso, una suspensión o un baneo para el creador. La sanción resolverá las amonestaciones pendientes de esta campaña.
               </p>
               <Link
                 href={rutasDeModeracion("supervision").sancionar(campaign.creatorId, claveDeReporte ?? undefined)}

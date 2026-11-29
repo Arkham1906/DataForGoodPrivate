@@ -12,7 +12,7 @@ import { obtenerUsuario } from "@/lib/usuarios/directorio";
 import { reportesPendientesContra, supervisorPuedeVerClaveDeReportes } from "@/lib/reportes/reportes";
 import { leerClaveDeReportes } from "@/lib/reportes/motivos";
 import type { Moderador } from "@/lib/moderacion/moderador";
-import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import { AVISOS_PARA_BANEO } from "@/lib/usuarios/escala-de-avisos";
 import FormularioDeSancion from "./FormularioDeSancion";
 
@@ -34,6 +34,8 @@ export default async function PantallaDeSancionar({
   reportes?: string;
 }) {
   const rutas = rutasDeModeracion(zona);
+  const plural = nombreDeReporte(zona, 2);
+  const esAmonestacion = zona === "supervision";
   const u = await obtenerUsuario(usuarioId);
   if (!u) notFound();
   const esSuCuenta = moderador.tipo === "usuario" && moderador.usuarioId === Number(u.id);
@@ -47,7 +49,7 @@ export default async function PantallaDeSancionar({
   return (
     <div>
       {clave ? (
-        <Volver href={rutas.reportes}>Volver a reportes</Volver>
+        <Volver href={rutas.reportes}>Volver a {plural}</Volver>
       ) : (
         <Volver href={rutas.sanciones}>Volver a sanciones</Volver>
       )}
@@ -72,21 +74,21 @@ export default async function PantallaDeSancionar({
       {clave && reportes ? (
         <Aviso
           tono="aviso"
-          titulo={`Por ${reportes.reportes} ${reportes.reportes === 1 ? "reporte" : "reportes"} ${reportes.titulo}`}
+          titulo={`Por ${reportes.reportes} ${nombreDeReporte(zona, reportes.reportes)} ${reportes.titulo}`}
           className="mb-4 max-w-xl"
         >
           {reportes.motivos.length > 0 ? `Motivos: ${reportes.motivos.join(" · ")}. ` : ""}
-          Al aplicar la sanción, esos reportes quedan resueltos con ella. {u.nombre} no sabrá quién lo reportó.
+          Al aplicar la sanción, {esAmonestacion ? "esas amonestaciones quedan resueltas" : "esos reportes quedan resueltos"} con ella. {u.nombre} no sabrá quién lo reportó.
         </Aviso>
       ) : clave ? (
         <Aviso tono="neutro" className="mb-4 max-w-xl">
-          Ya no quedan reportes pendientes de ese caso contra {u.nombre}. Si aplicas una sanción, no quedará ligada a ellos.
+          Ya no quedan {plural} pendientes de ese caso contra {u.nombre}. Si aplicas una sanción, no quedará ligada a {esAmonestacion ? "ellas" : "ellos"}.
         </Aviso>
       ) : null}
 
       {esSuCuenta ? (
         <Aviso tono="neutro" className="max-w-xl">
-          Es tu cuenta: no puedes darte un aviso ni banearte. Si hay reportes contra ti, los resuelve otro supervisor.
+          Es tu cuenta: no puedes darte un aviso ni banearte. Si hay {plural} contra ti, {esAmonestacion ? "las" : "los"} resuelve otro supervisor.
         </Aviso>
       ) : (
       <Tarjeta className="max-w-xl">

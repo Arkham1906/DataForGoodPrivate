@@ -14,6 +14,7 @@ import { sqlSinResponsableDeReportes } from "@/lib/reportes/alcance";
 const TIPOS_DE_APORTES: ReadonlySet<TipoDeNotificacion> = new Set([
   "aporte_aceptado",
   "aporte_rechazado",
+  "aporte_restituido",
   "racha_interrumpida",
   "racha_en_riesgo",
   "racha_por_empezar",

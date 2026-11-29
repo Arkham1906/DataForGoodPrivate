@@ -11,7 +11,7 @@
 import { Aviso, Encabezado, formatearNumero } from "@/components/sistema/ui";
 import { contarReportesPendientes, listarReportes, type FiltroDeReportes } from "@/lib/reportes/reportes";
 import { cuentaDelModerador, type Moderador } from "@/lib/moderacion/moderador";
-import type { ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { nombreDeReporte, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import { formatearFechaYHora } from "@/lib/usuarios/directorio";
 import ListaDeReportes, { type GrupoParaLista } from "./ListaDeReportes";
 import PestanasDeModeracion from "./PestanasDeModeracion";
@@ -38,6 +38,9 @@ export default async function PantallaDeReportes({
   filtros?: { q?: string; tipo?: string };
 }) {
   const filtro: FiltroDeReportes = estado === "resueltos" ? "resueltos" : "pendientes";
+  const singular = nombreDeReporte(zona, 1);
+  const plural = nombreDeReporte(zona, 2);
+  const esAmonestacion = zona === "supervision";
   const propia = cuentaDelModerador(moderador);
   const supervisorId = zona === "supervision" && moderador.tipo === "usuario" ? moderador.usuarioId : null;
 
@@ -85,24 +88,24 @@ export default async function PantallaDeReportes({
       <PestanasDeModeracion zona={zona} />
 
       <Encabezado
-        titulo="Reportes"
-        descripcion="Lo que reportaron las personas sobre campañas y aportes, agrupado por caso. Elige una sanción para la persona reportada o descarta el reporte."
+        titulo={zona === "supervision" ? "Amonestaciones" : "Reportes"}
+        descripcion={`Lo que reportaron las personas sobre campañas y aportes, agrupado por caso. Elige una sanción para la persona reportada o descarta ${esAmonestacion ? "la" : "el"} ${singular}.`}
         subtitulo={
           pendientes.reportes === 0
-            ? "Sin reportes pendientes"
-            : `${formatearNumero(pendientes.reportes)} ${pendientes.reportes === 1 ? "reporte pendiente" : "reportes pendientes"} en ${formatearNumero(pendientes.casos)} ${pendientes.casos === 1 ? "caso" : "casos"}`
+            ? `Sin ${plural} pendientes`
+            : `${formatearNumero(pendientes.reportes)} ${nombreDeReporte(zona, pendientes.reportes)} ${pendientes.reportes === 1 ? "pendiente" : "pendientes"} en ${formatearNumero(pendientes.casos)} ${pendientes.casos === 1 ? "caso" : "casos"}`
         }
       />
 
       <FiltrosEnLaUrl
-        tituloPanelMovil="Filtros de reportes"
-        busqueda={{ etiqueta: "Buscar reportes", placeholder: "Buscar por campaña, persona o motivo" }}
+        tituloPanelMovil={`Filtros de ${plural}`}
+        busqueda={{ etiqueta: `Buscar ${plural}`, placeholder: "Buscar por campaña, persona o motivo" }}
         listas={[
           {
             clave: "estado",
-            etiqueta: "Estado del reporte",
+            etiqueta: `Estado ${esAmonestacion ? "de la" : "del"} ${singular}`,
             todas: "Estado: pendientes",
-            opciones: [{ valor: "resueltos", etiqueta: "Resueltos" }],
+            opciones: [{ valor: "resueltos", etiqueta: esAmonestacion ? "Resueltas" : "Resueltos" }],
           },
           {
             clave: "tipo",
@@ -119,10 +122,10 @@ export default async function PantallaDeReportes({
 
       {grupos.length === 0 ? (
         <p className="py-7 text-[13px] text-system-600">
-          {filtro === "pendientes" ? "No hay reportes por revisar." : "Todavía no se ha resuelto ningún reporte."}
+          {filtro === "pendientes" ? `No hay ${plural} por revisar.` : `Todavía no se ha resuelto ${esAmonestacion ? "ninguna" : "ningún"} ${singular}.`}
         </p>
       ) : paraLista.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">Ningún reporte coincide con los filtros.</p>
+        <p className="py-7 text-[13px] text-system-600">{esAmonestacion ? "Ninguna" : "Ningún"} {singular} coincide con los filtros.</p>
       ) : (
         <>
           {paraLista.length < grupos.length && (
@@ -137,7 +140,7 @@ export default async function PantallaDeReportes({
         creó la campaña o un revisor (va contra quien lo envió). La persona reportada no se entera ni sabe quién
         la reportó: si das el aviso, recibe solo el aviso, que queda en el registro de sanciones. Escala de
         avisos: 1.º mensaje, 2.º suspensión de 2 días, 3.º de 7 días, 4.º baneo y correo a la lista negra.
-        Resueltos muestra los últimos 300.{propia ? " Los reportes contra ti no aparecen aquí: los resuelve otro supervisor." : ""}
+        Se muestran los últimos 300 casos resueltos.{propia ? ` ${esAmonestacion ? "Las" : "Los"} ${plural} contra ti no aparecen aquí: ${esAmonestacion ? "las" : "los"} resuelve otro supervisor.` : ""}
       </Aviso>
     </div>
   );

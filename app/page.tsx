@@ -3,7 +3,7 @@
 // Se arma en cada visita y se actualiza en vivo (ActualizacionEnVivo, 2026-10-31; antes revalidate = 300). Las
 // consultas van en try/catch: si la BD no responde, las cifras salen en 0 en vez de tumbar la página.
 // Diseño del 2026-11-06 (a pedido del usuario, con kaggle.com como referencia de estructura y estilo): portada
-// centrada con ilustración propia, secciones con etiqueta en mono y mucho aire, tarjetas y pestañas.
+// centrada con ilustración propia, secciones con etiqueta en mono y mucho aire y tarjetas.
 
 import Link from "next/link";
 import PublicHeader from "@/components/layout/PublicHeader";
@@ -16,7 +16,7 @@ import { BASE_PATH } from "@/lib/base-path";
 import FranjaDeCampo from "@/components/landing/FranjaDeCampo";
 import TarjetaDeConjunto from "@/components/landing/TarjetaDeConjunto";
 import PalabraRotativa from "@/components/landing/PalabraRotativa";
-import PestanasDeCampanas, { type CampanaDePortada, type PestanaDeCampanas } from "@/components/landing/PestanasDeCampanas";
+import CampanasDestacadas, { type CampanaDePortada } from "@/components/landing/CampanasDestacadas";
 import TarjetaDeCampanaPublica from "@/components/campanas/TarjetaDeCampanaPublica";
 import { buscarCampanasParaExplorar } from "@/lib/campanas/publicas";
 import { retraso } from "@/lib/animaciones";
@@ -134,11 +134,7 @@ async function obtenerCifras(): Promise<CifrasReales> {
 const FECHA_CORTA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /** La lista de participación también alimenta las cinco tarjetas de la franja. */
-const ORDENES_DE_LA_VITRINA = [
-  { clave: "participacion", nombre: "Más participación", sql: "est.participants DESC, est.current_contributions DESC, c.id DESC", limite: 5 },
-  { clave: "recientes", nombre: "Recientes", sql: "c.start_date DESC NULLS LAST, c.id DESC", limite: 4 },
-  { clave: "por-cerrar", nombre: "Por cerrar", sql: "c.end_date ASC NULLS LAST, c.id", limite: 4 },
-];
+const ORDEN_DE_LA_VITRINA = "est.participants DESC, est.current_contributions DESC, c.id DESC";
 
 async function campanasDeLaVitrina(orden: string, limite: number): Promise<CampanaDePortada[]> {
   const result = await pool.query(
@@ -165,15 +161,13 @@ async function campanasDeLaVitrina(orden: string, limite: number): Promise<Campa
   }));
 }
 
-/** Pestañas de la vitrina; vacío si no hay campañas activas o la BD no responde. */
-async function obtenerVitrina(): Promise<PestanaDeCampanas[]> {
+/** Campañas destacadas; vacío si no hay campañas activas o la BD no responde. */
+async function obtenerVitrina(): Promise<CampanaDePortada[]> {
   try {
     // Una programada cuya hora de inicio ya llegó entra sin esperar a la tarea de cada minuto.
     await activateScheduledCampaigns();
     await finalizeExpiredCampaigns();
-    const listas = await Promise.all(ORDENES_DE_LA_VITRINA.map((o) => campanasDeLaVitrina(o.sql, o.limite)));
-    if (listas[0].length === 0) return [];
-    return ORDENES_DE_LA_VITRINA.map((o, i) => ({ clave: o.clave, nombre: o.nombre, campanas: listas[i] }));
+    return await campanasDeLaVitrina(ORDEN_DE_LA_VITRINA, 5);
   } catch {
     return [];
   }
@@ -238,7 +232,7 @@ export default async function LandingPage() {
   // Con datos desde siempre se pinta la sección; los periodos cortos pueden venir vacíos (lo dice la tabla).
   const tablas = await obtenerTablasPorPeriodo();
   const tablaDeLideres = tablaTieneDatos(tablas.siempre) ? tablas : null;
-  const campanasDestacadas = vitrina.find((p) => p.clave === "participacion")?.campanas ?? [];
+  const campanasDestacadas = vitrina;
 
   return (
     <div className="min-h-screen bg-white">
@@ -331,7 +325,7 @@ export default async function LandingPage() {
             <EncabezadoDeSeccion
               id="campanas-recientes"
               etiqueta="Lo más reciente"
-              titulo="Campañas recién abiertas"
+              titulo="Campañas más recientes"
               texto="Las últimas campañas que empezaron a recibir aportes, de todas las temáticas."
               enlace={{ href: "/explorar", texto: "Ver todas" }}
             />
@@ -356,7 +350,7 @@ export default async function LandingPage() {
               enlace={{ href: "/explorar", texto: "Ver todas" }}
             />
             <div className="landing-revelar">
-              <PestanasDeCampanas pestanas={vitrina} />
+              <CampanasDestacadas campanas={vitrina} />
             </div>
           </section>
         )}

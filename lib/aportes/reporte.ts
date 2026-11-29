@@ -58,7 +58,7 @@ export async function rechazarPorReporte(
   // Mismo candado que una decisión normal: el cambio y el recálculo de contadores van juntos.
   await client.query(`SELECT 1 FROM campanas WHERE id = $1 FOR NO KEY UPDATE`, [fila.campaign_id]);
   const cambio = await client.query(
-    `UPDATE aportes SET status = 'rechazado', rejection_reason = $2,
+    `UPDATE aportes SET status = 'rechazado', rejection_reason = $2, calificacion = NULL,
             first_pass_by = CASE WHEN $4 THEN $3 ELSE first_pass_by END,
             first_pass_by_user_id = CASE WHEN $4 THEN $5::int ELSE first_pass_by_user_id END,
             reviewed_at = NOW(), updated_at = NOW()
@@ -156,6 +156,14 @@ export async function reportarASupervision(entrada: {
   let rechazo: Awaited<ReturnType<typeof rechazarPorReporte>>;
   try {
     await client.query("BEGIN");
+    await client.query(`SELECT 1 FROM campanas WHERE id = $1 FOR NO KEY UPDATE`, [fila.campaign_id]);
+    const actual = await client.query(`
+      SELECT status, rejection_reason, calificacion, first_pass_by, first_pass_by_user_id, reviewed_at
+      FROM aportes WHERE id = $1 FOR UPDATE`, [entrada.aporteId]);
+    if (!actual.rows[0]) {
+      await client.query("ROLLBACK");
+      return { ok: false, status: 404, error: "Aporte no encontrado" };
+    }
     // Uno por aporte (2026-11-07, decisión del usuario), también contra los reportes de antes que hizo
     // "Reportar a quien aportó" (origen 'usuario', uno por persona). Si dos personas reportan a la vez, lo
     // cuida el índice único reportes_aporte_uno_a_supervision (23505).
@@ -166,9 +174,10 @@ export async function reportarASupervision(entrada: {
     if (!previo.rowCount) {
       try {
         guardado = await client.query(
-          `INSERT INTO reportes (tipo, campana_id, aporte_id, reportado_id, reportado_por, motivo, descripcion, origen)
-           VALUES ('aporte', $1, $2, $3, $4, $5, $6, 'supervision')`,
-          [fila.campaign_id, entrada.aporteId, fila.user_id, entrada.revisor.id, motivoDeLista || null, descripcion || null]
+          `INSERT INTO reportes (tipo, campana_id, aporte_id, reportado_id, reportado_por, motivo, descripcion, origen, aporte_estado_anterior)
+           VALUES ('aporte', $1, $2, $3, $4, $5, $6, 'supervision', $7::jsonb)`,
+          [fila.campaign_id, entrada.aporteId, fila.user_id, entrada.revisor.id, motivoDeLista || null, descripcion || null,
+            JSON.stringify(actual.rows[0])]
         );
       } catch (error) {
         if ((error as { code?: string }).code !== "23505") throw error;
@@ -183,6 +192,8 @@ export async function reportarASupervision(entrada: {
       motivo,
       actor: { id: entrada.revisor.id, nombre: entrada.revisor.nombre, esRevisor: !esCreador },
     });
+    // También cubre un aporte aceptado de una campaña finalizada: el reporte no cambia su estado.
+    await client.query(`UPDATE aportes SET calificacion = NULL WHERE id = $1`, [entrada.aporteId]);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
