@@ -22,7 +22,7 @@
 
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
-import { ZONA_DE_CAMPANAS, hoyEnTepic } from "@/lib/fecha-de-tepic";
+import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { DIFICILES_DEL_CATALOGO, SELECCION_DE_MISIONES } from "./catalogos";
 import { evaluarProgresoDe } from "./evaluacion";
@@ -80,17 +80,12 @@ async function contextoDeSeleccion(client: Pick<PoolClient, "query">, intereses:
   const tiposR = await client.query<{ tipo: string }>(
     `SELECT DISTINCT t.tipo FROM campana_tipos t JOIN campanas c ON c.id = t.campana_id WHERE c.status = 'activa'`,
   );
-  const campanasR = await client.query<{ tematica: string; especial: boolean }>(
-    `SELECT c.tematica, (e.campana_id IS NOT NULL) AS especial
-      FROM campanas c
-      LEFT JOIN campana_especial e ON e.campana_id = c.id AND $1::date BETWEEN e.inicio AND e.fin
-      WHERE c.status = 'activa'`,
-    [hoyEnTepic()],
+  const campanasR = await client.query<{ tematica: string }>(
+    `SELECT c.tematica FROM campanas c WHERE c.status = 'activa'`,
   );
   return {
     tiposDisponibles: new Set(tiposR.rows.map((t) => t.tipo)),
     hayCampanasDeInteres: campanasR.rows.some((c) => intereses.includes(c.tematica)),
-    hayCampanasEspeciales: campanasR.rows.some((c) => c.especial),
   };
 }
 
@@ -216,16 +211,13 @@ export async function actualizarMisiones(
       cuota: number;
       calificacion: number | null;
       caracteres: number;
-      especial: boolean;
     }>(
       `SELECT a.file_type AS tipo, a.status, (EXTRACT(EPOCH FROM a.submitted_at) * 1000)::float8 AS enviado,
               to_char(a.submitted_at AT TIME ZONE $2, 'YYYY-MM-DD') AS dia,
               a.campaign_id AS campana_id, c.tematica, c.quota_per_user AS cuota, a.calificacion,
-              char_length(a.description) AS caracteres,
-              COALESCE((a.submitted_at AT TIME ZONE $2)::date BETWEEN e.inicio AND e.fin, false) AS especial
+              char_length(a.description) AS caracteres
         FROM aportes a
         JOIN campanas c ON c.id = a.campaign_id
-        LEFT JOIN campana_especial e ON e.campana_id = c.id
         WHERE a.user_id = $1`,
       [usuarioId, ZONA_DE_CAMPANAS],
     );
@@ -249,7 +241,6 @@ export async function actualizarMisiones(
         estrellas: a.status === "aceptado" ? a.calificacion : null,
         caracteres: a.caracteres,
         deInteres: intereses.includes(a.tematica),
-        especial: a.especial,
       })),
       guardadas: guardadasR.rows.map((g) => g.instante),
       inscripciones: inscripcionesR.rows.map((i) => i.instante),

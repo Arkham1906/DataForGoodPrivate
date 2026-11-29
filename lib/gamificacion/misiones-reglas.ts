@@ -46,7 +46,6 @@ export type CondicionDeMision = {
   /** Largo mínimo de la descripción. */
   minCaracteres?: number;
   soloDeInteres?: boolean;
-  soloEspeciales?: boolean;
 };
 
 export type Dificultad = "normal" | "dificil";
@@ -137,8 +136,6 @@ export type AporteParaMision = {
   estrellas: number | null;
   caracteres: number;
   deInteres: boolean;
-  /** La campaña era especial cuando se envió. */
-  especial: boolean;
 };
 
 export type DatosParaMisiones = {
@@ -183,15 +180,14 @@ function diasSeguidos(dias: string[]): number {
  * tarde suma al periodo en que se envió. El resultado nunca pasa del objetivo.
  */
 export function avanceDeMision(condicion: CondicionDeMision, datos: DatosParaMisiones, periodo: Periodo): number {
-  const { mide, objetivo, tipos, soloAceptados, minEstrellas, minCaracteres, soloDeInteres, soloEspeciales } = condicion;
+  const { mide, objetivo, tipos, soloAceptados, minEstrellas, minCaracteres, soloDeInteres } = condicion;
   const validos = datos.aportes.filter(
     (a) =>
       (!soloAceptados || a.aceptado) &&
       (!tipos || tipos.includes(a.tipo)) &&
       (!minEstrellas || (a.estrellas ?? 0) >= minEstrellas) &&
       (!minCaracteres || a.caracteres >= minCaracteres) &&
-      (!soloDeInteres || a.deInteres) &&
-      (!soloEspeciales || a.especial),
+      (!soloDeInteres || a.deInteres),
   );
   const delPeriodo = validos.filter((a) => enPeriodo(a.enviadoEn, periodo));
 
@@ -266,7 +262,6 @@ export type MisionParaElegir = { clave: string; grupo: string | null; condicion:
 export type ContextoDeSeleccion = {
   tiposDisponibles: ReadonlySet<string>;
   hayCampanasDeInteres: boolean;
-  hayCampanasEspeciales: boolean;
 };
 
 export function misionPosible(c: CondicionDeMision, contexto: ContextoDeSeleccion): boolean {
@@ -275,8 +270,7 @@ export function misionPosible(c: CondicionDeMision, contexto: ContextoDeSeleccio
   if (contexto.tiposDisponibles.size === 0) return false;
   if (usaAportes && tipos.length === 0) return false;
   if (c.mide === "tipos_distintos" && tipos.length < c.objetivo) return false;
-  if (c.soloDeInteres && !contexto.hayCampanasDeInteres) return false;
-  return !c.soloEspeciales || contexto.hayCampanasEspeciales;
+  return !c.soloDeInteres || contexto.hayCampanasDeInteres;
 }
 
 /** FNV-1a: el mismo texto da siempre el mismo número. */

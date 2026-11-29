@@ -270,8 +270,7 @@ export const TEXTOS = {
     tematicaListaTitulo: "Campañas",
     campanaAportes: (aportes: number) => `${n(aportes)} ${plural(aportes, "aporte", "aportes")}`,
 
-    campanaTipo: (tematica: string, especial: number | null) =>
-      `Campaña de ${tematica}${especial ? `, especial ×${n(especial)}` : ""}`,
+    campanaTipo: (tematica: string) => `Campaña de ${tematica}`,
     metaColectiva: (todos: number, meta: number, tuyos: number) =>
       `${n(todos)} de ${n(meta)} aportes aprobados entre todas las personas que participan. ${n(tuyos)} ${plural(tuyos, "es tuyo", "son tuyos")}.`,
     sinMeta: (todos: number, tuyos: number) =>
@@ -298,8 +297,7 @@ export const TEXTOS = {
     calculoPendiente: "Sabrás cuánta EXP te da cuando lo acepten.",
     calculo: (base: number, calidad: string, factor: string | null, exp: number, motivoFactor: string) =>
       `${n(base)} EXP del tipo × ${calidad} por estrellas${factor ? ` × ${factor} de extra ${motivoFactor}` : ""} = ${n(exp)} EXP`,
-    motivoDelFactor: (potenciador: boolean, especial: boolean) =>
-      potenciador && especial ? "(potenciador y campaña especial)" : potenciador ? "(potenciador)" : especial ? "(campaña especial)" : "",
+    motivoDelFactor: (potenciador: boolean) => (potenciador ? "(potenciador)" : ""),
     notaPendiente: "Todavía lo están revisando. Mientras tanto, puedes eliminarlo desde el detalle.",
     notaRechazado: "Este aporte no fue aceptado, así que no recibe estrellas ni EXP.",
     verDetalle: "Ver el detalle del aporte",
@@ -340,8 +338,7 @@ export const TEXTOS = {
     tambienEn: "También en",
     tambienEnConLinea: (nombres: string[]) => `La línea punteada del mapa la une con ${nombres.join(", ")}.`,
     tambienEnSinLinea: "Ninguna otra de tus campañas está ahí, así que no tiene nodo en el mapa.",
-    campanaTipoConSubtematica: (subtematica: string, especial: number | null) =>
-      `Campaña · ${subtematica}${especial ? `, especial ×${n(especial)}` : ""}`,
+    campanaTipoConSubtematica: (subtematica: string) => `Campaña · ${subtematica}`,
 
     estados: {
       aceptado: "Aceptado",

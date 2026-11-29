@@ -671,7 +671,7 @@ function Panel({
       a.estado === "pendiente"
         ? T.calculoPendiente
         : d && a.exp != null && a.exp > 0
-          ? T.calculo(d.base, decimal(d.multCalidad), d.factor !== 1 ? decimal(d.factor) : null, a.exp, T.motivoDelFactor(d.conPotenciador, d.conCampanaEspecial))
+          ? T.calculo(d.base, decimal(d.multCalidad), d.factor !== 1 ? decimal(d.factor) : null, a.exp, T.motivoDelFactor(d.conPotenciador))
           : null;
     cuerpo = (
       <>
@@ -721,7 +721,7 @@ function Panel({
     const c = campanaDe(sel.campana);
     const nodo = geo.campanas.find((x) => x.id === c.id);
     const sub = nodo ? subDe(nodo.subtematica) : undefined;
-    tipo = sub ? T.campanaTipoConSubtematica(nombreDeSub(sub), c.especial) : T.campanaTipo(c.tematica, c.especial);
+    tipo = sub ? T.campanaTipoConSubtematica(nombreDeSub(sub)) : T.campanaTipo(c.tematica);
     titulo = c.nombre;
     volver = sel.sub
       ? { texto: nombreDeSub(subDe(sel.sub) ?? { nombre: "" }), a: { ...sel, campana: null } }

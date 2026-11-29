@@ -25,7 +25,7 @@
     {"clave": "d_detalle_largo", "nombre": "Envía un aporte con una descripción de 250 caracteres o más", "periodicidad": "diaria", "grupo": "detalle", "activa": true, "condicion": {"mide": "aportes", "objetivo": 1, "minCaracteres": 250}, "recompensa": {"tipo": "exp", "cantidad": 5}},
     {"clave": "d_guardar", "nombre": "Guarda una campaña que te interese", "periodicidad": "diaria", "grupo": "favoritos", "activa": true, "condicion": {"mide": "campanas_guardadas", "objetivo": 1}, "recompensa": {"tipo": "exp", "cantidad": 5}},
     {"clave": "d_interes", "nombre": "Envía un aporte a una campaña de tus temáticas de interés", "periodicidad": "diaria", "grupo": "interes", "activa": true, "condicion": {"mide": "aportes", "objetivo": 1, "soloDeInteres": true}, "recompensa": {"tipo": "exp", "cantidad": 5}},
-    {"clave": "d_especial", "nombre": "Aporta en una campaña especial", "periodicidad": "diaria", "grupo": "especial", "activa": true, "condicion": {"mide": "aportes", "objetivo": 1, "soloEspeciales": true}},
+    {"clave": "d_especial", "nombre": "Aporta en una campaña especial", "periodicidad": "diaria", "grupo": "especial", "activa": false, "condicion": {"mide": "aportes", "objetivo": 1}},
     {"clave": "d_un_aceptado", "nombre": "Logra un aporte aceptado", "periodicidad": "diaria", "grupo": "aceptacion", "activa": true, "condicion": {"mide": "aportes", "objetivo": 1, "soloAceptados": true}, "recompensa": {"tipo": "exp", "cantidad": 10}},
     {"clave": "dos_aceptados", "nombre": "Logra 2 aportes aceptados", "periodicidad": "diaria", "grupo": "aceptacion", "activa": true, "condicion": {"mide": "aportes", "objetivo": 2, "soloAceptados": true}, "recompensa": {"tipo": "exp", "cantidad": 10}},
     {"clave": "d_sobresaliente", "nombre": "Logra un aporte de 4★ o más", "periodicidad": "diaria", "grupo": "aceptacion", "activa": true, "condicion": {"mide": "aportes", "objetivo": 1, "soloAceptados": true, "minEstrellas": 4}, "recompensa": {"tipo": "exp", "cantidad": 10}},
@@ -61,7 +61,7 @@
     {"clave": "guarda_campana", "nombre": "Guarda una campaña en favoritos", "periodicidad": "semanal", "grupo": "favoritos", "activa": true, "condicion": {"mide": "campanas_guardadas", "objetivo": 1}, "recompensa": {"tipo": "exp", "cantidad": 20}},
     {"clave": "s_tres_guardadas", "nombre": "Guarda 3 campañas en favoritos", "periodicidad": "semanal", "grupo": "favoritos", "activa": true, "condicion": {"mide": "campanas_guardadas", "objetivo": 3}, "recompensa": {"tipo": "exp", "cantidad": 20}},
     {"clave": "s_tres_interes", "nombre": "Envía 3 aportes en tus temáticas de interés", "periodicidad": "semanal", "grupo": "interes", "activa": true, "condicion": {"mide": "aportes", "objetivo": 3, "soloDeInteres": true}, "recompensa": {"tipo": "exp", "cantidad": 20}},
-    {"clave": "s_tres_especial", "nombre": "Envía 3 aportes en campañas especiales", "periodicidad": "semanal", "grupo": "especial", "activa": true, "condicion": {"mide": "aportes", "objetivo": 3, "soloEspeciales": true}},
+    {"clave": "s_tres_especial", "nombre": "Envía 3 aportes en campañas especiales", "periodicidad": "semanal", "grupo": "especial", "activa": false, "condicion": {"mide": "aportes", "objetivo": 3}},
     {"clave": "s_tres_detallados", "nombre": "Envía 3 aportes con descripciones de 120 caracteres o más", "periodicidad": "semanal", "grupo": "detalle", "activa": true, "condicion": {"mide": "aportes", "objetivo": 3, "minCaracteres": 120}, "recompensa": {"tipo": "exp", "cantidad": 20}}
   ]
 }
