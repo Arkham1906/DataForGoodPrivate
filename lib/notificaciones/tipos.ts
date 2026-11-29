@@ -17,6 +17,8 @@ export type TipoDeNotificacion =
   // Subió de rango, o una medalla subió de nivel (lib/gamificacion/evaluacion.ts, RF-GAM-49, 61, 62; 2026-11-09).
   | "rango_ascenso"
   | "medalla_nivel"
+  // Objetos del avatar de rangos ya alcanzados antes de que existieran (lib/gamificacion/evaluacion.ts, 2026-11-29).
+  | "objetos_retroactivos"
   // A las 16:00 sin aporte de hoy (lib/gamificacion/racha.ts, RF-GAM-61; 2026-11-10): con racha de 2 días o más,
   // para cuidarla; sin racha, para empezarla.
   | "racha_en_riesgo"

@@ -12,6 +12,7 @@ import { mayorSecuenciaSinRechazo, nivelPorValor, type MedidaDeMedalla, type Niv
 import { rutaDePantalla } from "./pantallas-de-progreso";
 import { ENFOQUE_ACTIVO } from "./enfoque-activo";
 import { nombreDeRangoConEnfoque } from "./rangos";
+import { etapaVisual } from "./avatar-capas";
 
 type Consultor = Pick<PoolClient, "query">;
 
@@ -247,10 +248,12 @@ async function evaluarRango(client: Consultor, usuarioId: number | string): Prom
       racha: r.req_racha,
       misiones: r.req_misiones,
     };
-    const recompensas: Record<string, unknown>[] = [
-      { tipo: "etapa_avatar", etapa: r.etapa_avatar ?? r.numero },
-      { tipo: "insignia", rango: r.numero },
-    ];
+    // La etapa del avatar solo cambia en los rangos 5, 9, 13, 17 y 20 (6 etapas visuales, 2026-11-29).
+    const recompensas: Record<string, unknown>[] = [];
+    if (etapaVisual(r.numero) > etapaVisual(r.numero - 1)) {
+      recompensas.push({ tipo: "etapa_avatar", etapa: etapaVisual(r.numero) });
+    }
+    recompensas.push({ tipo: "insignia", rango: r.numero });
     const objeto = await client.query<{ id: number; nombre: string }>(
       `SELECT id, nombre FROM objetos WHERE rango_exclusivo = $1 AND activo`,
       [r.numero],
@@ -366,9 +369,51 @@ async function evaluarMedallas(client: Consultor, usuarioId: number | string): P
  * es el mismo siempre. El llamador ya bloqueó usuario_progreso de la persona (FOR UPDATE).
  */
 export async function evaluarProgreso(client: Consultor, usuarioId: number | string): Promise<NuevaNotificacion[]> {
+  const antes = await client.query<{ rango_actual: number }>(
+    `SELECT rango_actual FROM usuario_progreso WHERE usuario_id = $1`,
+    [usuarioId],
+  );
   const avisosDeRango = await evaluarRango(client, usuarioId);
+  const avisosDeObjetos = await entregarObjetosDeRango(client, usuarioId, antes.rows[0]?.rango_actual ?? 1);
   const avisosDeMedallas = await evaluarMedallas(client, usuarioId);
-  return [...avisosDeRango, ...avisosDeMedallas];
+  return [...avisosDeRango, ...avisosDeObjetos, ...avisosDeMedallas];
+}
+
+/**
+ * Objetos del avatar de los rangos alcanzados (L1, 2026-11-29): uno por rango, una sola copia por persona. Los del
+ * ascenso de ahora ya salen en su celebración; los de rangos alcanzados antes de que existieran (D2, decisión del
+ * 25 nov) se entregan con un aviso propio.
+ */
+async function entregarObjetosDeRango(
+  client: Consultor,
+  usuarioId: number | string,
+  rangoAnterior: number,
+): Promise<NuevaNotificacion[]> {
+  const { rows } = await client.query<{ rango: number; nombre: string }>(
+    `WITH nuevos AS (
+       INSERT INTO usuario_objetos (usuario_id, objeto_id, clave_idempotencia)
+       SELECT $1, o.id, 'rango:' || o.rango_exclusivo || ':objeto:' || o.id
+         FROM objetos o
+         JOIN usuario_progreso p ON p.usuario_id = $1
+        WHERE o.activo AND o.rango_exclusivo IS NOT NULL AND o.rango_exclusivo <= p.rango_actual
+       ON CONFLICT DO NOTHING
+       RETURNING objeto_id
+     )
+     SELECT o.rango_exclusivo AS rango, o.nombre FROM nuevos JOIN objetos o ON o.id = nuevos.objeto_id
+      ORDER BY o.rango_exclusivo`,
+    [usuarioId],
+  );
+  const anteriores = rows.filter((r) => r.rango <= rangoAnterior);
+  if (anteriores.length === 0) return [];
+  return [
+    {
+      usuarioId,
+      tipo: "objetos_retroactivos",
+      titulo: TEXTOS.avisos.objetosRetroactivosTitulo,
+      mensaje: TEXTOS.avisos.objetosRetroactivos(anteriores.map((r) => r.nombre)),
+      metadata: { rangos: anteriores.map((r) => r.rango) },
+    },
+  ];
 }
 
 /** Después del COMMIT. notificar() nunca lanza. */

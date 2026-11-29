@@ -189,6 +189,26 @@ export const TEXTOS = {
     rachaEnRiesgo: (dias: number) => `Llevas ${n(dias)} días seguidos aportando. Un aporte hoy la mantiene.`,
     rachaPorEmpezarTitulo: "Empieza una racha",
     rachaPorEmpezar: "Un aporte hoy es tu primer día de racha. Cada día seguido suma.",
+    /** Objetos del avatar de rangos que la persona ya había alcanzado antes de que existieran (D2, 2026-11-29). */
+    objetosRetroactivosTitulo: "Tienes objetos nuevos para tu avatar",
+    objetosRetroactivos: (nombres: readonly string[]) =>
+      nombres.length === 1
+        ? `Por los rangos que ya alcanzaste, recibiste: ${nombres[0]}.`
+        : `Por los rangos que ya alcanzaste, recibiste ${n(nombres.length)} objetos: ${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}.`,
+  },
+
+  /** Avatar: «Cómo te ves» y lo equipado (2026-11-29, /api/avatar). */
+  avatar: {
+    errores: {
+      cuerpo: "Elige un cuerpo de la lista.",
+      piel: "Elige uno de los tres tonos de piel.",
+      peinado: "Ese peinado no está disponible para el cuerpo que elegiste.",
+      ranura: "Ese lugar del avatar no existe.",
+      objeto: "Indica qué objeto quieres ponerle a tu avatar.",
+      noLoTienes: "Ese objeto todavía no es tuyo.",
+      otraRanura: "Ese objeto va en otro lugar del avatar.",
+      pose: "Solo los objetos de la mano se pueden llevar colgados o en la mano.",
+    },
   },
 
   /** Camino de rangos (pestaña Progreso), su tabla de requisitos y la ficha de cada rango. */

@@ -140,8 +140,21 @@ export function rutaDeArchivo(manifiesto: Manifiesto, relativa: string): { clave
   return null;
 }
 
-/** El manifiesto sin las capas de etapas que la persona aún no alcanza (RNF-GAM-14). */
-export function manifiestoVisible(manifiesto: Manifiesto, etapa: number): Manifiesto {
-  const capas = Object.fromEntries(Object.entries(manifiesto.capas).filter(([clave]) => etapaQueRequiere(clave) <= etapa));
+/** Clave del objeto al que pertenece una capa (cosmético o mascota), o null si es de la figura. */
+export function objetoDeLaCapa(clave: string): string | null {
+  const [tipo, objeto] = clave.split("/");
+  return ["cabeza", "cuello", "espalda", "mano", "mascota"].includes(tipo) ? (objeto ?? null) : null;
+}
+
+/** ¿La persona puede ver esta capa? Etapa alcanzada (RNF-GAM-14) y, si es de un objeto, que lo tenga. */
+export function capaVisible(clave: string, etapa: number, poseidos: ReadonlySet<string>): boolean {
+  if (etapaQueRequiere(clave) > etapa) return false;
+  const objeto = objetoDeLaCapa(clave);
+  return objeto === null || poseidos.has(objeto);
+}
+
+/** El manifiesto con solo lo que la persona puede ver: sin etapas no alcanzadas ni objetos que no tiene. */
+export function manifiestoVisible(manifiesto: Manifiesto, etapa: number, poseidos: ReadonlySet<string>): Manifiesto {
+  const capas = Object.fromEntries(Object.entries(manifiesto.capas).filter(([clave]) => capaVisible(clave, etapa, poseidos)));
   return { ...manifiesto, capas };
 }
