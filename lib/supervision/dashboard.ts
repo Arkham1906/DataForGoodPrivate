@@ -17,6 +17,7 @@
 // lib/pendientes/del-panel.ts); reportes: todos los pendientes (los ve todos en /supervisar/reportes).
 
 import { pool } from "@/lib/db";
+import { campanaEnAlcance, clavesVisiblesPara } from "@/lib/supervision/alcance-tematico";
 import { sqlSinTicketDeDatos } from "@/lib/tickets/crear";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { contarReportesPendientes } from "@/lib/reportes/reportes";
@@ -114,8 +115,9 @@ export async function obtenerDashboardDelSupervisor(
   const de = condicionesDe(quien);
   try {
     const [esperaR, dictamenesR, actividadR, motivosR, supervisadasR, porResolverR, reportes] = await Promise.all([
-      pool.query<{ id: number; name: string; creator_name: string | null; desde: Date | null; tuya: boolean }>(
-        `SELECT c.id, c.name, c.creator_name, c.en_revision_desde AS desde, ${de.tuya} AS tuya
+      pool.query<{ id: number; name: string; creator_name: string | null; desde: Date | null; tuya: boolean; tematica: string }>(
+        `SELECT c.id, c.name, c.creator_name, c.en_revision_desde AS desde, ${de.tuya} AS tuya,
+                COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica
            FROM campanas c
           WHERE c.status = 'en_revision'
             AND ${de.porDictaminar}
@@ -170,7 +172,10 @@ export async function obtenerDashboardDelSupervisor(
       usuarioId === null ? contarReportesPendientes() : contarReportesPendientes(usuarioId, usuarioId),
     ]);
 
-    const espera = esperaR.rows;
+    // Alcance temático (2026-11-28): un supervisor con cuenta solo cuenta las libres de su especialidad o sus
+    // intereses (y las que nadie cubre); las suyas siempre. El SuperUsuario, todas.
+    const visibles = quien.tipo === "usuario" ? await clavesVisiblesPara(quien.id) : null;
+    const espera = esperaR.rows.filter((r) => !visibles || r.tuya || campanaEnAlcance(r.tematica, visibles));
     const dictamenes = dictamenesR.rows[0];
 
     const conteo = new Map<string, number>();

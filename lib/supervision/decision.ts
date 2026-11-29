@@ -4,6 +4,7 @@
 // lib/supervision/acciones-root.ts (SuperUsuario). Notifican al creador y escriben en audit_log.
 
 import { revalidatePath } from "next/cache";
+import { errorDeAlcance } from "@/lib/supervision/alcance-tematico";
 import type { PoolClient } from "pg";
 
 import { pool } from "@/lib/db";
@@ -62,6 +63,20 @@ export async function tomarCampanaParaSupervisar(
 ): Promise<{ ok: true } | { ok: false; status: 403 | 404 | 409; error: string }> {
   const supervisorId = autor.tipo === "usuario" ? autor.usuarioId : null;
   const porRoot = autor.tipo === "root";
+
+  // Alcance temático (2026-11-28): un supervisor solo toma campañas de su especialidad o sus intereses (o de una
+  // temática que nadie cubre). La que ya es suya no se comprueba.
+  if (autor.tipo === "usuario") {
+    const libre = await pool.query<{ tematica: string }>(
+      `SELECT COALESCE(NULLIF(tematica, ''), tag, '') AS tematica FROM campanas
+        WHERE id = $1 AND status = 'en_revision' AND supervisor_id IS NULL AND NOT supervisado_por_root`,
+      [campanaId],
+    );
+    if (libre.rows[0]) {
+      const fuera = await errorDeAlcance(autor.usuarioId, libre.rows[0].tematica);
+      if (fuera) return { ok: false, status: 403, error: fuera };
+    }
+  }
 
   const tomada = await pool.query(
     `UPDATE campanas
@@ -182,7 +197,8 @@ export async function registrarDecisionDeCampana(
   opciones: { tomarSiEstaLibre?: boolean } = {},
 ): Promise<ResultadoDeDecision> {
   const existing = await pool.query(
-    `SELECT id, status, creator_id, name, start_date, start_time, end_date, end_time, supervisor_id, supervisado_por_root
+    `SELECT id, status, creator_id, name, start_date, start_time, end_date, end_time, supervisor_id, supervisado_por_root,
+            COALESCE(NULLIF(tematica, ''), tag, '') AS tematica_actual
      FROM campanas WHERE id = $1 LIMIT 1`,
     [campanaId],
   );
@@ -205,6 +221,11 @@ export async function registrarDecisionDeCampana(
   // Solo el supervisor que la tomó dictamina (o quien la toma al decidir, si está libre).
   const tomarAlDecidir =
     opciones.tomarSiEstaLibre === true && campana.supervisor_id == null && !campana.supervisado_por_root;
+  // Alcance temático (2026-11-28): antes de validar el rechazo, para no pedir motivo de una que no le toca.
+  if (tomarAlDecidir && autor.tipo === "usuario" && !esSuSupervisor(campana, autor)) {
+    const fuera = await errorDeAlcance(autor.usuarioId, String(campana.tematica_actual ?? ""));
+    if (fuera) return { ok: false, status: 403, error: fuera };
+  }
   if (!esSuSupervisor(campana, autor) && !tomarAlDecidir) {
     return {
       ok: false,

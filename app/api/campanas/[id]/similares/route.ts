@@ -1,5 +1,6 @@
-// GET /api/campanas/[id]/similares — las demás campañas de la misma temática, para decidir si una en
-// revisión se acepta o se rechaza (2026-11-04, lib/supervision/similares.ts). Solo el rol de supervisor; el SuperUsuario
+// GET /api/campanas/[id]/similares — las campañas que se parecen a una en revisión, para decidir si se acepta
+// o se rechaza (2026-11-04, lib/supervision/similares.ts). Desde el 2026-11-28 cada una trae su índice de
+// similitud (`similitud`: índice y porcentaje de temática, título y descripción). Solo el rol de supervisor; el SuperUsuario
 // las lee en el servidor, en /supervisar/[campaignId].
 
 import { NextResponse } from "next/server";

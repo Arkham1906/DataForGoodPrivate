@@ -297,14 +297,14 @@ export default async function PanelDelSistemaPage() {
           Por área
         </h2>
         <p className="mb-3 text-[12.5px] text-system-500">
-          Cuatro cifras de cada área; «Ver detalle» despliega sus repartos y el botón lleva a su dashboard completo.
+          Cuatro cifras de cada área; «Ver detalle» despliega sus repartos y el botón lleva a su tablero completo.
         </p>
 
         <div className="flex flex-col gap-4">
           <Area
             titulo="Usuarios"
             descripcion={`Cuentas de la plataforma · nuevas y con aportes ${enElPeriodo}`}
-            dashboard={{ href: "/usuarios/dashboard", texto: "Dashboard de usuarios" }}
+            dashboard={{ href: "/usuarios/dashboard", texto: "Tablero de usuarios" }}
             cifras={[
               { etiqueta: "Registrados", valor: formatearNumero(usuarios.totalRegistrados) },
               { etiqueta: "Nuevos", valor: formatearNumero(r.usuariosNuevos.actual), nota: enElPeriodo },
@@ -331,7 +331,7 @@ export default async function PanelDelSistemaPage() {
           <Area
             titulo="Campañas"
             descripcion="Estado actual de todas las campañas"
-            dashboard={{ href: "/sistema/campanas/dashboard", texto: "Dashboard de campañas" }}
+            dashboard={{ href: "/sistema/campanas/dashboard", texto: "Tablero de campañas" }}
             cifras={[
               { etiqueta: ETIQUETA_DE_CAMPANA.en_revision.texto, valor: formatearNumero(campanas.porEstado.en_revision) },
               { etiqueta: "Activas", valor: formatearNumero(campanas.porEstado.activa) },
@@ -357,7 +357,7 @@ export default async function PanelDelSistemaPage() {
           <Area
             titulo="Aportes"
             descripcion={`Aportes enviados ${enElPeriodo}; por revisar es la cola de hoy`}
-            dashboard={{ href: "/aportes/dashboard", texto: "Dashboard de aportes" }}
+            dashboard={{ href: "/aportes/dashboard", texto: "Tablero de aportes" }}
             cifras={[
               { etiqueta: "Recibidos", valor: formatearNumero(aportes.enRango) },
               { etiqueta: "Aprobados", valor: formatearNumero(aportes.aprobados) },
@@ -408,11 +408,11 @@ export default async function PanelDelSistemaPage() {
               <Reparto filas={m.sancionesPorTipo} anchoEtiqueta={150} anchoValor={30} />
             </Detalle>
             <p className="text-[12.5px] text-system-600">
-              Las sanciones y la supervisión se gestionan en{" "}
-              <Link href="/supervisar/sanciones" className="font-semibold text-brand-600 hover:underline">
-                Modo supervisor
+              Las sanciones, los tickets y las apelaciones se deciden en Usuarios ›{" "}
+              <Link href="/sanciones" className="font-semibold text-brand-600 hover:underline">
+                Sanciones
               </Link>
-              ; aquí solo se consultan.
+              ; los reportes, en Modo supervisor.
             </p>
           </Area>
         </div>

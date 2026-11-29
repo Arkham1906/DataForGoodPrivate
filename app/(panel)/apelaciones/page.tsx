@@ -7,6 +7,7 @@ import type { Metadata } from "next";
 
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { Aviso, Encabezado, formatearNumero } from "@/components/sistema/ui";
+import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { contarApelacionesPendientes, listarApelacionesDelPanel } from "@/lib/apelaciones/apelaciones";
 import { DIAS_PARA_APELAR, NOMBRE_DE_DECISION, type ClaseDeDecision } from "@/lib/apelaciones/reglas";
 import { busquedaDeLaUrl, coincideConLaBusqueda, cuantosDeCuantos, opcionDeLaUrl } from "@/lib/filtros-en-la-url";
@@ -51,6 +52,8 @@ export default async function ApelacionesPage({
 
   return (
     <div>
+      {/* Pestaña de Usuarios desde el 2026-11-28 (por orden del PM; la ruta no cambió). */}
+      <PestanasDeUsuarios />
       <Encabezado
         titulo="Apelaciones"
         subtitulo={

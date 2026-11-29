@@ -13,6 +13,7 @@ export async function resolverTicketDelPanel(ticketId: string, aprobar: boolean,
   const resultado = await resolverTicket(Number(ticketId), Boolean(aprobar), String(respuesta ?? ""));
   if (resultado.ok) {
     revalidatePath("/tickets");
+    revalidatePath("/sanciones", "layout");
     revalidatePath("/sistema", "layout");
     revalidatePath("/supervisar", "layout");
     revalidatePath("/supervision", "layout");

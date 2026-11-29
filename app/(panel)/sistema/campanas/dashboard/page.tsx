@@ -26,7 +26,7 @@ import {
 } from "@/lib/campanas/sistema";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
-export const metadata: Metadata = { title: "Dashboard de campañas" };
+export const metadata: Metadata = { title: "Tablero de campañas" };
 export const dynamic = "force-dynamic";
 
 const corte = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });

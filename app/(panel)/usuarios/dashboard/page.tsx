@@ -8,7 +8,7 @@ import { Suspense } from "react";
 
 import GraficaDeTiempo from "@/components/ui/GraficaDeTiempo";
 import SelectorDePeriodo from "@/components/ui/SelectorDePeriodo";
-import Subtabs from "@/components/sistema/subtabs";
+import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import {
   Encabezado,
   EnlaceBoton,
@@ -21,7 +21,6 @@ import MetricCard from "@/components/sistema/MetricCard";
 import Tag from "@/components/sistema/Tag";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import {
-  PESTANAS_USUARIOS,
   formatearCorte,
   obtenerDashboardDeUsuarios,
 } from "@/lib/usuarios/dashboard";
@@ -29,7 +28,7 @@ import { periodoDesde, textoDelPeriodo } from "@/lib/periodo";
 import { NOMBRE_DE_UNIDAD } from "@/lib/series-de-tiempo";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
-export const metadata: Metadata = { title: "Dashboard de usuarios" };
+export const metadata: Metadata = { title: "Tablero de usuarios" };
 export const dynamic = "force-dynamic";
 
 export default async function DashboardDeUsuariosPage({
@@ -47,11 +46,7 @@ export default async function DashboardDeUsuariosPage({
 
   return (
     <div>
-      <Subtabs
-        pestanas={PESTANAS_USUARIOS}
-        etiquetaAria="Secciones de usuarios"
-        volverAlMenuEnMovil
-      />
+      <PestanasDeUsuarios />
 
       <Encabezado
         titulo="Usuarios registrados"

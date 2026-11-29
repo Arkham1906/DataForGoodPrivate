@@ -69,6 +69,8 @@
 | `lista_negra_correos` | Correos baneados (2026-10-12, `lib/usuarios/lista-negra.ts`): `email` (PK, minúsculas), `usuario_id`, `sancion_id` (el baneo que lo puso; restaurarlo lo saca), `motivo`. Lo consultan `POST /api/usuarios` y el callback de Google |
 | `audit_log` | Bitácora de acciones sensibles, solo de inserción: `actor_tipo` (`usuario`, `superusuario`, `anonimo`), `actor_id`, `accion`, `objetivo_tipo` + `objetivo_id`, `detalle` JSONB, `ip`. Se escribe con `registrarAuditoria()` (`lib/auditoria.ts`). Índice único parcial `audit_log_reversion_unica` sobre `detalle->>'accionId'` donde `accion = 'supervision.revertir'`: una decisión de supervisor se revierte una sola vez (`lib/usuarios/acciones-supervisor.ts`) |
 
+- **`especialidad_tematicas`** (2026-11-28): grupo de temáticas de cada especialidad (`especialidad_id`, `tematica_id`, CASCADE en las dos, llave primaria de ambas). Decide el alcance de los supervisores (`lib/supervision/alcance-tematico.ts`).
+
 ## 4. Convenciones
 
 - **Nombres:** tablas y columnas en snake_case. Mezclan español (`campanas`, `usuarios`, `motivo`) e inglés (`status`, `created_at`, `campaign_id`). Sigue lo que ya usa la tabla que tocas.

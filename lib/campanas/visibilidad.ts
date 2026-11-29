@@ -3,12 +3,15 @@
 // estado, sin sesión.
 //   - Cualquiera, con o sin sesión: activa, pausada y finalizada.
 //   - El creador: las suyas, en cualquier estado.
-//   - El supervisor (rol): además las que están en revisión (para tomarlas) y las que supervisa.
+//   - El supervisor (rol): además las que supervisa y, de las que están en revisión (para tomarlas), solo las de
+//     su alcance temático (2026-11-28: su especialidad o sus intereses, y las que no cubre nadie;
+//     lib/supervision/alcance-tematico.ts).
 //   - El revisor aceptado de una campaña: esa campaña.
 //   - La sesión raíz: todas.
 // El resto (borrador, en_revision, aceptada/programada, rechazada) responde 404, como si no existiera.
 
 import { hasRootSession } from "@/lib/rootSession";
+import { clavesVisiblesPara, sqlEnAlcance } from "@/lib/supervision/alcance-tematico";
 import type { SessionUser } from "@/lib/session";
 
 export const ESTADOS_PUBLICOS = ["activa", "pausada", "finalizada"] as const;
@@ -29,12 +32,16 @@ export async function condicionDeVisibilidad(
 
   const usuario = `$${desde + 1}`;
   const esSupervisor = `$${desde + 2}`;
+  const supervisor = user.role.includes("supervisor");
+  // En revisión, solo las de su alcance temático (2026-11-28).
+  const visibles = supervisor ? await clavesVisiblesPara(Number(user.id)) : { sinAlcance: true, propias: [], cubiertas: [] };
+  const enAlcance = sqlEnAlcance(alias, `$${desde + 3}`, `$${desde + 4}`, visibles.sinAlcance);
   return {
     sql: `(${alias}.status = ANY(${estados}::text[])
            OR ${alias}.creator_id = ${usuario}
-           OR (${esSupervisor} AND (${alias}.status = 'en_revision' OR ${alias}.supervisor_id = ${usuario}))
+           OR (${esSupervisor} AND ((${alias}.status = 'en_revision' AND ${enAlcance}) OR ${alias}.supervisor_id = ${usuario}))
            OR EXISTS (SELECT 1 FROM campana_revisores r
                       WHERE r.campana_id = ${alias}.id AND r.usuario_id = ${usuario} AND r.estado = 'aceptado'))`,
-    params: [[...ESTADOS_PUBLICOS], user.id, user.role.includes("supervisor")],
+    params: [[...ESTADOS_PUBLICOS], user.id, supervisor, visibles.propias, visibles.cubiertas],
   };
 }

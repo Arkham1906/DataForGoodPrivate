@@ -15,6 +15,7 @@
 // sugerencia (2026-11-22). La gamificación (misiones, racha) no entra (decisión del usuario del 2026-11-13).
 
 import { pool } from "@/lib/db";
+import { campanaEnAlcance, clavesVisiblesPara } from "@/lib/supervision/alcance-tematico";
 import { campanasConCuotaPendiente } from "@/lib/campanas/cuota-pendiente";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { ESTADOS_TERMINADOS } from "@/lib/campanas/terminada";
@@ -64,22 +65,25 @@ function sumarDias(dia: string, dias: number): string {
 
 async function deSupervisor(usuarioId: number): Promise<Pendiente[]> {
   const [{ rows }, reportes] = await Promise.all([
-    pool.query<{ tipo: "dictaminar" | "datos" | "reanudar"; id: number; name: string; desde: Date | null }>(
-      `SELECT 'dictaminar' AS tipo, c.id, c.name, COALESCE(c.en_revision_desde, c.updated_at) AS desde FROM campanas c
+    pool.query<{ tipo: "dictaminar" | "datos" | "reanudar"; id: number; name: string; desde: Date | null; tematica: string; suya: boolean }>(
+      `SELECT 'dictaminar' AS tipo, c.id, c.name, COALESCE(c.en_revision_desde, c.updated_at) AS desde,
+              COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica, c.supervisor_id IS NOT DISTINCT FROM $1 AS suya FROM campanas c
         WHERE c.status = 'en_revision' AND c.creator_id <> $1
           AND ((c.supervisor_id IS NULL AND NOT c.supervisado_por_root) OR c.supervisor_id = $1)
        UNION ALL
-       SELECT 'datos', c.id, c.name, c.updated_at FROM campanas c
+       SELECT 'datos', c.id, c.name, c.updated_at, '', true FROM campanas c
          JOIN campana_datos_abiertos d ON d.campana_id = c.id AND d.estado = 'pendiente'
         WHERE c.supervisor_id = $1 AND c.status = 'finalizada' AND ${sqlSinTicketDeDatos("c")}
        UNION ALL
-       SELECT 'reanudar', c.id, c.name, c.ajustes_en FROM campanas c
+       SELECT 'reanudar', c.id, c.name, c.ajustes_en, '', true FROM campanas c
         WHERE c.supervisor_id = $1 AND c.status = 'pausada' AND c.pausa_por = 'supervision' AND c.ajustes_en IS NOT NULL`,
       [usuarioId],
     ),
     contarReportesPendientes(usuarioId, usuarioId),
   ]);
-  const lista: Pendiente[] = rows.map((r) => {
+  // Alcance temático (2026-11-28): de las libres, solo las de su especialidad o sus intereses.
+  const visibles = rows.some((r) => r.tipo === "dictaminar" && !r.suya) ? await clavesVisiblesPara(usuarioId) : null;
+  const lista: Pendiente[] = rows.filter((r) => r.tipo !== "dictaminar" || r.suya || (visibles && campanaEnAlcance(r.tematica, visibles))).map((r) => {
     const dias = diasDesde(r.desde);
     if (r.tipo === "dictaminar") {
       return {

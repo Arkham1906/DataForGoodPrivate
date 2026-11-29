@@ -110,6 +110,7 @@ export type AccionAuditada =
   | "especialidad.crear"
   | "especialidad.editar"
   | "especialidad.borrar"
+  | "especialidad.tematicas"
   // Catálogo de organizaciones (lib/usuarios/acciones-organizaciones.ts).
   | "organizacion.crear"
   | "organizacion.editar"

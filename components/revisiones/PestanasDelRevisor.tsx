@@ -10,7 +10,7 @@ export default function PestanasDelRevisor() {
   return (
     <Subtabs
       pestanas={[
-        { href: "/revisiones", etiqueta: "Dashboard" },
+        { href: "/revisiones", etiqueta: "Tablero" },
         { href: RUTA_DE_CAMPANAS_DEL_REVISOR, etiqueta: "Campañas", tambienEn: ["/revisiones/finalizadas"] },
       ]}
       etiquetaAria="Secciones del revisor de aportes"

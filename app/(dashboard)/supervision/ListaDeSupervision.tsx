@@ -24,6 +24,8 @@ import PestanasDeModeracion from "@/components/moderacion/PestanasDeModeracion";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { DESCRIPCION_DE_PESTANA } from "@/lib/supervision/descripcion-de-pestanas";
+import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
+import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
 
 type CampaignApiItem = {
   id: string;
@@ -127,17 +129,22 @@ export default function ListaDeSupervision() {
   const activeTab = categoriaDe(vista);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Qué temáticas supervisa (2026-11-28): las campañas en revisión que llegan de la API ya vienen filtradas por esto.
+  const [alcance, setAlcance] = useState<AlcanceDeSupervision | null>(null);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
   useEffect(() => {
     async function load() {
       try {
-        const [campaignsResponse, supervisedResponse, sessionResponse] = await Promise.all([
+        const [campaignsResponse, supervisedResponse, sessionResponse, alcanceResponse] = await Promise.all([
           fetch(`${BASE_PATH}/api/campanas`, { cache: "no-store" }),
           fetch(`${BASE_PATH}/api/campanas?supervised=true`, { cache: "no-store" }),
           fetch(`${BASE_PATH}/api/auth/sesion`, { cache: "no-store" }),
+          fetch(`${BASE_PATH}/api/supervision/alcance`, { cache: "no-store" }),
         ]);
+        const alcancePayload = alcanceResponse.ok ? await alcanceResponse.json().catch(() => null) : null;
+        setAlcance(alcancePayload?.data ?? null);
 
         if (!campaignsResponse.ok) {
           throw new Error("No se pudieron cargar las campañas");
@@ -345,6 +352,7 @@ export default function ListaDeSupervision() {
       <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
       {/* Qué muestra la categoría elegida (2026-11-25, a pedido del usuario). */}
       <p className="mb-3 mt-1 text-[13px] text-system-600">{DESCRIPCION_DE_PESTANA[activeTab]}</p>
+      {alcance && activeTab === "pending" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
       <p className="sr-only" role="status">{visibles.length} {resumen}</p>
 
       <BarraDeFiltros

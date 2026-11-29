@@ -11,14 +11,11 @@ import AvisoDelMenu, { type AvisoDelMenu as AvisoDelMenuTipo } from "@/component
 
 import {
   IconoAportes,
-  IconoBalanza,
-  IconoBirrete,
   IconoCampanas,
   IconoEdificio,
   IconoEscudo,
   IconoEtiqueta,
   IconoInicio,
-  IconoRevisar,
   IconoUsuarios,
 } from "./icons";
 
@@ -41,7 +38,9 @@ const MENU: Entrada[] = [
     href: "/usuarios?movil=menu",
     etiqueta: "Usuarios",
     Icono: IconoUsuarios,
-    seccion: ["/usuarios", "/supervisores"],
+    // Especialidades es una pestaña de Usuarios desde el 2026-11-28 (a pedido del usuario): marca esta opción.
+    // Sanciones (con Tickets y Apelaciones) volvió a Usuarios el 2026-11-28 por orden del PM.
+    seccion: ["/usuarios", "/supervisores", "/sistema/especialidades", "/sanciones", "/tickets", "/apelaciones"],
   },
   {
     // Bajo /sistema: /campanas es la pantalla del usuario común.
@@ -51,14 +50,8 @@ const MENU: Entrada[] = [
     seccion: ["/sistema/campanas"],
   },
   { href: "/aportes", etiqueta: "Aportes", Icono: IconoAportes, seccion: ["/aportes"] },
-  // Apelaciones de sanciones y baneos en campañas (2026-11-22): lleva el número de pendientes.
-  { href: "/apelaciones", etiqueta: "Apelaciones", Icono: IconoBalanza, seccion: ["/apelaciones"] },
-  // Tickets de supervisores (2026-11-24): lo que pidieron los supervisores y espera su decisión final, con el número.
-  { href: "/tickets", etiqueta: "Tickets", Icono: IconoRevisar, seccion: ["/tickets"] },
   // Lleva el número de temáticas nuevas por revisar (2026-10-19).
   { href: "/sistema/tematicas", etiqueta: "Temáticas", Icono: IconoEtiqueta, seccion: ["/sistema/tematicas"] },
-  // Catálogo de especialidades del perfil (2026-10-26).
-  { href: "/sistema/especialidades", etiqueta: "Especialidades", Icono: IconoBirrete, seccion: ["/sistema/especialidades"] },
   // Catálogo de organizaciones del perfil (2026-10-26).
   { href: "/sistema/organizaciones", etiqueta: "Organizaciones", Icono: IconoEdificio, seccion: ["/sistema/organizaciones"] },
   {
@@ -94,8 +87,8 @@ export default function Sidebar({
 }) {
   const pendientes: Record<string, { numero: number; texto: string }> = {
     "/supervisar/dashboard": { numero: reportesPendientes, texto: "reportes pendientes" },
-    "/apelaciones": { numero: apelacionesPendientes, texto: "apelaciones por resolver" },
-    "/tickets": { numero: ticketsPendientes, texto: "tickets por resolver" },
+    // Tickets y apelaciones por resolver, en Usuarios, donde está Sanciones (2026-11-28).
+    "/usuarios?movil=menu": { numero: ticketsPendientes + apelacionesPendientes, texto: "tickets y apelaciones por resolver" },
     // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
     "/sistema/tematicas": { numero: tematicasPendientes, texto: "temáticas o subtemáticas por revisar" },
   };

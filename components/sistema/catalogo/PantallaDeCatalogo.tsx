@@ -3,6 +3,7 @@
 // personas (y campañas, si aplica) y "Más" para editar o borrar las que no son base.
 // Server Component: recibe las filas ya leídas y las server actions para los componentes cliente.
 
+import type { ReactNode } from "react";
 import { Encabezado, formatearNumero } from "@/components/sistema/ui";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import type { ElementoDelPanel } from "@/lib/catalogos/catalogo-de-perfil";
@@ -10,12 +11,16 @@ import type { ResultadoDeAccion } from "@/lib/catalogos/acciones-de-catalogo";
 import { ZONA_DE_CAMPANAS } from "@/lib/campaign-date";
 import EditarOBorrarDelCatalogo from "./EditarOBorrarDelCatalogo";
 import NuevoDelCatalogo from "./NuevoDelCatalogo";
+import AsignarTematicas from "./AsignarTematicas";
+import type { TematicaParaAsignar } from "@/lib/usuarios/especialidad-tematicas";
 
 const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: ZONA_DE_CAMPANAS });
 
 const ORIGEN = { base: "Base", usuario: "De un usuario", panel: "Creada aquí" } as const;
 
 export default function PantallaDeCatalogo({
+  cabecera,
+  tematicas,
   titulo,
   subtitulo,
   q,
@@ -25,6 +30,17 @@ export default function PantallaDeCatalogo({
   maximo,
   acciones,
 }: {
+  /** Arriba del título, p. ej. las pestañas de Usuarios en /sistema/especialidades (2026-11-28). */
+  cabecera?: ReactNode;
+  /**
+   * Grupo de temáticas de cada elemento (2026-11-28, solo especialidades): se ve bajo el renglón y se cambia con el
+   * botón "Temáticas" (también en las base).
+   */
+  tematicas?: {
+    porElemento: Record<number, TematicaParaAsignar[]>;
+    catalogo: TematicaParaAsignar[];
+    asignar: (id: number, tematicaIds: number[]) => Promise<ResultadoDeAccion>;
+  };
   titulo: string;
   subtitulo: string;
   q: string;
@@ -41,9 +57,11 @@ export default function PantallaDeCatalogo({
 }) {
   const deUsuarios = elementos.filter((e) => e.origen === "usuario").length;
   const delPanel = elementos.filter((e) => e.origen === "panel").length;
+  const sinTematicas = tematicas ? elementos.filter((e) => !(tematicas.porElemento[e.id]?.length)).length : 0;
 
   return (
     <div>
+      {cabecera}
       <Encabezado titulo={titulo} subtitulo={subtitulo} />
 
       <NuevoDelCatalogo titulo={textos.nuevo} placeholder={textos.placeholder} ayuda={textos.ayuda} maximo={maximo} crear={acciones.crear} />
@@ -60,6 +78,7 @@ export default function PantallaDeCatalogo({
         <p className="font-mono text-[12px] text-system-500">
           {formatearNumero(elementos.length)} {q ? "encontradas" : "en total"} · {formatearNumero(deUsuarios)} de usuarios ·{" "}
           {formatearNumero(delPanel)} creadas aquí
+          {tematicas ? ` · ${formatearNumero(sinTematicas)} sin temáticas` : ""}
         </p>
       </form>
 
@@ -78,8 +97,32 @@ export default function PantallaDeCatalogo({
                 `${formatearNumero(e.personas)} ${e.personas === 1 ? "persona" : "personas"}`,
                 conCampanas ? `${formatearNumero(e.campanas)} ${e.campanas === 1 ? "campaña" : "campañas"}` : null,
               ]}
+              debajo={
+                tematicas ? (
+                  <p className="text-[12px] text-system-600">
+                    {tematicas.porElemento[e.id]?.length ? (
+                      <>
+                        <span className="text-system-500">Supervisa: </span>
+                        {tematicas.porElemento[e.id].map((t) => t.nombre).join(", ")}
+                      </>
+                    ) : (
+                      <span className="text-warning-800">Sin temáticas: sus supervisores usan sus temas de interés</span>
+                    )}
+                  </p>
+                ) : undefined
+              }
               lateral={
-                e.origen !== "base" ? (
+                <>
+                {tematicas ? (
+                  <AsignarTematicas
+                    especialidadId={e.id}
+                    especialidad={e.nombre}
+                    elegidas={(tematicas.porElemento[e.id] ?? []).map((t) => t.id)}
+                    catalogo={tematicas.catalogo}
+                    asignar={tematicas.asignar}
+                  />
+                ) : null}
+                {e.origen !== "base" ? (
                   <EditarOBorrarDelCatalogo
                     id={e.id}
                     nombre={e.nombre}
@@ -91,7 +134,8 @@ export default function PantallaDeCatalogo({
                     editar={acciones.editar}
                     borrar={acciones.borrar}
                   />
-                ) : null
+                ) : null}
+                </>
               }
             />
           ))}

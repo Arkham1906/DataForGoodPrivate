@@ -1228,9 +1228,11 @@ paths:
       tags: [Campañas]
       summary: Campañas similares a una en revisión
       description: |
-        Las campañas parecidas por temática, subtemática, nombre, descripción y tipos de dato (2026-11-07):
-        las de la misma temática y las de otra con nombre, descripción o subtemática parecidos, hasta 12, de la
-        más parecida a la menos, cada una con `etiquetas` y `coincidencias`; solo activas, programadas (`aceptada`) y finalizadas.
+        Las campañas parecidas, con un índice de similitud (2026-11-28, `lib/supervision/parecido.ts`): temática
+        (misma o no), título y descripción (palabras clave en común), con pesos 25 %, 40 % y 35 %. Cada una trae
+        `similitud: { indice, porAspecto: { tematica, titulo, descripcion } }` (enteros de 0 a 100) y `etiquetas`.
+        Solo las de índice 20 % o más, hasta 12, de la más parecida a la menos; solo activas, programadas (`aceptada`) y finalizadas.
+        Niveles: 80 % o más muy alta, 60 % alta, 40 % media, 20 % baja.
         Para decidir si una campaña en revisión se acepta. Solo el rol de supervisor. Fuera de
         revisión responde una lista vacía.
       parameters:
@@ -1933,6 +1935,32 @@ paths:
                   borradas: { type: integer, description: Cuántas se borraron }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /api/supervision/alcance:
+    get:
+      tags: [Campañas]
+      summary: Temáticas que supervisa la cuenta
+      description: |
+        (2026-11-28) Alcance temático de un supervisor (lib/supervision/alcance-tematico.ts): las temáticas del grupo de
+        su especialidad (tabla especialidad_tematicas, que arma el SuperUsuario) o, si no tiene especialidad o su
+        especialidad no tiene grupo, sus temas de interés; si tampoco tiene, `fuente: ninguna` y no dictamina. Desde
+        ese día GET /api/campanas solo le entrega las campañas en revisión de su alcance (más las de temáticas que no
+        cubre ningún supervisor), y tomar o dictaminar una fuera de él con PATCH /api/campanas/{id} da 403.
+      responses:
+        "200":
+          description: Alcance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      fuente: { type: string, enum: [especialidad, intereses, ninguna] }
+                      especialidad: { type: [string, "null"] }
+                      tematicas: { type: array, items: { type: string } }
+        "401": { description: Sin sesión }
+        "403": { description: No es supervisor }
   /api/tematicas:
     get:
       tags: [Usuarios]

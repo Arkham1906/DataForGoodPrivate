@@ -96,7 +96,7 @@ export default async function SupervisarCampanaPage({
         nombre={campaign.name}
         status={campaign.status}
         supervision={campaign.supervision}
-        similares={similares?.campanas.map(({ id, name, status }) => ({ id, name, status })) ?? []}
+        similares={similares?.campanas.map(({ id, name, status, similitud }) => ({ id, name, status, similitud })) ?? []}
         encabezado={
           <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>

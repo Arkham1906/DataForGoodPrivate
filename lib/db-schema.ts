@@ -1487,6 +1487,24 @@ export async function ensureEtiquetasTables(): Promise<void> {
 }
 
 /**
+ * Grupo de temáticas de cada especialidad (2026-11-28, a pedido del usuario): el SuperUsuario lo arma en
+ * Usuarios › Especialidades y decide qué campañas en revisión ve y dictamina un supervisor con esa especialidad
+ * (lib/supervision/alcance-tematico.ts). Sin temáticas, el supervisor usa sus temas de interés. Borrar la
+ * especialidad o la temática borra la fila (CASCADE); renombrarlas no la toca (va por id).
+ */
+export async function ensureEspecialidadTematicasTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS especialidad_tematicas (
+      especialidad_id INTEGER NOT NULL REFERENCES especialidades(id) ON DELETE CASCADE,
+      tematica_id INTEGER NOT NULL REFERENCES tematicas(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (especialidad_id, tematica_id)
+    );
+    CREATE INDEX IF NOT EXISTS especialidad_tematicas_tematica_id_idx ON especialidad_tematicas (tematica_id);
+  `);
+}
+
+/**
  * Catálogo de especialidades del perfil (2026-10-26, lib/usuarios/especialidades.ts): empieza con
  * ESPECIALIDADES de lib/perfil-opciones.ts y crece con lo que escriben los usuarios, que se ofrece
  * a todos. `clave` sin acentos ni mayúsculas para no repetir. usuarios.specialty guarda el nombre.
@@ -2637,6 +2655,7 @@ export async function ensureCoreSchema(): Promise<void> {
   await ensureTematicasTable(); // después de usuarios: creada_por la referencia
   await ensureEtiquetasTables(); // después de tematicas, campanas y usuarios: las referencian
   await ensureEspecialidadesTable(); // después de usuarios: creada_por la referencia
+  await ensureEspecialidadTematicasTable(); // después de especialidades y tematicas (2026-11-28)
   await ensureOrganizacionesTable(); // después de usuarios y campanas: creada_por y la siembra
   await ensureMedallasTables(); // después de usuarios: medallas_usuario.usuario_id la referencia
   await ensureGamificacion(); // gamificación SRS v1.1: columnas, catálogos y tablas nuevas

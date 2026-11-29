@@ -45,6 +45,7 @@ function revalidarModeracion() {
   revalidatePath("/supervisar", "layout");
   revalidatePath("/supervision", "layout");
   revalidatePath("/usuarios", "layout");
+  revalidatePath("/sanciones", "layout");
 }
 
 /**

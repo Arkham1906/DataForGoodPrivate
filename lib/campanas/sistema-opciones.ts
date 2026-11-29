@@ -7,7 +7,7 @@ import type { Pestana } from "@/components/sistema/subtabs";
  */
 
 export const PESTANAS_CAMPANAS: Pestana[] = [
-  { href: "/sistema/campanas/dashboard", etiqueta: "Dashboard" },
+  { href: "/sistema/campanas/dashboard", etiqueta: "Tablero" },
   { href: "/sistema/campanas", etiqueta: "Listado" },
 ];
 

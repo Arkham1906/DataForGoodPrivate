@@ -3,11 +3,13 @@
 // (desde Sanciones, desde un reporte o al rechazar una campaña) y publicar o no los datos abiertos de una campaña.
 // Pendientes (los más viejos primero) o resueltos (?vista=resueltos); búsqueda (?q=) y tipo (?tipo=).
 // Server Component. Datos: listarTickets() de lib/tickets/consultas.ts. Lista y botones: lista.tsx.
+// Desde el 2026-11-28 es la pestaña Tickets de Usuarios (components/sistema/PestanasDeUsuarios).
 
 import type { Metadata } from "next";
 import Link from "next/link";
 
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
+import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { Aviso, Encabezado, formatearNumero } from "@/components/sistema/ui";
 import { busquedaDeLaUrl, coincideConLaBusqueda, cuantosDeCuantos, opcionDeLaUrl } from "@/lib/filtros-en-la-url";
 import { exigirSesionRoot } from "@/lib/supervision/root";
@@ -50,6 +52,8 @@ export default async function TicketsPage({
 
   return (
     <div>
+      {/* Pestaña de Usuarios desde el 2026-11-28 (por orden del PM; la ruta no cambió). */}
+      <PestanasDeUsuarios />
       <Encabezado
         titulo="Tickets de supervisores"
         subtitulo={

@@ -31,7 +31,8 @@ export type RechazoPedido = {
 };
 
 /** Lo que el formulario necesita de cada campaña similar. */
-export type SimilarParaRechazo = Pick<CampanaSimilar, "id" | "name" | "status">;
+/** Con su índice de similitud (2026-11-28), para que la supervisión vea cuál se parece más al elegir. */
+export type SimilarParaRechazo = Pick<CampanaSimilar, "id" | "name" | "status" | "similitud">;
 
 export default function FormularioDeRechazo({
   ocupado,
@@ -123,7 +124,7 @@ export default function FormularioDeRechazo({
                 <span className="min-w-0 break-words">
                   {c.name}{" "}
                   <span className="text-[12px] text-system-500">
-                    ({c.status === "aceptada" ? "programada" : c.status})
+                    ({c.similitud.indice} % de similitud · {c.status === "aceptada" ? "programada" : c.status})
                   </span>
                 </span>
               </label>

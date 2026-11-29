@@ -100,7 +100,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
         titulo="Campañas"
         descripcion="Todas las campañas de la plataforma, en cualquier estado. Filtra, ordena y abre una para ver su ficha."
         subtitulo={subtitulo}
-        acciones={<EnlaceBoton href={`${BASE}/dashboard`}>Ver dashboard</EnlaceBoton>}
+        acciones={<EnlaceBoton href={`${BASE}/dashboard`}>Ver tablero</EnlaceBoton>}
       />
 
       <Suspense fallback={null}>

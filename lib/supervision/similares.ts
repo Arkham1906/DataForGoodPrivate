@@ -1,14 +1,15 @@
 // Campañas similares (2026-11-04, a pedido del usuario): al revisar una campaña, la supervisión ve las
 // que se le parecen en el sistema y decide si se acepta o se rechaza; si la rechaza por eso, tiene que
 // explicar el motivo (MOTIVO_CAMPANA_SIMILAR de lib/reportes/motivos.ts). Desde el 2026-11-07 no solo por
-// temática: también subtemática, nombre, descripción y tipos de dato (lib/supervision/parecido.ts), con las
-// más parecidas primero. Solo activas, programadas (aceptada) y finalizadas (2026-11-07, decisión del
+// temática: también subtemática, nombre, descripción y tipos de dato; desde el 2026-11-28, con un índice de
+// similitud en porcentaje por temática, título y descripción (lib/supervision/parecido.ts), de la más
+// parecida a la menos, y solo las que llegan a INDICE_MINIMO. Solo activas, programadas (aceptada) y finalizadas (2026-11-07, decisión del
 // usuario): ni pausadas, ni en revisión. Lo leen GET /api/campanas/[id]/similares (supervisor) y
 // /supervisar/[campaignId] (SuperUsuario, en el servidor); se muestra en components/supervision/CampanasSimilares.
 
 import { pool } from "@/lib/db";
 import { columnasCalculadas } from "@/lib/campanas/tipos-de-campana";
-import { compararCampanas, esSimilar, type Coincidencia } from "@/lib/supervision/parecido";
+import { INDICE_MINIMO, medirSimilitud, type Similitud } from "@/lib/supervision/parecido";
 
 /** Cuántas se muestran; `total` dice cuántas hay. Las más parecidas van primero. */
 export const MAXIMO_DE_SIMILARES = 12;
@@ -26,8 +27,8 @@ export type CampanaSimilar = {
   tematica: string;
   /** Subtemáticas de la campaña, por nombre. */
   etiquetas: string[];
-  /** En qué se parece a la campaña en revisión. */
-  coincidencias: Coincidencia[];
+  /** Qué tanto se parece a la campaña en revisión: índice y porcentaje por temática, título y descripción. */
+  similitud: Similitud;
   description: string;
   creatorName: string;
   organizer: string;
@@ -55,8 +56,7 @@ function listaDeTexto(valor: unknown): string[] {
 /** Las que se parecen a una campaña en revisión; null si no existe. Fuera de revisión, ninguna. */
 export async function obtenerCampanasSimilares(campanaId: string | number): Promise<CampanasSimilares | null> {
   const actual = await pool.query(
-    `SELECT c.status, c.name, c.description, COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica,
-            ${COLUMNA_DE_ETIQUETAS}, ${columnasCalculadas("c")}
+    `SELECT c.status, c.name, c.description, COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica
      FROM campanas c WHERE c.id = $1 LIMIT 1`,
     [campanaId],
   );
@@ -66,10 +66,8 @@ export async function obtenerCampanasSimilares(campanaId: string | number): Prom
   if (fila.status !== "en_revision") return { tematica, total: 0, campanas: [] };
   const enRevision = {
     tematica,
-    etiquetas: listaDeTexto(fila.etiquetas),
     name: String(fila.name ?? ""),
     description: String(fila.description ?? ""),
-    dataTypes: listaDeTexto(fila.data_types),
   };
 
   const { rows } = await pool.query(
@@ -93,7 +91,7 @@ export async function obtenerCampanasSimilares(campanaId: string | number): Prom
         status: String(row.status ?? ""),
         tematica: String(row.tematica ?? ""),
         etiquetas: listaDeTexto(row.etiquetas),
-        coincidencias: [],
+        similitud: { indice: 0, porAspecto: { tematica: 0, titulo: 0, descripcion: 0 } },
         description: String(row.description ?? ""),
         creatorName: String(row.creator_name ?? ""),
         organizer: String(row.organizer ?? ""),
@@ -106,20 +104,19 @@ export async function obtenerCampanasSimilares(campanaId: string | number): Prom
         approvedContributions: Number(row.approved_contributions ?? 0),
         goalContributions: Number(row.goal_contributions ?? 0),
       };
-      const { coincidencias, puntaje } = compararCampanas(enRevision, campana);
-      return { campana: { ...campana, coincidencias }, puntaje };
+      return { ...campana, similitud: medirSimilitud(enRevision, campana) };
     })
-    .filter(({ campana }) => esSimilar(campana.coincidencias))
-    // Sort estable: a igual parecido y estado, siguen de la más reciente a la más vieja.
+    .filter((campana) => campana.similitud.indice >= INDICE_MINIMO)
+    // Sort estable: a igual índice y estado, siguen de la más reciente a la más vieja.
     .sort(
       (a, b) =>
-        b.puntaje - a.puntaje ||
-        ESTADOS_SIMILARES.indexOf(a.campana.status) - ESTADOS_SIMILARES.indexOf(b.campana.status),
+        b.similitud.indice - a.similitud.indice ||
+        ESTADOS_SIMILARES.indexOf(a.status) - ESTADOS_SIMILARES.indexOf(b.status),
     );
 
   return {
     tematica,
     total: parecidas.length,
-    campanas: parecidas.slice(0, MAXIMO_DE_SIMILARES).map(({ campana }) => campana),
+    campanas: parecidas.slice(0, MAXIMO_DE_SIMILARES),
   };
 }

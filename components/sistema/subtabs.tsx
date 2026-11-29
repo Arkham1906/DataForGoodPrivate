@@ -6,8 +6,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /** `tambienEn` (2026-11-13): otras rutas exactas donde la pestaña también se marca (p. ej. "Campañas" del
- * revisor en /revisiones/finalizadas). */
-export type Pestana = { href: string; etiqueta: string; tambienEn?: string[] };
+ * revisor en /revisiones/finalizadas). `numero` (2026-11-28): pendientes, en rojo junto a la etiqueta (Tickets y
+ * Apelaciones de la sección Sanciones), con `textoDelNumero` para el lector de pantalla. */
+export type Pestana = { href: string; etiqueta: string; tambienEn?: string[]; numero?: number; textoDelNumero?: string };
 
 export default function Subtabs({
   pestanas,
@@ -45,7 +46,7 @@ export default function Subtabs({
           volverAlMenuEnMovil
             ? "hidden md:flex md:flex-wrap md:gap-1 md:border-b md:border-system-200"
             : listaEnMovil
-              ? "grid min-h-[65svh] grid-cols-1 grid-rows-4 gap-3 md:min-h-0 md:grid-rows-none md:flex md:flex-wrap md:gap-1 md:border-b md:border-system-200"
+              ? "grid min-h-[65svh] grid-cols-1 auto-rows-fr gap-3 md:min-h-0 md:auto-rows-auto md:flex md:flex-wrap md:gap-1 md:border-b md:border-system-200"
               : unaFilaEnMovil
                 ? "grid grid-cols-3 gap-1 md:flex md:flex-wrap md:gap-1 md:border-b md:border-system-200"
                 : distribuidasEnMovil
@@ -53,7 +54,7 @@ export default function Subtabs({
               : "flex flex-wrap gap-1 border-b border-system-200"
         }`}
       >
-        {pestanas.map(({ href, etiqueta, tambienEn }) => {
+        {pestanas.map(({ href, etiqueta, tambienEn, numero, textoDelNumero }) => {
           const activa = pathname === href || (tambienEn?.includes(pathname) ?? false);
           const esDirectorioDesdeMenu = menuInicialMovil && href === "/usuarios" && activa;
           return (
@@ -90,6 +91,12 @@ export default function Subtabs({
               }
             >
               {etiqueta}
+              {(numero ?? 0) > 0 && (
+                <span className="ml-1.5 rounded-pill bg-error-700 px-1.5 py-0.5 font-mono text-[10.5px] font-bold leading-none text-white">
+                  {numero! > 99 ? "99+" : numero}
+                  <span className="sr-only"> {textoDelNumero ?? "pendientes"}</span>
+                </span>
+              )}
             </Link>
           );
         })}

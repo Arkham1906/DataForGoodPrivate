@@ -8,7 +8,7 @@ import { hasRootSession } from "@/lib/rootSession";
 
 /** Pestañas de la sección Aportes. Las comparten el dashboard y la bandeja. */
 export const PESTANAS_APORTES: Pestana[] = [
-  { href: "/aportes/dashboard", etiqueta: "Dashboard" },
+  { href: "/aportes/dashboard", etiqueta: "Tablero" },
   { href: "/aportes", etiqueta: "Bandeja" },
 ];
 

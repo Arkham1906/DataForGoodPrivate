@@ -6,12 +6,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import Subtabs from "@/components/sistema/subtabs";
+import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { Encabezado, EnlaceBoton, Paginacion, formatearNumero } from "@/components/sistema/ui";
 import Tag from "@/components/sistema/Tag";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import Avatar from "@/components/ui/Avatar";
-import { PESTANAS_USUARIOS } from "@/lib/usuarios/dashboard";
 import { ETIQUETA_DE_ESTADO, POR_PAGINA, buscarUsuarios, organizacionesDelDirectorio } from "@/lib/usuarios/directorio";
 import Filtros from "./filtros";
 import { exigirSesionRoot } from "@/lib/supervision/root";
@@ -52,9 +51,7 @@ export default async function DirectorioPage({
 
   return (
     <div>
-      <Subtabs
-        pestanas={PESTANAS_USUARIOS}
-        etiquetaAria="Secciones de usuarios"
+      <PestanasDeUsuarios
         listaEnMovil={sp.movil === "menu"}
         menuInicialMovil={sp.movil === "menu"}
         volverAlMenuEnMovil={sp.movil !== "menu"}
@@ -65,7 +62,7 @@ export default async function DirectorioPage({
           titulo="Usuarios"
           descripcion="El directorio de cuentas de la plataforma. Busca o filtra por rol, estado u organización y abre una para ver su ficha."
           subtitulo={`${formatearNumero(total)} registrados`}
-          acciones={<EnlaceBoton href="/usuarios/dashboard">Ver dashboard</EnlaceBoton>}
+          acciones={<EnlaceBoton href="/usuarios/dashboard">Ver tablero</EnlaceBoton>}
         />
 
         <Suspense fallback={null}>

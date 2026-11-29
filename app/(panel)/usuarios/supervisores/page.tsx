@@ -4,12 +4,11 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import Subtabs from "@/components/sistema/subtabs";
+import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { Encabezado, EnlaceBoton, formatearNumero } from "@/components/sistema/ui";
 import MetricCard from "@/components/sistema/MetricCard";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import Tag from "@/components/sistema/Tag";
-import { PESTANAS_USUARIOS } from "@/lib/usuarios/dashboard";
 import {
   formatearFechaHoraSup,
   formatearFechaSup,
@@ -36,11 +35,7 @@ export default async function SupervisoresPage({
 
   return (
     <div>
-      <Subtabs
-        pestanas={PESTANAS_USUARIOS}
-        etiquetaAria="Secciones de usuarios"
-        volverAlMenuEnMovil
-      />
+      <PestanasDeUsuarios />
 
       <Encabezado
         titulo="Supervisores"

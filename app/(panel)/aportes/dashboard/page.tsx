@@ -27,7 +27,7 @@ import { formatearCorte } from "@/lib/usuarios/dashboard";
 import { periodoDesde, textoDelPeriodo } from "@/lib/periodo";
 import { NOMBRE_DE_UNIDAD } from "@/lib/series-de-tiempo";
 
-export const metadata: Metadata = { title: "Dashboard de aportes" };
+export const metadata: Metadata = { title: "Tablero de aportes" };
 export const dynamic = "force-dynamic";
 
 function Vacio({ children }: { children: string }) {

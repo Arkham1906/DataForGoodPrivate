@@ -9,13 +9,21 @@ import { ETIQUETA_DE_ESTADO, RESUMEN_DE_SANCIONES, estadoDesdeSanciones } from "
 import type { Periodo } from "@/lib/periodo";
 import { condicionDePeriodo, parametrosDelPeriodo, serieDeTiempo, type SerieDeTiempo } from "@/lib/series-de-tiempo";
 
-/** Pestañas de la sección Usuarios. Las comparten las cuatro pantallas. Sanciones aquí es solo consulta
- * (2026-10-13): aplicar y restaurar se hace en modo supervisor (/supervisar/sanciones). */
+/** Pestañas de la sección Usuarios, en una sola fila; las pinta components/sistema/PestanasDeUsuarios con el número
+ * de tickets y apelaciones por resolver. Desde el 2026-11-28 (a pedido del usuario y del PM): Especialidades salió del
+ * menú lateral, y Sanciones (donde el SuperUsuario aplica y restaura; antes solo consulta en /usuarios/sanciones),
+ * Tickets y Apelaciones son pestañas de aquí (el mismo día fueron una opción del menú con sub-pestañas). Las rutas
+ * de Tickets, Apelaciones y Especialidades no cambiaron. */
 export const PESTANAS_USUARIOS: Pestana[] = [
-  { href: "/usuarios/dashboard", etiqueta: "Dashboard" },
+  { href: "/usuarios/dashboard", etiqueta: "Tablero" },
   { href: "/usuarios", etiqueta: "Directorio" },
   { href: "/usuarios/supervisores", etiqueta: "Supervisores" },
-  { href: "/usuarios/sanciones", etiqueta: "Sanciones" },
+  // Junto a Supervisores (2026-11-28, a pedido del usuario): su grupo de temáticas decide qué supervisa cada uno.
+  { href: "/sistema/especialidades", etiqueta: "Especialidades" },
+  // Tickets, Apelaciones y Sanciones, en ese orden (2026-11-28, a pedido del usuario).
+  { href: "/tickets", etiqueta: "Tickets" },
+  { href: "/apelaciones", etiqueta: "Apelaciones" },
+  { href: "/sanciones", etiqueta: "Sanciones" },
 ];
 
 export type DashboardDeUsuarios = {

@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict 28EcfWBnltS9tjquyUpYk6qQGq66p74wX4joTrJOYfIvBDb96vTkTSLTgNmIAm1
+\restrict C190pIYvpQWGNfeFRQM1CdQpOpuf99AE1YXQGeAuPxx2MeZjPbkVDb0RKjJoXcG
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -889,6 +889,25 @@ CREATE TABLE public.enfoque_cambios (
 
 
 --
+-- Name: enfoque_cambios_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.enfoque_cambios_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: enfoque_cambios_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.enfoque_cambios_id_seq OWNED BY public.enfoque_cambios.id;
+
+
+--
 -- Name: enfoques; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -899,6 +918,17 @@ CREATE TABLE public.enfoques (
     descripcion text NOT NULL,
     orden smallint NOT NULL,
     activo boolean DEFAULT true NOT NULL
+);
+
+
+--
+-- Name: especialidad_tematicas; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.especialidad_tematicas (
+    especialidad_id integer NOT NULL,
+    tematica_id integer NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
 );
 
 
@@ -918,18 +948,6 @@ CREATE TABLE public.especialidades (
 
 
 --
--- Name: enfoque_cambios_id_seq; Type: SEQUENCE; Schema: public; Owner: -
---
-
-CREATE SEQUENCE public.enfoque_cambios_id_seq
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
---
 -- Name: especialidades_id_seq; Type: SEQUENCE; Schema: public; Owner: -
 --
 
@@ -940,13 +958,6 @@ CREATE SEQUENCE public.especialidades_id_seq
     NO MINVALUE
     NO MAXVALUE
     CACHE 1;
-
-
---
--- Name: enfoque_cambios_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
---
-
-ALTER SEQUENCE public.enfoque_cambios_id_seq OWNED BY public.enfoque_cambios.id;
 
 
 --
@@ -2054,9 +2065,9 @@ CREATE TABLE public.usuarios (
     bienvenida_vista boolean DEFAULT false NOT NULL,
     primer_inicio_sesion_en timestamp with time zone,
     intereses_actualizados_en timestamp with time zone,
+    enfoque character varying(30),
     CONSTRAINT usuarios_avatar_check CHECK (((avatar)::text = ANY ((ARRAY['masculino'::character varying, 'femenino'::character varying, 'otro'::character varying, 'foto'::character varying])::text[]))),
-    CONSTRAINT usuarios_baja_destino_aportes_check CHECK (((baja_destino_aportes)::text = ANY ((ARRAY['eliminar'::character varying, 'anonimizar'::character varying, 'autoria'::character varying])::text[]))),
-    enfoque character varying(30)
+    CONSTRAINT usuarios_baja_destino_aportes_check CHECK (((baja_destino_aportes)::text = ANY ((ARRAY['eliminar'::character varying, 'anonimizar'::character varying, 'autoria'::character varying])::text[])))
 );
 
 
@@ -2628,6 +2639,14 @@ ALTER TABLE ONLY public.enfoque_cambios
 
 ALTER TABLE ONLY public.enfoques
     ADD CONSTRAINT enfoques_pkey PRIMARY KEY (clave);
+
+
+--
+-- Name: especialidad_tematicas especialidad_tematicas_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.especialidad_tematicas
+    ADD CONSTRAINT especialidad_tematicas_pkey PRIMARY KEY (especialidad_id, tematica_id);
 
 
 --
@@ -3428,6 +3447,13 @@ CREATE INDEX enfoque_cambios_usuario_idx ON public.enfoque_cambios USING btree (
 
 
 --
+-- Name: especialidad_tematicas_tematica_id_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX especialidad_tematicas_tematica_id_idx ON public.especialidad_tematicas USING btree (tematica_id);
+
+
+--
 -- Name: especialidades_creada_por_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3936,6 +3962,13 @@ CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.chec
 --
 
 CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.dispositivos_bloqueados FOR EACH ROW EXECUTE FUNCTION public.dfg_avisar_cambio();
+
+
+--
+-- Name: especialidad_tematicas dfg_avisar_cambio; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.especialidad_tematicas FOR EACH ROW EXECUTE FUNCTION public.dfg_avisar_cambio();
 
 
 --
@@ -4497,6 +4530,22 @@ ALTER TABLE ONLY public.enfoque_cambios
 
 
 --
+-- Name: especialidad_tematicas especialidad_tematicas_especialidad_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.especialidad_tematicas
+    ADD CONSTRAINT especialidad_tematicas_especialidad_id_fkey FOREIGN KEY (especialidad_id) REFERENCES public.especialidades(id) ON DELETE CASCADE;
+
+
+--
+-- Name: especialidad_tematicas especialidad_tematicas_tematica_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.especialidad_tematicas
+    ADD CONSTRAINT especialidad_tematicas_tematica_id_fkey FOREIGN KEY (tematica_id) REFERENCES public.tematicas(id) ON DELETE CASCADE;
+
+
+--
 -- Name: especialidades especialidades_creada_por_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4980,5 +5029,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict 28EcfWBnltS9tjquyUpYk6qQGq66p74wX4joTrJOYfIvBDb96vTkTSLTgNmIAm1
+\unrestrict C190pIYvpQWGNfeFRQM1CdQpOpuf99AE1YXQGeAuPxx2MeZjPbkVDb0RKjJoXcG
 
