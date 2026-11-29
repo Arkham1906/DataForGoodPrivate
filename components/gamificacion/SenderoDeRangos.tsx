@@ -9,6 +9,8 @@
 // TrayectoriaDeRangos). Solo pinta lo que el servidor envió (RNF-GAM-14): un rango avistado u oculto no trae nombre.
 // Las animaciones están en app/globals.css («Sendero de rangos») y respetan el movimiento reducido.
 
+import { TEXTOS } from "@/lib/gamificacion/textos";
+import Ayuda from "./Ayuda";
 import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import type { EslabonDeLaTrayectoria, HitoDelRecorrido } from "@/lib/gamificacion/mi-progreso-tipos";
 import type { EstadoDeRango } from "@/lib/gamificacion/rangos";
@@ -54,7 +56,7 @@ function curvaPor(puntos: Punto[]): string {
 }
 
 const CIRCULO: Record<EstadoDeRango, string> = {
-  alcanzado: "bg-brand-700 text-white",
+  alcanzado: "bg-brand-600 text-white",
   actual: "bg-brand-950 text-white ring-4 ring-white shadow-[0_10px_24px_rgba(1,23,69,.35)]",
   siguiente: "border-[3px] border-brand-600 bg-white text-brand-700 shadow-[0_6px_16px_rgba(46,90,172,.25)]",
   avistado: "border-2 border-dashed border-system-400 bg-white text-system-700",
@@ -77,7 +79,7 @@ function fechaDe(hito: HitoDelRecorrido | undefined): string {
 }
 
 function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined, nombreActual: string, pista: string | null): Textos {
-  const nombre = e.nombreCorto ? `Investigador ${e.nombreCorto}` : "Nombre por descubrir";
+  const nombre = e.nombre ?? "Nombre por descubrir";
   switch (e.estado) {
     case "alcanzado":
       return { antes: `Rango ${e.numero}${hito?.fecha ? ` · ${hito.fecha}` : ""}`, titulo: nombre, nota: null };
@@ -86,7 +88,7 @@ function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined,
         antes: fechaDe(hito) ? `Estás aquí · desde ${fechaDe(hito)}` : "Estás aquí",
         titulo: nombreActual,
         // Presentación «completar tu rango» (2026-11-22): el avance es de tu rango, no del siguiente.
-        nota: e.expQuePide === null ? "Completaste la trayectoria." : `Para completarlo cumples ${e.detalle}.`,
+        nota: e.expQuePide === null ? TEXTOS.camino.notaUltimo : `Para completarlo cumples ${e.detalle}.`,
       };
     case "siguiente":
       return { antes: "Tu siguiente parada", titulo: nombre, nota: "Llegas cuando completes tu rango." };
@@ -94,7 +96,7 @@ function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined,
       return {
         antes: `Rango ${e.numero} · a la vista`,
         titulo: pista ?? "Nombre por descubrir",
-        nota: `Su nombre aparece cuando llegues al rango ${e.numero - 1}.`,
+        nota: TEXTOS.camino.notaAvistado(e.numero - 1),
       };
     case "oculto":
       return { antes: `Rango ${e.numero}`, titulo: "Por descubrir", nota: null };
@@ -109,7 +111,7 @@ function etiquetaDe(e: EslabonDeLaTrayectoria, textos: Textos): string {
     avistado: "a la vista, con pista",
     oculto: "por descubrir",
   }[e.estado];
-  const nombre = e.nombreCorto ? `Investigador ${e.nombreCorto}` : "nombre por descubrir";
+  const nombre = e.nombre ?? "nombre por descubrir";
   return `Rango ${e.numero}, ${nombre}, ${estado}${e.estado === "avistado" ? `: ${textos.titulo}` : ""}. ${e.expQuePide === null ? "Es el último rango" : `Completarlo pide ${nf.format(e.expQuePide)} EXP`}. Abre su ficha.`;
 }
 
@@ -223,7 +225,18 @@ export default function SenderoDeRangos({
                     <span
                       className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-pill text-[17px] font-extrabold transition-transform duration-150 ease-salida group-hover:scale-[1.06] group-active:scale-[0.97] motion-reduce:transition-none ${CIRCULO[e.estado]}`}
                     >
-                      {esActual ? <AvatarDeGamificacion etapa={actual} tamano="md" /> : e.estado === "avistado" ? "?" : e.numero}
+                      {esActual ? (
+                        <AvatarDeGamificacion etapa={actual} tamano="md" />
+                      ) : e.estado === "alcanzado" ? (
+                        // El número sigue a la derecha («Rango 3 · 21 oct») y en el nombre accesible del botón.
+                        <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                          <path d="m5 12.5 4.5 4.5L19 7.5" />
+                        </svg>
+                      ) : e.estado === "avistado" ? (
+                        "?"
+                      ) : (
+                        e.numero
+                      )}
                     </span>
                     {esActual && (
                       <span className="absolute -right-1.5 -bottom-1 flex h-[26px] min-w-[26px] items-center justify-center rounded-pill border-2 border-white bg-success-700 px-1 text-[12px] font-extrabold text-white">
@@ -247,8 +260,9 @@ export default function SenderoDeRangos({
           })}
         </ol>
       </div>
-      <p className="text-[12.5px] text-system-600">
-        Desplázate para recorrer el camino: arriba lo que ya completaste, abajo lo que sigue. Toca un rango para abrir su ficha.
+      <p className="flex items-center gap-1 text-[12.5px] text-system-600">
+        {TEXTOS.camino.guia}
+        <Ayuda concepto="nombreOculto" />
       </p>
     </section>
   );
@@ -268,7 +282,7 @@ export function EncabezadoDeTrayectoria({ actual, total, nombre }: { actual: num
         <h2 id="trayectoria-titulo" className="mt-1 text-[28px] font-extrabold leading-tight max-md:text-[22px]">
           {nombre}
         </h2>
-        <p className="mt-1.5 max-w-xl text-[14.5px] text-brand-200 max-md:text-[13.5px]">{introDe(actual, total)}</p>
+        <p className="mt-1.5 max-w-xl text-[14.5px] text-brand-200 max-md:text-[13.5px]">{TEXTOS.camino.intro(actual, total)}</p>
       </div>
       <div className="flex min-w-[220px] flex-[0_1_300px] flex-col gap-2 max-md:min-w-0 max-md:flex-[1_1_100%]">
         <p className="flex justify-between text-[12.5px] text-brand-200">
@@ -288,12 +302,4 @@ export function EncabezadoDeTrayectoria({ actual, total, nombre }: { actual: num
       </div>
     </section>
   );
-}
-
-function introDe(actual: number, total: number): string {
-  if (actual >= total) return `Llegaste a la cumbre. Los ${total} rangos son tuyos y nadie te los quita.`;
-  if (actual === total - 1) return `Te falta un paso: del rango ${total}, el último, ya puedes ver todo.`;
-  if (actual === 1) return "Tu primer aporte te lleva al rango 2. El camino se revela conforme avanzas.";
-  const resto = actual + 3 <= total ? " Más adelante todo es niebla… por ahora." : "";
-  return `Vas avanzando. Del rango ${actual + 1} ya ves todo y del ${actual + 2}, una pista.${resto}`;
 }

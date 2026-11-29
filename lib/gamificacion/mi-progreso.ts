@@ -8,7 +8,8 @@
 import { pool } from "@/lib/db";
 import { NOMBRES_DE_ESTRELLAS, calificacionDesde, type CalificacionDeAporte } from "@/lib/aportes/calificacion";
 import { ZONA_DE_CAMPANAS, hoyEnTepic } from "@/lib/fecha-de-tepic";
-import { medallasMasCercanas, type MedallaCercaDeSubir, type MedallaConAvance, type NivelDeMedalla } from "./medallas";
+import { medallaVisible, medallasMasCercanas, type MedallaCercaDeSubir, type MedallaConAvance, type NivelDeMedalla } from "./medallas";
+import { enfoquesElegidos, nombreDelEnfoque } from "./enfoque";
 import { valoresDeMedallas } from "./evaluacion";
 import { sumarDias } from "./racha-reglas";
 import type {
@@ -30,6 +31,7 @@ import {
   fechaDelRecorrido,
   lapsoDeAscenso,
   nombreCortoDeRango,
+  nombreDeRangoConEnfoque,
   requisitosDeRango,
   textoDeAscenso,
   textoDeCompletado,
@@ -176,17 +178,19 @@ export async function obtenerCalificacionesDeAportes(usuarioId: number | string)
  */
 export async function obtenerMedallasCercaDeSubir(usuarioId: number | string): Promise<MedallaCercaDeSubir[] | null> {
   try {
-    const [medallasR, nivelesR, valores] = await Promise.all([
+    const [medallasR, nivelesR, valores, elegidos] = await Promise.all([
       pool.query<{
         id: number;
         clave: string;
         nombre: string;
+        grupo: string | null;
+        enfoque: string | null;
         mide: string | null;
         nivel_actual: number;
         valor_actual: number;
       }>(
-        `SELECT m.id, m.clave, m.nombre, m.mide, COALESCE(mu.nivel_actual, 0)::int AS nivel_actual,
-                COALESCE(mu.valor_actual, 0)::int AS valor_actual
+        `SELECT m.id, m.clave, m.nombre, m.grupo, m.criterio->>'enfoque' AS enfoque, m.mide,
+                COALESCE(mu.nivel_actual, 0)::int AS nivel_actual, COALESCE(mu.valor_actual, 0)::int AS valor_actual
           FROM medallas m
           LEFT JOIN medallas_usuario mu ON mu.medalla_id = m.id AND mu.usuario_id = $1
           WHERE m.activa AND m.clave IS NOT NULL
@@ -197,8 +201,10 @@ export async function obtenerMedallasCercaDeSubir(usuarioId: number | string): P
         `SELECT medalla_id, nivel, nombre, umbral, ilustracion_path AS ilustracion FROM medalla_niveles ORDER BY medalla_id, nivel`,
       ),
       valoresDeMedallas(pool, usuarioId),
+      enfoquesElegidos(pool, usuarioId),
     ]);
-    const medallas: MedallaConAvance[] = medallasR.rows.map((m) => ({
+    const enfoquesConLogro = new Set(medallasR.rows.flatMap((m) => (m.enfoque ? [m.enfoque] : [])));
+    const medallas: MedallaConAvance[] = medallasR.rows.filter((m) => medallaVisible(m, elegidos, enfoquesConLogro)).map((m) => ({
       clave: m.clave,
       nombre: m.nombre,
       mide: m.mide,
@@ -247,6 +253,7 @@ function eslabonesDeLaTrayectoria(
       numero: r.numero,
       estado,
       nombreCorto: visible ? nombreCortoDeRango(r.nombre) : null,
+      nombre: visible ? r.nombre : null,
       detalle,
       // La EXP que pide completarlo (2026-11-22); null en el último rango.
       expQuePide: paraCompletar(rangos, r.numero, actual, ascensos)?.exp ?? null,
@@ -260,15 +267,16 @@ export async function obtenerDatosDeTrayectoria(
   progreso: ResumenDeProgreso,
 ): Promise<DatosDeTrayectoria | null> {
   try {
-    const [rangosR, ascensosR] = await Promise.all([
+    const [rangosR, ascensosR, enfoque] = await Promise.all([
       pool.query<FilaDeRango>(
         `SELECT numero, nombre, descripcion, etapa_avatar, req_exp, req_aportes, req_excelentes,
                 req_excepcionales, req_racha, req_misiones
           FROM rangos ORDER BY numero`,
       ),
       leerAscensos(usuarioId),
+      nombreDelEnfoque(pool, usuarioId),
     ]);
-    const rangos = rangosR.rows;
+    const rangos = rangosR.rows.map((r) => ({ ...r, nombre: nombreDeRangoConEnfoque(r.nombre, enfoque) }));
     const actual = progreso.rangoActual;
     const ascenso = ascensosR.fecha;
 

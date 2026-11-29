@@ -5,6 +5,8 @@
 // código enviado al correo de la cuenta; no se pide la actual.
 // La tarjeta "Eliminar cuenta" (prop `pie`, justo antes de los botones de guardar) lleva a
 // /cuenta/eliminar (baja voluntaria, SCR-WEB-31).
+// «Tu enfoque» (SeccionDeEnfoque.tsx, RF-GAM-116): el enfoque de la gamificación y la ventana para cambiarlo.
+// «Aparecer en la clasificación» (AparecerEnLideres.tsx, RF-GAM-95) va en la ventana de Preferencias.
 // El lápiz sobre el avatar (EditarAvatar.tsx, 2026-10-13; siempre visible desde el 2026-10-20): iniciales,
 // ícono predefinido o foto propia (PUT /api/usuarios/[id]/avatar); el ícono se pinta con components/ui/Avatar.
 // Experimental (2026-10-07): al llegar con "Ver perfil" de la barra superior, el avatar y el
@@ -27,6 +29,9 @@ import { datosDeAvatar } from "@/lib/usuarios/avatar-opciones";
 import { nombresDeRoles } from "@/lib/usuarios/rol-asignable";
 import Link from "next/link";
 import { obtenerRangoDeCuenta } from "@/lib/gamificacion/rango-de-cuenta";
+import { obtenerEstadoDelEnfoque } from "@/lib/gamificacion/enfoque";
+import SeccionDeEnfoque from "./SeccionDeEnfoque";
+import { estaOcultoEnLideres } from "@/lib/gamificacion/clasificacion";
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { Metadata } from "next";
@@ -35,9 +40,11 @@ export const metadata: Metadata = { title: "Mi cuenta" };
 
 export default async function CuentaPage() {
   const currentUser = await exigirUsuario();
-  const [zona, rango] = await Promise.all([
+  const [zona, rango, enfoque, ocultoEnLideres] = await Promise.all([
     zonaDetectadaDe(Number(currentUser.id)).catch(() => null),
     obtenerRangoDeCuenta(currentUser.id),
+    obtenerEstadoDelEnfoque(currentUser.id).catch(() => null),
+    estaOcultoEnLideres(Number(currentUser.id)),
   ]);
   const rutaDeTrayectoria = rutaDePantalla("trayectoria") ?? "/inicio";
 
@@ -207,9 +214,12 @@ export default async function CuentaPage() {
                 notificaciones: currentUser.notificaciones_activas,
               }}
               zona={zona && { estado: zona.estado, municipio: zona.municipio }}
+              apareceEnLideres={!ocultoEnLideres}
             />
           </div>
         </section>
+        {/* A todo lo ancho, entre Seguridad e intereses: la cuadrícula de PerfilForm es de dos columnas. */}
+        {enfoque && <SeccionDeEnfoque inicial={enfoque} />}
       </PerfilForm>
     </div>
     </ViewTransition>

@@ -1,14 +1,18 @@
 "use client";
 
 // Historial de misiones completadas (2026-11-04; diseño v10, RF-GAM-42): misión, periodo, fecha y, si la hubo, recompensa, con filtro
-// por periodicidad. Es cliente solo por el filtro: los datos ya vienen del servidor (las últimas 50).
+// por periodicidad. Es cliente por el filtro y las páginas: los datos ya vienen del servidor (hasta 500) y se muestran de
+// 10 en 10 con la misma paginación que el Historial de EXP (26 nov).
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Tag from "@/components/ui/Tag";
 import type { MisionCompletada } from "@/lib/gamificacion/misiones";
 import type { Periodicidad } from "@/lib/gamificacion/misiones-reglas";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import IconoDeMision from "./IconoDeMision";
+import Paginacion from "./Paginacion";
+
+const POR_PAGINA = 10;
 
 type Filtro = "todas" | Periodicidad;
 
@@ -28,14 +32,33 @@ const NOMBRE_DE_PERIODO: Record<Periodicidad, string> = {
 
 export default function HistorialDeMisiones({ historial }: { historial: MisionCompletada[] }) {
   const [filtro, setFiltro] = useState<Filtro>("todas");
-  const filas = historial.filter((h) => filtro === "todas" || h.periodicidad === filtro);
+  const [pagina, setPagina] = useState(1);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const todas = historial.filter((h) => filtro === "todas" || h.periodicidad === filtro);
+  const paginas = Math.max(1, Math.ceil(todas.length / POR_PAGINA));
+  const actual = Math.min(pagina, paginas);
+  const desde = (actual - 1) * POR_PAGINA;
+  const filas = todas.slice(desde, desde + POR_PAGINA);
+
+  // Al cambiar de página, el foco va al título (y la vista sube si quedó arriba), como en el Historial de EXP.
+  function irA(p: number) {
+    if (p === actual || p < 1 || p > paginas) return;
+    setPagina(p);
+    requestAnimationFrame(() => {
+      const h = titulo.current;
+      if (!h) return;
+      const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (h.getBoundingClientRect().top < 0) h.scrollIntoView({ block: "start", behavior: reducido ? "auto" : "smooth" });
+      h.focus({ preventScroll: true });
+    });
+  }
   const conRecompensas = historial.some((h) => h.recompensa);
   const filtros = historial.some((h) => h.periodicidad === "inicio") ? [...FILTROS, FILTRO_DE_INICIO] : FILTROS;
 
   return (
     <section aria-labelledby="misiones-historial" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="misiones-historial" className="text-lg font-extrabold text-system-900">
+        <h2 id="misiones-historial" ref={titulo} tabIndex={-1} className="text-lg font-extrabold text-system-900 outline-none">
           Historial de misiones completadas
         </h2>
         <div role="group" aria-label="Filtrar historial" className="flex flex-wrap gap-1.5">
@@ -44,7 +67,10 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
               key={f.valor}
               type="button"
               aria-pressed={filtro === f.valor}
-              onClick={() => setFiltro(f.valor)}
+              onClick={() => {
+                setFiltro(f.valor);
+                setPagina(1);
+              }}
               className={`rounded-pill border px-3 py-1.5 text-[13px] font-semibold ${
                 filtro === f.valor ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"
               }`}
@@ -64,7 +90,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
             <thead>
               <tr className="text-[12.5px] text-system-700">
                 <th scope="col" className="py-1.5 pr-3 font-bold">Misión</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold">Periodo</th>
+                <th scope="col" className="py-1.5 pr-3 font-bold">Fechas</th>
                 <th scope="col" className="py-1.5 pr-3 font-bold">Completada</th>
                 {conRecompensas && <th scope="col" className="py-1.5 text-right font-bold">Recompensa entregada</th>}
               </tr>
@@ -86,6 +112,15 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
             </tbody>
           </table>
         </div>
+      )}
+      {paginas > 1 && (
+        <Paginacion
+          pagina={actual}
+          paginas={paginas}
+          etiqueta={TEXTOS.misiones.historialPaginas}
+          rango={TEXTOS.misiones.historialRango(desde + 1, desde + filas.length, todas.length)}
+          ir={irA}
+        />
       )}
     </section>
   );

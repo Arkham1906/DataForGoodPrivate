@@ -8,9 +8,10 @@
 // Textos en TEXTOS.celebraciones y TEXTOS.medallas.
 
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
-import { TEXTOS } from "@/lib/gamificacion/textos";
+import { TEXTOS, deEnfoque } from "@/lib/gamificacion/textos";
 import type { CelebracionDeMedalla } from "@/lib/gamificacion/celebraciones-tipos";
 import { Accion, Brasas, Llama, Paso, retraso } from "./piezas";
+import { useEnfoqueDeCelebraciones } from "./enfoque-de-celebraciones";
 
 const T = TEXTOS.celebraciones;
 const M = TEXTOS.medallas;
@@ -41,7 +42,8 @@ function Ilustraciones({ m, lado, entrada, inicio = 0 }: { m: CelebracionDeMedal
 function Una({ m }: { m: CelebracionDeMedalla }) {
   const fuego = m.conFuego;
   const saltos = m.nivel - m.nivelAntes;
-  const eyebrow = fuego ? T.medallaFuego : m.nivelAntes === 0 ? T.medallaPrimera : saltos > 1 ? T.medallaSalto(saltos) : T.medallaEyebrow;
+  const sube = deEnfoque(useEnfoqueDeCelebraciones(), "logroSube") ?? T.medallaEyebrow;
+  const eyebrow = fuego ? T.medallaFuego : m.nivelAntes === 0 ? T.medallaPrimera : saltos > 1 ? T.medallaSalto(saltos) : sube;
   const textos = fuego ? 860 : 560;
   const unidad = M.unidad(m.mide, m.valor);
   const faltan = m.siguiente ? Math.max(0, m.siguiente.umbral - m.valor) : null;
@@ -152,7 +154,7 @@ export default function CelebracionDeMedallas({
     <div className="cel-ventana relative overflow-hidden">
       {medallas.length === 1 ? <Una m={medallas[0]} /> : <Varias medallas={medallas} />}
       <div className="px-6 pb-6">
-        <p className="text-[12.5px] text-system-600">{T.medallaNota}</p>
+        
         <div className="mt-3.5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           {siguiente ? (
             <>

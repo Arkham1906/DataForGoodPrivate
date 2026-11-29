@@ -37,6 +37,8 @@ tags:
   - name: Aportes
   - name: Usuarios
   - name: Revisiones y notificaciones
+  - name: Progreso
+    description: Gamificación (Andrey). Por ahora solo están aquí las rutas del enfoque y de la clasificación (2026-11-26).
   - name: Datos abiertos
 
 security:
@@ -2190,6 +2192,129 @@ paths:
           description: La invitación ya no está disponible (ya aceptada, rechazada o cancelada)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
+  # ---------------------------------------------------------------- Progreso
+  /api/progreso/enfoque:
+    get:
+      tags: [Progreso]
+      summary: Enfoque de la persona con sesión
+      description: |
+        (2026-11-26, Andrey; RF-GAM-115, 116; `lib/gamificacion/enfoque.ts`) El enfoque actual (DataTracker,
+        DataCollector o DataExplorer; `null` mientras no elige), cuándo lo eligió, desde cuándo puede volver a
+        cambiarlo (`null` si ya puede o si aún no elige) y las opciones activas en el orden del catálogo
+        (`lib/datos/enfoques.json`). Lo usan el paso 5 de `/bienvenida`, la ventana para cuentas sin enfoque y
+        "Tu enfoque" de `/cuenta`. Responde el objeto sin envolver en `data`.
+      responses:
+        "200":
+          description: Estado del enfoque
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EstadoDelEnfoque" }
+              example:
+                actual: { clave: tracker, nombre: DataTracker, subtitulo: "Registras lo que pasa a tu alrededor.", descripcion: "Para quien aporta fotos, videos y audios de lo que ve y escucha." }
+                elegidoEn: "2026-11-26T20:15:00.000Z"
+                puedeCambiarDesde: "2026-12-03T20:15:00.000Z"
+                esperaParaCambiarDias: 7
+                opciones:
+                  - { clave: tracker, nombre: DataTracker, subtitulo: "Registras lo que pasa a tu alrededor.", descripcion: "Para quien aporta fotos, videos y audios de lo que ve y escucha." }
+                  - { clave: collector, nombre: DataCollector, subtitulo: "Reúnes y describes datos con cuidado.", descripcion: "Para quien aporta textos y documentos bien descritos." }
+                  - { clave: explorer, nombre: DataExplorer, subtitulo: "Buscas causas nuevas a las que aportar.", descripcion: "Para quien llega primero a campañas y temáticas nuevas." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No se encontró la cuenta
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo cargar el enfoque
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    put:
+      tags: [Progreso]
+      summary: Elegir o cambiar el enfoque
+      description: |
+        El cuerpo lleva solo `enfoque` (la clave, hasta 30 caracteres). La primera elección siempre se acepta;
+        después, una vez cada 7 días (`esperaParaCambiarDias`), contados desde la última elección con la hora de
+        la base. Elegir el mismo que ya tiene no cuenta como cambio (`cambio: false`) ni reinicia la espera.
+        Cada elección queda en `enfoque_cambios`; si el enfoque es nuevo para la persona, aparecen sus logros de
+        enfoque y se avisa con `medalla_nivel`. Responde `cambio` más el estado completo, sin envolver en `data`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enfoque]
+              additionalProperties: false
+              properties:
+                enfoque: { type: string, maxLength: 30, enum: [tracker, collector, explorer] }
+            example: { enfoque: collector }
+      responses:
+        "200":
+          description: Enfoque guardado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/EstadoDelEnfoque" }
+                  - type: object
+                    properties:
+                      cambio: { type: boolean, description: false si ya tenía ese enfoque }
+        "400":
+          description: Cuerpo inválido (`Manda solo { enfoque }`) o enfoque que no existe o ya no se puede elegir
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No se encontró la cuenta
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: Todavía no pasan los días de espera
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  puedeCambiarDesde: { type: string, format: date-time }
+              example: { error: "Todavía no puedes cambiar tu enfoque", puedeCambiarDesde: "2026-12-03T20:15:00.000Z" }
+        "500":
+          description: No se pudo guardar el enfoque
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/progreso/lideres:
+    patch:
+      tags: [Progreso]
+      summary: Aparecer u ocultarse en la clasificación
+      description: |
+        (2026-11-26, Andrey; RF-GAM-95) El interruptor "Aparecer en la clasificación" de Preferencias en
+        `/cuenta`. Guarda `usuario_preferencias.oculto_en_lideres` (lo contrario de `apareceEnLideres`; crea la
+        fila si faltara). Oculta, la persona no sale en ninguna tabla de líderes ni en la landing y su foto deja
+        de ser pública. Se guarda al momento y no depende del interruptor general de notificaciones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [apareceEnLideres]
+              additionalProperties: false
+              properties:
+                apareceEnLideres: { type: boolean }
+            example: { apareceEnLideres: false }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  apareceEnLideres: { type: boolean }
+              example: { apareceEnLideres: false }
+        "400":
+          description: "Cuerpo inválido: `Manda solo { apareceEnLideres: true | false }`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudo guardar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   # ---------------------------------------------------------------- Datos abiertos
   /api/datos/{id}/descarga:
     parameters:
@@ -2299,6 +2424,26 @@ components:
                   isSaved: { type: boolean }
 
   schemas:
+    OpcionDeEnfoque:
+      type: object
+      description: Un enfoque del catálogo (`lib/gamificacion/enfoque-tipos.ts`).
+      properties:
+        clave: { type: string, example: tracker }
+        nombre: { type: string, example: DataTracker }
+        subtitulo: { type: string }
+        descripcion: { type: string }
+    EstadoDelEnfoque:
+      type: object
+      properties:
+        actual:
+          description: null mientras la persona no ha elegido
+          oneOf:
+            - { $ref: "#/components/schemas/OpcionDeEnfoque" }
+            - { type: "null" }
+        elegidoEn: { type: [string, "null"], format: date-time }
+        puedeCambiarDesde: { type: [string, "null"], format: date-time, description: null si ya puede cambiarlo o si aún no elige }
+        esperaParaCambiarDias: { type: integer, example: 7 }
+        opciones: { type: array, items: { $ref: "#/components/schemas/OpcionDeEnfoque" } }
     Error:
       type: object
       properties:
