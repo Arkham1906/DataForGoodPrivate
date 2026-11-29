@@ -25,7 +25,7 @@ const pct = (bonificacion: number) => `${n(Math.round(bonificacion * 100))} %`;
 /** Medallas: unidad de cada medida (campo `mide` del catálogo), en singular y plural. */
 const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
   aportes_aceptados: ["aporte aceptado", "aportes aceptados"],
-  aportes_excepcionales: ["aporte de 5★", "aportes de 5★"],
+  aportes_excepcionales: ["aporte Excepcional", "aportes Excepcionales"],
   racha_maxima: ["día de racha máxima", "días de racha máxima"],
   campanas_completadas: ["campaña completada", "campañas completadas"],
   campanas_distintas: ["campaña distinta", "campañas distintas"],
@@ -47,7 +47,7 @@ const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
  */
 const META_DE_LOGRO: Record<string, (meta: number) => string> = {
   aportes_aceptados: (m) => `Logra ${n(m)} ${plural(m, "aporte aceptado", "aportes aceptados")}`,
-  aportes_excepcionales: (m) => `Consigue ${n(m)} ${plural(m, "aporte", "aportes")} de 5★`,
+  aportes_excepcionales: (m) => `Consigue ${n(m)} ${plural(m, "aporte Excepcional", "aportes Excepcionales")}`,
   racha_maxima: (m) => `Llega a una racha de ${n(m)} ${plural(m, "día", "días")}`,
   campanas_completadas: (m) => `Completa la meta de aportes de ${n(m)} ${plural(m, "campaña", "campañas")}`,
   campanas_distintas: (m) => `Logra un aporte aceptado en ${n(m)} ${plural(m, "campaña", "campañas distintas")}`,
@@ -216,10 +216,10 @@ export const TEXTOS = {
   /** «Cómo calificaron tus aportes», en Mis aportes. */
   calificaciones: {
     titulo: "Cómo calificaron tus aportes",
-    vacio: "Todavía no tienes aportes con estrellas. Cada aporte aceptado recibe de 1 a 5.",
+    vacio: "Todavía no tienes aportes calificados. Cada aporte aceptado recibe una calificación, de Suficiente a Excepcional.",
     resumen: (calificados: number, altos: number, maximos: number) =>
-      `${n(calificados)} ${plural(calificados, "aporte aceptado", "aportes aceptados")}: ${n(altos)} de 4★ o más y ${n(maximos)} de 5★.`,
-    pie: "Para subir de rango cuentan los de 4★ o más y los de 5★. Un aporte de 5★ cuenta en los dos.",
+      `${n(calificados)} ${plural(calificados, "aporte aceptado", "aportes aceptados")}: ${n(altos)} ${plural(altos, "Sobresaliente o superior", "Sobresalientes o superiores")} y ${n(maximos)} ${plural(maximos, "Excepcional", "Excepcionales")}.`,
+    pie: "Para subir de rango cuentan los Sobresalientes o superiores y los Excepcionales. Un aporte Excepcional cuenta en los dos.",
   },
 
   mapaDeAportes: {
@@ -238,15 +238,15 @@ export const TEXTOS = {
     filtrosEtiqueta: "Mostrar en el mapa",
     filtros: {
       todos: "Todos",
-      excepcionales: "5★ Excepcionales",
-      altos: "4★ o más",
+      excepcionales: "Excepcionales",
+      altos: "Sobresalientes o más",
       enRevision: "En revisión",
     },
 
     leyenda: {
-      excepcional: "5★",
-      alto: "4★",
-      aceptado: "1★ a 3★",
+      excepcional: "Excepcional",
+      alto: "Sobresaliente",
+      aceptado: "Suficiente a Muy bueno",
       enRevision: "En revisión",
     },
 
@@ -296,7 +296,7 @@ export const TEXTOS = {
     aporteCalculo: "Cálculo",
     calculoPendiente: "Sabrás cuánta EXP te da cuando lo acepten.",
     calculo: (base: number, calidad: string, factor: string | null, exp: number, motivoFactor: string) =>
-      `${n(base)} EXP del tipo × ${calidad} por estrellas${factor ? ` × ${factor} de extra ${motivoFactor}` : ""} = ${n(exp)} EXP`,
+      `${n(base)} EXP del tipo × ${calidad} por la calificación${factor ? ` × ${factor} de extra ${motivoFactor}` : ""} = ${n(exp)} EXP`,
     motivoDelFactor: (potenciador: boolean) => (potenciador ? "(potenciador)" : ""),
     notaPendiente: "Todavía lo están revisando. Mientras tanto, puedes eliminarlo desde el detalle.",
     notaRechazado: "Este aporte no fue aceptado, así que no recibe estrellas ni EXP.",
@@ -307,10 +307,10 @@ export const TEXTOS = {
     filtroResumen: (aportes: number, campanas: number) =>
       `${n(aportes)} ${plural(aportes, "aporte", "aportes")} en ${n(campanas)} ${plural(campanas, "campaña", "campañas")}. Elige uno para ver su calificación y su EXP.`,
     filtroSinCoincidencias: "Ningún aporte coincide con este filtro todavía.",
-    /** Cómo se nombra cada filtro dentro de una frase («Tus aportes de 4★ o más»). */
+    /** Cómo se nombra cada filtro dentro de una frase («Tus aportes Sobresalientes o superiores»). */
     filtroEnFrase: {
-      excepcionales: "excepcionales (5★)",
-      altos: "de 4★ o más",
+      excepcionales: "Excepcionales",
+      altos: "Sobresalientes o superiores",
       enRevision: "en revisión",
     },
 
@@ -352,7 +352,7 @@ export const TEXTOS = {
     abrir: "Ver cuánta EXP da cada aporte en esta campaña",
     titulo: "EXP por aporte aceptado",
     rango: (minimo: number, maximo: number) => (minimo === maximo ? `${n(minimo)} EXP` : `${n(minimo)} a ${n(maximo)} EXP`),
-    nota: "Depende del tipo de aporte y de la calificación que reciba, de 1★ a 5★.",
+    nota: "Depende del tipo de aporte y de la calificación que reciba, de Suficiente a Excepcional.",
     notaPotenciador: (bonificacion: number) => `Con un potenciador activo ganas ${n(Math.round(bonificacion * 100))} % más.`,
     cargando: "Cargando…",
     error: "No pudimos cargar la EXP. Intenta de nuevo en un momento.",
@@ -495,8 +495,8 @@ export const TEXTOS = {
           : periodicidad === "inicio"
             ? "Misión de tu primera semana"
             : "Misión",
-    tituloAporte: (tipo: string | null, estrellas: number, nombre: string) =>
-      `${tipo ? `${tipo} · ` : ""}${n(estrellas)}★ ${nombre}`,
+    /** «Foto · Muy bueno»; las estrellas van como ícono al lado (CalificacionConNombre). */
+    tituloAporte: (tipo: string | null, nombre: string) => `${tipo ? `${tipo} · ` : ""}${nombre}`,
     tituloAporteSinDatos: "Aporte aceptado",
     tituloBono: (cuota: number) => `Completaste la meta de ${n(cuota)} ${plural(cuota, "aporte", "aportes")}`,
     tituloBonoSinDatos: "Completaste la meta de aportes de una campaña",
@@ -518,9 +518,9 @@ export const TEXTOS = {
       motivo: "Motivo",
       devuelve: "Se descuentan",
     },
-    /** «20 EXP por ser foto × 1.75 por 4 estrellas × 1.5 de extra = 53 EXP» (sin el paso del redondeo). */
-    calculoAporte: (base: number, tipo: string | null, multCalidad: number, estrellas: number | null, factor: number, exp: number) =>
-      `${n(base)} EXP ${tipo ? `por ser ${tipo.toLowerCase()}` : "del tipo"} × ${d(multCalidad)} por ${estrellas ? `${n(estrellas)} ${plural(estrellas, "estrella", "estrellas")}` : "estrellas"}` +
+    /** «20 EXP por ser foto × 1.75 por ser Sobresaliente × 1.5 de extra = 53 EXP» (sin el paso del redondeo). */
+    calculoAporte: (base: number, tipo: string | null, multCalidad: number, nivel: string | null, factor: number, exp: number) =>
+      `${n(base)} EXP ${tipo ? `por ser ${tipo.toLowerCase()}` : "del tipo"} × ${d(multCalidad)} ${nivel ? `por ser ${nivel}` : "por la calificación"}` +
       (factor !== 1 ? ` × ${d(factor)} de extra` : "") +
       ` = ${n(exp)} EXP`,
     factorAporte: (potenciador: number, multCampana: number) =>

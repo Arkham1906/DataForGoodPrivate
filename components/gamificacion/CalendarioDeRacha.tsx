@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
 import Tag from "@/components/ui/Tag";
-import { NOMBRES_DE_ESTRELLAS } from "@/lib/aportes/calificacion";
+import CalificacionConNombre from "./CalificacionConNombre";
 import { BASE_PATH } from "@/lib/base-path";
 import type { CalendarioDeRachaDelMes, DiaDelCalendario } from "@/lib/gamificacion/mi-progreso-tipos";
 import { MAXIMO_DE_PROTECTORES, PROTECTORES_ACTIVOS, type ResumenDeRacha } from "@/lib/gamificacion/progreso-tipos";
@@ -117,7 +117,12 @@ function DetalleDelDia({ dia }: { dia: DiaDelCalendario }) {
                 {a.descripcion}
                 <span className="block text-system-600">
                   {a.campana}
-                  {a.calificacion && ` · ${a.calificacion}★ ${NOMBRES_DE_ESTRELLAS[a.calificacion]}`}
+                  {a.calificacion && (
+                    <>
+                      {" · "}
+                      <CalificacionConNombre valor={a.calificacion} className="align-[-1px]" />
+                    </>
+                  )}
                 </span>
               </span>
               <span className={`shrink-0 font-bold ${a.exp ? "text-success-800" : "text-system-600"}`}>

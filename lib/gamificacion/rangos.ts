@@ -34,15 +34,16 @@ const TEXTOS: Record<ClaveDeRequisito, { etiqueta: string; plural: string; nuevo
   exp: { etiqueta: "EXP", plural: "EXP", nuevo: "EXP" },
   aportes: { etiqueta: "Aportes aceptados", plural: "aportes aceptados", nuevo: "un aporte aceptado" },
   // Nombres de la v1.2 (2026-11-04: RF-GAM-99). La clave y la columna siguen siendo `excelentes` hasta su migración.
+  // Desde el 2026-11-28 (pedido del Dr.) los textos dicen el nombre del nivel y no «4★»: Sobresaliente es 4, Excepcional 5.
   excelentes: {
-    etiqueta: "Sobresalientes o superiores (4★ o más)",
-    plural: "aportes de 4★ o más",
-    nuevo: "un aporte de 4★ o más",
+    etiqueta: "Sobresalientes o superiores",
+    plural: "aportes Sobresalientes o superiores",
+    nuevo: "un aporte Sobresaliente o superior",
   },
   excepcionales: {
-    etiqueta: "Excepcionales (5★)",
-    plural: "aportes excepcionales (5★)",
-    nuevo: "un aporte excepcional (5★)",
+    etiqueta: "Excepcionales",
+    plural: "aportes Excepcionales",
+    nuevo: "un aporte Excepcional",
   },
   racha: { etiqueta: "Racha máxima", plural: "días de racha máxima", nuevo: "una racha de días seguidos" },
   misiones: { etiqueta: "Misiones completadas", plural: "misiones completadas", nuevo: "una misión completada" },
@@ -52,8 +53,8 @@ const TEXTOS: Record<ClaveDeRequisito, { etiqueta: string; plural: string; nuevo
 export const ETIQUETAS_CORTAS: Record<ClaveDeRequisito, string> = {
   exp: "EXP",
   aportes: "Aportes",
-  excelentes: "4★ o más",
-  excepcionales: "5★",
+  excelentes: "Sobresalientes o más",
+  excepcionales: "Excepcionales",
   racha: "Racha",
   misiones: "Misiones",
 };
@@ -142,7 +143,7 @@ function unirConY(lista: string[]): string {
   return `${lista.slice(0, -1).join(", ")} y ${lista[lista.length - 1]}`;
 }
 
-/** Lo que falta en un requisito, con su plural: «1 aporte aceptado», «3 aportes de 4★ o más», «una racha de 4 días». */
+/** Lo que falta en un requisito, con su plural: «1 aporte aceptado», «3 aportes Sobresalientes o superiores», «una racha de 4 días». */
 function frase(clave: ClaveDeRequisito, faltan: number, meta: number): string {
   const uno = faltan === 1;
   switch (clave) {
@@ -151,9 +152,9 @@ function frase(clave: ClaveDeRequisito, faltan: number, meta: number): string {
     case "aportes":
       return `${faltan} ${uno ? "aporte aceptado" : "aportes aceptados"}`;
     case "excelentes":
-      return `${faltan} ${uno ? "aporte" : "aportes"} de 4★ o más`;
+      return `${faltan} ${uno ? "aporte Sobresaliente o superior" : "aportes Sobresalientes o superiores"}`;
     case "excepcionales":
-      return `${faltan} ${uno ? "aporte" : "aportes"} de 5★`;
+      return `${faltan} ${uno ? "aporte Excepcional" : "aportes Excepcionales"}`;
     case "racha":
       // Es la racha máxima: lo que falta es lograr una racha de esa longitud, no sumar días sueltos.
       return `una racha de ${meta} ${meta === 1 ? "día" : "días"}`;
@@ -162,7 +163,7 @@ function frase(clave: ClaveDeRequisito, faltan: number, meta: number): string {
   }
 }
 
-/** «Te faltan 33 EXP y 2 aportes de 4★ o más.» (RF-GAM-22). Con todo cumplido, avisa que el paso se registra solo. */
+/** «Te faltan 33 EXP y 2 aportes Sobresalientes o superiores.» (RF-GAM-22). Con todo cumplido, avisa que el paso se registra solo. */
 export function textoQueFalta(avances: AvanceDeRequisito[]): string {
   const pendientes = avances.filter((a) => !a.cumplido);
   if (pendientes.length === 0) {

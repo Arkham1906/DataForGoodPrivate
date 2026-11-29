@@ -27,10 +27,9 @@ import Ayuda from "./Ayuda";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import ButtonLink from "@/components/ui/ButtonLink";
-import { NOMBRES_DE_ESTRELLAS } from "@/lib/aportes/calificacion";
+import CalificacionConNombre from "./CalificacionConNombre";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
@@ -222,7 +221,7 @@ function ChipDelAporte({ aporte }: { aporte: AporteEnElMapa }) {
     aporte.calificacion === 5 ? "bg-warning-100 text-warning-900" : aporte.calificacion === 4 ? "bg-success-50 text-success-800" : "bg-system-100 text-system-700";
   return (
     <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-bold whitespace-nowrap ${clase}`}>
-      {aporte.calificacion}★ {NOMBRES_DE_ESTRELLAS[aporte.calificacion]}
+      <CalificacionConNombre valor={aporte.calificacion} tamano={11} />
     </span>
   );
 }
@@ -683,8 +682,7 @@ function Panel({
                 <Ayuda concepto="estrellas" />
               </dt>
               <dd className="flex items-center justify-end gap-2 text-right font-semibold">
-                <EstrellasDeCalificacion valor={a.calificacion} className="text-[14px]" />
-                {a.calificacion ? <span aria-hidden="true">{NOMBRES_DE_ESTRELLAS[a.calificacion]}</span> : null}
+                {a.calificacion ? <CalificacionConNombre valor={a.calificacion} tamano={14} /> : null}
               </dd>
               <dt className="text-system-600">{T.aporteExp}</dt>
               <dd className="text-right">

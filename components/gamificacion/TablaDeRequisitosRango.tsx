@@ -85,7 +85,7 @@ export default function TablaDeRequisitosDeRangos({
           </table>
         </div>
         <p className="text-[12.5px] text-system-600">
-          Cuando cumples todo lo que pide tu rango, pasas al siguiente. «4★ o más» cuenta los aportes Sobresalientes (4★) y Excepcionales (5★); «5★», solo los Excepcionales. La racha es la
+          Cuando cumples todo lo que pide tu rango, pasas al siguiente. «Sobresalientes o más» cuenta los aportes Sobresalientes y Excepcionales; «Excepcionales», solo esos. La racha es la
           más larga que hayas logrado, aunque después la pierdas.
         </p>
       </div>

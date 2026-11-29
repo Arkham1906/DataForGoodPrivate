@@ -107,7 +107,7 @@ export function TarjetaDelRangoActual({
           </li>
         ))}
       </ul>
-      <p className="-mt-2 text-[12.5px] text-system-600">Un aporte de 5★ también cuenta en «4★ o más».</p>
+      <p className="-mt-2 text-[12.5px] text-system-600">Un aporte Excepcional también cuenta como Sobresaliente o superior.</p>
 
       <div>
         <h3 className="mb-2 text-sm font-extrabold text-system-900">

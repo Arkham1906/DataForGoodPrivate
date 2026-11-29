@@ -151,7 +151,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
         {!ultimo && (
           <Seccion id="ficha-rango-pide" titulo="Para completarlo y tu avance">
             <ListaDeAvance requisitos={ficha.requisitos} />
-            <p className="text-[14px] text-system-500">Un aporte de 5★ también cuenta en «4★ o más».</p>
+            <p className="text-[14px] text-system-500">Un aporte Excepcional también cuenta como Sobresaliente o superior.</p>
           </Seccion>
         )}
         {!ultimo && (
