@@ -6,6 +6,7 @@ import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { ENFOQUES_DEL_CATALOGO } from "./catalogos";
+import { ENFOQUE_ACTIVO } from "./enfoque-activo";
 import { medallaVisible } from "./medallas";
 import { rutaDePantalla } from "./pantallas-de-progreso";
 import { TEXTOS } from "./textos";
@@ -104,6 +105,7 @@ export async function elegirEnfoque(usuarioId: number, clave: string): Promise<R
  * de la ventana para elegirlo. Si la lectura falla, sin enfoque y sin ventana: no debe impedir usar la app.
  */
 export async function enfoqueParaElPanel(usuarioId: number): Promise<{ clave: string | null; opciones: OpcionDeEnfoque[] | null }> {
+  if (!ENFOQUE_ACTIVO) return { clave: null, opciones: null };
   try {
     const { rows } = await pool.query<{ enfoque: string | null }>(`SELECT enfoque FROM usuarios WHERE id = $1`, [usuarioId]);
     if (!rows[0]) return { clave: null, opciones: null };
@@ -154,6 +156,7 @@ async function avisarLogrosDesbloqueados(usuarioId: number, antes: ReadonlySet<s
 
 /** Nombre del enfoque actual de la persona («DataTracker»), o null. Para el nombre de su rango (nombreDeRangoConEnfoque). */
 export async function nombreDelEnfoque(client: Consulta, usuarioId: number | string): Promise<string | null> {
+  if (!ENFOQUE_ACTIVO) return null;
   const { rows } = await client.query<{ nombre: string }>(
     `SELECT e.nombre FROM usuarios u JOIN enfoques e ON e.clave = u.enfoque WHERE u.id = $1`,
     [usuarioId],
@@ -163,6 +166,7 @@ export async function nombreDelEnfoque(client: Consulta, usuarioId: number | str
 
 /** Enfoques que se pueden elegir, en el orden del catálogo: el filtro de Líderes. Vacío si falla la lectura. */
 export async function enfoquesActivos(): Promise<{ clave: string; nombre: string }[]> {
+  if (!ENFOQUE_ACTIVO) return [];
   try {
     const { rows } = await pool.query<{ clave: string; nombre: string }>(`SELECT clave, nombre FROM enfoques WHERE activo ORDER BY orden, clave`);
     return rows;

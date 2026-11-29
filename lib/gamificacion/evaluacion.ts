@@ -10,6 +10,7 @@ import { notificar, type NuevaNotificacion } from "@/lib/notificaciones/notifica
 import { leerParametros } from "./parametros";
 import { mayorSecuenciaSinRechazo, nivelPorValor, type MedidaDeMedalla, type NivelDeMedalla } from "./medallas";
 import { rutaDePantalla } from "./pantallas-de-progreso";
+import { ENFOQUE_ACTIVO } from "./enfoque-activo";
 import { nombreDeRangoConEnfoque } from "./rangos";
 
 type Consultor = Pick<PoolClient, "query">;
@@ -61,7 +62,8 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
       )
     : { rows: [] };
 
-  const enfoque = await valoresDeEnfoque(client, usuarioId);
+  const enfoque = ENFOQUE_ACTIVO ? await valoresDeEnfoque(client, usuarioId) : VALORES_SIN_ENFOQUE;
+  const porTipo = await valoresPorTipoDeAporte(client, usuarioId);
 
   const p = progresoR.rows[0];
   const contador = (dimension: string) => contadoresR.rows.find((c) => c.dimension === dimension)?.cuantos ?? 0;
@@ -77,10 +79,50 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
     rachas_recuperadas: recuperadasR.rows[0]?.n ?? 0,
     aportes_en_potenciador: potenciadorR.rows[0]?.n ?? 0,
     aceptados_consecutivos: mayorSecuenciaSinRechazo(decisionesR.rows.map((d) => d.status)),
+    ...porTipo,
     ...enfoque,
     // Si se agrega una medida a MEDIDAS_DE_MEDALLA sin su cálculo, esto no compila.
   } satisfies Record<MedidaDeMedalla, number>;
 }
+
+/**
+ * Ojo de Campo, Archivo Vivo y Huella Pionera para todos (28 nov, enfoque retirado): las mismas cuentas que
+ * valoresDeEnfoque, sobre todos los aportes aceptados (con EXP y sin invalidar), sin periodos de enfoque.
+ */
+async function valoresPorTipoDeAporte(
+  client: Consultor,
+  usuarioId: number | string,
+): Promise<Record<"multimedia_aceptados" | "textos_descritos" | "campanas_pioneras", number>> {
+  const { rows } = await client.query<{ multimedia: number; textos: number; pioneras: number }>(
+    `WITH propios AS (
+        SELECT a.id, a.campaign_id, a.file_type, a.description, COALESCE(a.reviewed_at, a.submitted_at) AS aceptado_en
+          FROM aportes a
+         WHERE a.user_id = $1 AND a.status = 'aceptado' AND a.exp_otorgada > 0 AND a.invalidado_en IS NULL
+      )
+      SELECT
+        COUNT(*) FILTER (WHERE file_type IN ('foto', 'video', 'audio'))::int AS multimedia,
+        COUNT(*) FILTER (WHERE file_type IN ('texto', 'documento')
+                           AND char_length(btrim(COALESCE(description, ''))) >= 120)::int AS textos,
+        (SELECT COUNT(DISTINCT pr.campaign_id)::int FROM propios pr
+          WHERE (SELECT COUNT(*) FROM aportes b
+                  WHERE b.campaign_id = pr.campaign_id AND b.status = 'aceptado' AND b.id <> pr.id
+                    AND (COALESCE(b.reviewed_at, b.submitted_at), b.id) < (pr.aceptado_en, pr.id)) < 10) AS pioneras
+      FROM propios`,
+    [usuarioId],
+  );
+  return {
+    multimedia_aceptados: rows[0]?.multimedia ?? 0,
+    textos_descritos: rows[0]?.textos ?? 0,
+    campanas_pioneras: rows[0]?.pioneras ?? 0,
+  };
+}
+
+const VALORES_SIN_ENFOQUE = {
+  multimedia_en_su_enfoque: 0,
+  textos_descritos_en_su_enfoque: 0,
+  campanas_pioneras_en_su_enfoque: 0,
+  logros_de_enfoque: 0,
+};
 
 const MEDIDAS_DE_ENFOQUE = ["multimedia_en_su_enfoque", "textos_descritos_en_su_enfoque", "campanas_pioneras_en_su_enfoque"] as const;
 type MedidaDeEnfoque = (typeof MEDIDAS_DE_ENFOQUE)[number];

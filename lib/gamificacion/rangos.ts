@@ -14,6 +14,7 @@
 
 import { TEXTOS as TEXTOS_DEL_MODULO } from "@/lib/gamificacion/textos";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
+import { ENFOQUE_ACTIVO } from "./enfoque-activo";
 
 export type ClaveDeRequisito = "exp" | "aportes" | "excelentes" | "excepcionales" | "racha" | "misiones";
 
@@ -72,7 +73,7 @@ export function nombreCortoDeRango(nombre: string): string {
  * enfoque («DataTracker en Ruta»). Sin enfoque se queda como está en rangos.json.
  */
 export function nombreDeRangoConEnfoque(nombre: string, enfoque: string | null | undefined): string {
-  return enfoque ? nombre.replace(/^Investigador(?=\s)/, enfoque) : nombre;
+  return ENFOQUE_ACTIVO && enfoque ? nombre.replace(/^Investigador(?=\s)/, enfoque) : nombre;
 }
 
 /** Estado de un rango respecto al rango actual de la persona (RF-GAM-78). */

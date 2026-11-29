@@ -30,6 +30,7 @@
 import { pool } from "@/lib/db";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { SQL_SANCION_BLOQUEANTE } from "@/lib/sanciones";
+import { ENFOQUE_ACTIVO } from "./enfoque-activo";
 import { nombreDeRangoConEnfoque } from "./rangos";
 import { datosDeAvatar, type TipoDeAvatar } from "@/lib/usuarios/avatar-opciones";
 import {
@@ -107,7 +108,7 @@ function aLider(fila: FilaDeLider, categoria: CategoriaDeClasificacion): Lider {
     version: avatar === "foto" ? datos.version : null,
     valor: Number(fila.valor),
     ...(categoria === "rango" && fila.rango_nombre ? { detalle: nombreDeRangoConEnfoque(fila.rango_nombre, fila.enfoque_nombre) } : {}),
-    ...(categoria === "rango" && fila.enfoque_clave && fila.enfoque_nombre
+    ...(ENFOQUE_ACTIVO && categoria === "rango" && fila.enfoque_clave && fila.enfoque_nombre
       ? { enfoque: { clave: fila.enfoque_clave, nombre: fila.enfoque_nombre } }
       : {}),
   };

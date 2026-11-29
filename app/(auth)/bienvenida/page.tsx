@@ -31,6 +31,7 @@ import Ayuda from "@/components/gamificacion/Ayuda";
 import SelectorDeEnfoque, { ExplicacionDelEnfoque } from "@/components/gamificacion/enfoque/SelectorDeEnfoque";
 import { cargarEnfoque, guardarEnfoque } from "@/components/gamificacion/enfoque/guardar-enfoque";
 import type { EstadoDelEnfoque } from "@/lib/gamificacion/enfoque-tipos";
+import { ENFOQUE_ACTIVO, PASOS_DEL_REGISTRO } from "@/lib/gamificacion/enfoque-activo";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 
 type SessionUser = {
@@ -108,7 +109,7 @@ function BienvenidaForm() {
     }
 
     loadUser();
-    cargarYElegirEnfoque();
+    if (ENFOQUE_ACTIVO) cargarYElegirEnfoque();
   }, [router, next]);
 
   async function cargarYElegirEnfoque() {
@@ -187,7 +188,9 @@ function BienvenidaForm() {
       else setErrorDeEspecialidad(error);
       return;
     }
-    setPaso(5);
+    // Sin enfoque (retirado el 28 nov) el paso 4 termina el registro.
+    if (ENFOQUE_ACTIVO) setPaso(5);
+    else router.push(destinoSeguro(next));
   }
 
   async function finish() {
@@ -213,7 +216,7 @@ function BienvenidaForm() {
         <Skeleton className="mt-2 h-3 w-36" />
         <Skeleton className="mb-4 mt-3 h-3.5 w-64 max-w-full" />
         <div className="mb-5 flex gap-1.5">
-          {[0, 1, 2, 3, 4].map((i) => (
+          {Array.from({ length: PASOS_DEL_REGISTRO }, (_, i) => (
             <Skeleton key={i} className="h-1 flex-1 rounded-pill" />
           ))}
         </div>
@@ -237,7 +240,11 @@ function BienvenidaForm() {
         <div>
           <h1 className="text-xl font-extrabold text-system-900 lg:text-2xl">Cuéntanos de ti</h1>
           <p className="mt-1 font-mono text-[10.5px] uppercase tracking-wider text-brand-600">
-            {paso === 3 ? "Paso 3 de 5 · Tu ubicación" : paso === 4 ? "Paso 4 de 5 · Tus intereses" : TEXTOS.enfoque.paso}
+            {paso === 3
+              ? `Paso 3 de ${PASOS_DEL_REGISTRO} · Tu ubicación`
+              : paso === 4
+                ? `Paso 4 de ${PASOS_DEL_REGISTRO} · Tus intereses`
+                : TEXTOS.enfoque.paso}
           </p>
         </div>
         {paso !== 5 && (
@@ -253,7 +260,7 @@ function BienvenidaForm() {
       )}
 
       <div className={`flex gap-1.5 ${paso === 5 ? "mb-5 mt-4" : "mb-5"}`}>
-        {[1, 2, 3, 4, 5].map((n) => (
+        {Array.from({ length: PASOS_DEL_REGISTRO }, (_, i) => i + 1).map((n) => (
           <div key={n} className={`h-1 flex-1 rounded-pill ${n <= paso ? "bg-brand-600" : "bg-system-200"}`} />
         ))}
       </div>
@@ -468,7 +475,7 @@ function BienvenidaForm() {
                 className="w-full whitespace-nowrap px-1.5 text-[11px] lg:px-5 lg:text-sm"
                 onClick={guardarIntereses}
               >
-                Continuar
+                {ENFOQUE_ACTIVO ? "Continuar" : <><span className="lg:hidden">Finalizar</span><span className="hidden lg:inline">Finalizar y explorar campañas</span></>}
               </Button>
             </div>
           </div>

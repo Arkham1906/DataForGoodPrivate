@@ -13,6 +13,8 @@
 // otros textos: que la racha no espera a que acepten el aporte (ayudas.racha), que un rango no se pierde
 // (ayudas.rango) y que un nivel de medalla no se pierde (ayudas.medallas).
 
+import { ENFOQUE_ACTIVO } from "./enfoque-activo";
+
 const nf = new Intl.NumberFormat("es-MX");
 const n = (valor: number) => nf.format(valor);
 /** Multiplicadores y factores con al menos un decimal, como en el SRS: ×1.0, ×1.25, ×2.0. */
@@ -35,6 +37,9 @@ const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
   rachas_recuperadas: ["racha reavivada", "rachas reavivadas"],
   aportes_en_potenciador: ["aporte en un potenciador", "aportes en un potenciador"],
   tematicas_distintas: ["temática distinta", "temáticas distintas"],
+  multimedia_aceptados: ["foto, video o audio aceptado", "fotos, videos o audios aceptados"],
+  textos_descritos: ["texto o documento bien descrito", "textos o documentos bien descritos"],
+  campanas_pioneras: ["campaña pionera", "campañas pioneras"],
   multimedia_en_su_enfoque: ["foto, video o audio aceptado", "fotos, videos o audios aceptados"],
   textos_descritos_en_su_enfoque: ["texto o documento bien descrito", "textos o documentos bien descritos"],
   campanas_pioneras_en_su_enfoque: ["campaña pionera", "campañas pioneras"],
@@ -57,6 +62,10 @@ const META_DE_LOGRO: Record<string, (meta: number) => string> = {
   rachas_recuperadas: (m) => `Reaviva tu racha ${n(m)} ${plural(m, "vez", "veces")}`,
   aportes_en_potenciador: (m) => `Logra ${n(m)} aportes aceptados enviados con un mismo potenciador`,
   tematicas_distintas: (m) => `Logra un aporte aceptado en ${n(m)} ${plural(m, "temática", "temáticas distintas")}`,
+  multimedia_aceptados: (m) => `Logra ${n(m)} ${plural(m, "foto, video o audio aceptado", "fotos, videos o audios aceptados")}`,
+  textos_descritos: (m) =>
+    `Logra ${n(m)} ${plural(m, "texto o documento aceptado", "textos o documentos aceptados")} con descripción de 120 caracteres o más`,
+  campanas_pioneras: (m) => `Queda entre los 10 primeros aportes aceptados de ${n(m)} ${plural(m, "campaña", "campañas")}`,
   multimedia_en_su_enfoque: (m) => `Logra ${n(m)} ${plural(m, "foto, video o audio aceptado", "fotos, videos o audios aceptados")}`,
   textos_descritos_en_su_enfoque: (m) =>
     `Logra ${n(m)} ${plural(m, "texto o documento aceptado", "textos o documentos aceptados")} con descripción de 120 caracteres o más`,
@@ -397,7 +406,9 @@ export const TEXTOS = {
     /** Aparecer u ocultarse (RF-GAM-95), en la ventana de Preferencias de Mi cuenta. */
     visibilidad: {
       interruptor: "Aparecer en la clasificación",
-      encendida: "Apareces con tu nombre y la inicial de tu apellido, tu rango y tu enfoque, también en la página principal.",
+      encendida: ENFOQUE_ACTIVO
+        ? "Apareces con tu nombre y la inicial de tu apellido, tu rango y tu enfoque, también en la página principal."
+        : "Apareces con tu nombre y la inicial de tu apellido y tu rango, también en la página principal.",
       apagada: "No apareces en ninguna tabla de líderes. Tu progreso, tus rangos y tus logros siguen igual.",
       error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
     },
@@ -871,5 +882,5 @@ export const TEXTOS = {
 
 /** Variante del enfoque para un momento (RF-GAM-119), o null si no hay: quien la usa pone el texto común. */
 export function deEnfoque(enfoque: string | null | undefined, momento: "rango" | "logroSube" | "rachaCrece"): string | null {
-  return (enfoque && TEXTOS.porEnfoque[enfoque]?.[momento]) || null;
+  return (ENFOQUE_ACTIVO && enfoque && TEXTOS.porEnfoque[enfoque]?.[momento]) || null;
 }
