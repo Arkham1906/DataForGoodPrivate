@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Tag from "@/components/ui/Tag";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
 import { BASE_PATH } from "@/lib/base-path";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
@@ -233,6 +234,7 @@ export default function ListaDeSupervision() {
   ) : (
     <SelectorDeVistaCampanas
       toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+      orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
       persistKey="dfg:supervision:campanas:vista"
       renderChildren={(vistaCuadricula) => visibles.map((campaign) => {
         const etiquetaDeEstado = activeTab === "pending"
@@ -361,6 +363,7 @@ export default function ListaDeSupervision() {
         conVigencia={activeTab === "pending" || activeTab === "supervised"}
         textoSinTematica="Cualquier temática"
         ordenRedondeado
+        ordenFuera
         valores={filtros}
         tematicas={themeOptions}
         etiquetasPorTematica={etiquetasDelFiltro}

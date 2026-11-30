@@ -26,6 +26,7 @@ import { EVENTO_ZONA, type ZonaDetectada } from "@/lib/ubicacion/en-el-navegador
 import CampaignCard from "@/components/cards/CampaignCard";
 import CampaignCardSkeleton from "@/components/cards/CampaignCardSkeleton";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import CampanasParaTi from "@/components/campanas/CampanasParaTi";
 import type { CampanaParaTi } from "@/lib/usuarios/inicio";
 import Button from "@/components/ui/Button";
@@ -37,13 +38,14 @@ import { mensajeSinTiposDeDato } from "@/lib/campanas/sistema-opciones";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import BotonCrearCampana from "@/components/campanas/BotonCrearCampana";
+import Paginacion, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
 // Qué lista se muestra (select "Mostrar"): todas, las favoritas o las de su localidad / cerca de ti.
 const TODAS = "";
 const TU_LOCALIDAD = "localidad";
 // Tarjetas esqueleto mientras cargan: dos filas en escritorio (hasta 4 columnas), suficientes en móvil.
 const TARJETAS_DE_CARGA = 8;
-const POR_PAGINA = 8;
+const POR_PAGINA = CAMPANAS_POR_PAGINA;
 type Pestana = "favoritas" | "paraTi" | "todas";
 // Subtítulo de las secciones (Campañas favoritas y Todas las campañas; 2026-11-13). El de "Campañas para ti" lo pinta
 // CampanasParaTi con su prop `descripcion`, con las mismas clases.
@@ -78,24 +80,6 @@ function guardarVistaDeCampanas(vistaCuadricula: boolean): void {
     // Si el navegador bloquea el almacenamiento, la selección dura mientras la página siga abierta.
   }
   window.dispatchEvent(new Event(EVENTO_VISTA_CAMPANAS));
-}
-
-function Paginacion({ pagina, total, alCambiar, nombre }: { pagina: number; total: number; alCambiar: (pagina: number) => void; nombre: string }) {
-  const paginas = Math.ceil(total / POR_PAGINA);
-  if (paginas <= 1) return null;
-  const inicio = Math.max(1, Math.min(pagina - 1, paginas - 2));
-  const visibles = Array.from({ length: Math.min(3, paginas) }, (_, i) => inicio + i);
-  return (
-    <nav aria-label={`Páginas de ${nombre}`} className="mt-5 flex flex-wrap items-center justify-center gap-2">
-      <button type="button" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] disabled:opacity-40">Anterior</button>
-      {visibles.map((numero) => (
-        <button key={numero} type="button" aria-label={`Página ${numero} de ${nombre}`} aria-current={numero === pagina ? "page" : undefined} onClick={() => alCambiar(numero)} className={`min-w-9 rounded-lg border px-3 py-2 text-[13px] font-semibold ${numero === pagina ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"}`}>
-          {numero}
-        </button>
-      ))}
-      <button type="button" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] disabled:opacity-40">Siguiente</button>
-    </nav>
-  );
 }
 
 /**
@@ -382,7 +366,7 @@ export default function CampanasPage() {
               <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />
             </div>
             {favoritas.length === 0 && !cargando ? <p className="text-sm text-system-600">Aún no tienes campañas favoritas.</p> : null}
-            <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3"}>
+            <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-3"}>
               {favoritasPaginadas.map((campaign) => (
                 <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} hrefAlAbrir={`/campanas/${campaign.id}`} />
               ))}
@@ -406,7 +390,8 @@ export default function CampanasPage() {
           }
           filtros={
             <>
-              <div className="mb-2 flex justify-end">
+              <div className="mb-2 flex items-center justify-end gap-2">
+                {conParaTi && recomendadas.length > 0 && <OrdenDeCampanas valor={filtrosParaTi.orden} onCambiar={(valor) => { setFiltrosParaTi((actual) => conFiltro(actual, "orden", valor)); cambiarPagina("paraTi", 1); }} />}
                 <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />
               </div>
               {conParaTi && recomendadas.length > 0 ? (
@@ -418,6 +403,7 @@ export default function CampanasPage() {
                 etiquetasPorTematica={etiquetasAprobadasPorTema(recomendadas)}
                 onCambiar={(clave, valor) => { setFiltrosParaTi((actual) => conFiltro(actual, clave, valor)); cambiarPagina("paraTi", 1); }}
                 ordenRedondeado
+                ordenFuera
                 colapsableEnMovil
               />
               ) : null}
@@ -476,12 +462,14 @@ export default function CampanasPage() {
         </p>
       </div>
 
-      <div className="mb-2 flex justify-end">
+      <div className="mb-2 flex items-center justify-end gap-2">
+        <OrdenDeCampanas valor={busqueda.orden} onCambiar={(valor) => cambiarBusqueda("orden", valor)} />
         <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />
       </div>
       {!cargando && !error && (
         <BarraDeFiltros
           ordenRedondeado
+          ordenFuera
           valores={{ vista, q: busqueda.q, orden: busqueda.orden, tematica: temaActivo, etiqueta: etiquetaActiva, tipo: tipoActivo }}
           vistas={vistas}
           tematicas={temasConCampanas.map(([tema]) => tema)}
@@ -530,7 +518,7 @@ export default function CampanasPage() {
                   : "Todavía no hay campañas activas."}
         </p>
       ) : (
-        <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3"}>
+        <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-3"}>
           {todasPaginadas.map((campaign) => (
             <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} hrefAlAbrir={`/campanas/${campaign.id}`} />
           ))}

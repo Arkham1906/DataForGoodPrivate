@@ -230,9 +230,9 @@ export default function RevisionAportePage() {
       {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">{error}</p>}
 
       <div className="grid gap-6">
-        <section className="order-2 w-full rounded-lg border border-system-200 bg-white p-5 shadow-sm lg:mx-auto lg:w-[44%]">
-          <h2 className="mb-3 text-lg font-extrabold text-system-900">Aporte enviado</h2>
-          <div className="relative">
+        <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 text-center text-lg font-extrabold text-system-900">Aporte enviado</h2>
+          <div className="relative mx-auto w-full max-w-3xl">
             {item.archivoBorrado ? (
               <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500">
                 El creador borró este archivo
@@ -256,24 +256,24 @@ export default function RevisionAportePage() {
               </BotonPantallaCompletaDeAporte>
             )}
           </div>
-          <p className="mt-3 font-mono text-[11.5px] text-system-500">
+          <p className="mx-auto mt-3 w-full max-w-3xl font-mono text-[11.5px] text-system-500">
             {item.fileType} {item.fileSizeBytes ? `· ${formatearTamano(item.fileSizeBytes)}` : ""}
           </p>
         </section>
 
         <section className="order-1 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-extrabold text-system-900">Datos del aporte</h2>
-          <dl className="mt-4 flex items-start gap-6 overflow-x-auto text-[13px]">
-            <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Participante</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
-            <div className="min-w-44 flex-1"><dt className="text-[11px] font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
+          <dl className="mt-4 grid grid-cols-2 gap-4 text-[13px] sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:gap-6">
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Participante</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
             {item.caracteristicas && item.caracteristicas.length > 0 && (
-              <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
+              <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
             )}
-            <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Enviado</dt><dd className="whitespace-nowrap font-mono text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
-            <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
-            <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Calificación</dt><dd className="whitespace-nowrap">{calificacionVisual == null ? "Sin calificación" : <EstrellasDeCalificacion valor={calificacionVisual} />}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Enviado</dt><dd className="truncate font-mono text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Calificación</dt><dd className="truncate">{calificacionVisual == null ? "Sin calificación" : <EstrellasDeCalificacion valor={calificacionVisual} />}</dd></div>
             {/* Solo quien aportó recibe expOtorgada (RF-GAM-88); al revisor no le llega y la fila no sale. */}
-            {item.status === "aceptado" && item.expOtorgada !== undefined && <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">EXP obtenida</dt><dd><ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} /></dd></div>}
+            {item.status === "aceptado" && item.expOtorgada !== undefined && <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">EXP obtenida</dt><dd><ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} /></dd></div>}
           </dl>
         </section>
       </div>
@@ -348,8 +348,8 @@ export default function RevisionAportePage() {
       {item.canReview && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-system-200 pt-5">
           {yaDecidido && <p className="max-w-xl text-[12.5px] text-system-600">Este aporte ya tiene una decisión.</p>}
-          <div className="flex w-full flex-wrap justify-center gap-2 sm:w-auto sm:justify-start">
-            <div className="order-2 flex flex-wrap justify-center gap-2 sm:order-1 sm:justify-start">
+          <div className="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
+            <div className="order-2 flex flex-wrap justify-end gap-2 sm:order-1">
             {item.userId === null && !item.inapropiado && !yaDecidido && (
               <Button variant="danger" disabled={submitting} onClick={() => void marcarInapropiado()}>
                 Marcar como inapropiado
@@ -357,7 +357,7 @@ export default function RevisionAportePage() {
             )}
             </div>
             {!yaDecidido && (
-              <div className="order-1 flex w-full justify-center gap-2 sm:order-2 sm:w-auto">
+              <div className="order-1 flex w-full justify-end gap-2 sm:order-2 sm:w-auto">
                 <Button size="sm" disabled={submitting || rechazando} onClick={() => setRechazando(true)}>
                   Rechazar
                 </Button>

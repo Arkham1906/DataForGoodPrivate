@@ -21,6 +21,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import PestanasDeEstado, { guardarPestanaEnLaUrl, idDePestana } from "@/components/ui/PestanasDeEstado";
 import ButtonLink from "@/components/ui/ButtonLink";
 import Tag from "@/components/ui/Tag";
@@ -46,6 +48,7 @@ const fechaDeRechazo = new Intl.DateTimeFormat("es-MX", { day: "2-digit", month:
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 
 const CLAVE_VISTA_MIS_CAMPANAS = "dfg:mis-campanas:vista";
+const CAMPANAS_POR_PAGINA = 6;
 const EVENTO_VISTA_MIS_CAMPANAS = "dfg:mis-campanas:vista-cambio";
 let vistaMisCampanasEnMemoria = true;
 
@@ -233,6 +236,7 @@ export default function MisCampanasPage() {
   const [nombreParaEliminar, setNombreParaEliminar] = useState("");
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState<ValoresDeFiltros>({ ...FILTROS_VACIOS, vista: "todas" });
+  const [pagina, setPagina] = useState(1);
   const parametros = useSearchParams();
   const [pestanaElegida, setPestanaElegida] = useState<string | null>(() => parametros.get("estado"));
 
@@ -273,9 +277,17 @@ export default function MisCampanasPage() {
     // Las campañas sin barra de avance van al final, manteniendo el orden de cada grupo.
     visibles.sort((a, b) => Number(sinAportesTodavia(a.status)) - Number(sinAportesTodavia(b.status)));
   }
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / CAMPANAS_POR_PAGINA)));
+  const visiblesPaginadas = visibles.slice((paginaActual - 1) * CAMPANAS_POR_PAGINA, paginaActual * CAMPANAS_POR_PAGINA);
+
+  function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
+    setFiltros((actual) => conFiltro(actual, clave, valor));
+    setPagina(1);
+  }
 
   function elegirPestana(clave: string) {
     setPestanaElegida(clave);
+    setPagina(1);
     guardarPestanaEnLaUrl(clave);
   }
 
@@ -450,7 +462,8 @@ export default function MisCampanasPage() {
               cantidad: filtrarCampanas(delEstado(p.estado), filtros, tematicaDe).length,
             }))}
           />
-          <div className="mb-2 flex justify-end">
+          <div className="mb-2 flex items-center justify-end gap-2">
+            <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
             {botonCambiarVista("")}
           </div>
           <BarraDeFiltros
@@ -460,8 +473,9 @@ export default function MisCampanasPage() {
             tematicas={tematicas}
             textoSinTematica="Cualquier temática"
             etiquetasPorTematica={etiquetasPorTematica(campaigns, tematicaDe)}
-            onCambiar={(clave, valor) => setFiltros((actual) => conFiltro(actual, clave, valor))}
+            onCambiar={cambiarFiltro}
             ordenRedondeado
+            ordenFuera
             colapsableEnMovil
           />
         </div>
@@ -473,7 +487,7 @@ export default function MisCampanasPage() {
       ) : cargando ? (
         <div role="status" aria-live="polite">
           <span className="sr-only">Cargando tus campañas…</span>
-          <EsqueletoDeTarjetas cantidad={4} columnas={2} />
+          <EsqueletoDeTarjetas cantidad={6} columnas={3} />
         </div>
       ) : campaigns.length === 0 ? (
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">Todavía no has creado campañas.</p>
@@ -488,8 +502,9 @@ export default function MisCampanasPage() {
           )}
         </p>
         ) : (
+        <>
         <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3" : "flex flex-col gap-2.5 sm:gap-3"}>
-          {visibles.map((campaign) => {
+          {visiblesPaginadas.map((campaign) => {
             const pct = porcentajeDeMeta(campaign.approvedContributions, campaign.goalContributions);
             const puedeFinalizar = campaign.status === "activa" || campaign.status === "pausada";
             const puedeVerAportesYPanel = ["activa", "pausada", "finalizada"].includes(campaign.status);
@@ -769,6 +784,8 @@ export default function MisCampanasPage() {
             );
           })}
         </div>
+        <PaginacionDeCampanas pagina={paginaActual} total={visibles.length} porPagina={CAMPANAS_POR_PAGINA} alCambiar={setPagina} nombre="mis campañas" />
+        </>
         )}
         </div>
       )}

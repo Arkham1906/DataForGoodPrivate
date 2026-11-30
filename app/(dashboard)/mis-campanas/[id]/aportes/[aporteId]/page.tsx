@@ -276,37 +276,42 @@ export default function RevisionAportePage() {
 
       <div className="grid gap-6">
         {item.archivoBorrado ? (
-          <div className="order-2 flex h-44 w-full items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500 lg:mx-auto lg:h-[123px] lg:w-[44%]">
-            Archivo borrado
-          </div>
+          <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+            <h2 className="mb-4 text-center text-lg font-extrabold text-system-900">Aporte enviado</h2>
+            <div className="mx-auto flex h-44 w-full max-w-3xl items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500">
+              Archivo borrado
+            </div>
+          </section>
         ) : (
-          <div className="order-2 w-full rounded-lg border border-system-200 bg-white p-5 shadow-sm lg:mx-auto lg:w-[44%]">
-            <h2 className="mb-3 text-lg font-extrabold text-system-900">Aporte enviado</h2>
-            <BotonPantallaCompletaDeAporte
-              aporteId={item.id}
-              tipo={item.fileType}
-              mimeType={item.fileMimeType}
-              sinArchivo={item.sinArchivo}
-              alt="Archivo del aporte"
-              descripcion={item.description}
-            >
-              <ArchivoDelAporte aporteId={item.id} tipo={item.fileType} mimeType={item.fileMimeType} sinArchivo={item.sinArchivo} alt="Archivo del aporte" alto="h-44 lg:h-[123px]" />
-            </BotonPantallaCompletaDeAporte>
-          </div>
+          <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+            <h2 className="mb-4 text-center text-lg font-extrabold text-system-900">Aporte enviado</h2>
+            <div className="mx-auto w-full max-w-3xl">
+              <BotonPantallaCompletaDeAporte
+                aporteId={item.id}
+                tipo={item.fileType}
+                mimeType={item.fileMimeType}
+                sinArchivo={item.sinArchivo}
+                alt="Archivo del aporte"
+                descripcion={item.description}
+              >
+                <ArchivoDelAporte aporteId={item.id} tipo={item.fileType} mimeType={item.fileMimeType} sinArchivo={item.sinArchivo} alt="Archivo del aporte" alto="aspect-video" />
+              </BotonPantallaCompletaDeAporte>
+            </div>
+          </section>
         )}
 
         <div className="order-1 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-extrabold text-system-900">Datos del aporte</h2>
-          <dl className="mt-4 flex items-start gap-6 overflow-x-auto text-[13px]">
-            <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Autor</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
-            <div className="min-w-44 flex-1"><dt className="text-[11px] font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
+          <dl className="mt-4 grid grid-cols-2 gap-4 text-[13px] sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:gap-6">
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Autor</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
             {item.caracteristicas && item.caracteristicas.length > 0 && (
-              <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
+              <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
             )}
-            <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Enviado</dt><dd className="whitespace-nowrap font-mono text-system-900">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {new Date(item.submittedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
-            {item.firstPassBy && <div className="max-w-40 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Revisor</dt><dd className="truncate text-system-900" title={item.firstPassBy}>{item.firstPassBy}</dd></div>}
-            <div className="shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Calificación</dt><dd className="whitespace-nowrap">{item.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={item.calificacion} />}</dd></div>
-            {item.status === "rechazado" && item.rejectionReason && <div className="max-w-48 shrink-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Motivo de rechazo</dt><dd className="truncate text-error-700" title={item.rejectionReason}>{item.rejectionReason}</dd></div>}
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Enviado</dt><dd className="truncate font-mono text-system-900">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {new Date(item.submittedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+            {item.firstPassBy && <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Revisor</dt><dd className="truncate text-system-900" title={item.firstPassBy}>{item.firstPassBy}</dd></div>}
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Calificación</dt><dd className="truncate">{item.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={item.calificacion} />}</dd></div>
+            {item.status === "rechazado" && item.rejectionReason && <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Motivo de rechazo</dt><dd className="truncate text-error-700" title={item.rejectionReason}>{item.rejectionReason}</dd></div>}
           </dl>
 
           {actionError && (
@@ -451,7 +456,7 @@ export default function RevisionAportePage() {
          {alreadyReviewed ? (
           <p className="text-[12.5px] text-system-600">Este aporte ya tiene una decisión y no se puede cambiar.</p>
         ) : (
-           <div className="order-1 flex w-full justify-center gap-2 sm:order-1 sm:col-start-2 sm:row-start-1 sm:w-auto sm:justify-self-center">
+           <div className="order-1 flex w-full justify-end gap-2 sm:order-1 sm:col-start-3 sm:row-start-1 sm:w-auto sm:justify-self-end">
             <Button size="sm" onClick={() => setShowRejectForm(true)} disabled={submitting}>Rechazar</Button>
             <Button size="sm" variant="primary" onClick={approve} disabled={submitting || showRejectForm}>
               Aprobar aporte

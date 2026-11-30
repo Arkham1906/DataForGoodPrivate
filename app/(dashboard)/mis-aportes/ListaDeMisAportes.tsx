@@ -12,6 +12,7 @@ import { useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
 import PestanasDeEstado, { guardarPestanaEnLaUrl, idDePestana } from "@/components/ui/PestanasDeEstado";
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
+import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 import ButtonLink from "@/components/ui/ButtonLink";
 import { EsqueletoDeFiltros, EsqueletoDeFilas, EsqueletoDeTarjetas } from "@/components/ui/Esqueletos";
 import { BASE_PATH } from "@/lib/base-path";
@@ -66,22 +67,20 @@ const ORDENES = [
 ];
 
 type CamposDeFiltrosProps = {
-  tipo: string; campanaId: string; tematica: string; orden: string;
+  tipo: string; campanaId: string; tematica: string;
   campanas: [string, string][]; tematicas: string[];
   onTipo: (value: string) => void; onCampana: (value: string) => void; onTematica: (value: string) => void;
-  onOrden: (value: string) => void;
 };
 
 function CamposDeFiltros({
-  tipo, campanaId, tematica, orden, campanas, tematicas,
-  onTipo, onCampana, onTematica, onOrden,
+  tipo, campanaId, tematica, campanas, tematicas,
+  onTipo, onCampana, onTematica,
 }: CamposDeFiltrosProps) {
   const clase = "min-h-[38px] w-full rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
   return <>
     <label className="min-w-0 flex-1"><span className="sr-only">Tipo de dato</span><select aria-label="Tipo de dato" value={tipo} onChange={(event) => onTipo(event.target.value)} className={clase}><option value="">Tipo de dato: todos</option>{TIPOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     <label className="min-w-0 flex-1"><span className="sr-only">Campaña participada</span><select aria-label="Campaña participada" value={campanaId} onChange={(event) => onCampana(event.target.value)} className={clase}><option value="">Campaña: todas</option>{campanas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</select></label>
     <label className="min-w-0 flex-1"><span className="sr-only">Temática</span><select aria-label="Temática" value={tematica} onChange={(event) => onTematica(event.target.value)} className={clase}><option value="">Temática: todas</option>{tematicas.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
-    <SelectorDeOrden valor={orden} onCambiar={onOrden} opciones={ORDENES} />
   </>;
 }
 
@@ -97,6 +96,7 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
     () => PESTANAS_DE_ESTADO.find((p) => p.clave === parametros.get("estado"))?.estado ?? null,
   );
   const [orden, setOrden] = useState("recientes");
+  const [pagina, setPagina] = useState(1);
   const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
   const vistaCuadricula = useVistaDeAportes();
   const recarga = useRecargaEnVivo();
@@ -134,19 +134,33 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
     PESTANAS_DE_ESTADO.find((p) => items.some((item) => pestanaDe(item.status) === p.estado))?.estado ??
     PESTANAS_DE_ESTADO[0].estado;
   const actual = PESTANAS_DE_ESTADO.find((p) => p.estado === pestana)!;
+  const aportesDePestana = porPestana[pestana];
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportesDePestana.length / ELEMENTOS_POR_PAGINA)));
+  const aportesPaginados = aportesDePestana.slice((paginaActual - 1) * ELEMENTOS_POR_PAGINA, paginaActual * ELEMENTOS_POR_PAGINA);
+
+  function cambiarOrden(valor: string) {
+    setOrden(valor);
+    setPagina(1);
+  }
 
   function limpiarFiltros() {
-    setTipo(""); setCampanaId(""); setTematica(""); setOrden("recientes");
+    setTipo(""); setCampanaId(""); setTematica(""); setOrden("recientes"); setPagina(1);
   }
 
   function elegirPestana(clave: string) {
     const elegida = PESTANAS_DE_ESTADO.find((p) => p.clave === clave);
     if (!elegida) return;
     setPestanaElegida(elegida.estado);
+    setPagina(1);
     guardarPestanaEnLaUrl(clave);
   }
 
-  const propsDeFiltros = { tipo, campanaId, tematica, orden, campanas, tematicas, onTipo: setTipo, onCampana: setCampanaId, onTematica: setTematica, onOrden: setOrden };
+  const propsDeFiltros = {
+    tipo, campanaId, tematica, campanas, tematicas,
+    onTipo: (valor: string) => { setTipo(valor); setPagina(1); },
+    onCampana: (valor: string) => { setCampanaId(valor); setPagina(1); },
+    onTematica: (valor: string) => { setTematica(valor); setPagina(1); },
+  };
 
 
   return <div>
@@ -165,7 +179,7 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
       // usuario el mismo día, a diferencia de los demás esqueletos): es solo decorativo.
       <div aria-hidden="true">
         <EsqueletoDeFiltros cantidad={3} />
-        {vistaCuadricula ? <EsqueletoDeTarjetas cantidad={4} columnas={2} /> : <EsqueletoDeFilas cantidad={5} />}
+        {vistaCuadricula ? <EsqueletoDeTarjetas cantidad={8} columnas={4} /> : <EsqueletoDeFilas cantidad={8} />}
       </div>
     ) :items.length === 0 ? <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">Todavía no has enviado aportes. Explora una campaña para empezar a participar.</p> : <>
       <PestanasDeEstado
@@ -177,12 +191,12 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
       />
 
       <div className="mb-3 hidden lg:block">
-        <div className="mb-2 flex justify-end"><SelectorDeVistaAportes /></div>
+        <div className="mb-2 flex items-center justify-end gap-2"><div className="flex w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES} /></div><SelectorDeVistaAportes /></div>
         <div className="flex flex-wrap items-center gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div>
         {hayFiltros && <div className="mt-2 flex items-center justify-between gap-3"><p className="text-[12px] text-system-500">{filtrados.length} de {items.length} aportes</p><Button size="sm" onClick={limpiarFiltros}>Limpiar filtros</Button></div>}
       </div>
 
-      <div className="mb-5 flex items-center justify-between gap-2 lg:hidden"><Button type="button" size="sm" onClick={() => setFiltrosAbiertos(true)} aria-haspopup="dialog" aria-expanded={filtrosAbiertos}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" /></svg>Filtros{hayFiltros ? ` (${filtrados.length})` : ""}</Button><SelectorDeVistaAportes /></div>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2 lg:hidden"><Button type="button" size="sm" onClick={() => setFiltrosAbiertos(true)} aria-haspopup="dialog" aria-expanded={filtrosAbiertos}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" /></svg>Filtros{hayFiltros ? ` (${filtrados.length})` : ""}</Button><div className="flex items-center gap-2"><div className="flex w-36 sm:w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES} /></div><SelectorDeVistaAportes /></div></div>
 
 
       {filtrosAbiertos && <div className="fixed inset-0 z-50 flex items-end bg-system-900/40 p-3 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-filtros"><div className="max-h-[90vh] w-full overflow-y-auto rounded-xl bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="titulo-filtros" className="text-base font-extrabold text-system-900">Filtrar mis aportes</h2><button type="button" onClick={() => setFiltrosAbiertos(false)} className="rounded-full p-2 text-xl leading-none text-system-600 hover:bg-system-100" aria-label="Cerrar filtros">×</button></div><div className="flex flex-col gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div><div className="mt-5 flex items-center justify-between gap-3 border-t border-system-200 pt-4"><p className="text-[12px] text-system-500">{hayFiltros ? `${filtrados.length} de ${items.length} aportes` : "Sin filtros"}</p><div className="flex gap-2"><Button size="sm" onClick={limpiarFiltros}>Limpiar</Button><Button variant="primary" size="sm" onClick={() => setFiltrosAbiertos(false)}>Aplicar</Button></div></div></div></div>}
@@ -191,7 +205,7 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
         <div className="mb-3">
           <p className="min-w-0 text-[12.5px] text-system-600">{actual.descripcion}</p>
         </div>
-        {porPestana[pestana].length > 0 ? <ListadoDeAportes items={porPestana[pestana]} /> : (
+        {aportesDePestana.length > 0 ? <><ListadoDeAportes items={aportesPaginados} /><PaginacionDeCampanas pagina={paginaActual} total={aportesDePestana.length} alCambiar={setPagina} nombre="mis aportes" /></> : (
           <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">
             {tipo || campanaId || tematica ? "Ninguno de este estado coincide con los filtros." : actual.vacia}
           </p>

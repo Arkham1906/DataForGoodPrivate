@@ -65,14 +65,14 @@ export type AporteEnListado = Pick<Contribution, "id" | "campaignId" | "campaign
 
 export function ListadoDeAportes({ items }: { items: AporteEnListado[] }) {
   const vistaCuadricula = useVistaDeAportes();
-  return (<div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-3" : "flex flex-col gap-2 sm:gap-3"}>{items.map((item) => {
+  return (<div className={vistaCuadricula ? "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" : "flex flex-col gap-2 sm:gap-3"}>{items.map((item) => {
         const estadoEtiqueta = item.status === "aceptado" ? "Aceptado" : item.status === "rechazado" ? "Rechazado" : "En revisión";
         const estadoTono = item.status === "aceptado" ? "ok" : item.status === "rechazado" ? "danger" : "warn";
         const nombreDeTipo = NOMBRE_DE_TIPO[item.fileType];
         const href = `/mis-aportes/${item.campaignId}/${item.id}`;
 
         return (
-          <Link key={item.id} href={href} className={vistaCuadricula ? "flex h-full flex-col rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:p-3" : "flex items-center gap-3 rounded-lg border border-system-200 bg-white p-2.5 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2 max-md:p-2.5"}>
+          <Link key={item.id} href={href} className={vistaCuadricula ? "flex h-full min-w-0 flex-col rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600" : "flex items-center gap-3 rounded-lg border border-system-200 bg-white p-2.5 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2 max-md:p-2.5"}>
               {vistaCuadricula ? (
                 <>
                   <MiniaturaDeAporte
@@ -81,15 +81,15 @@ export function ListadoDeAportes({ items }: { items: AporteEnListado[] }) {
                     sinArchivo={item.sinArchivo}
                     mimeType={item.fileMimeType}
                     alt={`Vista previa de ${nombreDeTipo.toLowerCase()} en ${item.campaignName}`}
-                    className="mb-2.5 aspect-video w-full max-w-60 mx-auto object-cover"
+                    className="mb-2 h-32 w-full object-cover sm:h-28"
                   />
                   <div className="flex flex-1 flex-col text-left">
-                    <div className="h-[72px] overflow-hidden">
-                      <h2 className="line-clamp-2 text-[13px] leading-5 font-bold text-system-900">{item.campaignName}</h2>
-                      <Tag tone={estadoTono} className="mt-1">{estadoEtiqueta}</Tag>
+                    <div className="flex flex-wrap items-start gap-1.5">
+                      <h2 className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-5 font-bold text-system-900">{item.campaignName}</h2>
+                      <Tag tone={estadoTono} className="shrink-0">{estadoEtiqueta}</Tag>
                     </div>
-                    <p className="mt-1 line-clamp-1 text-[12.5px] text-system-600">{item.campaignTematica || "Sin temática"}</p>
-                    <div className="mt-1 mb-2 flex min-h-4 items-center gap-2 whitespace-nowrap text-[11px]">
+                    <p className="mt-1.5 line-clamp-1 text-[12px] text-system-600">{item.campaignTematica || "Sin temática"}</p>
+                    <div className="mb-2 mt-1 flex min-h-4 items-center gap-2 whitespace-nowrap text-[11px]">
                       {item.calificacion != null ? (
                         <EstrellasDeCalificacion valor={item.calificacion} className="text-[13px]" />
                       ) : (
@@ -97,10 +97,10 @@ export function ListadoDeAportes({ items }: { items: AporteEnListado[] }) {
                       )}
                       <ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} className="ml-auto" />
                     </div>
-                    <dl className="mt-auto grid grid-cols-2 gap-2 border-t border-system-200 pt-3 text-[12px]">
-                      <div><dt className="text-system-500">Tipo</dt><dd className="mt-0.5 font-semibold text-system-900">{nombreDeTipo}</dd></div>
-                      <div><dt className="text-system-500">Fecha</dt><dd className="mt-0.5 font-mono text-system-900">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}</dd></div>
-                    </dl>
+                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+                      <span className="font-semibold text-system-900">{nombreDeTipo}</span>
+                      <time dateTime={item.submittedAt} className="shrink-0 font-mono">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}</time>
+                    </div>
                   </div>
                 </>
               ) : (

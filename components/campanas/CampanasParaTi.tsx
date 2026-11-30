@@ -85,7 +85,7 @@ export default function CampanasParaTi({
               ? cuatroColumnas
                 ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4"
                 : "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3"
-              : "flex flex-col gap-3"
+              : "grid grid-cols-1 auto-rows-fr gap-3"
           }
         >
           {renderTarjeta

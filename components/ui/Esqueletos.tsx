@@ -39,9 +39,9 @@ export function EsqueletoDeFiltros({ cantidad = 4 }: { cantidad?: number }) {
 }
 
 /** Tarjetas genéricas (nombre, dos líneas, barra y botón) en rejilla. */
-export function EsqueletoDeTarjetas({ cantidad = 6, columnas = 3 }: { cantidad?: number; columnas?: 2 | 3 }) {
+export function EsqueletoDeTarjetas({ cantidad = 6, columnas = 3 }: { cantidad?: number; columnas?: 2 | 3 | 4 }) {
   return (
-    <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${columnas === 3 ? "lg:grid-cols-3" : ""}`}>
+    <div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${columnas === 3 ? "lg:grid-cols-3" : columnas === 4 ? "xl:grid-cols-4" : ""}`}>
       {Array.from({ length: cantidad }, (_, i) => (
         <Tarjeta key={i} className="flex flex-col gap-3">
           <div className="flex items-center justify-between gap-2">

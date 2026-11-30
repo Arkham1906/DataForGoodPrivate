@@ -45,6 +45,7 @@ export default function BarraDeFiltros({
   vistas,
   categoria,
   ordenRedondeado = false,
+  ordenFuera = false,
 }: {
   valores: ValoresDeFiltros;
   tematicas: string[];
@@ -72,6 +73,8 @@ export default function BarraDeFiltros({
     onCambiar: (valor: string) => void;
   };
   ordenRedondeado?: boolean;
+  /** El orden se muestra junto al selector de vista fuera de esta barra. */
+  ordenFuera?: boolean;
 }) {
   const [texto, setTexto] = useState(valores.q);
   const [panelAbierto, setPanelAbierto] = useState(false);
@@ -241,7 +244,7 @@ export default function BarraDeFiltros({
           </div>
         )}
 
-        {ordenRedondeado ? (
+        {ordenFuera ? null : ordenRedondeado ? (
           <SelectorDeOrden
             valor={filtros.orden}
             onCambiar={(valor) => cambiar("orden", valor)}
@@ -288,7 +291,7 @@ export default function BarraDeFiltros({
 
   function aplicarPanel() {
     if (onAplicarPanel) {
-      onAplicarPanel({ ...filtrosBorrador, q: texto });
+      onAplicarPanel({ ...filtrosBorrador, orden: ordenFuera ? valores.orden : filtrosBorrador.orden, q: texto });
       setPanelAbierto(false);
       return;
     }
@@ -296,7 +299,7 @@ export default function BarraDeFiltros({
     if (conTematica) onCambiar("tematica", filtrosBorrador.tematica);
     if (conTematica && etiquetasPorTematica) onCambiar("etiqueta", filtrosBorrador.etiqueta);
     if (conTipo) onCambiar("tipo", filtrosBorrador.tipo);
-    onCambiar("orden", filtrosBorrador.orden);
+    if (!ordenFuera) onCambiar("orden", filtrosBorrador.orden);
     if (filtrosBorrador.vigencia !== undefined) onCambiar("vigencia", filtrosBorrador.vigencia);
     setPanelAbierto(false);
   }

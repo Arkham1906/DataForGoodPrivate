@@ -15,6 +15,7 @@ import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
 import ProgressBar from "@/components/ui/ProgressBar";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import { BASE_PATH } from "@/lib/base-path";
 import { FILTROS_VACIOS, avisoSinResultados, filtrarCampanas, opcionesDeTematica, type FiltrosLocales } from "@/lib/campanas/filtro-local";
 import { EsqueletoDeFilas } from "@/components/ui/Esqueletos";
@@ -22,6 +23,7 @@ import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
+import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
 type ReviewCampaign = {
   id: string;
@@ -90,6 +92,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState<FiltrosLocales>(FILTROS_VACIOS);
+  const [pagina, setPagina] = useState(1);
   const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => true);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
@@ -118,11 +121,14 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
     [campaigns, completed]
   );
   const visibleCampaigns = useMemo(() => filtrarCampanas(tabCampaigns, filtros, tematicaDe, "alguno"), [tabCampaigns, filtros]);
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibleCampaigns.length / CAMPANAS_POR_PAGINA)));
+  const campanasPaginadas = visibleCampaigns.slice((paginaActual - 1) * CAMPANAS_POR_PAGINA, paginaActual * CAMPANAS_POR_PAGINA);
   const tematicas = useMemo(() => opcionesDeTematica(campaigns.map(tematicaDe)), [campaigns]);
 
   function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
     if (clave === "vista") {
       if (valor !== activeTab) {
+        setPagina(1);
         const url = new URL(window.location.href);
         if (valor === (finalizadasPorDefecto ? "finalizadas" : "curso")) url.searchParams.delete("estado");
         else url.searchParams.set("estado", valor);
@@ -130,6 +136,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
       }
       return;
     }
+    setPagina(1);
     setFiltros((actuales) => ({ ...actuales, [clave]: valor }));
   }
 
@@ -141,7 +148,8 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
         <p className="mt-1 text-[13px] text-system-600">Administra las campañas que tienes asignadas para revisar.</p>
       </div>
 
-      <div className="mb-2 flex justify-end">
+      <div className="mb-2 flex items-center justify-end gap-2">
+        <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
         <div role="group" aria-label="Cambiar vista de campañas" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
           <span
             aria-hidden="true"
@@ -181,6 +189,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
 
       <BarraDeFiltros
         ordenRedondeado
+        ordenFuera
         valores={{ ...filtros, vista: activeTab }}
         vistas={ESTADOS_DEL_REVISOR}
         tematicas={tematicas}
@@ -209,8 +218,9 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
           })}
         </div>
       ) : (
-        <div className={vistaCuadricula ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-3"}>
-          {visibleCampaigns.map((campaign) => (
+        <>
+        <div className={vistaCuadricula ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3"}>
+          {campanasPaginadas.map((campaign) => (
             vistaCuadricula ? (
               <Link key={campaign.id} href={`/revisiones/campanas/${campaign.id}`} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white transition-colors hover:border-brand-600">
                 <div data-campana-banner className="aspect-[16/10] overflow-hidden bg-system-100">
@@ -282,6 +292,8 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
             )
           ))}
         </div>
+        <PaginacionDeCampanas pagina={paginaActual} total={visibleCampaigns.length} alCambiar={setPagina} nombre="campañas del revisor" />
+        </>
       )}
     </div>
   );

@@ -3,11 +3,13 @@
 // Presenta los aportes aceptados de un usuario en lista o cuadrícula.
 
 import Link from "next/link";
-import { useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
+import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
+import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
 const CLAVE_VISTA = "dfg:revisiones:aportes-aceptados:vista";
 const EVENTO_VISTA = "dfg:revisiones:aportes-aceptados:vista-cambio";
@@ -61,11 +63,19 @@ export default function VistaAportesAceptados({
   aportes: AporteAceptado[];
 }) {
   const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => true);
+  const [filtros, setFiltros] = useState(FILTROS_DE_APORTES_INICIALES);
+  const [pagina, setPagina] = useState(1);
+  const tipos = [...new Set(aportes.map((aporte) => aporte.fileType))].sort();
+  const filtrados = filtrarAportes(aportes, filtros, (aporte) => aporte.acceptedAt ?? aporte.submittedAt);
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(filtrados.length / ELEMENTOS_POR_PAGINA)));
+  const paginados = filtrados.slice((paginaActual - 1) * ELEMENTOS_POR_PAGINA, paginaActual * ELEMENTOS_POR_PAGINA);
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tag tone="ok">{aportes.length} aceptados</Tag>
+        <div className="flex items-center gap-2">
+        <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
         <div role="group" aria-label="Cambiar vista de aportes aceptados" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
           <span
             aria-hidden="true"
@@ -101,10 +111,17 @@ export default function VistaAportesAceptados({
             </svg>
           </Button>
         </div>
+        </div>
       </div>
-
-      <div className={vistaCuadricula ? "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-2"}>
-        {aportes.map((aporte) => (
+      <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />
+      {filtrados.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-system-300 p-6 text-[13px] text-system-600">
+          {aportes.length === 0 ? "Aún no has aceptado aportes de usuarios en esta campaña." : "Ningún aporte aceptado coincide con los filtros."}
+        </p>
+      ) : (
+      <>
+      <div className={vistaCuadricula ? "grid grid-cols-1 auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-2"}>
+        {paginados.map((aporte) => (
           <Link
             key={aporte.id}
             href={`/revisiones/campanas/${campaignId}/usuarios/${aporte.participantId}/aportes/${aporte.id}`}
@@ -147,6 +164,9 @@ export default function VistaAportesAceptados({
           </Link>
         ))}
       </div>
+      <PaginacionDeCampanas pagina={paginaActual} total={filtrados.length} alCambiar={setPagina} nombre="aportes aceptados" />
+      </>
+      )}
     </>
   );
 }

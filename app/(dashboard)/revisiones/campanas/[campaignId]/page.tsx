@@ -14,14 +14,16 @@ import { BASE_PATH } from "@/lib/base-path";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
+import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
+import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
 const CLAVE_VISTA_APORTES_PENDIENTES = "dfg:revisiones:aportes-pendientes:vista";
 const EVENTO_VISTA_APORTES_PENDIENTES = "dfg:revisiones:aportes-pendientes:vista-cambio";
-let vistaAportesPendientesEnMemoria = false;
+let vistaAportesPendientesEnMemoria = true;
 
 function leerVistaAportesPendientes(): boolean {
   try {
-    return window.localStorage.getItem(CLAVE_VISTA_APORTES_PENDIENTES) === "cuadricula";
+    return window.localStorage.getItem(CLAVE_VISTA_APORTES_PENDIENTES) !== "lista";
   } catch {
     return vistaAportesPendientesEnMemoria;
   }
@@ -50,8 +52,10 @@ export default function ReviewerCampaignPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [contributions, setContributions] = useState<Contribution[]>([]);
-  const vistaCuadricula = useSyncExternalStore(suscribirVistaAportesPendientes, leerVistaAportesPendientes, () => false);
+  const vistaCuadricula = useSyncExternalStore(suscribirVistaAportesPendientes, leerVistaAportesPendientes, () => true);
   const [error, setError] = useState<string | null>(null);
+  const [filtros, setFiltros] = useState(FILTROS_DE_APORTES_INICIALES);
+  const [pagina, setPagina] = useState(1);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -80,6 +84,10 @@ export default function ReviewerCampaignPage() {
 
   const pending = contributions.filter((item) => item.status === "pendiente");
   const accepted = contributions.filter((item) => item.status === "aceptado");
+  const tipos = [...new Set(pending.map((item) => item.fileType))].sort();
+  const pendientesFiltrados = filtrarAportes(pending, filtros, (item) => item.submittedAt);
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(pendientesFiltrados.length / ELEMENTOS_POR_PAGINA)));
+  const pendientesPaginados = pendientesFiltrados.slice((paginaActual - 1) * ELEMENTOS_POR_PAGINA, paginaActual * ELEMENTOS_POR_PAGINA);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -91,7 +99,7 @@ export default function ReviewerCampaignPage() {
 
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <section className="flex min-h-32 flex-col rounded-lg border border-warning-200 bg-warning-50 p-4 sm:min-h-36">
-          <p className="text-[12px] font-bold uppercase tracking-wide text-warning-800">Por aceptar</p>
+          <p className="text-[12px] font-bold uppercase tracking-wide text-warning-800">Por evaluar</p>
           <p className="mt-1 text-3xl font-extrabold text-system-900">{pending.length}</p>
           <p className="mt-auto pt-2 text-[13px] text-system-600">Aportes que requieren tu revisión.</p>
         </section>
@@ -106,10 +114,11 @@ export default function ReviewerCampaignPage() {
       </div>
 
       <section className="rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5">
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-lg font-extrabold text-system-900">Aportes por aceptar</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-extrabold text-system-900">Aportes por evaluar</h2>
           <div className="flex shrink-0 items-center gap-2">
             <Tag tone="warn">{pending.length}</Tag>
+            <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
             <div role="group" aria-label="Cambiar vista de aportes" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
               <span
                 aria-hidden="true"
@@ -147,11 +156,15 @@ export default function ReviewerCampaignPage() {
             </div>
           </div>
         </div>
+        <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />
         {pending.length === 0 ? (
           <p className="rounded-lg bg-system-50 p-4 text-[13px] text-system-600">No hay aportes pendientes de validación.</p>
+        ) : pendientesFiltrados.length === 0 ? (
+          <p className="rounded-lg bg-system-50 p-4 text-[13px] text-system-600">Ningún aporte pendiente coincide con los filtros.</p>
         ) : (
-          <div className={vistaCuadricula ? "grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-2"}>
-            {pending.map((item) => (
+          <>
+          <div className={vistaCuadricula ? "grid grid-cols-1 auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-2"}>
+            {pendientesPaginados.map((item) => (
               <Link
                 key={item.id}
                 href={`/revisiones/${item.id}`}
@@ -194,6 +207,8 @@ export default function ReviewerCampaignPage() {
               </Link>
             ))}
           </div>
+          <PaginacionDeCampanas pagina={paginaActual} total={pendientesFiltrados.length} alCambiar={setPagina} nombre="aportes por evaluar" />
+          </>
         )}
       </section>
     </div>

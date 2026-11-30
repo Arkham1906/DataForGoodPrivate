@@ -21,8 +21,9 @@ import EncabezadoPublico from "@/components/layout/EncabezadoPublico";
 import ActualizacionEnVivo from "@/components/layout/ActualizacionEnVivo";
 import FranjaDeCampo from "@/components/landing/FranjaDeCampo";
 import FilaDeTematicas from "@/components/landing/FilaDeTematicas";
-import { ETIQUETA_DE_FILTRO, claseDeOrden } from "@/components/landing/estilos";
+import { ETIQUETA_DE_FILTRO } from "@/components/landing/estilos";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
+import OrdenDeCampanasPorEnlace from "@/components/campanas/OrdenDeCampanasPorEnlace";
 import TarjetaDeCampanaPublica from "@/components/campanas/TarjetaDeCampanaPublica";
 import ButtonLink from "@/components/ui/ButtonLink";
 import IconoDeTematica from "@/components/ui/IconoDeTematica";
@@ -195,18 +196,6 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
             </div>
           )}
 
-          <nav
-            style={retraso(320)}
-            className="dashboard-nav landing-entrada mb-4 flex w-full min-w-0 flex-nowrap gap-1.5 overflow-x-auto overscroll-x-contain pb-2 [-webkit-overflow-scrolling:touch] md:flex-wrap md:overflow-visible md:pb-0"
-            aria-label="Ordenar campañas"
-          >
-            {ORDENES.map((o) => (
-              <Link key={o.valor} href={enlaceCon({ orden: o.valor })} className={claseDeOrden(orden === o.valor)}>
-                {o.etiqueta}
-              </Link>
-            ))}
-          </nav>
-
           {campanas.length === 0 ? (
             <div className="rounded-[18px] bg-system-100 p-6 text-center">
               <p className="text-[15px] text-system-700">
@@ -229,6 +218,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
             </div>
           ) : (
             <SelectorDeVistaCampanas
+              orden={<OrdenDeCampanasPorEnlace valor={orden} opciones={ORDENES.map((o) => ({ value: o.valor, label: o.etiqueta, href: enlaceCon({ orden: o.valor }) }))} />}
               toolbar={
                 <p className="font-mono text-[12px] text-system-600">
                   {nf.format(campanas.length)} {campanas.length === 1 ? "campaña" : "campañas"}

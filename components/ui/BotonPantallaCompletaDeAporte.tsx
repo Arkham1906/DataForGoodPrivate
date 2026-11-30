@@ -160,11 +160,17 @@ export default function BotonPantallaCompletaDeAporte({
           aria-haspopup="dialog"
           aria-label="Abrir la imagen a pantalla completa"
         >
-          {children}
+          <span className="relative block overflow-hidden rounded-lg">
+            {children}
+            {proteccion && <MarcaDeAgua marca={proteccion.marca} />}
+          </span>
         </button>
       ) : (
         <div className="relative">
-          {children}
+          <div className="relative overflow-hidden rounded-lg">
+            {children}
+            {proteccion && <MarcaDeAgua marca={proteccion.marca} />}
+          </div>
           {tipo === "documento" || esTextoPlano ? (
             <Button
               type="button"
@@ -202,8 +208,8 @@ export default function BotonPantallaCompletaDeAporte({
         className="fixed inset-0 m-0 h-dvh max-h-none w-screen max-w-none border-0 bg-system-950 p-4 text-white backdrop:bg-system-950/90"
         aria-label={alt}
       >
-        {/* La ventana va por encima de todo y taparía la marca de agua de la página (2026-11-12). */}
-        {proteccion && abierto && <MarcaDeAgua marca={proteccion.marca} clara />}
+        {/* La ventana de vista previa lleva su propia marca de agua. */}
+        {proteccion && abierto && <MarcaDeAgua marca={proteccion.marca} clara pantallaCompleta />}
         <div className={`relative flex h-full w-full items-center justify-center ${tipo === "documento" ? "pt-12" : ""}`}>
           <button
             type="button"
