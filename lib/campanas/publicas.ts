@@ -1,7 +1,7 @@
 import { pool } from "@/lib/db";
 import { columnaDeTipos, condicionDeTipos } from "@/lib/campanas/tipos-de-campana";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
-import { activateScheduledCampaigns, calculateCampaignDaysRemaining, finalizeExpiredCampaigns } from "@/lib/campaign-date";
+import { activateScheduledCampaigns, calculateCampaignDaysRemaining, finalizeExpiredCampaigns, normalizeCampaignDate } from "@/lib/campaign-date";
 import { etiquetasDeCampanas } from "@/lib/etiquetas/catalogo";
 import { tematicasVisibles } from "@/lib/tematicas/catalogo";
 import { slugDeTematica } from "@/lib/tematicas/ruta";
@@ -37,6 +37,8 @@ export type CampanaPublica = {
   goalContributions: number;
   participants: number;
   daysRemaining: number | null;
+  startDate: string | null;
+  endDate: string | null;
   status: "activa";
 };
 
@@ -96,6 +98,8 @@ export function mapCampana(row: Record<string, unknown>): CampanaPublica {
     goalContributions: Number(row.goal_contributions ?? 0),
     participants: Number(row.participants ?? 0),
     daysRemaining: calculateCampaignDaysRemaining(row.end_date),
+    startDate: normalizeCampaignDate(row.start_date),
+    endDate: normalizeCampaignDate(row.end_date),
     status: "activa",
   };
 }
@@ -145,7 +149,7 @@ export async function buscarCampanasParaExplorar(filtros: FiltrosDeCampanas): Pr
 
     const result = await pool.query(
       `SELECT id, name, description, banner_path, banner_scale, banner_position_x, banner_position_y, tematica, organizer, creator_name, location_city, location_state, todo_el_pais, ${columnaDeTipos()},
-              est.approved_contributions, goal_contributions, est.participants, end_date, status
+              est.approved_contributions, goal_contributions, est.participants, start_date, end_date, status
        FROM campanas
        JOIN campana_estadisticas est ON est.campana_id = campanas.id
        WHERE ${condiciones.join(" AND ")}
@@ -179,7 +183,7 @@ export async function buscarCampanasPorTematica(orden: OrdenDeSecciones, porTema
     const result = await pool.query(
       `SELECT * FROM (
          SELECT id, name, description, banner_path, banner_scale, banner_position_x, banner_position_y, tematica, organizer, creator_name, location_city, location_state, todo_el_pais, ${columnaDeTipos()},
-                est.approved_contributions, goal_contributions, est.participants, end_date, status,
+                est.approved_contributions, goal_contributions, est.participants, start_date, end_date, status,
                 ROW_NUMBER() OVER (PARTITION BY tematica ORDER BY ${ORDER_SQL[orden]}) AS lugar
          FROM campanas
          JOIN campana_estadisticas est ON est.campana_id = campanas.id

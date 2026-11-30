@@ -5,7 +5,7 @@
 // - Actividad: tus decisiones por día, semana, mes o año (ui/GraficaDeTiempo, con detalle al pasar el cursor) del
 //   periodo que eliges arriba de la gráfica (ui/SelectorDePeriodo, este mes por defecto; 2026-11-22).
 // - Estrellas que das: cuántos aceptados calificaste con cada número de estrellas (una sola serie, sin leyenda).
-// - Campañas con pendientes: las que más tienen, con la espera más larga y "Revisar" a su bandeja.
+// - Campañas con pendientes: las tres con aportes pendientes más recientes y acceso a su bandeja desde la tarjeta.
 // Se actualiza solo: ActualizacionEnVivo refresca la página del servidor cuando cambia algo.
 
 import CampanasPendientesDelRevisor from "@/components/revisiones/CampanasPendientesDelRevisor";
@@ -121,7 +121,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
 
       <div>
         <h2 id="campanas-con-aportes-por-revisar" className="mb-3 text-xl font-extrabold text-system-900">
-          Campañas con aportes por revisar
+          Campañas con aportes más recientes
         </h2>
         <section aria-labelledby="campanas-con-aportes-por-revisar" className="rounded-lg border border-system-200 bg-white p-4">
           {datos.conPendientes.length === 0 ? (

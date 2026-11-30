@@ -17,7 +17,7 @@ export async function GET() {
               c.goal_contributions, COALESCE(est.participants, 0) AS participants, COALESCE(est.current_contributions, 0) AS current_contributions,
               COALESCE(est.approved_contributions, 0) AS approved_contributions,
               c.creator_name, c.banner_path, c.updated_at, c.banner_scale, c.banner_position_x, c.banner_position_y,
-              ${columnaDeTipos("c")}, c.end_date,
+              ${columnaDeTipos("c")}, c.start_date, c.end_date,
               -- Lo que le toca al revisor: solo "pendiente". Los que ya validó (espera_final)
               -- esperan al creador; los aportes propios también quedan fuera del conteo.
               (SELECT COUNT(*)::int FROM aportes a
@@ -50,6 +50,7 @@ export async function GET() {
         currentContributions: Number(row.current_contributions ?? 0),
         creatorName: String(row.creator_name ?? ""),
         dataTypes: Array.isArray(row.data_types) ? row.data_types.map(String) : [],
+        startDate: normalizeCampaignDate(row.start_date),
         endDate: normalizeCampaignDate(row.end_date),
         daysRemaining: calculateCampaignDaysRemaining(row.end_date),
       })),

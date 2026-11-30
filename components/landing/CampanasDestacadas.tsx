@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { BASE_PATH } from "@/lib/base-path";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
+import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Tag from "@/components/ui/Tag";
 
@@ -17,6 +18,7 @@ export interface CampanaDePortada {
   /** Tipos de dato ya con su nombre (Foto, Video...). */
   tipos: string[];
   tematica: string;
+  startDate: string | null;
   daysRemaining: number | null;
   pct: number;
   /** "12 dic", o null si no tiene fecha de cierre. */
@@ -56,9 +58,10 @@ function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
               <Tag key={tipo}>{tipo}</Tag>
             ))}
           </div>
-          <p className="mt-2 min-h-5 border-t border-system-200 pt-2 text-[12px] text-system-600">
-            {etiquetaDeCierre(campana.daysRemaining)}
-          </p>
+          <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+            <span className="whitespace-nowrap">{etiquetaDeCierre(campana.daysRemaining)}</span>
+            <span className="min-w-0 text-right" title={fechasDeTarjeta(campana)}>{fechasDeTarjeta(campana)}</span>
+          </div>
         </div>
       </div>
     </Link>

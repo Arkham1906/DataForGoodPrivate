@@ -228,10 +228,10 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
               }
             >
               <div className="contents group-data-[vista=lista]:hidden">
-                {campanas.map((c, i) => <TarjetaDeCampanaPublica key={`grid-${c.id}`} campana={c} indice={i} compacta />)}
+                {campanas.map((c, i) => <TarjetaDeCampanaPublica key={`grid-${c.id}`} campana={c} indice={i} compacta mostrarCierre={orden === "cierre"} />)}
               </div>
               <div className="contents hidden group-data-[vista=lista]:contents">
-                {campanas.map((c, i) => <TarjetaDeCampanaPublica key={`list-${c.id}`} campana={c} indice={i} lista />)}
+                {campanas.map((c, i) => <TarjetaDeCampanaPublica key={`list-${c.id}`} campana={c} indice={i} lista mostrarCierre={orden === "cierre"} />)}
               </div>
             </SelectorDeVistaCampanas>
           )}

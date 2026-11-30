@@ -2,7 +2,7 @@
 // Server-only, solo lectura. Cuenta únicamente las campañas donde la persona es revisora ACEPTADA
 // (campana_revisores.estado = 'aceptado'), igual que la lista de /revisiones:
 // - Por revisar: aportes 'pendiente' de esas campañas que no han terminado, sin los propios (como GET /api/revisiones),
-//   con el más antiguo, y las campañas que más tienen.
+//   con el más antiguo, y las tres campañas con aportes pendientes más recientes.
 // - Tus decisiones: aportes de esas campañas que decidió ella (aportes.first_pass_by_user_id, reviewed_at):
 //   aceptados, rechazados, hoy y en 7 días (hora de Tepic), mediana del tiempo de respuesta en 30 días y
 //   estrellas que dio (1 a 5; solo los aceptados llevan calificación desde el 2026-11-07).
@@ -18,8 +18,8 @@ import { ESTADOS_TERMINADOS } from "@/lib/campanas/terminada";
 import { mapCampana, type CampanaPublica } from "@/lib/campanas/publicas";
 import { columnaDeTipos } from "@/lib/campanas/tipos-de-campana";
 
-/** Campañas con pendientes que se listan (las que más tienen). */
-const CAMPANAS_CON_PENDIENTES = 5;
+/** Campañas con aportes pendientes recientes que se listan en el tablero. */
+const CAMPANAS_CON_PENDIENTES = 3;
 
 export type CampanaConPendientes = {
   tarjeta: CampanaPublica;
@@ -61,14 +61,15 @@ export async function obtenerDashboardDelRevisor(
         `SELECT COUNT(*)::int AS total FROM campana_revisores WHERE usuario_id = $1 AND estado = 'aceptado'`,
         [usuarioId],
       ),
-      pool.query<{ id: number; name: string; pendientes: number; mas_antiguo: Date }>(
-        `SELECT c.id, c.name, COUNT(a.id)::int AS pendientes, MIN(a.submitted_at) AS mas_antiguo
+      pool.query<{ id: number; name: string; pendientes: number; mas_antiguo: Date; mas_reciente: Date }>(
+        `SELECT c.id, c.name, COUNT(a.id)::int AS pendientes,
+                MIN(a.submitted_at) AS mas_antiguo, MAX(a.submitted_at) AS mas_reciente
            FROM campana_revisores cr
            JOIN campanas c ON c.id = cr.campana_id
            JOIN aportes a ON a.campaign_id = c.id AND a.status = 'pendiente' AND a.user_id IS DISTINCT FROM cr.usuario_id
           WHERE cr.usuario_id = $1 AND cr.estado = 'aceptado' AND NOT (c.status = ANY($2::text[]))
           GROUP BY c.id, c.name
-          ORDER BY pendientes DESC, mas_antiguo ASC`,
+          ORDER BY mas_reciente DESC, c.id DESC`,
         [usuarioId, terminados],
       ),
       pool.query<{

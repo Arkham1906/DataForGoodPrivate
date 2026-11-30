@@ -87,7 +87,7 @@ export async function campanasParaTi(
     `WITH candidatas AS (
        SELECT c.id, c.name, COALESCE(NULLIF(c.tematica, ''), c.tag) AS tematica, est.approved_contributions,
               c.goal_contributions, est.participants, c.created_at,
-              c.description, c.end_date, c.banner_path, c.updated_at,
+              c.description, c.start_date, c.end_date, c.banner_path, c.updated_at,
               c.banner_scale, c.banner_position_x, c.banner_position_y,
               c.location_city, c.location_state, c.todo_el_pais, ${columnaDeTipos("c")},
               CASE WHEN lower(COALESCE(NULLIF(c.tematica, ''), c.tag)) = ANY($2::text[]) THEN 'interes'

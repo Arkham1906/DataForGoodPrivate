@@ -139,7 +139,8 @@ const ORDEN_DE_LA_VITRINA = "est.participants DESC, est.current_contributions DE
 async function campanasDeLaVitrina(orden: string, limite: number): Promise<CampanaDePortada[]> {
   const result = await pool.query(
     `SELECT c.id, c.name, c.tematica, c.banner_path, c.updated_at, c.banner_scale, c.banner_position_x, c.banner_position_y,
-            c.goal_contributions, to_char(c.end_date, 'YYYY-MM-DD') AS cierre, est.approved_contributions,
+            c.goal_contributions, to_char(c.start_date, 'YYYY-MM-DD') AS inicio,
+            to_char(c.end_date, 'YYYY-MM-DD') AS cierre, est.approved_contributions,
             (SELECT COALESCE(array_agg(t.tipo ORDER BY t.tipo), '{}') FROM campana_tipos t WHERE t.campana_id = c.id) AS tipos
      FROM campanas c
      JOIN campana_estadisticas est ON est.campana_id = c.id
@@ -155,6 +156,7 @@ async function campanasDeLaVitrina(orden: string, limite: number): Promise<Campa
     // Siempre con imagen: la suya o la de su temática (2026-11-21).
     ...camposDelBanner(row),
     tipos: (row.tipos as DataType[]).map((tipo) => DATA_TYPE_LABELS[tipo] ?? tipo),
+    startDate: row.inicio ? String(row.inicio) : null,
     daysRemaining: calculateCampaignDaysRemaining(row.cierre),
     pct: porcentajeDeMeta(Number(row.approved_contributions ?? 0), Number(row.goal_contributions ?? 0)),
     cierre: row.cierre ? FECHA_CORTA.format(new Date(`${row.cierre}T00:00:00Z`)) : null,

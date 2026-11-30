@@ -22,6 +22,7 @@ import { EsqueletoDeFilas } from "@/components/ui/Esqueletos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
+import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
@@ -44,6 +45,7 @@ type ReviewCampaign = {
   approvedContributions: number;
   creatorName: string;
   dataTypes: string[];
+  startDate: string | null;
   endDate: string | null;
   daysRemaining: number | null;
 };
@@ -245,7 +247,10 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                       {campaign.dataTypes.map((type) => <Tag key={type}>{NOMBRE_DE_TIPO[type as keyof typeof NOMBRE_DE_TIPO] ?? type}</Tag>)}
                       {!completed && <Tag tone="warn">{campaign.pendingContributions} pendientes</Tag>}
                     </div>
-                    <p className="mt-2 min-h-5 border-t border-system-200 pt-2 text-[12px] text-system-600">{etiquetaDeCierre(campaign.daysRemaining)}</p>
+                    <div className="mt-2 flex min-h-8 flex-wrap items-start justify-between gap-x-2 border-t border-system-200 pt-2 text-[12px] text-system-600">
+                      <span>{etiquetaDeCierre(campaign.daysRemaining)}</span>
+                      <span className="text-right">{fechasDeTarjeta(campaign, filtros.orden === "vence")}</span>
+                    </div>
                   </div>
                 </div>
               </Link>

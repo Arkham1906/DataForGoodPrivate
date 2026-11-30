@@ -440,6 +440,7 @@ export default function CampanasPage() {
             return campaign ? (
               <CampaignCard
                 campaign={campaign}
+                mostrarCierre={filtrosParaTi.orden === "vence"}
                 compact={!vistaCuadricula}
                 mobileCompact={vistaCuadricula}
                 hrefAlAbrir={`/campanas/${campaign.id}`}
@@ -520,7 +521,7 @@ export default function CampanasPage() {
       ) : (
         <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-3"}>
           {todasPaginadas.map((campaign) => (
-            <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} hrefAlAbrir={`/campanas/${campaign.id}`} />
+            <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} mostrarCierre={busqueda.orden === "vence"} hrefAlAbrir={`/campanas/${campaign.id}`} />
           ))}
         </div>
       )}

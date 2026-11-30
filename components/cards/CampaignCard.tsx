@@ -7,6 +7,7 @@ import Card from "@/components/ui/Card";
 import Tag from "@/components/ui/Tag";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
+import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
@@ -20,7 +21,7 @@ function parseDateOnly(value: string | null | undefined) {
   return new Date(year, month - 1, day);
 }
 
-export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact = false, mobileCompact = false, portada = !compact }: { campaign: Campaign; onAbrir?: () => void; hrefAlAbrir?: string; compact?: boolean; mobileCompact?: boolean; portada?: boolean }) {
+export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact = false, mobileCompact = false, portada = !compact, mostrarCierre = false }: { campaign: Campaign; onAbrir?: () => void; hrefAlAbrir?: string; compact?: boolean; mobileCompact?: boolean; portada?: boolean; mostrarCierre?: boolean }) {
   const pct = porcentajeDeMeta(campaign.approvedContributions, campaign.goalContributions);
   const closeDate = campaign.endDate ? parseDateOnly(campaign.endDate)?.toLocaleDateString("es-MX", {
     day: "numeric",
@@ -80,9 +81,10 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
                   <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>
                 ))}
               </div>
-              <p className="mt-2 min-h-5 border-t border-system-200 pt-2 text-[12px] text-system-600">
-                {etiquetaDeCierre(campaign.daysRemaining)}
-              </p>
+              <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+                <span className="whitespace-nowrap">{etiquetaDeCierre(campaign.daysRemaining)}</span>
+                <span className="min-w-0 text-right" title={fechasDeTarjeta(campaign, mostrarCierre)}>{fechasDeTarjeta(campaign, mostrarCierre)}</span>
+              </div>
             </div>
           </div>
         </>
