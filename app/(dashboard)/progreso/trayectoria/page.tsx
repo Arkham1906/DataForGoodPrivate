@@ -25,7 +25,6 @@ export default async function TrayectoriaPage() {
     <TrayectoriaDeRangos
       actual={progreso.rangoActual}
       total={progreso.totalDeRangos}
-      nombre={progreso.nombreDelRango}
       datos={datos}
       avatar={progreso.avatar}
     />

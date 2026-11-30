@@ -79,7 +79,7 @@ function fechaDe(hito: HitoDelRecorrido | undefined): string {
   return hito.fecha === "hoy" ? "hoy" : `el ${hito.fecha}`;
 }
 
-function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined, nombreActual: string, pista: string | null): Textos {
+function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined, pista: string | null): Textos {
   const nombre = e.nombre ?? "Nombre por descubrir";
   switch (e.estado) {
     case "alcanzado":
@@ -87,7 +87,8 @@ function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined,
     case "actual":
       return {
         antes: fechaDe(hito) ? `Estás aquí · desde ${fechaDe(hito)}` : "Estás aquí",
-        titulo: nombreActual,
+        // El nombre completo del rango actual vive solo en la tarjeta «Tu rango» (decisión del 30 nov).
+        titulo: `Rango ${e.numero}`,
         // Presentación «completar tu rango» (2026-11-22): el avance es de tu rango, no del siguiente.
         nota: e.expQuePide === null ? TEXTOS.camino.notaUltimo : `Para completarlo cumples ${e.detalle}.`,
       };
@@ -119,7 +120,6 @@ function etiquetaDe(e: EslabonDeLaTrayectoria, textos: Textos): string {
 export default function SenderoDeRangos({
   actual,
   total,
-  nombre,
   eslabones,
   recorrido,
   pista,
@@ -130,8 +130,6 @@ export default function SenderoDeRangos({
   avatar?: AvatarDeProgreso | null;
   actual: number;
   total: number;
-  /** Nombre completo del rango actual. */
-  nombre: string;
   eslabones: EslabonDeLaTrayectoria[];
   recorrido: HitoDelRecorrido[];
   /** Pista del rango avistado, si hay (RF-GAM-79). */
@@ -207,7 +205,7 @@ export default function SenderoDeRangos({
           {filas.map((e) => {
             const { x, y } = punto(e.numero);
             const tamano = TAMANO[e.estado];
-            const textos = textosDe(e, hitoDe(e.numero), nombre, e.estado === "avistado" ? pista : null);
+            const textos = textosDe(e, hitoDe(e.numero), e.estado === "avistado" ? pista : null);
             const esActual = e.estado === "actual";
             return (
               <li key={e.numero} className="absolute inset-x-0" style={{ top: y - ALTO_DE_FILA / 2, height: ALTO_DE_FILA }}>
@@ -273,37 +271,3 @@ export default function SenderoDeRangos({
 }
 
 /** Banda superior de la Trayectoria: el rango actual, una frase de dónde estás y la barra de los 20 rangos. */
-export function EncabezadoDeTrayectoria({ actual, total, nombre }: { actual: number; total: number; nombre: string }) {
-  return (
-    <section
-      aria-labelledby="trayectoria-titulo"
-      className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 rounded-lg bg-brand-950 px-7 py-6 text-white max-md:px-4 max-md:py-5"
-    >
-      <div className="min-w-0 flex-[1_1_360px]">
-        <p className="text-[13px] font-semibold text-brand-300">
-          Tu rango · {actual} de {total}
-        </p>
-        <h2 id="trayectoria-titulo" className="mt-1 text-[28px] font-extrabold leading-tight max-md:text-[22px]">
-          {nombre}
-        </h2>
-        <p className="mt-1.5 max-w-xl text-[14.5px] text-brand-200 max-md:text-[13.5px]">{TEXTOS.camino.intro(actual, total)}</p>
-      </div>
-      <div className="flex min-w-[220px] flex-[0_1_300px] flex-col gap-2 max-md:min-w-0 max-md:flex-[1_1_100%]">
-        <p className="flex justify-between text-[12.5px] text-brand-200">
-          <span>Rangos alcanzados</span>
-          <span className="font-mono font-bold text-white">
-            {actual} / {total}
-          </span>
-        </p>
-        <div aria-hidden="true" className="grid gap-[3px]" style={{ gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))` }}>
-          {Array.from({ length: total }, (_, i) => i + 1).map((n) => (
-            <span
-              key={n}
-              className={`h-2 rounded-sm ${n <= actual ? "bg-success-400" : n === actual + 1 ? "bg-brand-400" : "bg-brand-300/20"}`}
-            />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}

@@ -341,10 +341,14 @@ export default function FichaDeRango({
               <div className="min-w-0">
                 <Tag tone={chip.tono}>{ficha.estado === "oculto" && ficha.numero >= total ? "El último rango" : chip.texto}</Tag>
                 <h2 id="ficha-rango-titulo" className="mt-1.5 text-xl font-extrabold leading-tight">
-                  <span className="block text-[14px] font-semibold text-brand-200">
-                    Rango {ficha.numero} de {total}
-                  </span>
-                  {ficha.estado === "avistado" || ficha.estado === "oculto" ? "Nombre por descubrir" : ficha.nombre}
+                  {ficha.estado === "actual" ? (
+                    `Rango ${ficha.numero} de ${total}`
+                  ) : (
+                    <>
+                      <span className="block text-[14px] font-semibold text-brand-200">Rango {ficha.numero} de {total}</span>
+                      {ficha.estado === "avistado" || ficha.estado === "oculto" ? "Nombre por descubrir" : ficha.nombre}
+                    </>
+                  )}
                 </h2>
               </div>
             </div>
