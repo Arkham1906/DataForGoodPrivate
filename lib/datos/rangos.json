@@ -9,16 +9,16 @@
     {"numero": 7, "nombre": "DataTracker en Ruta", "descripcion": null, "requisitos": {"exp": 210, "aportes": 17, "sobresalientes": 3, "excepcionales": 0, "racha": 2, "misiones": 5}},
     {"numero": 8, "nombre": "DataTracker Participante", "descripcion": null, "requisitos": {"exp": 290, "aportes": 23, "sobresalientes": 4, "excepcionales": 0, "racha": 3, "misiones": 6}},
     {"numero": 9, "nombre": "DataTracker Diligente", "descripcion": null, "requisitos": {"exp": 380, "aportes": 29, "sobresalientes": 5, "excepcionales": 1, "racha": 3, "misiones": 7}},
-    {"numero": 10, "nombre": "DataTracker Constante", "descripcion": null, "requisitos": {"exp": 490, "aportes": 36, "sobresalientes": 7, "excepcionales": 1, "racha": 1, "misiones": 9}},
-    {"numero": 11, "nombre": "DataTracker Perseverante", "descripcion": null, "requisitos": {"exp": 615, "aportes": 44, "sobresalientes": 9, "excepcionales": 2, "racha": 1, "misiones": 11}},
-    {"numero": 12, "nombre": "DataTracker con Método", "descripcion": null, "requisitos": {"exp": 765, "aportes": 53, "sobresalientes": 11, "excepcionales": 2, "racha": 5, "misiones": 13}},
-    {"numero": 13, "nombre": "DataTracker Notable", "descripcion": null, "requisitos": {"exp": 940, "aportes": 63, "sobresalientes": 14, "excepcionales": 3, "racha": 6, "misiones": 15}},
-    {"numero": 14, "nombre": "DataTracker Competente", "descripcion": null, "requisitos": {"exp": 1120, "aportes": 73, "sobresalientes": 17, "excepcionales": 3, "racha": 7, "misiones": 18}},
-    {"numero": 15, "nombre": "DataTracker con Experiencia", "descripcion": null, "requisitos": {"exp": 1325, "aportes": 84, "sobresalientes": 21, "excepcionales": 4, "racha": 8, "misiones": 21}},
-    {"numero": 16, "nombre": "DataTracker Especialista", "descripcion": null, "requisitos": {"exp": 1555, "aportes": 96, "sobresalientes": 25, "excepcionales": 5, "racha": 8, "misiones": 24}},
-    {"numero": 17, "nombre": "DataTracker Referente", "descripcion": null, "requisitos": {"exp": 1800, "aportes": 108, "sobresalientes": 30, "excepcionales": 6, "racha": 9, "misiones": 28}},
-    {"numero": 18, "nombre": "DataTracker Brillante", "descripcion": null, "requisitos": {"exp": 2070, "aportes": 121, "sobresalientes": 35, "excepcionales": 8, "racha": 9, "misiones": 32}},
-    {"numero": 19, "nombre": "DataTracker de Excelencia", "descripcion": null, "requisitos": {"exp": 2370, "aportes": 135, "sobresalientes": 40, "excepcionales": 10, "racha": 9, "misiones": 37}},
-    {"numero": 20, "nombre": "DataTracker Ilustre", "descripcion": null, "requisitos": {"exp": 2700, "aportes": 150, "sobresalientes": 45, "excepcionales": 12, "racha": 10, "misiones": 42}}
+    {"numero": 10, "nombre": "DataTracker Constante", "descripcion": null, "requisitos": {"exp": 490, "aportes": 36, "sobresalientes": 7, "excepcionales": 1, "racha": 1, "misiones": 1}},
+    {"numero": 11, "nombre": "DataTracker Perseverante", "descripcion": null, "requisitos": {"exp": 615, "aportes": 44, "sobresalientes": 9, "excepcionales": 2, "racha": 1, "misiones": 1}},
+    {"numero": 12, "nombre": "DataTracker con Método", "descripcion": null, "requisitos": {"exp": 765, "aportes": 53, "sobresalientes": 11, "excepcionales": 2, "racha": 1, "misiones": 1}},
+    {"numero": 13, "nombre": "DataTracker Notable", "descripcion": null, "requisitos": {"exp": 940, "aportes": 63, "sobresalientes": 14, "excepcionales": 3, "racha": 1, "misiones": 1}},
+    {"numero": 14, "nombre": "DataTracker Competente", "descripcion": null, "requisitos": {"exp": 1120, "aportes": 73, "sobresalientes": 17, "excepcionales": 3, "racha": 1, "misiones": 1}},
+    {"numero": 15, "nombre": "DataTracker con Experiencia", "descripcion": null, "requisitos": {"exp": 1325, "aportes": 84, "sobresalientes": 21, "excepcionales": 4, "racha": 1, "misiones": 1}},
+    {"numero": 16, "nombre": "DataTracker Especialista", "descripcion": null, "requisitos": {"exp": 1555, "aportes": 96, "sobresalientes": 25, "excepcionales": 5, "racha": 1, "misiones": 1}},
+    {"numero": 17, "nombre": "DataTracker Referente", "descripcion": null, "requisitos": {"exp": 1800, "aportes": 108, "sobresalientes": 30, "excepcionales": 6, "racha": 1, "misiones": 1}},
+    {"numero": 18, "nombre": "DataTracker Brillante", "descripcion": null, "requisitos": {"exp": 2070, "aportes": 121, "sobresalientes": 35, "excepcionales": 8, "racha": 1, "misiones": 1}},
+    {"numero": 19, "nombre": "DataTracker de Excelencia", "descripcion": null, "requisitos": {"exp": 2370, "aportes": 135, "sobresalientes": 40, "excepcionales": 10, "racha": 1, "misiones": 1}},
+    {"numero": 20, "nombre": "DataTracker Ilustre", "descripcion": null, "requisitos": {"exp": 2700, "aportes": 150, "sobresalientes": 45, "excepcionales": 12, "racha": 1, "misiones": 4}}
   ]
 }

@@ -274,6 +274,12 @@ export const TEXTOS = {
 
   /** Camino de rangos (pestaña Progreso), su tabla de requisitos y la ficha de cada rango. */
   camino: {
+    /** Lo que el avatar gana al llegar a un rango (ficha de rango, 2026-11-29). */
+    etapaNueva: (etapa: number, total: number) => `Nueva etapa del avatar: etapa ${n(etapa)} de ${n(total)}`,
+    etapaPasada: (etapa: number, total: number) => `Tu avatar pasó a la etapa ${n(etapa)} de ${n(total)}`,
+    objeto: (nombre: string) => `Objeto para tu avatar: ${nombre}`,
+    objetoRecibes: "Lo recibes al llegar a este rango. Lo equipas en Avatar.",
+    objetoTuyo: "Ya lo tienes en tu inventario.",
     guia: "Arriba está lo que ya lograste y abajo lo que sigue. Toca un rango para ver qué pide.",
     intro: (actual: number, total: number) => {
       if (actual >= total) return `Llegaste a la cumbre: recorriste los ${n(total)} rangos.`;

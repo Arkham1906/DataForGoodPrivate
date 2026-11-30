@@ -12,6 +12,8 @@ import {
   type RequisitoDeRango,
 } from "@/lib/gamificacion/rangos";
 import InsigniaDeRango from "./InsigniaDeRango";
+import { ETAPAS_VISUALES, etapaVisual } from "@/lib/gamificacion/avatar-figura";
+import { objetoDeRango } from "@/lib/gamificacion/objetos-avatar";
 import { claseDeVentana } from "@/components/ui/ventana-emergente";
 
 const CHIP: Record<DatosDeFicha["estado"], { texto: string; tono: "default" | "ok" | "info" }> = {
@@ -100,6 +102,26 @@ function ListaDeAvance({ requisitos }: { requisitos: AvanceDeRequisito[] }) {
   );
 }
 
+/**
+ * Lo que el avatar gana al llegar a un rango (2026-11-29): su etapa solo si esa llegada cambia de etapa visual, y el
+ * objeto que el rango entrega, si lo hay. Si no cambia de etapa, no se menciona la etapa en absoluto. `pasado`: ya se
+ * llegó (ficha «Lo que recibiste»): dice «Tu avatar pasó a la etapa…» y «Ya lo tienes…» en vez de lo que viene.
+ */
+function RecompensasDelAvatar({ numero, total, pasado }: { numero: number; total: number; pasado: boolean }) {
+  const T = TEXTOS.camino;
+  const etapa = etapaVisual(numero);
+  const cambiaDeEtapa = numero === 1 || etapaVisual(numero - 1) !== etapa;
+  const objeto = objetoDeRango(numero);
+  return (
+    <>
+      {numero <= total && cambiaDeEtapa && (
+        <Recompensa titulo={pasado ? T.etapaPasada(etapa, ETAPAS_VISUALES) : T.etapaNueva(etapa, ETAPAS_VISUALES)} detalle={T.avatarDetalle} />
+      )}
+      {objeto && <Recompensa titulo={T.objeto(objeto.nombre)} detalle={pasado ? T.objetoTuyo : T.objetoRecibes} />}
+    </>
+  );
+}
+
 function Recompensa({ titulo, detalle }: { titulo: string; detalle?: string }) {
   return (
     <li className="rounded-lg border border-system-200 bg-system-50 px-3.5 py-2.5">
@@ -157,7 +179,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
         {!ultimo && (
           <Seccion id="ficha-rango-recibiras" titulo={`Al completarlo pasas al rango ${ficha.numero + 1}`}>
             <ul className="space-y-2">
-              <Recompensa titulo="La siguiente etapa de tu avatar" detalle={TEXTOS.camino.avatarDetalle} />
+              <RecompensasDelAvatar numero={ficha.numero + 1} total={total} pasado={false} />
               <Recompensa titulo={`Insignia del rango ${ficha.numero + 1}`} detalle="Su emblema, aparte de tu avatar." />
               {ficha.numero + 2 <= total && (
                 <Recompensa
@@ -197,7 +219,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
         </Seccion>
         <Seccion id="ficha-rango-recibiste" titulo="Lo que recibiste al llegar">
           <ul className="space-y-2">
-            <Recompensa titulo={`Etapa ${ficha.etapaDelAvatar} de tu avatar`} detalle="Tu avatar pasó por esta etapa al llegar." />
+            <RecompensasDelAvatar numero={ficha.numero} total={total} pasado />
             <Recompensa titulo={`Insignia del rango ${ficha.numero}`} detalle="Su emblema, aparte de tu avatar." />
           </ul>
         </Seccion>
@@ -215,7 +237,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
         <Descripcion texto={ficha.descripcion} />
         <Seccion id="ficha-rango-recibiras" titulo="Al llegar recibes">
           <ul className="space-y-2">
-            <Recompensa titulo={`Etapa ${ficha.etapaDelAvatar} de tu avatar`} detalle={TEXTOS.camino.avatarDetalle} />
+            <RecompensasDelAvatar numero={ficha.numero} total={total} pasado={false} />
             <Recompensa titulo={`Insignia del rango ${ficha.numero}`} detalle="Su emblema, aparte de tu avatar." />
             <Recompensa
               titulo={ultimo ? `Los ${total} rangos completos` : `El rango ${ficha.numero + 1} completo`}

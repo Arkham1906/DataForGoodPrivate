@@ -52,3 +52,7 @@ export function erroresDeObjetosDelAvatar(objetos: readonly ObjetoDelAvatar[], r
   }
   return errores;
 }
+
+/** Objeto del avatar que entrega un rango (origen «rango»), o undefined si ese rango no entrega ninguno. */
+export const objetoDeRango = (numero: number): ObjetoDelAvatar | undefined =>
+  OBJETOS_DEL_AVATAR.find((o) => o.origen === "rango" && o.rango === numero);
