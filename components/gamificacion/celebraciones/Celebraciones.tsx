@@ -25,6 +25,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BASE_PATH } from "@/lib/base-path";
+import { proximoCambioDeEtapa } from "@/lib/gamificacion/avatar-figura";
 import { EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
@@ -38,6 +39,7 @@ import {
 } from "@/lib/gamificacion/celebraciones-tipos";
 import CelebracionDeRacha from "./CelebracionDeRacha";
 import CelebracionDeRango from "./CelebracionDeRango";
+import CelebracionDeAvatar, { type DatosDeAvatar } from "./CelebracionDeAvatar";
 import CelebracionDeMedallas from "./CelebracionDeMedallas";
 import CelebracionDeObjetoGanado from "./CelebracionDeObjetoGanado";
 import CelebracionDeObjeto from "./CelebracionDeObjeto";
@@ -48,6 +50,7 @@ const T = TEXTOS.celebraciones;
 type Paso =
   | { clave: string; tipo: "racha"; racha: CambioDeRacha }
   | { clave: string; tipo: "rango"; rango: DatosDeRango }
+  | { clave: string; tipo: "avatar"; avatar: DatosDeAvatar }
   | { clave: string; tipo: "medallas"; medallas: CelebracionDeMedalla[] }
   | { clave: string; tipo: "ganado"; ganado: ObjetoGanado }
   | { clave: string; tipo: "objeto"; objeto: ObjetoPorDecidir };
@@ -67,12 +70,14 @@ function textoDeSiguiente(paso: Paso | undefined): string | null {
   if (!paso) return null;
   if (paso.tipo === "racha") return T.siguiente.racha;
   if (paso.tipo === "objeto" || paso.tipo === "ganado") return T.siguiente.objeto;
+  if (paso.tipo === "avatar") return T.siguiente.avatar;
   return paso.tipo === "rango" ? T.siguiente.rango : T.siguiente.medallas(paso.medallas.length, paso.medallas[0]?.nombre ?? "");
 }
 
 const MARCO = "celebracion m-0 max-h-none max-w-none border-0 p-0 overflow-y-auto";
 const CLASE_DE_VENTANA: Record<Paso["tipo"], string> = {
   rango: `${MARCO} fixed inset-0 h-dvh w-full bg-brand-950 text-white`,
+  avatar: `${MARCO} fixed inset-0 h-dvh w-full bg-brand-950 text-white`,
   racha: `${MARCO} fixed inset-0 h-dvh w-full bg-[var(--fuego-50)] text-system-900`,
   // Teléfono: hoja pegada abajo. Desde sm: ventana centrada.
   medallas: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[520px] sm:rounded-2xl`,
@@ -162,6 +167,12 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
       if (rango && libres("r", rango.ids)) {
         reservar("r", rango.ids);
         nuevos.push({ clave: `rango-${rango.ids.join("-")}`, tipo: "rango", rango });
+        // Si el ascenso cambió la etapa del avatar, la figura nueva tiene su propio paso justo después.
+        const etapa = rango.recompensas.find((r) => r.tipo === "etapa_avatar");
+        if (etapa && etapa.tipo === "etapa_avatar") {
+          const avatar: DatosDeAvatar = { numero: rango.numero, nombre: rango.nombre, etapa: etapa.etapa, total: 6, proximo: proximoCambioDeEtapa(rango.numero) };
+          nuevos.push({ clave: `avatar-${rango.ids.join("-")}`, tipo: "avatar", avatar });
+        }
       }
       const medallas = pendientes.medallas.filter((m) => libres("m", m.ids));
       if (medallas.length > 0) {
@@ -245,6 +256,7 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
       <Ventana key={actual.clave} clave={actual.clave} tipo={actual.tipo} alMostrarse={alMostrarse} alEscapar={alCerrar}>
         {actual.tipo === "racha" && <CelebracionDeRacha racha={actual.racha} {...comunes} />}
         {actual.tipo === "rango" && <CelebracionDeRango rango={actual.rango} {...comunes} />}
+        {actual.tipo === "avatar" && <CelebracionDeAvatar datos={actual.avatar} {...comunes} />}
         {actual.tipo === "medallas" && <CelebracionDeMedallas medallas={actual.medallas} {...comunes} />}
         {actual.tipo === "ganado" && <CelebracionDeObjetoGanado datos={actual.ganado} {...comunes} />}
         {actual.tipo === "objeto" && <CelebracionDeObjeto datos={actual.objeto} paso={paso} alSiguiente={alSiguiente} />}
