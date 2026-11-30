@@ -3,7 +3,7 @@
     {
       "clave": "bosque_de_datos",
       "nombre": "Bosque de Datos",
-      "grupo": "hitos",
+      "grupo": "aportes",
       "mide": "aportes_aceptados",
       "activa": true,
       "descripcion": "Crece con cada aporte aceptado.",
@@ -18,7 +18,7 @@
     {
       "clave": "supernova",
       "nombre": "Supernova",
-      "grupo": "hitos",
+      "grupo": "calidad",
       "mide": "aportes_excepcionales",
       "activa": true,
       "descripcion": "Reconoce los aportes de calidad excepcional.",
@@ -33,7 +33,7 @@
     {
       "clave": "llama_constante",
       "nombre": "Llama Constante",
-      "grupo": "hitos",
+      "grupo": "constancia",
       "mide": "racha_maxima",
       "activa": true,
       "descripcion": "Se alimenta de la racha máxima, en días.",
@@ -48,7 +48,7 @@
     {
       "clave": "cumbres",
       "nombre": "Cumbres",
-      "grupo": "hitos",
+      "grupo": "campanas",
       "mide": "campanas_completadas",
       "activa": true,
       "descripcion": "Avanza al completar la cuota de campañas.",
@@ -63,7 +63,7 @@
     {
       "clave": "brujula_de_causas",
       "nombre": "Brújula de Causas",
-      "grupo": "hitos",
+      "grupo": "campanas",
       "mide": "campanas_distintas",
       "activa": true,
       "descripcion": "Premia el primer aporte aceptado en campañas distintas.",
@@ -78,7 +78,7 @@
     {
       "clave": "energia_de_impacto",
       "nombre": "Energía de Impacto",
-      "grupo": "hitos",
+      "grupo": "aportes",
       "mide": "exp_total",
       "activa": true,
       "descripcion": "Evoluciona con la EXP total acumulada.",
@@ -93,7 +93,7 @@
     {
       "clave": "orquesta_de_datos",
       "nombre": "Orquesta de Datos",
-      "grupo": "adicionales",
+      "grupo": "aportes",
       "mide": "tipos_distintos",
       "activa": true,
       "descripcion": "Premia tener aportes aceptados de tipos de dato distintos.",
@@ -107,7 +107,7 @@
     {
       "clave": "pulso_firme",
       "nombre": "Pulso Firme",
-      "grupo": "adicionales",
+      "grupo": "constancia",
       "mide": "aceptados_consecutivos",
       "activa": true,
       "descripcion": "Aportes aceptados seguidos.",
@@ -122,7 +122,7 @@
     {
       "clave": "fenix",
       "nombre": "Fénix",
-      "grupo": "adicionales",
+      "grupo": "constancia",
       "mide": "rachas_recuperadas",
       "activa": true,
       "descripcion": "Reavivar tu racha con un aporte después de perderla.",
@@ -135,7 +135,7 @@
     {
       "clave": "carga_maxima",
       "nombre": "Carga Máxima",
-      "grupo": "adicionales",
+      "grupo": "aportes",
       "mide": "aportes_en_potenciador",
       "activa": true,
       "descripcion": "Aportes aceptados enviados durante un solo potenciador.",
@@ -148,7 +148,7 @@
     {
       "clave": "aliado_de_causas",
       "nombre": "Aliado de Causas",
-      "grupo": "adicionales",
+      "grupo": "campanas",
       "mide": "tematicas_distintas",
       "activa": true,
       "descripcion": "Premia tener aportes aceptados en temáticas distintas.",
@@ -162,7 +162,7 @@
     {
       "clave": "ojo_de_campo",
       "nombre": "Ojo de Campo",
-      "grupo": "adicionales",
+      "grupo": "aportes",
       "mide": "multimedia_aceptados",
       "activa": true,
       "descripcion": "Fotos, videos y audios aceptados.",
@@ -177,7 +177,7 @@
     {
       "clave": "archivo_vivo",
       "nombre": "Archivo Vivo",
-      "grupo": "adicionales",
+      "grupo": "calidad",
       "mide": "textos_descritos",
       "activa": true,
       "descripcion": "Textos y documentos aceptados con descripción de 120 caracteres o más.",
@@ -192,7 +192,7 @@
     {
       "clave": "huella_pionera",
       "nombre": "Huella Pionera",
-      "grupo": "adicionales",
+      "grupo": "campanas",
       "mide": "campanas_pioneras",
       "activa": true,
       "descripcion": "Campañas en las que tu aporte aceptado está entre los 10 primeros aceptados.",
@@ -207,7 +207,7 @@
     {
       "clave": "tres_caminos",
       "nombre": "Tres Caminos",
-      "grupo": "enfoque",
+      "grupo": "calidad",
       "mide": "logros_de_enfoque",
       "activa": false,
       "descripcion": "Llegar al primer nivel de los tres logros de enfoque.",

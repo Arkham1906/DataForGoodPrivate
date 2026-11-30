@@ -694,10 +694,12 @@ export const TEXTOS = {
     /** «Faltan 2 aportes aceptados para Brote»; sin unidad conocida, «Faltan 2 para Brote». */
     faltanPara: (faltan: number, nivel: string, unidad = "") =>
       `${plural(faltan, "Falta", "Faltan")} ${n(faltan)}${unidad ? ` ${unidad}` : ""} para ${/^nivel \d+$/i.test(nivel.trim()) ? nivel.trim().toLowerCase() : nivel}`,
-    grupos: { hitos: "Logros principales", adicionales: "Más logros", enfoque: "Logros de enfoque" } as Record<string, string>,
+    grupos: { aportes: "Aportes", calidad: "Calidad", constancia: "Constancia", campanas: "Campañas y causas" } as Record<string, string>,
     resumenDeGrupo: (con: number, total: number) => `${n(con)} de ${n(total)} conseguidos`,
 
     sinNivel: "Por conseguir",
+    /** Esquina superior izquierda de cada tarjeta (2026-11-30). */
+    nivelCorto: (nivel: number) => `Nivel ${n(nivel)}`,
     /** «Arbusto · nivel 3 de 5»; si el nivel no tiene nombre propio («Nivel 3»), solo «Nivel 3 de 5». */
     nivelDe: (nombre: string, nivel: number, total: number) =>
       /^nivel \d+$/i.test(nombre.trim()) ? `Nivel ${n(nivel)} de ${n(total)}` : `${nombre} · nivel ${n(nivel)} de ${n(total)}`,

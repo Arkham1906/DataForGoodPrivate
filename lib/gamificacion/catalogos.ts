@@ -177,8 +177,7 @@ export function erroresDeMedallas(medallas: MedallaDelCatalogo[]): string[] {
     if (typeof m.activa !== "boolean") errores.push(`${quien}: activa debe ser true o false.`);
     if (!esTexto(m.descripcion)) errores.push(`${quien}: falta la descripción.`);
     if (m.enfoque !== undefined) {
-      if (m.grupo !== "enfoque") errores.push(`${quien}: «enfoque» solo va en el grupo enfoque.`);
-      else if (!ENFOQUES_DEL_CATALOGO.enfoques?.some((e) => e.clave === m.enfoque)) {
+      if (!ENFOQUES_DEL_CATALOGO.enfoques?.some((e) => e.clave === m.enfoque)) {
         errores.push(`${quien}: el enfoque «${m.enfoque}» no está en enfoques.json.`);
       }
     }

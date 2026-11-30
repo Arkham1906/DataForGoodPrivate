@@ -53,7 +53,7 @@ export async function obtenerPantallaDeMedallas(usuarioId: number | string): Pro
       id: m.id,
       clave: m.clave,
       nombre: m.nombre,
-      grupo: (GRUPOS_DE_MEDALLA as readonly string[]).includes(m.grupo ?? "") ? (m.grupo as GrupoDeMedalla) : "adicionales",
+      grupo: (GRUPOS_DE_MEDALLA as readonly string[]).includes(m.grupo ?? "") ? (m.grupo as GrupoDeMedalla) : "aportes",
       mide: m.mide,
       nivelActual: m.nivel_actual,
       // El valor de hoy: Pulso Firme puede bajar si llega un rechazo tardío; el nivel registrado no baja (RF-GAM-47).

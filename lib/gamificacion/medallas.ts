@@ -36,8 +36,8 @@ export const MEDIDAS_DE_MEDALLA = [
 ] as const;
 export type MedidaDeMedalla = (typeof MEDIDAS_DE_MEDALLA)[number];
 
-/** Secciones de la pantalla de medallas (diseño v10): de hitos, adicionales y, desde el 26 nov, de enfoque. */
-export const GRUPOS_DE_MEDALLA = ["hitos", "adicionales", "enfoque"] as const;
+/** Secciones de la pantalla de medallas, en orden (reparto acordado el 30 nov). */
+export const GRUPOS_DE_MEDALLA = ["aportes", "calidad", "constancia", "campanas"] as const;
 export type GrupoDeMedalla = (typeof GRUPOS_DE_MEDALLA)[number];
 
 /** Texto de lo que mide cada medalla (columna `medallas.mide`, tabla 4.4). */
@@ -65,16 +65,16 @@ const QUE_MIDE: Record<string, string> = {
 };
 
 /** Lo que decide si un logro se muestra: los de enfoque están ocultos hasta que la persona elige ese enfoque. */
-export type VisibilidadDeMedalla = { grupo: string | null; enfoque: string | null };
+export type VisibilidadDeMedalla = { mide: string | null; enfoque: string | null };
 
 /**
  * Logros de enfoque (decisiones del 26 nov, «easter egg»): el de un enfoque aparece cuando la persona lo elige por
- * primera vez; uno de grupo «enfoque» sin enfoque propio (Tres Caminos) aparece cuando ya eligió todos los enfoques que
+ * primera vez; uno de medida «logros_de_enfoque» sin enfoque propio (Tres Caminos) aparece cuando ya eligió todos los enfoques que
  * tienen logro. Los demás se ven siempre. `elegidos`: enfoques que la persona ha tenido alguna vez.
  */
 export function medallaVisible(m: VisibilidadDeMedalla, elegidos: ReadonlySet<string>, enfoquesConLogro: ReadonlySet<string>): boolean {
   if (m.enfoque) return elegidos.has(m.enfoque);
-  if (m.grupo === "enfoque") return enfoquesConLogro.size > 0 && [...enfoquesConLogro].every((e) => elegidos.has(e));
+  if (m.mide === "logros_de_enfoque") return enfoquesConLogro.size > 0 && [...enfoquesConLogro].every((e) => elegidos.has(e));
   return true;
 }
 

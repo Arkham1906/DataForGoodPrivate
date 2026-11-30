@@ -133,7 +133,7 @@ async function avisarLogrosDesbloqueados(usuarioId: number, antes: ReadonlySet<s
     const { rows } = await pool.query<{ clave: string; nombre: string; grupo: string | null; enfoque: string | null; mide: string | null; umbral: number | null }>(
       `SELECT m.clave, m.nombre, m.grupo, m.criterio->>'enfoque' AS enfoque, m.mide,
               (SELECT umbral FROM medalla_niveles n WHERE n.medalla_id = m.id AND n.nivel = 1) AS umbral
-         FROM medallas m WHERE m.activa AND m.grupo = 'enfoque' ORDER BY m.orden NULLS LAST, m.id`,
+         FROM medallas m WHERE m.activa AND (m.criterio->>'enfoque' IS NOT NULL OR m.mide = 'logros_de_enfoque') ORDER BY m.orden NULLS LAST, m.id`,
     );
     const conLogro = new Set(rows.flatMap((m) => (m.enfoque ? [m.enfoque] : [])));
     const nuevos = rows.filter((m) => medallaVisible(m, despues, conLogro) && !medallaVisible(m, antes, conLogro));
