@@ -359,12 +359,23 @@ export default function CampaignDetailPage() {
         <div className="p-4 sm:p-5 lg:p-6">
           <p className="max-w-prose text-[13.5px] leading-6 text-system-600 [overflow-wrap:anywhere]">{campaign.description}</p>
 
-          <div className="mt-5 grid gap-x-8 gap-y-3 [overflow-wrap:anywhere] xl:grid-cols-2">
-          <div className="space-y-3">
-            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
-              <span className="text-system-600">Usuario de la campaña</span>
-              <span className="text-right font-semibold">{campaign.creatorName || "Usuario"}</span>
+          <div className="mt-5 grid gap-x-4 gap-y-2 border-b border-system-200 pb-3 text-[13px] [overflow-wrap:anywhere] sm:grid-cols-[11rem_minmax(0,1fr)] xl:w-[calc(50%-1rem)]">
+            <span className="text-system-600">Creador de la campaña</span>
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <span className="min-w-0 font-semibold text-system-900">{campaign.creatorName || "Usuario"}</span>
+              {campaign.creatorId && !(similarDe && !isMySupervision && campaign.status === "aceptada") && (
+                <Link
+                  href={`/supervision/${campaignId}/creador`}
+                  className="rounded-pill border border-brand-600 px-3 py-1.5 text-[12px] font-bold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                >
+                  Ver perfil
+                </Link>
+              )}
             </div>
+          </div>
+
+          <div className="mt-3 grid gap-x-8 gap-y-3 [overflow-wrap:anywhere] xl:grid-cols-2">
+          <div className="space-y-3">
             <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
               <span className="text-system-600">Organiza</span>
               {/* La organización que puso; si no puso ninguna, el nombre de quien la creó (2026-10-23). */}
@@ -403,12 +414,8 @@ export default function CampaignDetailPage() {
               <span className="text-right font-mono">{formatDate(campaign.startDate)} - {formatDate(campaign.endDate)}</span>
             </div>
             <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
-              <span className="text-system-600">Progreso</span>
-              <span className="font-mono">{Number(campaign.approvedContributions ?? 0)} / {Number(campaign.goalContributions ?? 0)} aprobados</span>
-            </div>
-            <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
-              <span className="text-system-600">Participantes</span>
-              <span className="font-mono">{Number(campaign.participants ?? 0)}</span>
+              <span className="text-system-600">Meta de la campaña</span>
+              <span className="font-mono">{Number(campaign.goalContributions ?? 0)} aportes</span>
             </div>
             <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
               <span className="text-system-600">Cuota por usuario</span>

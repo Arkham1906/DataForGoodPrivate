@@ -2,7 +2,7 @@
 // el recuadro azul del menú lateral del panel (lib/sistema/aviso-del-menu.ts) y el número del botón "Pendientes" de la barra superior.
 // Cada pendiente por separado, con su espera y su urgencia (lib/pendientes/tipos.ts):
 //   - Supervisión: campañas en revisión sin supervisor o a su cargo (las de /supervisar), decisiones de datos abiertos
-//     de esas campañas y, si no hay ningún supervisor, asignar uno.
+//     de esas campañas, las tomadas por otro supervisor sin dictamen tras 3 días y, si no hay ningún supervisor, asignar uno.
 //   - Moderación: reportes pendientes (un renglón, con el más antiguo) y cada apelación por resolver.
 //   - Aportes sin revisar: campañas con aportes que esperan revisión hace más de DIAS_DE_ESPERA_DE_UN_APORTE días
 //     (los revisa el creador o su revisor; el SuperUsuario los ve en la bandeja).
@@ -14,7 +14,11 @@ import { listarApelacionesDelPanel } from "@/lib/apelaciones/apelaciones";
 import { listarTickets } from "@/lib/tickets/consultas";
 import { tituloDeDecision } from "@/lib/apelaciones/reglas";
 import { contarReportesPendientes } from "@/lib/reportes/reportes";
+import { alcancesDeSupervisores, campanaEnAlcance } from "@/lib/supervision/alcance-tematico";
+import { claveDeTematica } from "@/lib/tematicas/analizar";
 import {
+  DIAS_PARA_PRONTO,
+  DIAS_PARA_URGENTE,
   DIAS_DE_ESPERA_DE_UN_APORTE,
   diasDesde,
   haceCuanto,
@@ -30,16 +34,33 @@ const iso = (fecha: Date | string | null | undefined) => (fecha ? new Date(fecha
 const alMenosPronto = (u: Urgencia): Urgencia => (u === "normal" ? "pronto" : u);
 
 async function deSupervision(): Promise<Pendiente[]> {
-  const { rows } = await pool.query<{ tipo: "supervisar" | "datos" | "sin_supervisores"; id: number; name: string; desde: Date | null }>(
-    `SELECT 'supervisar' AS tipo, id, name, COALESCE(en_revision_desde, updated_at) AS desde FROM campanas
-      WHERE status = 'en_revision' AND (supervisado_por_root OR supervisor_id IS NULL)
+  const { rows } = await pool.query<{
+    tipo: "supervisar" | "datos" | "sin_supervisores";
+    id: number;
+    name: string;
+    desde: Date | null;
+    supervisor_id: number | null;
+    supervisado_por_root: boolean;
+    creator_id: number | null;
+    tematica: string;
+  }>(
+    `SELECT 'supervisar' AS tipo, id, name, COALESCE(en_revision_desde, updated_at) AS desde,
+            supervisor_id, supervisado_por_root, creator_id, COALESCE(NULLIF(tematica, ''), tag, '') AS tematica
+       FROM campanas
+      WHERE status = 'en_revision'
+        AND (supervisado_por_root OR supervisor_id IS NULL
+             OR COALESCE(en_revision_desde, updated_at) <= NOW() - make_interval(days => $1))
      UNION ALL
-     SELECT 'datos', c.id, c.name, c.updated_at FROM campana_datos_abiertos d JOIN campanas c ON c.id = d.campana_id
+     SELECT 'datos', c.id, c.name, c.updated_at, NULL, false, NULL, ''
+       FROM campana_datos_abiertos d JOIN campanas c ON c.id = d.campana_id
       WHERE d.estado = 'pendiente' AND (c.supervisado_por_root OR c.supervisor_id IS NULL)
      UNION ALL
-     SELECT 'sin_supervisores', 0, '', NULL
+     SELECT 'sin_supervisores', 0, '', NULL, NULL, false, NULL, ''
       WHERE NOT EXISTS (SELECT 1 FROM usuario_roles WHERE rol = 'supervisor')`,
+    [DIAS_PARA_PRONTO],
   );
+  const libres = rows.filter((r) => r.tipo === "supervisar" && r.supervisor_id == null && !r.supervisado_por_root);
+  const alcances = libres.length ? await alcancesDeSupervisores() : null;
   return rows.map((r): Pendiente => {
     const dias = diasDesde(r.desde);
     if (r.tipo === "sin_supervisores") {
@@ -54,14 +75,28 @@ async function deSupervision(): Promise<Pendiente[]> {
       };
     }
     if (r.tipo === "supervisar") {
+      const tomadaPorOtro = r.supervisor_id != null && !r.supervisado_por_root;
+      const sinSupervisorElegible = !tomadaPorOtro && !r.supervisado_por_root && alcances != null &&
+        ![...alcances].some(([id, alcance]) => id !== r.creator_id && campanaEnAlcance(r.tematica, { propias: alcance.tematicas.map(claveDeTematica) }));
+      const vencida = dias >= DIAS_PARA_URGENTE;
       return {
         clave: `supervisar-${r.id}`,
         tipo: "supervisar",
         seccion: "supervision",
-        texto: `Supervisar ${nombre(r.name)}`,
+        texto: sinSupervisorElegible
+          ? `Atender ${nombre(r.name)}: sin supervisor elegible`
+          : tomadaPorOtro
+            ? `Dar seguimiento a ${nombre(r.name)}: sin dictamen`
+            : dias >= DIAS_PARA_PRONTO
+              ? `Resolver la revisión de ${nombre(r.name)}`
+              : `Supervisar ${nombre(r.name)}`,
         href: `/supervisar/${r.id}`,
-        urgencia: alMenosPronto(urgenciaPorEspera(dias)),
-        detalle: `En revisión desde ${haceCuanto(dias)}: no recibe aportes hasta que se acepte`,
+        urgencia: sinSupervisorElegible || vencida ? "urgente" : alMenosPronto(urgenciaPorEspera(dias)),
+        detalle: sinSupervisorElegible
+          ? `En revisión desde ${haceCuanto(dias)}; ningún supervisor activo puede tomarla. Requiere intervención del SuperUsuario.`
+          : tomadaPorOtro
+            ? `Un supervisor la tomó, pero sigue en revisión desde ${haceCuanto(dias)}. Revisa el retraso.`
+            : `En revisión desde ${haceCuanto(dias)}: no recibe aportes hasta que se acepte`,
         desde: iso(r.desde),
       };
     }

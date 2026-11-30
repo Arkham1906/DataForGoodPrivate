@@ -61,7 +61,7 @@ export default async function SupervisarCampanaPage({
 
   const filas: [string, React.ReactNode][][] = [
     [
-      ["Usuario de la campaña", <span key="c" className="font-semibold">{campaign.creatorName || "Usuario"}</span>],
+      ["Creador de la campaña", <span key="c" className="font-semibold">{campaign.creatorName || "Usuario"}</span>],
       // La organización que puso; si no puso ninguna, el nombre de quien la creó (2026-10-23).
       ["Organiza", quienOrganiza(campaign)],
       ["Propósito", textoDelProposito(campaign.proposito, campaign.propositoOtro) ?? "Sin definir"],
@@ -74,8 +74,7 @@ export default async function SupervisarCampanaPage({
     [
       ["Ubicación", location],
       ["Periodo", <span key="p" className="font-mono">{formatDate(campaign.startDate)} - {formatDate(campaign.endDate)}</span>],
-      ["Progreso", <span key="g" className="font-mono">{campaign.approvedContributions} / {campaign.goalContributions} aprobados</span>],
-      ["Participantes", <span key="n" className="font-mono">{campaign.participants}</span>],
+      ["Meta de la campaña", <span key="g" className="font-mono">{campaign.goalContributions} aportes</span>],
       [
         "Cuota por usuario",
         <span key="q" className="font-mono">
