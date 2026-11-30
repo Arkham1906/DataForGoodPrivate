@@ -136,23 +136,28 @@ async function deAportesSinRevisar(): Promise<Pendiente[]> {
 }
 
 async function deCatalogo(): Promise<Pendiente[]> {
-  const { rows } = await pool.query<{ tipo: "tematica" | "subtematica"; id: number; nombre: string; de: string | null; desde: Date | null }>(
+  // Organizaciones que escribieron las personas (2026-11-29): también esperan su revisión.
+  const { rows } = await pool.query<{ tipo: "tematica" | "subtematica" | "organizacion"; id: number; nombre: string; de: string | null; desde: Date | null }>(
     `SELECT 'tematica' AS tipo, id, nombre, NULL AS de, created_at AS desde FROM tematicas WHERE NOT aprobada AND NOT oculta
      UNION ALL
      SELECT 'subtematica', e.id, e.nombre, t.nombre, e.created_at FROM etiquetas e JOIN tematicas t ON t.id = e.tematica_id
-      WHERE NOT e.aprobada`,
+      WHERE NOT e.aprobada
+     UNION ALL
+     SELECT 'organizacion', id, nombre, NULL, created_at FROM organizaciones WHERE NOT aprobada`,
   );
   return rows.map((r) => {
     const dias = diasDesde(r.desde);
     return {
       clave: `${r.tipo}-${r.id}`,
-      tipo: r.tipo === "tematica" ? "tematicas" : "subtematicas",
+      tipo: r.tipo === "tematica" ? "tematicas" : r.tipo === "subtematica" ? "subtematicas" : "organizaciones",
       seccion: "catalogo",
       texto:
         r.tipo === "tematica"
           ? `Revisar la temática propuesta ${nombre(r.nombre)}`
-          : `Revisar la subtemática propuesta ${nombre(r.nombre)} de ${r.de ?? "su temática"}`,
-      href: "/sistema/tematicas",
+          : r.tipo === "subtematica"
+            ? `Revisar la subtemática propuesta ${nombre(r.nombre)} de ${r.de ?? "su temática"}`
+            : `Investigar y revisar la organización ${nombre(r.nombre)}`,
+      href: r.tipo === "organizacion" ? "/sistema/organizaciones/por-revisar" : "/sistema/tematicas",
       urgencia: urgenciaPorEspera(dias),
       detalle: `Propuesta ${haceCuanto(dias)}`,
       desde: iso(r.desde),

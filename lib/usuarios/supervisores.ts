@@ -4,6 +4,9 @@
  */
 
 import { pool } from "@/lib/db";
+import { coincideConLaBusqueda } from "@/lib/filtros-en-la-url";
+import type { Periodo } from "@/lib/periodo";
+import { condicionDePeriodo, parametrosDelPeriodo } from "@/lib/series-de-tiempo";
 import { condicionDeRol } from "@/lib/usuarios/tabla-roles";
 
 export type TipoDeAccion =
@@ -38,6 +41,9 @@ export type AccionDeSupervisor = {
   campanaId?: string;
   /** Creador de esa campaña: a quien se avisa si la campaña vuelve a revisión. */
   creadorId?: number;
+  /** Quién la hizo (el actor de la bitácora), para la lista de todos los dictámenes; "" si su cuenta se borró. */
+  supervisorId: string;
+  supervisor: string;
   /** Contexto que necesita la pantalla de reversión. */
   contexto: {
     personaAfectada?: string;
@@ -441,6 +447,8 @@ export async function listarSupervisores(q?: string): Promise<Supervisor[]> {
 
 type FilaDeAccionDB = {
   id: string;
+  supervisor_id: number | null;
+  supervisor: string | null;
   accion: string;
   detalle: { accion?: string; motivo?: string | null } | null;
   created_at: Date;
@@ -467,30 +475,67 @@ function tipoDeAccion(fila: FilaDeAccionDB): TipoDeAccion {
   }
 }
 
+// Una acción de supervisor con cómo está hoy su campaña, para decidir si se puede revertir; la campaña puede haberse
+// borrado (LEFT JOIN). `s` es quien la hizo, para la lista de todos los dictámenes; si su cuenta ya se borró
+// (actor_id NULL), el dictamen sale como de "Cuenta borrada" y no se revierte (la reversión es por supervisor).
+const SELECT_DE_ACCION = `
+  SELECT a.id::text AS id, a.actor_id AS supervisor_id, btrim(s.nombre || ' ' || s.apellidos) AS supervisor,
+         a.accion, a.detalle, a.created_at, a.objetivo_id,
+         c.name AS campana, c.creator_name AS creador, c.creator_id, c.status,
+         COALESCE(c.supervisor_id = a.actor_id, false) AS sigue_a_su_cargo,
+         EXISTS (SELECT 1 FROM audit_log d
+           WHERE d.accion = 'supervision.dictaminar' AND d.objetivo_tipo = 'campana'
+             AND d.objetivo_id = a.objetivo_id AND d.id > a.id) AS dictamen_despues,
+         EXISTS (SELECT 1 FROM audit_log t
+           WHERE t.accion = 'supervision.tomar' AND t.objetivo_tipo = 'campana'
+             AND t.objetivo_id = a.objetivo_id AND t.id > a.id) AS toma_despues,
+         (SELECT r.created_at FROM audit_log r
+           WHERE r.accion = 'supervision.revertir' AND r.detalle->>'accionId' = a.id::text
+           LIMIT 1) AS revertida_en
+  FROM audit_log a
+  LEFT JOIN usuarios s ON s.id = a.actor_id
+  LEFT JOIN campanas c ON a.objetivo_tipo = 'campana' AND c.id::text = a.objetivo_id`;
+
+function accionDesdeDB(a: FilaDeAccionDB): AccionDeSupervisor {
+  const tipo = tipoDeAccion(a);
+  const existe = a.campana !== null;
+  const regla =
+    a.supervisor_id === null
+      ? { reversible: false as const, porque: "La cuenta del supervisor ya no existe" }
+      : puedeRevertirse(tipo, {
+          existe,
+          status: a.status,
+          sigueASuCargo: a.sigue_a_su_cargo,
+          huboDictamenDespues: a.dictamen_despues,
+          laTomoDespues: a.toma_despues,
+        });
+  return {
+    id: a.id,
+    tipo,
+    sobre: a.campana ?? `Campaña #${a.objetivo_id ?? "?"} (ya no existe)`,
+    motivo: a.detalle?.motivo?.trim() || (tipo === "TOMO_CAMPANA" ? "—" : "Sin motivo registrado"),
+    ejecutadaEn: a.created_at,
+    revertidaEn: a.revertida_en,
+    reversible: !a.revertida_en && regla.reversible,
+    noReversiblePorque: a.revertida_en || regla.reversible ? null : regla.porque,
+    campanaId: existe ? (a.objetivo_id ?? undefined) : undefined,
+    creadorId: a.creador_id ?? undefined,
+    supervisorId: a.supervisor_id === null ? "" : String(a.supervisor_id),
+    supervisor: a.supervisor_id === null ? "Cuenta borrada" : a.supervisor || `Usuario #${a.supervisor_id}`,
+    contexto: { campana: a.campana ?? undefined, creadorDeCampana: a.creador ?? undefined },
+  };
+}
+
 /**
  * Acciones de un supervisor, de la más reciente a la más vieja (las 100 últimas),
- * o solo una si se da `accionId`. Trae cómo está hoy la campaña para decidir si
- * se puede revertir; la campaña puede haberse borrado (LEFT JOIN).
+ * o solo una si se da `accionId`.
  */
 async function consultarAcciones(supervisorId: number, accionId?: number): Promise<AccionDeSupervisor[]> {
   const valores: number[] = [supervisorId];
   if (accionId !== undefined) valores.push(accionId);
 
   const { rows } = await pool.query<FilaDeAccionDB>(
-    `SELECT a.id::text AS id, a.accion, a.detalle, a.created_at, a.objetivo_id,
-            c.name AS campana, c.creator_name AS creador, c.creator_id, c.status,
-            COALESCE(c.supervisor_id = a.actor_id, false) AS sigue_a_su_cargo,
-            EXISTS (SELECT 1 FROM audit_log d
-              WHERE d.accion = 'supervision.dictaminar' AND d.objetivo_tipo = 'campana'
-                AND d.objetivo_id = a.objetivo_id AND d.id > a.id) AS dictamen_despues,
-            EXISTS (SELECT 1 FROM audit_log t
-              WHERE t.accion = 'supervision.tomar' AND t.objetivo_tipo = 'campana'
-                AND t.objetivo_id = a.objetivo_id AND t.id > a.id) AS toma_despues,
-            (SELECT r.created_at FROM audit_log r
-              WHERE r.accion = 'supervision.revertir' AND r.detalle->>'accionId' = a.id::text
-              LIMIT 1) AS revertida_en
-     FROM audit_log a
-     LEFT JOIN campanas c ON a.objetivo_tipo = 'campana' AND c.id::text = a.objetivo_id
+    `${SELECT_DE_ACCION}
      WHERE a.actor_tipo = 'usuario' AND a.actor_id = $1 AND a.accion IN ${ACCIONES_DE_SUPERVISOR}
        ${accionId !== undefined ? "AND a.id = $2" : ""}
      ORDER BY a.created_at DESC
@@ -498,30 +543,97 @@ async function consultarAcciones(supervisorId: number, accionId?: number): Promi
     valores,
   );
 
-  return rows.map((a) => {
-    const tipo = tipoDeAccion(a);
-    const existe = a.campana !== null;
-    const regla = puedeRevertirse(tipo, {
-      existe,
-      status: a.status,
-      sigueASuCargo: a.sigue_a_su_cargo,
-      huboDictamenDespues: a.dictamen_despues,
-      laTomoDespues: a.toma_despues,
-    });
+  return rows.map(accionDesdeDB);
+}
+
+/* ── todos los dictámenes (/usuarios/supervisores/dictamenes, 2026-11-29) ───────────────────────────────────── */
+
+/** Lo que cuenta como dictamen: aceptar o rechazar (y reportar, en registros viejos). Tomar una campaña no lo es. */
+export type TipoDeDictamen = Extract<TipoDeAccion, "ACEPTO_CAMPANA" | "RECHAZO_CAMPANA" | "REPORTO_CAMPANA">;
+/** Los que hoy da un supervisor, para el filtro; "Reportó campaña" solo sale con "todas". */
+export const TIPOS_DE_DICTAMEN: TipoDeDictamen[] = ["ACEPTO_CAMPANA", "RECHAZO_CAMPANA"];
+export const DICTAMENES_POR_PAGINA = 20;
+
+export type FiltrosDeDictamenes = {
+  periodo: Periodo;
+  /** "" = todos. */
+  supervisorId: string;
+  tipo: TipoDeDictamen | "";
+  /** Ya normalizada (busquedaDeLaUrl). */
+  q: string;
+  pagina: number;
+};
+
+export type ListaDeDictamenes = {
+  dictamenes: AccionDeSupervisor[];
+  /** Los que dejan todos los filtros, antes de paginar. */
+  total: number;
+  pagina: number;
+  paginas: number;
+  /** Del periodo y el supervisor elegidos, sin la búsqueda ni el tipo. */
+  resumen: { total: number; aceptados: number; rechazados: number; revertidos: number };
+  /** Para el filtro: quien es o fue supervisor, con sus dictámenes del periodo (primero quien más tiene). */
+  supervisores: { id: string; nombre: string; total: number }[];
+};
+
+/**
+ * Los dictámenes de todos los supervisores en el periodo, del más reciente al más viejo. Solo los de cuentas con el
+ * rol (actor "usuario"): los que da el SuperUsuario desde /supervisar no son de ningún supervisor. El periodo va en
+ * SQL; el supervisor, el tipo y la búsqueda (sin acentos, como el resto del panel) se aplican aquí.
+ */
+export async function listarDictamenes(filtros: FiltrosDeDictamenes): Promise<ListaDeDictamenes> {
+  try {
+    const [{ rows }, supervisores] = await Promise.all([
+      pool.query<FilaDeAccionDB>(
+        `${SELECT_DE_ACCION}
+         WHERE a.actor_tipo = 'usuario' AND a.accion = 'supervision.dictaminar'
+           AND ${condicionDePeriodo("a.created_at", "$1", "$2")}
+         ORDER BY a.created_at DESC, a.id DESC`,
+        parametrosDelPeriodo(filtros.periodo),
+      ),
+      listarSupervisores(),
+    ]);
+    const todos = rows.map(accionDesdeDB);
+
+    const porSupervisor = new Map<string, number>();
+    for (const d of todos) porSupervisor.set(d.supervisorId, (porSupervisor.get(d.supervisorId) ?? 0) + 1);
+    const opciones = supervisores
+      .map((s) => ({ id: s.id, nombre: s.nombre, total: porSupervisor.get(s.id) ?? 0 }))
+      .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, "es"));
+
+    const delSupervisor = filtros.supervisorId ? todos.filter((d) => d.supervisorId === filtros.supervisorId) : todos;
+    const filtrados = delSupervisor.filter(
+      (d) =>
+        (!filtros.tipo || d.tipo === filtros.tipo) &&
+        coincideConLaBusqueda(filtros.q, d.sobre, d.supervisor, d.motivo, ETIQUETA_DE_ACCION[d.tipo].texto),
+    );
+
+    const paginas = Math.max(1, Math.ceil(filtrados.length / DICTAMENES_POR_PAGINA));
+    const pagina = Math.min(Math.max(1, filtros.pagina), paginas);
     return {
-      id: a.id,
-      tipo,
-      sobre: a.campana ?? `Campaña #${a.objetivo_id ?? "?"} (ya no existe)`,
-      motivo: a.detalle?.motivo?.trim() || (tipo === "TOMO_CAMPANA" ? "—" : "Sin motivo registrado"),
-      ejecutadaEn: a.created_at,
-      revertidaEn: a.revertida_en,
-      reversible: !a.revertida_en && regla.reversible,
-      noReversiblePorque: a.revertida_en || regla.reversible ? null : regla.porque,
-      campanaId: existe ? (a.objetivo_id ?? undefined) : undefined,
-      creadorId: a.creador_id ?? undefined,
-      contexto: { campana: a.campana ?? undefined, creadorDeCampana: a.creador ?? undefined },
+      dictamenes: filtrados.slice((pagina - 1) * DICTAMENES_POR_PAGINA, pagina * DICTAMENES_POR_PAGINA),
+      total: filtrados.length,
+      pagina,
+      paginas,
+      resumen: {
+        total: delSupervisor.length,
+        aceptados: delSupervisor.filter((d) => d.tipo === "ACEPTO_CAMPANA").length,
+        rechazados: delSupervisor.filter((d) => d.tipo === "RECHAZO_CAMPANA").length,
+        revertidos: delSupervisor.filter((d) => d.revertidaEn).length,
+      },
+      supervisores: opciones,
     };
-  });
+  } catch (error) {
+    console.error("Error listando los dictámenes de los supervisores", error);
+    return {
+      dictamenes: [],
+      total: 0,
+      pagina: 1,
+      paginas: 1,
+      resumen: { total: 0, aceptados: 0, rechazados: 0, revertidos: 0 },
+      supervisores: [],
+    };
+  }
 }
 
 export async function obtenerActividad(id: string): Promise<ActividadDeSupervisor | null> {

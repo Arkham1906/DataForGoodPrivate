@@ -143,6 +143,8 @@ export default async function PantallaDeSanciones({
       ) : (
         <>
           <FiltrosEnLaUrl
+            // El acomodo en dos filas es del panel del SuperUsuario (2026-11-29); el supervisor con cuenta sigue con el de antes.
+            acomodo={zona === "supervisar" ? "dos-filas" : "fila"}
             busqueda={{ etiqueta: "Buscar sanciones", placeholder: "Buscar por persona, motivo o campaña" }}
             listas={[
               {

@@ -98,6 +98,8 @@ export default async function PantallaDeReportes({
       />
 
       <FiltrosEnLaUrl
+        // El acomodo en dos filas es del panel del SuperUsuario (2026-11-29); el supervisor con cuenta sigue con el de antes.
+        acomodo={zona === "supervisar" ? "dos-filas" : "fila"}
         tituloPanelMovil={`Filtros de ${plural}`}
         busqueda={{ etiqueta: `Buscar ${plural}`, placeholder: "Buscar por campaña, persona o motivo" }}
         listas={[

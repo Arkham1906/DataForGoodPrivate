@@ -21,9 +21,11 @@ type Props = PropsDeCampoConSugerencias & {
   /** Ruta de la API sin basePath, p. ej. "/api/organizaciones". */
   url: string;
   respaldo?: readonly string[];
+  /** Recibe la lista que llegó de `url` (2026-11-29: el campo de organización avisa si lo escrito no está). */
+  onOpciones?: (opciones: readonly string[]) => void;
 };
 
-const CampoConSugerencias = marcarComoControl(function CampoConSugerencias({ value, onChange, url, respaldo = [], ...rest }: Props) {
+const CampoConSugerencias = marcarComoControl(function CampoConSugerencias({ value, onChange, url, respaldo = [], onOpciones, ...rest }: Props) {
   const idLista = useId();
   const [opciones, setOpciones] = useState<readonly string[]>(respaldo);
 
@@ -32,13 +34,15 @@ const CampoConSugerencias = marcarComoControl(function CampoConSugerencias({ val
     fetch(`${BASE_PATH}${url}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((json: { data?: string[] } | null) => {
-        if (vigente && Array.isArray(json?.data) && json.data.length > 0) setOpciones(json.data);
+        if (!vigente || !Array.isArray(json?.data)) return;
+        if (json.data.length > 0) setOpciones(json.data);
+        onOpciones?.(json.data);
       })
       .catch(() => {});
     return () => {
       vigente = false;
     };
-  }, [url]);
+  }, [url, onOpciones]);
 
   return (
     <>

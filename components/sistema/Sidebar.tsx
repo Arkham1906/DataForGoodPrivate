@@ -74,6 +74,7 @@ export default function Sidebar({
   tematicasPendientes = 0,
   apelacionesPendientes = 0,
   ticketsPendientes = 0,
+  organizacionesPendientes = 0,
   aviso,
 }: {
   reportesPendientes?: number;
@@ -82,6 +83,8 @@ export default function Sidebar({
   apelacionesPendientes?: number;
   /** Tickets de supervisores por resolver (2026-11-24, contarTicketsPendientes). */
   ticketsPendientes?: number;
+  /** Organizaciones que escribieron las personas y esperan revisión (2026-11-29, contarOrganizacionesPorRevisar). */
+  organizacionesPendientes?: number;
   /** Recuadro azul del pie (2026-11-10): lo arma el layout con avisoDelMenuParaRoot(). */
   aviso: AvisoDelMenuTipo;
 }) {
@@ -91,6 +94,7 @@ export default function Sidebar({
     "/usuarios?movil=menu": { numero: ticketsPendientes + apelacionesPendientes, texto: "tickets y apelaciones por resolver" },
     // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
     "/sistema/tematicas": { numero: tematicasPendientes, texto: "temáticas o subtemáticas por revisar" },
+    "/sistema/organizaciones": { numero: organizacionesPendientes, texto: "organizaciones por revisar" },
   };
   const pathname = usePathname();
   const activo =

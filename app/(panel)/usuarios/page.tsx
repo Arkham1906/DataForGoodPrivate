@@ -1,6 +1,7 @@
 // Pantalla /usuarios: directorio de usuarios con búsqueda y filtros.
 // Server Component. Datos: buscarUsuarios() de lib/usuarios/directorio.ts. Protegida solo por el layout del panel.
-// Filtros: búsqueda, rol, estado y, desde el 2026-11-22, organización (?organizacion=; organizacionesDelDirectorio).
+// Filtros: búsqueda, rol, estado y, desde el 2026-11-22, organización (?organizacion=; organizacionesDelDirectorio); desde el
+// 2026-11-29 (a pedido del usuario) también especialidad (?especialidad=; especialidadesDelDirectorio).
 // Cada fila muestra la organización de la persona bajo su correo.
 
 import type { Metadata } from "next";
@@ -11,14 +12,28 @@ import { Encabezado, EnlaceBoton, Paginacion, formatearNumero } from "@/componen
 import Tag from "@/components/sistema/Tag";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import Avatar from "@/components/ui/Avatar";
-import { ETIQUETA_DE_ESTADO, POR_PAGINA, buscarUsuarios, organizacionesDelDirectorio } from "@/lib/usuarios/directorio";
+import {
+  ETIQUETA_DE_ESTADO,
+  POR_PAGINA,
+  buscarUsuarios,
+  especialidadesDelDirectorio,
+  organizacionesDelDirectorio,
+} from "@/lib/usuarios/directorio";
 import Filtros from "./filtros";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
 export const metadata: Metadata = { title: "Directorio de usuarios" };
 export const dynamic = "force-dynamic";
 
-type Busqueda = { q?: string; rol?: string; estado?: string; organizacion?: string; pagina?: string; movil?: string };
+type Busqueda = {
+  q?: string;
+  rol?: string;
+  estado?: string;
+  organizacion?: string;
+  especialidad?: string;
+  pagina?: string;
+  movil?: string;
+};
 
 export default async function DirectorioPage({
   searchParams,
@@ -29,9 +44,10 @@ export default async function DirectorioPage({
   const sp = await searchParams;
   const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
 
-  const [{ filas, total }, organizaciones] = await Promise.all([
-    buscarUsuarios({ q: sp.q, rol: sp.rol, estado: sp.estado, organizacion: sp.organizacion, pagina }),
+  const [{ filas, total }, organizaciones, especialidades] = await Promise.all([
+    buscarUsuarios({ q: sp.q, rol: sp.rol, estado: sp.estado, organizacion: sp.organizacion, especialidad: sp.especialidad, pagina }),
     organizacionesDelDirectorio(),
+    especialidadesDelDirectorio(),
   ]);
 
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
@@ -44,6 +60,7 @@ export default async function DirectorioPage({
     if (sp.rol) params.set("rol", sp.rol);
     if (sp.estado) params.set("estado", sp.estado);
     if (sp.organizacion) params.set("organizacion", sp.organizacion);
+    if (sp.especialidad) params.set("especialidad", sp.especialidad);
     if (p > 1) params.set("pagina", String(p));
     const qs = params.toString();
     return qs ? `/usuarios?${qs}` : "/usuarios";
@@ -60,7 +77,7 @@ export default async function DirectorioPage({
       <div className={sp.movil === "menu" ? "hidden md:block" : undefined}>
         <Encabezado
           titulo="Usuarios"
-          descripcion="El directorio de cuentas de la plataforma. Busca o filtra por rol, estado u organización y abre una para ver su ficha."
+          descripcion="El directorio de cuentas de la plataforma. Busca o filtra por rol, estado, organización o especialidad y abre una para ver su ficha."
           subtitulo={`${formatearNumero(total)} registrados`}
           acciones={<EnlaceBoton href="/usuarios/dashboard">Ver tablero</EnlaceBoton>}
         />
@@ -72,6 +89,8 @@ export default async function DirectorioPage({
             estado={sp.estado ?? ""}
             organizacion={sp.organizacion ?? ""}
             organizaciones={organizaciones}
+            especialidad={sp.especialidad ?? ""}
+            especialidades={especialidades}
           />
         </Suspense>
 
@@ -135,7 +154,7 @@ export default async function DirectorioPage({
                     // Su foto o el ícono que eligió (2026-11-26, a pedido del usuario); si no eligió, sus iniciales.
                     miniatura={<Avatar datos={u.avatar} />}
                     titulo={u.nombre}
-                    detalles={[u.correo, u.organizacion ?? "Sin organización", u.rolDetalle]}
+                    detalles={[u.correo, u.organizacion ?? "Sin organización", u.especialidad ?? "Sin especialidad", u.rolDetalle]}
                     lateral={
                       <>
                         {u.roles.map((rol) => (

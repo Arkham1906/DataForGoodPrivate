@@ -83,6 +83,10 @@ export type TipoDeNotificacion =
   // creador de cada campaña que la usaba (pasó a otra temática).
   | "tematica_aprobada"
   | "tematica_rechazada"
+  // El SuperUsuario revisó una organización que la persona tiene en su perfil o usa en su campaña (2026-11-29); al
+  // rechazarla, el perfil o la campaña quedan sin organización y el aviso lleva el motivo.
+  | "organizacion_aprobada"
+  | "organizacion_rechazada"
   // Periódicas, según Preferencias (lib/notificaciones/periodicas.ts)
   | "recordatorio_semanal"
   | "resumen_mensual"
@@ -182,6 +186,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "aportes_recibidos":
     case "etiqueta_aprobada":
     case "tematica_aprobada":
+    case "organizacion_aprobada":
     case "campana_avance":
       return "buena";
     // Novedades para participar.
@@ -194,7 +199,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "resumen_mensual":
       return "novedad";
     // Solo para que lo sepas: campana_finalizada, rol_revocado, revisor_quitado, revisor_rechazo, campana_en_revision,
-    // supervision_revertida, etiqueta_rechazada, tematica_rechazada y los que ya no se crean (campana_reportada, aporte_reportado).
+    // supervision_revertida, etiqueta_rechazada, tematica_rechazada, organizacion_rechazada y los que ya no se crean (campana_reportada, aporte_reportado).
     default:
       return "aviso";
   }

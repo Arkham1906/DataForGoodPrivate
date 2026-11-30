@@ -6,6 +6,8 @@
 // (periodo=personalizado). Cada pantalla elige su periodo por defecto; un valor que no se reconoce cae en él.
 // *Historia:* del mismo día por la tarde a la noche, los atajos fueron últimos 7, 14, 30, 90 días y 12 meses.
 
+import { hoyEnTepic } from "@/lib/fecha-de-tepic";
+
 export type ClaveDePeriodo = "hoy" | "semana" | "mes" | "anio" | "historico" | "personalizado";
 
 /** `desde` y `hasta` solo en "personalizado" (AAAA-MM-DD, ya validados y en orden). */
@@ -112,6 +114,40 @@ const FECHA_CORTA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "s
 export function fechaCorta(fecha: string): string {
   const [anio, mes, dia] = fecha.split("-").map(Number);
   return FECHA_CORTA.format(new Date(Date.UTC(anio, mes - 1, dia))).replace(/\./g, "");
+}
+
+/**
+ * El periodo en días de Tepic; `desde` es null en el histórico (lo resuelve quien consulta). Desde el 2026-11-30 vive
+ * aquí (antes en lib/series-de-tiempo.ts, que lo reexporta) para que el selector muestre el rango en el navegador.
+ */
+export function limitesDelPeriodo(periodo: Periodo, hoy = hoyEnTepic()): { desde: string | null; hasta: string } {
+  if (periodo.clave === "personalizado" && periodo.desde && periodo.hasta) {
+    const hasta = periodo.hasta > hoy ? hoy : periodo.hasta;
+    return { desde: periodo.desde > hasta ? hasta : periodo.desde, hasta };
+  }
+  const [anio, mes, dia] = hoy.split("-").map(Number);
+  const fecha = new Date(Date.UTC(anio, mes - 1, dia));
+  if (periodo.clave === "hoy") return { desde: hoy, hasta: hoy };
+  if (periodo.clave === "semana") {
+    // De lunes (getUTCDay: 0 es domingo) a hoy.
+    fecha.setUTCDate(fecha.getUTCDate() - ((fecha.getUTCDay() + 6) % 7));
+    return { desde: fecha.toISOString().slice(0, 10), hasta: hoy };
+  }
+  if (periodo.clave === "mes") return { desde: `${hoy.slice(0, 7)}-01`, hasta: hoy };
+  if (periodo.clave === "anio") return { desde: `${hoy.slice(0, 4)}-01-01`, hasta: hoy };
+  return { desde: null, hasta: hoy };
+}
+
+/** El rango que se ve, para el selector: "Del 1 al 30 nov 2026", "Hoy, 30 nov 2026", "Hasta hoy, 30 nov 2026". */
+export function textoDelRango(periodo: Periodo, hoy = hoyEnTepic()): string {
+  const { desde, hasta } = limitesDelPeriodo(periodo, hoy);
+  if (!desde) return `Desde el principio hasta hoy, ${fechaCorta(hasta)}`;
+  if (desde === hasta) return hasta === hoy ? `Hoy, ${fechaCorta(hasta)}` : `El ${fechaCorta(hasta)}`;
+  // Sin repetir lo que comparten: "Del 1 al 30 nov 2026", "Del 1 ene al 30 nov 2026".
+  const [inicio, fin] = [fechaCorta(desde).split(" "), fechaCorta(hasta)];
+  if (desde.slice(0, 7) === hasta.slice(0, 7)) return `Del ${inicio[0]} al ${fin}`;
+  if (desde.slice(0, 4) === hasta.slice(0, 4)) return `Del ${inicio[0]} ${inicio[1]} al ${fin}`;
+  return `Del ${fechaCorta(desde)} al ${fin}`;
 }
 
 /** Para títulos: "hoy", "esta semana", "todo el histórico", "del 1 ene 2026 al 15 mar 2026". */

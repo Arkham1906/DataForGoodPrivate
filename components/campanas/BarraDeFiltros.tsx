@@ -7,6 +7,9 @@
 // Solo dibuja y avisa de los cambios; quien la usa decide qué hacer con ellos:
 // /sistema/campanas los escribe en la URL y /supervision, /supervisar y /campanas filtran en el navegador.
 // Constantes de lib/campanas/sistema-opciones.ts (sin imports de servidor).
+// `dosFilas` (2026-11-29, a pedido del usuario, solo en el panel del SuperUsuario: /sistema/campanas y /supervisar):
+// desde md la búsqueda va a todo el ancho y debajo los controles en columnas iguales (2 en md, 4 en lg), como el
+// directorio /usuarios y components/sistema/FiltrosEnLaUrl. En el teléfono y en la zona de usuario no cambia nada.
 
 import { useEffect, useId, useState } from "react";
 
@@ -46,6 +49,7 @@ export default function BarraDeFiltros({
   categoria,
   ordenRedondeado = false,
   ordenFuera = false,
+  dosFilas = false,
 }: {
   valores: ValoresDeFiltros;
   tematicas: string[];
@@ -75,6 +79,8 @@ export default function BarraDeFiltros({
   ordenRedondeado?: boolean;
   /** El orden se muestra junto al selector de vista fuera de esta barra. */
   ordenFuera?: boolean;
+  /** Desde md: búsqueda a todo el ancho y los controles debajo en columnas iguales (panel del SuperUsuario). */
+  dosFilas?: boolean;
 }) {
   const [texto, setTexto] = useState(valores.q);
   const [panelAbierto, setPanelAbierto] = useState(false);
@@ -105,7 +111,7 @@ export default function BarraDeFiltros({
   function campoBusqueda(sufijo: string) {
     const id = `${idQ}-${sufijo}`;
     return (
-      <div className="min-w-[220px] flex-1">
+      <div className={`min-w-[220px] flex-1 ${dosFilas ? "md:col-span-full" : ""}`}>
         <label className="sr-only" htmlFor={id}>
           Buscar campaña
         </label>
@@ -115,7 +121,7 @@ export default function BarraDeFiltros({
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           placeholder="Buscar por nombre, temática, creador o ID"
-          className="w-full rounded border border-system-300 bg-white px-3.5 py-2 text-sm text-system-900 outline-none transition-colors focus:border-brand-600"
+          className={`w-full rounded border border-system-300 bg-white px-3.5 py-2 text-sm text-system-900 outline-none transition-colors focus:border-brand-600 ${dosFilas ? "min-h-[38px]" : ""}`}
         />
       </div>
     );
@@ -318,7 +324,12 @@ export default function BarraDeFiltros({
         </div>
       )}
 
-      <div className={colapsableEnMovil ? "mb-5 hidden flex-wrap items-center gap-2.5 md:flex" : "mb-5 flex flex-wrap items-center gap-2.5"}>
+      <div
+        className={`mb-5 flex-wrap items-center gap-2.5 ${colapsableEnMovil ? "hidden" : "flex"} ${
+          // Sin el orden (ordenFuera, de Gerard en /supervisar), tres columnas para no dejar un hueco.
+          dosFilas ? `md:grid md:grid-cols-2 md:items-stretch ${ordenFuera ? "lg:grid-cols-3" : "lg:grid-cols-4"}` : "md:flex"
+        }`}
+      >
         {campoBusqueda("desktop")}
         {selectorDeCategoria()}
         {controles("desktop", false)}

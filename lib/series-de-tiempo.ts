@@ -8,7 +8,14 @@
 
 import { pool } from "@/lib/db";
 import { ZONA_DE_CAMPANAS, ahoraEnZona, hoyEnTepic } from "@/lib/fecha-de-tepic";
-import { fechaCorta, type CubetaDeTiempo, type Periodo, type SerieDeTiempo, type UnidadDeTiempo } from "@/lib/periodo";
+import {
+  fechaCorta,
+  limitesDelPeriodo,
+  type CubetaDeTiempo,
+  type Periodo,
+  type SerieDeTiempo,
+  type UnidadDeTiempo,
+} from "@/lib/periodo";
 
 // Los tipos y los nombres de unidad viven en lib/periodo.ts (sin pg) para que los use el navegador.
 export { NOMBRE_DE_UNIDAD, type CubetaDeTiempo, type SerieDeTiempo, type UnidadDeTiempo } from "@/lib/periodo";
@@ -42,23 +49,8 @@ function conMayuscula(texto: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-/** El periodo en días de Tepic; `desde` es null en el histórico (lo resuelve quien consulta). */
-export function limitesDelPeriodo(periodo: Periodo, hoy = hoyEnTepic()): { desde: string | null; hasta: string } {
-  if (periodo.clave === "personalizado" && periodo.desde && periodo.hasta) {
-    const hasta = periodo.hasta > hoy ? hoy : periodo.hasta;
-    return { desde: periodo.desde > hasta ? hasta : periodo.desde, hasta };
-  }
-  const fecha = aFecha(hoy);
-  if (periodo.clave === "hoy") return { desde: hoy, hasta: hoy };
-  if (periodo.clave === "semana") {
-    // De lunes (getUTCDay: 0 es domingo) a hoy.
-    fecha.setUTCDate(fecha.getUTCDate() - ((fecha.getUTCDay() + 6) % 7));
-    return { desde: aTexto(fecha), hasta: hoy };
-  }
-  if (periodo.clave === "mes") return { desde: `${hoy.slice(0, 7)}-01`, hasta: hoy };
-  if (periodo.clave === "anio") return { desde: `${hoy.slice(0, 4)}-01-01`, hasta: hoy };
-  return { desde: null, hasta: hoy };
-}
+// limitesDelPeriodo vive en lib/periodo.ts desde el 2026-11-30 (lo usa también el selector, en el navegador).
+export { limitesDelPeriodo };
 
 /**
  * Para las métricas que acompañan una gráfica: los dos parámetros (desde y hasta, días de Tepic) que usa

@@ -287,8 +287,13 @@ export async function obtenerDashboardDeCampanas(): Promise<DashboardDeCampanas>
     },
     masParticipacion: [...activas]
       .sort((a, b) => b.participantes - a.participantes || b.aportes - a.aportes)
-      .slice(0, 3)
+      .slice(0, 5)
       .map(({ inicio, ...fila }) => (void inicio, fila)),
+    activasSinAportes: activas.filter((c) => c.aportes === 0).length,
+    finalizadas: {
+      conMeta: filas.filter((c) => c.estado === "finalizada" && c.meta > 0).length,
+      alcanzaronMeta: filas.filter((c) => c.estado === "finalizada" && c.meta > 0 && c.aprobados >= c.meta).length,
+    },
     cortadoEn: new Date(),
   };
 }

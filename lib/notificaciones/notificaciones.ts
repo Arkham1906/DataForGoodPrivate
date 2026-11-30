@@ -44,6 +44,8 @@ export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Se
   "campana_desbaneo",
   "invitacion_revisor",
   "revisor_quitado",
+  // Rechazar una organización la quita del perfil o de la campaña (2026-11-29): la persona debe saberlo y por qué.
+  "organizacion_rechazada",
 ]);
 
 export type NuevaNotificacion = {

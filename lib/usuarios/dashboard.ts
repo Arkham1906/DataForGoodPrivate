@@ -17,13 +17,20 @@ import { condicionDePeriodo, parametrosDelPeriodo, serieDeTiempo, type SerieDeTi
 export const PESTANAS_USUARIOS: Pestana[] = [
   { href: "/usuarios/dashboard", etiqueta: "Tablero" },
   { href: "/usuarios", etiqueta: "Directorio" },
-  { href: "/usuarios/supervisores", etiqueta: "Supervisores" },
+  // Con sus propias pestañas Supervisores · Dictámenes (2026-11-29, PESTANAS_SUPERVISORES).
+  { href: "/usuarios/supervisores", etiqueta: "Supervisores", tambienEn: ["/usuarios/supervisores/dictamenes"] },
   // Junto a Supervisores (2026-11-28, a pedido del usuario): su grupo de temáticas decide qué supervisa cada uno.
   { href: "/sistema/especialidades", etiqueta: "Especialidades" },
   // Tickets, Apelaciones y Sanciones, en ese orden (2026-11-28, a pedido del usuario).
   { href: "/tickets", etiqueta: "Tickets" },
   { href: "/apelaciones", etiqueta: "Apelaciones" },
   { href: "/sanciones", etiqueta: "Sanciones" },
+];
+
+/** Pestañas dentro de Supervisores (2026-11-29, a pedido del usuario): la lista y los dictámenes de todos juntos. */
+export const PESTANAS_SUPERVISORES: Pestana[] = [
+  { href: "/usuarios/supervisores", etiqueta: "Supervisores" },
+  { href: "/usuarios/supervisores/dictamenes", etiqueta: "Dictámenes" },
 ];
 
 export type DashboardDeUsuarios = {
@@ -199,11 +206,13 @@ export async function obtenerDashboardDeUsuarios(periodo: Periodo): Promise<Dash
                 COALESCE(rs.suspendida, false) AS suspendida,
                 COALESCE(rs.baneada, false) AS baneada
          FROM usuarios u
-         JOIN aportes a ON a.user_id = u.id
+         -- Desde el 2026-11-30 (a pedido del usuario), los aportes del periodo; antes, de todo el histórico.
+         JOIN aportes a ON a.user_id = u.id AND ${condicionDePeriodo("a.submitted_at", "$1", "$2")}
          ${RESUMEN_DE_SANCIONES}
          GROUP BY u.id, rs.strikes, rs.suspendida, rs.baneada
-         ORDER BY aportes_aceptados DESC
+         ORDER BY aportes_aceptados DESC, campanas DESC, u.id
          LIMIT 10`,
+        limites,
       ),
       // Usuarios por aportes (2026-11-22): cuántos envió y cuántos le aprobaron cada cuenta en el periodo.
       pool.query<{ tipo: "enviados" | "aprobados"; grupo: number; n: number }>(

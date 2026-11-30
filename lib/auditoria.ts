@@ -114,7 +114,10 @@ export type AccionAuditada =
   // Catálogo de organizaciones (lib/usuarios/acciones-organizaciones.ts).
   | "organizacion.crear"
   | "organizacion.editar"
-  | "organizacion.borrar";
+  | "organizacion.borrar"
+  // El SuperUsuario aprueba o rechaza una organización que escribió una persona (2026-11-29).
+  | "organizacion.aprobar"
+  | "organizacion.rechazar";
 
 export async function registrarAuditoria(entrada: {
   actor: ActorDeAuditoria;

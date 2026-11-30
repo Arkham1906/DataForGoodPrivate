@@ -4,6 +4,7 @@
 // Server Component: recibe las filas ya leídas y las server actions para los componentes cliente.
 
 import type { ReactNode } from "react";
+import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { Encabezado, formatearNumero } from "@/components/sistema/ui";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import type { ElementoDelPanel } from "@/lib/catalogos/catalogo-de-perfil";
@@ -66,21 +67,16 @@ export default function PantallaDeCatalogo({
 
       <NuevoDelCatalogo titulo={textos.nuevo} placeholder={textos.placeholder} ayuda={textos.ayuda} maximo={maximo} crear={acciones.crear} />
 
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2" role="search">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder={textos.buscar}
-          aria-label={textos.buscar}
-          className="w-full max-w-xs rounded border border-system-300 bg-white px-3 py-2 text-[13px] text-system-900 outline-none focus:border-brand-600"
-        />
+      {/* Búsqueda como en el resto del panel (2026-11-29, a pedido del usuario): a todo el ancho y se aplica sola al
+          dejar de escribir (antes un formulario con Enter, de 320 px); las cifras van debajo. */}
+      <FiltrosEnLaUrl busqueda={{ etiqueta: textos.buscar, placeholder: textos.buscar }} className="mb-2" />
+      <div className="mb-4">
         <p className="font-mono text-[12px] text-system-500">
           {formatearNumero(elementos.length)} {q ? "encontradas" : "en total"} · {formatearNumero(deUsuarios)} de usuarios ·{" "}
           {formatearNumero(delPanel)} creadas aquí
           {tematicas ? ` · ${formatearNumero(sinTematicas)} sin temáticas` : ""}
         </p>
-      </form>
+      </div>
 
       {elementos.length === 0 ? (
         <p className="py-7 text-[13px] text-system-600">{q ? `Ninguna coincide con «${q}».` : textos.ninguna}</p>

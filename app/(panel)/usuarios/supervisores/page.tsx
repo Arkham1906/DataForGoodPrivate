@@ -1,10 +1,14 @@
 // Pantalla /usuarios/supervisores: lista de supervisores y resumen de su actividad.
-// Server Component. Datos: lib/usuarios/supervisores.ts. Búsqueda en buscador.tsx.
+// Server Component. Datos: lib/usuarios/supervisores.ts. Búsqueda (?q=, nombre o correo) con FiltrosEnLaUrl bajo las
+// cifras, a todo el ancho como el resto del panel (2026-11-29; antes buscador.tsx, de 200 px junto al título).
+// Desde el 2026-11-29 tiene pestañas Supervisores · Dictámenes (/usuarios/supervisores/dictamenes).
 
 import type { Metadata } from "next";
-import { Suspense } from "react";
 
+import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
+import Subtabs from "@/components/sistema/subtabs";
+import { PESTANAS_SUPERVISORES } from "@/lib/usuarios/dashboard";
 import { Encabezado, EnlaceBoton, formatearNumero } from "@/components/sistema/ui";
 import MetricCard from "@/components/sistema/MetricCard";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
@@ -15,7 +19,6 @@ import {
   listarSupervisores,
   obtenerResumenDeSupervisores,
 } from "@/lib/usuarios/supervisores";
-import BuscadorDeSupervisores from "./buscador";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
 export const metadata: Metadata = { title: "Supervisores" };
@@ -36,16 +39,12 @@ export default async function SupervisoresPage({
   return (
     <div>
       <PestanasDeUsuarios />
+      <Subtabs pestanas={PESTANAS_SUPERVISORES} etiquetaAria="Secciones de supervisores" />
 
       <Encabezado
         titulo="Supervisores"
         descripcion="Las personas con el rol de Supervisor y lo que han hecho: campañas que dictaminaron, reportes y sanciones."
         subtitulo={`${resumen.conRolActivo} con el rol activo · ${resumen.accionesEjecutadas} acciones en los últimos 30 días`}
-        acciones={
-          <Suspense fallback={null}>
-            <BuscadorDeSupervisores q={q ?? ""} />
-          </Suspense>
-        }
       />
 
       <div className="mb-6 grid grid-cols-2 gap-3.5 lg:grid-cols-4">
@@ -62,6 +61,8 @@ export default async function SupervisoresPage({
           <MetricCard label="Acciones revertidas" value={formatearNumero(resumen.accionesRevertidas)} />
         </div>
       </div>
+
+      <FiltrosEnLaUrl busqueda={{ etiqueta: "Buscar supervisor", placeholder: "Buscar supervisor por nombre o correo" }} />
 
       {supervisores.length === 0 ? (
         <p className="py-7 text-[13px] text-system-600">Ningún supervisor coincide con la búsqueda.</p>

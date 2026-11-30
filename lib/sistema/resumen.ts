@@ -265,6 +265,13 @@ export async function obtenerResumenDelSistema(periodo: Periodo): Promise<Resume
     href: "/sistema/tematicas",
     tono: "aviso",
   }));
+  agregar("organizaciones", (n) => ({
+    clave: "organizaciones",
+    texto: `${plural(n, "organización propuesta", "organizaciones propuestas")} por revisar`,
+    detalle: "Las escribieron personas en su perfil o en una campaña: investígalas antes de aprobarlas.",
+    href: "/sistema/organizaciones/por-revisar",
+    tono: "aviso",
+  }));
   // "Ningún supervisor" lo pinta la página aparte (con sus dos botones): sale de la misma fuente.
   const haySupervisores = delPanel === null || deTipo("sin_supervisores").length === 0;
 

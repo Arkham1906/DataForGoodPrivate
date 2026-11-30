@@ -380,7 +380,8 @@ paths:
       summary: Listar los usuarios del sistema (SuperUsuario) o buscar candidatos a revisor
       description: |
         - **SuperUsuario** (token `rootBearer` o cookie de /root): todos los usuarios del sistema,
-          20 por página, del más reciente al más antiguo. Filtros opcionales: `q`, `rol`, `estado`, `pagina`.
+          20 por página, del más reciente al más antiguo. Filtros opcionales: `q`, `rol`, `estado`, `organizacion`,
+          `especialidad` (2026-11-29) y `pagina`.
         - **Usuario** (`session_token`): lista de "agregar revisor". Exige `campanaId` (y ser su
           creador). Sin `q`, todas las cuentas verificadas (menos la suya), 30 por página por nombre;
           `q` filtra por nombre y apellidos desde la primera letra (sin importar acentos), o por correo
@@ -392,6 +393,7 @@ paths:
         - { name: q, in: query, required: false, schema: { type: string }, description: "SuperUsuario: nombre, apellidos, correo o id. Usuario: parte del nombre y apellidos, o el correo completo" }
         - { name: rol, in: query, required: false, schema: { type: string, enum: [usuario, supervisor, revisor, sin_creador, sin_aportador] }, description: "Solo SuperUsuario. sin_creador y sin_aportador (2026-11-22): a quien le quitaron ese rol" }
         - { name: organizacion, in: query, required: false, schema: { type: string }, description: "Solo SuperUsuario (2026-11-22): nombre de la organización del perfil, sin importar mayúsculas; __ninguna para quien no tiene" }
+        - { name: especialidad, in: query, required: false, schema: { type: string }, description: "Solo SuperUsuario (2026-11-29): nombre de la especialidad del perfil, sin importar mayúsculas; __ninguna para quien no tiene" }
         - { name: estado, in: query, required: false, schema: { type: string, enum: [ACTIVA, CON_STRIKES, SUSPENDIDA, BANEADA] }, description: Solo SuperUsuario }
         - { name: pagina, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 }, description: "SuperUsuario: 20 por página. Usuario: 30 por página" }
         - { name: campanaId, in: query, required: false, schema: { type: integer }, description: Solo usuario (obligatorio para él) }
@@ -413,6 +415,8 @@ paths:
                             id: { type: string }
                             nombre: { type: string, description: Nombre y apellidos }
                             correo: { type: string }
+                            organizacion: { type: [string, "null"], description: "La de su perfil (2026-11-22)" }
+                            especialidad: { type: [string, "null"], description: "La de su perfil (2026-11-29)" }
                             rol: { type: string, description: "Rol principal, legible" }
                             roles: { type: array, items: { type: string } }
                             estado: { type: string, enum: [ACTIVA, CON_STRIKES, SUSPENDIDA, BANEADA] }

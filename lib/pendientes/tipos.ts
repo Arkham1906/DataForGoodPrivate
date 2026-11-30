@@ -47,7 +47,7 @@ export const SECCIONES_DEL_PANEL: Seccion[] = [
   { clave: "supervision", titulo: "Supervisión", descripcion: "Campañas sin supervisor o a tu cargo y decisiones de datos abiertos." },
   { clave: "moderacion", titulo: "Moderación", descripcion: "Reportes y apelaciones que esperan una decisión." },
   { clave: "aportes", titulo: "Aportes sin revisar", descripcion: "Campañas con aportes que esperan revisión hace más de una semana." },
-  { clave: "catalogo", titulo: "Temáticas y subtemáticas", descripcion: "Propuestas que solo tú apruebas o rechazas." },
+  { clave: "catalogo", titulo: "Temáticas, subtemáticas y organizaciones", descripcion: "Propuestas que solo tú apruebas o rechazas." },
 ];
 
 /** Días que un aporte puede esperar revisión antes de salir en los pendientes del panel (antes en lib/sistema/resumen.ts). */

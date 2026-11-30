@@ -1,6 +1,8 @@
 // Pantalla /aportes (SCR-WEB-14): bandeja de aportes de toda la plataforma vista por el SuperUsuario.
 // Acceso: sesión raíz (layout de (panel) + exigirSesionRoot()). Server Component.
 // Datos: lib/aportes/bandeja.ts. Filtros en la URL (?q=, ?campana=, ?etapa=, ?pagina=).
+// Por estado (2026-11-29, a pedido del usuario): pestañas Todos · En revisión · Aprobados · Rechazados con su número
+// (pestanas.tsx, contarPorEtapa); escriben ?etapa= y reemplazan el select "Estado" de la barra.
 // Solo consulta: origen, etapa y miniaturas de cada aporte, sin la descripción completa.
 // Agrupada por persona (2026-10-08): la lista desplegable está en lista.tsx (cliente).
 // "Volver a la campaña" (2026-11-23) solo si se llegó desde la ficha de una campaña (components/sistema/Volver).
@@ -10,17 +12,18 @@ import type { Metadata } from "next";
 import Subtabs from "@/components/sistema/subtabs";
 import { Aviso, Encabezado, Paginacion, Volver, formatearNumero } from "@/components/sistema/ui";
 import {
-  FILTROS_DE_ETAPA,
   PESTANAS_APORTES,
   POR_PAGINA,
   buscarAportesPorParticipante,
   campanaTieneRevisor,
+  contarPorEtapa,
   esFiltroDeEtapa,
   listarCampanasConAportes,
 } from "@/lib/aportes/bandeja";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import ListaDeAportes from "./lista";
+import PestanasDeEtapa from "./pestanas";
 
 export const metadata: Metadata = { title: "Bandeja de aportes" };
 export const dynamic = "force-dynamic";
@@ -36,10 +39,21 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
   const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
   const filtros = { q: sp.q, campanaId: sp.campana, etapa, pagina };
 
-  const [{ grupos, totalDeGrupos: total }, campanas] = await Promise.all([
+  const [{ grupos, totalDeGrupos: total }, campanas, cuantos] = await Promise.all([
     buscarAportesPorParticipante(filtros),
     listarCampanasConAportes(),
+    // Con la búsqueda y la campaña, sin la etapa: el número de cada pestaña.
+    contarPorEtapa({ q: sp.q, campanaId: sp.campana }),
   ]);
+  const pestanas = [
+    { clave: "todos", titulo: "Todos", cantidad: cuantos.todos },
+    // "En revisión" junta la primera instancia y la espera del creador (pendiente y espera_final).
+    { clave: "pendientes", titulo: "En revisión", cantidad: cuantos.pendientes, punto: "bg-brand-300" },
+    { clave: "aceptado", titulo: "Aprobados", cantidad: cuantos.aceptado, punto: "bg-success-500" },
+    { clave: "rechazado", titulo: "Rechazados", cantidad: cuantos.rechazado, punto: "bg-error-500" },
+  ];
+  const elegida = etapa ?? "todos";
+  const nombreDeLaPestana = { todos: "", pendientes: " en revisión", aceptado: " aprobados", rechazado: " rechazados" }[elegida];
 
   const campana = campanas.find((c) => c.id === sp.campana);
   const conRevisor = campana ? await campanaTieneRevisor(campana.id) : null;
@@ -77,7 +91,6 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
         tituloPanelMovil="Filtros de aportes"
         busqueda={{ etiqueta: "Buscar aportes", placeholder: "Buscar por participante o campaña" }}
         listas={[
-          { clave: "etapa", etiqueta: "Filtrar por estado", todas: "Estado: todos", opciones: FILTROS_DE_ETAPA },
           { clave: "campana", etiqueta: "Filtrar por campaña", todas: "Campaña: todas", opciones: campanas.map((c) => ({ valor: c.id, etiqueta: c.nombre })) },
         ]}
       />
@@ -94,20 +107,25 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
         </Aviso>
       ) : null}
 
-      {grupos.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">
-          Ningún aporte coincide con estos filtros. Prueba quitando alguno o buscando por otro término.
-        </p>
-      ) : (
-        <>
-          <p className="mb-3 text-[12.5px] text-system-600">
-            {formatearNumero(total)} {total === 1 ? "participante" : "participantes"}: haz clic en uno para ver sus aportes.
+      <PestanasDeEtapa pestanas={pestanas} elegida={elegida}>
+        {grupos.length === 0 ? (
+          <p className="py-7 text-[13px] text-system-600">
+            {cuantos.todos > 0 && etapa
+              ? `No hay aportes${nombreDeLaPestana} con estos filtros.`
+              : "Ningún aporte coincide con estos filtros. Prueba quitando alguno o buscando por otro término."}
           </p>
-          <ListaDeAportes grupos={grupos} />
+        ) : (
+          <>
+            <p className="mb-3 text-[12.5px] text-system-600">
+              {formatearNumero(total)} {total === 1 ? "participante" : "participantes"}
+              {etapa ? ` con aportes${nombreDeLaPestana}` : ""}: haz clic en uno para ver sus aportes.
+            </p>
+            <ListaDeAportes grupos={grupos} />
 
-          <Paginacion desde={desde} hasta={hasta} total={total} pagina={pagina} paginas={paginas} href={enlaceDePagina} />
-        </>
-      )}
+            <Paginacion desde={desde} hasta={hasta} total={total} pagina={pagina} paginas={paginas} href={enlaceDePagina} />
+          </>
+        )}
+      </PestanasDeEtapa>
 
       <Aviso className="mt-5">
         El SuperUsuario ve el registro y las miniaturas de fotos y videos. Los documentos se identifican por su formato.

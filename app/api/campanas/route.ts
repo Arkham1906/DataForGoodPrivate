@@ -16,6 +16,7 @@ import { idsDeCampanasConBaneo, motivoDeBaneo } from "@/lib/campanas/baneos";
 import { yaReporto } from "@/lib/reportes/reportes";
 import { inscripcionDe } from "@/lib/campanas/inscripciones";
 import { errorDeOrganizacion } from "@/lib/campanas/organizacion";
+import { resolverOrganizacionDeCampana } from "@/lib/usuarios/organizaciones";
 import { normalizarSecciones, seccionesDesdeFila } from "@/lib/campanas/checklist";
 import { enviadosPorTipoDesdeFila, limitePorTipoDesdeFila, resolverMetaYLimites } from "@/lib/campanas/limite-por-tipo";
 import { cuotaPorTipoDesdeFila, errorDeMaximoSobreLimite, resolverCuotaYMaximos } from "@/lib/campanas/cuota-por-tipo";
@@ -489,9 +490,15 @@ export async function POST(request: Request) {
     const locationState = todoElPais ? "" : String(body.locationState ?? body.location_state ?? "").trim();
     // Sin municipio la campaña abarca todo el estado, y la colonia no aplica.
     const locationColonia = locationCity ? String(body.locationColonia ?? body.location_colonia ?? "").trim() : "";
-    const organizer = String(body.organizer ?? "").trim();
+    let organizer = String(body.organizer ?? "").trim();
     const errorOrganizacion = errorDeOrganizacion(organizer);
     if (errorOrganizacion) return NextResponse.json({ error: errorOrganizacion }, { status: 400 });
+    // Solo una organización aprobada o la que propuso el creador (2026-11-29, lib/usuarios/organizaciones.ts).
+    if (organizer) {
+      const resuelta = await resolverOrganizacionDeCampana(organizer, sessionUser);
+      if (!resuelta.ok) return NextResponse.json({ error: resuelta.error }, { status: 400 });
+      organizer = resuelta.valor ?? "";
+    }
 
     // Ni siquiera un borrador empieza antes de hoy (día de Tepic; hoy sí se permite)
     // ni termina antes de empezar.

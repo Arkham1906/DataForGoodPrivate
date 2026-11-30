@@ -20,6 +20,7 @@ import type { Metadata } from "next";
 
 import Tag from "@/components/sistema/Tag";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
+import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { Encabezado, formatearNumero } from "@/components/sistema/ui";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { listarTematicasDelPanel, tematicasVisibles } from "@/lib/tematicas/catalogo";
@@ -59,21 +60,16 @@ export default async function TematicasPage({ searchParams }: { searchParams: Pr
 
       <NuevaTematica />
 
-      <form method="get" className="mb-4 flex flex-wrap items-center gap-2" role="search">
-        <input
-          type="search"
-          name="q"
-          defaultValue={q}
-          placeholder="Buscar temática"
-          aria-label="Buscar temática"
-          className="w-full max-w-xs rounded border border-system-300 bg-white px-3 py-2 text-[13px] text-system-900 outline-none focus:border-brand-600"
-        />
+      {/* Búsqueda como en el resto del panel (2026-11-29, a pedido del usuario): a todo el ancho y se aplica sola al
+          dejar de escribir (antes un formulario con Enter, de 320 px); las cifras van debajo. */}
+      <FiltrosEnLaUrl busqueda={{ etiqueta: "Buscar temática", placeholder: "Buscar temática" }} className="mb-2" />
+      <div className="mb-4">
         <p className="font-mono text-[12px] text-system-500">
           {formatearNumero(tematicas.length)} {q ? "encontradas" : "en total"} · {formatearNumero(pendientes)} por revisar ·{" "}
           {formatearNumero(deUsuarios)} de usuarios · {formatearNumero(delPanel)} creadas aquí ·{" "}
           {formatearNumero(ocultas)} ocultas · {formatearNumero(etiquetasPorRevisar)} subtemáticas por revisar
         </p>
-      </form>
+      </div>
 
       {tematicas.length === 0 ? (
         <p className="py-7 text-[13px] text-system-600">Ninguna temática coincide con «{q}».</p>

@@ -37,6 +37,12 @@ const FILTRO_SIN_PERMISO: Record<string, PermisoDeUsuario> = {
  */
 export const SIN_ORGANIZACION = "__ninguna";
 
+/** Filtro por especialidad (2026-11-29, a pedido del usuario): igual que el de organización, con usuarios.specialty. */
+export const SIN_ESPECIALIDAD = "__ninguna";
+
+/** Opciones de un filtro de texto del perfil: los valores que tiene al menos una cuenta, con cuántas, y cuántas no tienen. */
+export type OpcionesDelDirectorio = { opciones: { nombre: string; total: number }[]; sinDato: number };
+
 /* ── modelo ─────────────────────────────────────────────────────────────── */
 
 export type EstadoDeCuenta = "ACTIVA" | "CON_STRIKES" | "SUSPENDIDA" | "BANEADA";
@@ -54,6 +60,8 @@ export type FilaDeUsuario = {
   rolesRetirados: string[];
   /** La de su perfil (usuarios.organizacion); null si no tiene (2026-11-22). */
   organizacion: string | null;
+  /** La de su perfil (usuarios.specialty); null si no tiene (2026-11-29). */
+  especialidad: string | null;
   estado: EstadoDeCuenta;
   strikes: number;
   /**
@@ -201,6 +209,7 @@ type FilaUsuarioDB = {
   email: string;
   role: string[] | null;
   organizacion: string | null;
+  specialty?: string | null;
   strikes: string | number;
   suspendida: boolean;
   baneada: boolean;
@@ -243,6 +252,7 @@ function filaDesdeDB(row: FilaUsuarioDB): FilaDeUsuario {
     roles: nombresDeRoles(roles),
     rolesRetirados: permisosRetiradosDesde(roles).map((p) => ETIQUETA_SIN_PERMISO[p]),
     organizacion: row.organizacion?.trim() || null,
+    especialidad: row.specialty?.trim() || null,
     estado: estadoDesdeSanciones(strikes, Boolean(row.suspendida), Boolean(row.baneada)),
     strikes,
     avatar: datosDeAvatar({ id: row.id, nombre, avatar: row.avatar, avatar_foto: row.avatar_foto }),
@@ -255,6 +265,8 @@ export async function buscarUsuarios(opciones: {
   estado?: string;
   /** Nombre de la organización, o SIN_ORGANIZACION (2026-11-22). */
   organizacion?: string;
+  /** Nombre de la especialidad, o SIN_ESPECIALIDAD (2026-11-29). */
+  especialidad?: string;
   pagina?: number;
 }): Promise<{ filas: FilaDeUsuario[]; total: number; pagina: number }> {
   const pagina = Math.max(1, opciones.pagina ?? 1);
@@ -263,6 +275,7 @@ export async function buscarUsuarios(opciones: {
   const rol = (opciones.rol ?? "").trim();
   const estado = (opciones.estado ?? "").trim() as EstadoDeCuenta | "";
   const organizacion = (opciones.organizacion ?? "").trim().replace(/\s+/g, " ");
+  const especialidad = (opciones.especialidad ?? "").trim().replace(/\s+/g, " ");
 
   // En una BD recién levantada `usuarios`/`sanciones` todavía no existen (las
   // crea bajo demanda el registro y el panel de sanciones): sin este
@@ -285,12 +298,17 @@ export async function buscarUsuarios(opciones: {
       valores.push(q);
     }
 
-    if (organizacion === SIN_ORGANIZACION) {
-      condiciones.push("NULLIF(btrim(u.organizacion), '') IS NULL");
-    } else if (organizacion) {
-      valores.push(organizacion);
-      condiciones.push(`lower(regexp_replace(btrim(u.organizacion), '\\s+', ' ', 'g')) = lower($${valores.length})`);
-    }
+    // Organización y especialidad (2026-11-29): el mismo filtro sobre su columna, sin mayúsculas ni espacios de más.
+    const filtrarPorTexto = (columna: "organizacion" | "specialty", valor: string, sinDato: string) => {
+      if (valor === sinDato) {
+        condiciones.push(`NULLIF(btrim(u.${columna}), '') IS NULL`);
+      } else if (valor) {
+        valores.push(valor);
+        condiciones.push(`lower(regexp_replace(btrim(u.${columna}), '\\s+', ' ', 'g')) = lower($${valores.length})`);
+      }
+    };
+    filtrarPorTexto("organizacion", organizacion, SIN_ORGANIZACION);
+    filtrarPorTexto("specialty", especialidad, SIN_ESPECIALIDAD);
 
     if (rol) {
       const sinPermiso = FILTRO_SIN_PERMISO[rol];
@@ -326,7 +344,7 @@ export async function buscarUsuarios(opciones: {
     const posicionOffset = valoresConPaginacion.length;
 
     const result = await pool.query<FilaUsuarioDB>(
-      `SELECT u.id, u.nombre, u.apellidos, u.email, u.organizacion, u.avatar, u.avatar_foto, ${columnaDeRoles("u")},
+      `SELECT u.id, u.nombre, u.apellidos, u.email, u.organizacion, u.specialty, u.avatar, u.avatar_foto, ${columnaDeRoles("u")},
               COALESCE(rs.strikes, 0) AS strikes,
               COALESCE(rs.suspendida, false) AS suspendida,
               COALESCE(rs.baneada, false) AS baneada
@@ -346,23 +364,24 @@ export async function buscarUsuarios(opciones: {
 }
 
 /**
- * Opciones del filtro por organización del directorio (2026-11-22): las organizaciones que tiene al menos una
- * cuenta, con cuántas, de la A a la Z, y cuántas cuentas no tienen ninguna. Las del catálogo sin nadie no salen.
+ * Opciones de un filtro de texto del perfil en el directorio (organización desde el 2026-11-22, especialidad desde el
+ * 2026-11-29): los valores que tiene al menos una cuenta, con cuántas, de la A a la Z, y cuántas cuentas no tienen
+ * ninguno. Los del catálogo sin nadie no salen. `columna` es una constante del código, nunca del usuario.
  */
-export async function organizacionesDelDirectorio(): Promise<{ opciones: { nombre: string; total: number }[]; sinOrganizacion: number }> {
+async function opcionesDelDirectorio(columna: "organizacion" | "specialty"): Promise<OpcionesDelDirectorio> {
   try {
     const { rows } = await pool.query<{ nombre: string | null; total: number }>(
-      `SELECT NULLIF(regexp_replace(btrim(organizacion), '\\s+', ' ', 'g'), '') AS nombre, COUNT(*)::int AS total
+      `SELECT NULLIF(regexp_replace(btrim(${columna}), '\\s+', ' ', 'g'), '') AS nombre, COUNT(*)::int AS total
          FROM usuarios
         GROUP BY 1
-        ORDER BY lower(NULLIF(regexp_replace(btrim(organizacion), '\\s+', ' ', 'g'), '')) NULLS LAST`,
+        ORDER BY lower(NULLIF(regexp_replace(btrim(${columna}), '\\s+', ' ', 'g'), '')) NULLS LAST`,
     );
     // Dos escrituras que solo difieren en mayúsculas cuentan juntas, con la primera que aparece.
     const porClave = new Map<string, { nombre: string; total: number }>();
-    let sinOrganizacion = 0;
+    let sinDato = 0;
     for (const fila of rows) {
       if (!fila.nombre) {
-        sinOrganizacion += Number(fila.total);
+        sinDato += Number(fila.total);
         continue;
       }
       const clave = fila.nombre.toLowerCase();
@@ -370,11 +389,21 @@ export async function organizacionesDelDirectorio(): Promise<{ opciones: { nombr
       if (actual) actual.total += Number(fila.total);
       else porClave.set(clave, { nombre: fila.nombre, total: Number(fila.total) });
     }
-    return { opciones: [...porClave.values()], sinOrganizacion };
+    return { opciones: [...porClave.values()], sinDato };
   } catch (error) {
-    console.error("Error listando las organizaciones del directorio", error);
-    return { opciones: [], sinOrganizacion: 0 };
+    console.error(`Error listando ${columna} del directorio`, error);
+    return { opciones: [], sinDato: 0 };
   }
+}
+
+/** Opciones del filtro por organización del directorio (2026-11-22). */
+export function organizacionesDelDirectorio(): Promise<OpcionesDelDirectorio> {
+  return opcionesDelDirectorio("organizacion");
+}
+
+/** Opciones del filtro por especialidad del directorio (2026-11-29, a pedido del usuario). */
+export function especialidadesDelDirectorio(): Promise<OpcionesDelDirectorio> {
+  return opcionesDelDirectorio("specialty");
 }
 
 export async function obtenerUsuario(id: string): Promise<Usuario | null> {

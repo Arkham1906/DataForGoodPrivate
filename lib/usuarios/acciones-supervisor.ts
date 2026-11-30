@@ -187,5 +187,6 @@ export async function revertirAccion(
 
   revalidatePath(`/usuarios/supervisores/${supervisorId}`);
   revalidatePath("/usuarios/supervisores");
+  revalidatePath("/usuarios/supervisores/dictamenes");
   redirect(`/usuarios/supervisores/${supervisorId}`);
 }
