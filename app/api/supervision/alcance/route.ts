@@ -1,5 +1,5 @@
 // GET /api/supervision/alcance (2026-11-28): las temáticas que supervisa la cuenta con rol de supervisor y de dónde
-// salen (su especialidad, sus temas de interés o ninguna; lib/supervision/alcance-tematico.ts). Lo lee
+// salen (su especialidad o ninguna; lib/supervision/alcance-tematico.ts). Lo lee
 // /supervision/campanas para el aviso de arriba (components/supervision/AvisoDeAlcance).
 
 import { NextResponse } from "next/server";

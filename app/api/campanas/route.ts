@@ -39,6 +39,8 @@ import { activateScheduledCampaigns, ahoraEnZona, calculateCampaignDaysRemaining
 import { limpiarImagen, type ImagenLimpia } from "@/lib/aportes/imagen";
 import { borrarArchivo, guardarArchivo } from "@/lib/minio";
 import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
+import { clavesVisiblesPara, sqlEnAlcance } from "@/lib/supervision/alcance-tematico";
+import { obtenerCampanasSimilares } from "@/lib/supervision/similares";
 
 async function obtenerIdsGuardados(usuarioId: number): Promise<Set<number>> {
   const result = await pool.query<{ campana_id: number }>(
@@ -178,6 +180,7 @@ export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
     const campaignId = url.searchParams.get("id");
+    const similarDe = url.searchParams.get("similarDe");
     const mine = url.searchParams.get("mine") === "true";
     const available = url.searchParams.get("available") === "true";
     const supervised = url.searchParams.get("supervised") === "true";
@@ -236,7 +239,30 @@ export async function GET(request: Request) {
 
     if (campaignId) {
       const visible = await condicionDeVisibilidad(user, "campanas", 2);
-      const result = await pool.query(`SELECT *, ${columnasCalculadas()} FROM campanas WHERE id = $1 AND ${visible.sql} LIMIT 1`, [campaignId, ...visible.params]);
+      let result = await pool.query(`SELECT *, ${columnasCalculadas()} FROM campanas WHERE id = $1 AND ${visible.sql} LIMIT 1`, [campaignId, ...visible.params]);
+      let soloConsultaSimilar = false;
+      // Una programada ajena aún no es pública. Se permite consultarla desde otra campaña en revisión
+      // únicamente si ambas figuran como similares y el supervisor puede revisar la campaña de origen.
+      if (result.rowCount === 0 && user?.role.includes("supervisor") && similarDe && /^\d{1,15}$/.test(similarDe)) {
+        const alcance = await clavesVisiblesPara(Number(user.id));
+        const origen = await pool.query(
+          `SELECT 1 FROM campanas c WHERE c.id = $1 AND c.status = 'en_revision' AND c.creator_id <> $2
+             AND ((c.supervisor_id IS NULL AND NOT c.supervisado_por_root) OR c.supervisor_id = $2)
+             AND ${sqlEnAlcance("c", "$3")}`,
+          [similarDe, user.id, alcance.propias],
+        );
+        if (origen.rowCount) {
+          const similares = await obtenerCampanasSimilares(similarDe);
+          const esSimilarProgramada = similares?.campanas.some((campana) => campana.id === campaignId && campana.status === "aceptada");
+          if (esSimilarProgramada) {
+            result = await pool.query(
+              `SELECT *, ${columnasCalculadas()} FROM campanas WHERE id = $1 AND status = 'aceptada' LIMIT 1`,
+              [campaignId],
+            );
+            soloConsultaSimilar = result.rowCount !== 0;
+          }
+        }
+      }
       if (result.rowCount === 0) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
       await agregarEtiquetas(result.rows, user, await hasRootSession());
       const campaign = conIsSaved(result.rows[0]);
@@ -249,13 +275,14 @@ export async function GET(request: Request) {
         : null;
       const aporteSinCuenta = sinCuentaPosible && !topeAnonimoLleno;
       return NextResponse.json({
-        data: campaign,
+        data: soloConsultaSimilar ? { ...campaign, hasBanner: false } : campaign,
         viewer: {
           conSesion: user !== null,
           aporteSinCuenta,
           topeAnonimoLleno,
           isCreator: user ? campaign.creatorId === String(user.id) : false,
           isMySupervision: user ? campaign.supervisorId === String(user.id) : false,
+          soloConsultaSimilar,
           // Baneado de esta campaña por su creador: la pantalla avisa antes de que intente aportar,
           // con el motivo que escribió el creador.
           baneado: campaign.isBanned,

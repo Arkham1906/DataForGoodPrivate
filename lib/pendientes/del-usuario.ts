@@ -81,9 +81,9 @@ async function deSupervisor(usuarioId: number): Promise<Pendiente[]> {
     ),
     contarReportesPendientes(usuarioId, usuarioId),
   ]);
-  // Alcance temático (2026-11-28): de las libres, solo las de su especialidad o sus intereses.
-  const visibles = rows.some((r) => r.tipo === "dictaminar" && !r.suya) ? await clavesVisiblesPara(usuarioId) : null;
-  const lista: Pendiente[] = rows.filter((r) => r.tipo !== "dictaminar" || r.suya || (visibles && campanaEnAlcance(r.tematica, visibles))).map((r) => {
+  // Dictaminar exige una temática de su especialidad, incluso si tomó la campaña antes de cambiar el grupo.
+  const visibles = rows.some((r) => r.tipo === "dictaminar") ? await clavesVisiblesPara(usuarioId) : null;
+  const lista: Pendiente[] = rows.filter((r) => r.tipo !== "dictaminar" || (visibles && campanaEnAlcance(r.tematica, visibles))).map((r) => {
     const dias = diasDesde(r.desde);
     if (r.tipo === "dictaminar") {
       return {

@@ -1,22 +1,20 @@
 // "Campañas similares" (2026-11-04): las que se parecen a la campaña en revisión, para decidir si se acepta
-// o se rechaza. Desde el 2026-11-28, con el índice de similitud de lib/supervision/parecido.ts: cada tarjeta
-// lleva su porcentaje, su nivel con el mensaje de ese nivel y el porcentaje de temática, título y descripción;
-// arriba, cuántas hay de cada nivel y, si alguna pasa del 80 %, el aviso. Compartido por /supervision/[campaignId] y /supervisar/[campaignId] (`rutaBase`). Cada una abre
-// su detalle en otra pestaña, para no perder la revisión; un supervisor no puede abrir una programada ajena
-// (lib/campanas/visibilidad.ts) y ahí solo sale el nombre. Datos: lib/supervision/similares.ts.
+// o se rechaza. Los porcentajes de los siete criterios van en una línea, seguidos por una tarjeta enlazada a
+// la campaña. Compartido por /supervision/[campaignId] y /supervisar/[campaignId] (`rutaBase`).
+// `similarDe` autoriza la consulta de una programada ajena.
 
-import Link from "next/link";
-import type { ReactNode } from "react";
 import Tag from "@/components/ui/Tag";
-import { quienOrganiza } from "@/lib/campanas/organizacion";
-import { ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
-import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
-import { fechaDDMMAAAA } from "@/lib/fecha-de-tepic";
-import { PLURALES_DE_TIPO } from "@/lib/campanas/reparto-sugerido";
+import ProgressBar from "@/components/ui/ProgressBar";
+import Link from "next/link";
+import { BASE_PATH } from "@/lib/base-path";
+import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
+import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
+import { porcentajeDeMeta } from "@/lib/campanas/meta";
+import { ETIQUETA_DE_CAMPANA, NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
+import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import {
   NIVELES_DE_SIMILITUD,
   NOMBRE_DE_ASPECTO,
-  PESOS_DEL_INDICE,
   nivelDeSimilitud,
   type Aspecto,
   type Similitud,
@@ -24,16 +22,23 @@ import {
 import type { CampanasSimilares as Similares } from "@/lib/supervision/similares";
 import type { DataType } from "@/types";
 
+function diasRestantes(fecha: string | null): number | null {
+  if (!fecha) return null;
+  const fin = Date.parse(`${fecha}T12:00:00Z`);
+  const hoy = Date.parse(`${hoyEnTepic()}T12:00:00Z`);
+  return Number.isNaN(fin) ? null : Math.max(0, Math.round((fin - hoy) / 86_400_000));
+}
+
 export default function CampanasSimilares({
   similares,
   rutaBase,
+  origenId,
 }: {
   similares: Similares;
   rutaBase: "/supervision" | "/supervisar";
+  origenId: string;
 }) {
   const { total, campanas } = similares;
-  const aspectos = Object.keys(NOMBRE_DE_ASPECTO) as Aspecto[];
-  const pesos = aspectos.map((a) => `${NOMBRE_DE_ASPECTO[a].toLowerCase()} ${PESOS_DEL_INDICE[a]} %`).join(", ");
   // Vienen de la más parecida a la menos: la primera es la que decide el aviso de arriba.
   const masParecida = campanas[0];
   const nivelMaximo = masParecida ? nivelDeSimilitud(masParecida.similitud.indice) : null;
@@ -50,7 +55,7 @@ export default function CampanasSimilares({
       <p className="mt-0.5 text-[12.5px] text-system-600">
         {total === 0
           ? "No hay otras campañas parecidas en el sistema."
-          : `Índice de similitud por temática, título y descripción (${pesos}), de la más parecida a la menos. Revísalas para decidir si esta campaña se acepta o se rechaza; si la rechazas por esto, explica el motivo.`}
+          : "El porcentaje compara título, descripción, temática, subtemática, propósito, tipos de dato y lugar. Si ambas no tienen subtemática o ambas abarcan todo el país, esos aspectos coinciden. Se muestran primero las más parecidas. Si rechazas por similitud, explica el motivo."}
       </p>
       {total > campanas.length && (
         <p className="mt-1 text-[12px] text-system-600">Se muestran {campanas.length} de {total}: primero las más parecidas.</p>
@@ -78,73 +83,46 @@ export default function CampanasSimilares({
       )}
 
       {campanas.length > 0 && (
-        <ul className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+        <ul className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
           {campanas.map((campana) => {
+            const href = `${rutaBase}/${campana.id}?similarDe=${encodeURIComponent(origenId)}`;
             const etiqueta = ETIQUETA_DE_CAMPANA[campana.status as keyof typeof ETIQUETA_DE_CAMPANA];
-            // En este card, una aceptada se llama por lo que es: aún no empieza (a pedido del usuario).
             const estado = campana.status === "aceptada" ? "Programada" : etiqueta?.texto ?? campana.status;
-            const puedeAbrirse = rutaBase === "/supervisar" || campana.status !== "aceptada";
-            const lugar = textoDeUbicacion(
-              { todoElPais: campana.todoElPais, municipio: campana.locationCity, estado: campana.locationState },
-              "Sin ubicación",
-            );
-            const tipos = campana.dataTypes.map((t) => PLURALES_DE_TIPO[t as DataType]?.[1] ?? t).join(", ");
+            const avance = porcentajeDeMeta(campana.approvedContributions, campana.goalContributions);
+            const cierre = campana.status === "finalizada" ? "Finalizada" : campana.status === "aceptada" ? "Programada" : etiquetaDeCierre(diasRestantes(campana.endDate));
             return (
-              <li key={campana.id} className="min-w-0 rounded-lg border border-system-200 p-3">
-                <IndiceDeSimilitud
-                  similitud={campana.similitud}
-                  estado={<Tag tone={etiqueta?.tono ?? "default"}>{estado}</Tag>}
-                />
-                <dl className="mt-2 space-y-1 border-b border-system-100 pb-2 text-[12.5px] text-system-600">
-                  <div>
-                    <dt className="inline">Temática principal: </dt>
-                    <dd className="inline text-system-900">{campana.tematica || "Sin temática"}</dd>
+              <li key={campana.id} className="flex min-w-0 flex-col rounded-lg border border-system-200 bg-system-50 p-3 sm:p-4">
+                <IndiceDeSimilitud similitud={campana.similitud} />
+                <Link href={href} className="mt-3 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white transition-colors hover:border-brand-600">
+                  <div data-campana-banner className="mx-3 mt-3 aspect-[16/10] overflow-hidden rounded-lg border border-system-300 bg-system-100">
+                    {/* El banner se sirve por una API y conserva el encuadre de la campaña. */}
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={`${BASE_PATH}/api/campanas/${campana.id}/banner?v=${encodeURIComponent(campana.bannerVersion ?? "")}&similarDe=${encodeURIComponent(origenId)}`}
+                      alt=""
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                      style={{ objectPosition: `${campana.bannerPositionX}% ${campana.bannerPositionY}%`, transform: `scale(${campana.bannerScale})` }}
+                    />
                   </div>
-                  <div>
-                    <dt className="inline">Subtemática: </dt>
-                    <dd className="inline text-system-900">{campana.etiquetas.join(", ") || "Sin subtemática"}</dd>
+                  <div className="flex flex-1 flex-col p-4">
+                    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+                      <h3 className="min-w-0 flex-1 break-words text-[16px] font-semibold leading-snug text-system-900" title={campana.name}>{campana.name}</h3>
+                      <Tag tone={etiqueta?.tono ?? "default"}>{estado}</Tag>
+                    </div>
+                    <div className="mt-3"><Tag tone="ok">{campana.tematica || "Sin temática"}</Tag></div>
+                    <div className="mt-auto pt-4">
+                      <ProgressBar pct={avance} tone="ok" conPorcentaje />
+                      <div className="mt-3 flex min-h-14 flex-wrap content-start gap-1.5">
+                        {campana.dataTypes.map((tipo) => <Tag key={tipo}>{NOMBRE_DE_TIPO[tipo as DataType] ?? tipo}</Tag>)}
+                      </div>
+                      <div className="mt-2 flex flex-wrap items-start justify-between gap-x-2 gap-y-1 border-t border-system-200 pt-2 text-[11px] text-system-600">
+                        <span>{cierre}</span>
+                        <span>{fechasDeTarjeta(campana)}</span>
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <dt className="inline">Título: </dt>
-                    <dd className="inline break-words">
-                      {puedeAbrirse ? (
-                        <Link href={`${rutaBase}/${campana.id}`} target="_blank" className="font-semibold text-brand-600 hover:underline">
-                          {campana.name}
-                        </Link>
-                      ) : (
-                        <span className="font-semibold text-system-900">{campana.name}</span>
-                      )}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="inline">Descripción: </dt>
-                    <dd className="inline break-words text-system-900">{campana.description || "Sin descripción"}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline">Tipo de dato: </dt>
-                    <dd className="inline text-system-900">{tipos || "Sin tipos de dato"}</dd>
-                  </div>
-                </dl>
-                <dl className="mt-2 space-y-0.5 text-[12px] text-system-600">
-                  <div>
-                    <dt className="inline">Organiza: </dt>
-                    <dd className="inline text-system-900">{quienOrganiza(campana)}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline">Lugar: </dt>
-                    <dd className="inline text-system-900">{lugar}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline">Periodo: </dt>
-                    <dd className="inline font-mono text-system-900">
-                      {campana.startDate ? fechaDDMMAAAA(campana.startDate) : "sin fecha"} al {campana.endDate ? fechaDDMMAAAA(campana.endDate) : "sin fecha"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="inline">Avance: </dt>
-                    <dd className="inline font-mono text-system-900">{campana.approvedContributions} / {campana.goalContributions} aprobados</dd>
-                  </div>
-                </dl>
+                </Link>
               </li>
             );
           })}
@@ -154,33 +132,25 @@ export default function CampanasSimilares({
   );
 }
 
-/** El porcentaje de la campaña, su nivel con el mensaje y el porcentaje de cada aspecto. */
-function IndiceDeSimilitud({ similitud, estado }: { similitud: Similitud; estado: ReactNode }) {
+/** El desglose se acomoda dentro de cada columna sin desplazar horizontalmente la página. */
+function IndiceDeSimilitud({ similitud }: { similitud: Similitud }) {
   const nivel = nivelDeSimilitud(similitud.indice);
   const aspectos = Object.keys(NOMBRE_DE_ASPECTO) as Aspecto[];
   return (
-    <div className="border-b border-system-100 pb-2">
-      <div className="flex items-start justify-between gap-2">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <p className="font-mono text-[22px] font-bold leading-none text-system-900">
-            {similitud.indice} %<span className="sr-only"> de similitud</span>
-          </p>
-          {nivel && <Tag tone={nivel.tono}>{nivel.nombre}</Tag>}
-        </div>
-        <span className="shrink-0">{estado}</span>
-      </div>
-      {nivel && <p className="mt-1.5 text-[12.5px] text-system-700">{nivel.mensaje}</p>}
-      <dl className="mt-2 space-y-1.5">
-        {aspectos.map((aspecto) => (
-          <div key={aspecto} className="grid grid-cols-[6.5rem_1fr_2.75rem] items-center gap-2 text-[12px]">
-            <dt className="text-system-600">{NOMBRE_DE_ASPECTO[aspecto]}</dt>
-            <dd className="h-1.5 overflow-hidden rounded-pill bg-system-100" aria-hidden="true">
-              <div className="h-full rounded-pill bg-brand-600" style={{ width: `${similitud.porAspecto[aspecto]}%` }} />
-            </dd>
-            <dd className="text-right font-mono text-system-900">{similitud.porAspecto[aspecto]} %</dd>
+    <div>
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="col-span-full flex items-baseline gap-2 border-b border-system-200 pb-1">
+            <dt className="font-semibold text-system-600">Similitud total</dt>
+            <dd className="font-mono text-[18px] font-bold text-system-900">{similitud.indice} %</dd>
           </div>
-        ))}
+          {aspectos.map((aspecto) => (
+            <div key={aspecto} className="flex min-w-0 items-baseline justify-between gap-1">
+              <dt className="min-w-0 truncate text-system-600" title={NOMBRE_DE_ASPECTO[aspecto]}>{NOMBRE_DE_ASPECTO[aspecto]}</dt>
+              <dd className="shrink-0 font-mono font-semibold text-system-900">{similitud.porAspecto[aspecto]} %</dd>
+            </div>
+          ))}
       </dl>
+      {nivel && <p className="mt-1 text-[12px] text-system-600"><span className="font-semibold">{nivel.nombre}.</span> {nivel.mensaje}</p>}
     </div>
   );
 }

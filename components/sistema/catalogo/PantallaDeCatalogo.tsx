@@ -106,7 +106,7 @@ export default function PantallaDeCatalogo({
                         {tematicas.porElemento[e.id].map((t) => t.nombre).join(", ")}
                       </>
                     ) : (
-                      <span className="text-warning-800">Sin temáticas: sus supervisores usan sus temas de interés</span>
+                      <span className="text-warning-800">Sin temáticas: sus supervisores no reciben campañas nuevas</span>
                     )}
                   </p>
                 ) : undefined

@@ -171,8 +171,8 @@ export default async function RolesPage({
 
               <TituloDeSeccion>Intereses declarados</TituloDeSeccion>
               <p className="mb-2.5 text-[13px] text-system-600">
-                Si se le asigna Supervisor, las campañas se reparten por
-                especialidad declarada; si no tiene, por estos intereses.
+                Si se le asigna Supervisor, solo recibirá campañas de las temáticas
+                asignadas a su especialidad. Estos intereses se usan para participar.
               </p>
             </>
           )}

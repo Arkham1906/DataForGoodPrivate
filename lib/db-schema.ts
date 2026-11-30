@@ -1495,7 +1495,7 @@ export async function ensureEtiquetasTables(): Promise<void> {
 /**
  * Grupo de temáticas de cada especialidad (2026-11-28, a pedido del usuario): el SuperUsuario lo arma en
  * Usuarios › Especialidades y decide qué campañas en revisión ve y dictamina un supervisor con esa especialidad
- * (lib/supervision/alcance-tematico.ts). Sin temáticas, el supervisor usa sus temas de interés. Borrar la
+ * (lib/supervision/alcance-tematico.ts). Sin temáticas, el supervisor no recibe campañas nuevas. Borrar la
  * especialidad o la temática borra la fila (CASCADE); renombrarlas no la toca (va por id).
  */
 export async function ensureEspecialidadTematicasTable(): Promise<void> {

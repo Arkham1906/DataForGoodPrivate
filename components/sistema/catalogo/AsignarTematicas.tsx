@@ -67,8 +67,8 @@ export default function AsignarTematicas({
           onConfirmar={guardar}
         >
           <p className="mb-3">
-            Un supervisor con esta especialidad solo ve y dictamina campañas de las temáticas que marques. Sin ninguna,
-            usa sus temas de interés.
+            Un supervisor con esta especialidad solo recibe campañas nuevas de las temáticas que marques.
+            Sin ninguna, no recibirá campañas nuevas para supervisar.
           </p>
           <fieldset>
             <legend className="mb-2 text-[13px] font-semibold text-system-900">

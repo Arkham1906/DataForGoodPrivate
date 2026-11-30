@@ -172,10 +172,10 @@ export async function obtenerDashboardDelSupervisor(
       usuarioId === null ? contarReportesPendientes() : contarReportesPendientes(usuarioId, usuarioId),
     ]);
 
-    // Alcance temático (2026-11-28): un supervisor con cuenta solo cuenta las libres de su especialidad o sus
-    // intereses (y las que nadie cubre); las suyas siempre. El SuperUsuario, todas.
+    // En revisión, solo cuentan las temáticas asignadas a la especialidad, aunque ya la hubiera tomado.
+    // El SuperUsuario ve todas.
     const visibles = quien.tipo === "usuario" ? await clavesVisiblesPara(quien.id) : null;
-    const espera = esperaR.rows.filter((r) => !visibles || r.tuya || campanaEnAlcance(r.tematica, visibles));
+    const espera = esperaR.rows.filter((r) => !visibles || campanaEnAlcance(r.tematica, visibles));
     const dictamenes = dictamenesR.rows[0];
 
     const conteo = new Map<string, number>();

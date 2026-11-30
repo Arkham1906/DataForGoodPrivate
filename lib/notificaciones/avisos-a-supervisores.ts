@@ -7,8 +7,7 @@
 //   - campana_por_revisar: una campaña entra a revisión (el creador la envía desde POST, PUT o PATCH de
 //     /api/campanas, o el SuperUsuario revierte una decisión y la regresa a la fila con revertirAccion).
 //     Lleva a /supervision/[id], donde se toma. Desde el 2026-11-28 solo a los supervisores que la tienen en su
-//     alcance temático (lib/supervision/alcance-tematico.ts: su especialidad o sus intereses; si nadie la cubre, a
-//     todos los que tienen alcance).
+//     alcance temático (lib/supervision/alcance-tematico.ts: temáticas asignadas a su especialidad).
 //   - campana_editada: el creador guardó ajustes en la campaña que pausó la supervisión. Solo a quien la
 //     supervisa (si la supervisa el SuperUsuario, queda en la bitácora). Lleva a /supervision/[id].
 //     La que pausó el creador vuelve a revisión al editarla y se notifica como campana_por_revisar.

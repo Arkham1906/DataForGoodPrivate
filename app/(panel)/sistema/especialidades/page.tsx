@@ -39,7 +39,7 @@ export default async function EspecialidadesPage({ searchParams }: { searchParam
       cabecera={<PestanasDeUsuarios />}
       tematicas={{ porElemento: grupos, catalogo, asignar: asignarTematicasAEspecialidad }}
       titulo="Especialidades"
-      subtitulo="Lo que las personas eligen o escriben en «¿En qué te especializas?» al registrarse y en su cuenta. Las que escriben se sugieren a todos desde que se guardan. Puedes crear especialidades y editar o borrar las que no son base: al editar una, cambia también en los perfiles que la tienen; al borrarla, esos perfiles quedan sin especialidad. Con «Temáticas» eliges el grupo de temáticas de cada especialidad: un supervisor solo ve y dictamina campañas de las temáticas de su especialidad (sin grupo, las de sus temas de interés)."
+      subtitulo="Lo que las personas eligen o escriben en «¿En qué te especializas?» al registrarse y en su cuenta. Las que escriben se sugieren a todos desde que se guardan. Puedes crear especialidades y editar o borrar las que no son base: al editar una, cambia también en los perfiles que la tienen; al borrarla, esos perfiles quedan sin especialidad. Con «Temáticas» eliges el grupo de cada especialidad: un supervisor solo recibe campañas nuevas de las temáticas marcadas. Sin grupo, no recibe campañas nuevas."
       q={q}
       elementos={especialidades}
       conCampanas={false}

@@ -27,6 +27,8 @@ import { estaTerminada } from "@/lib/campanas/terminada";
 import { DESCRIPCION_DE_PESTANA } from "@/lib/supervision/descripcion-de-pestanas";
 import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
 import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
+import { claveDeTematica } from "@/lib/tematicas/analizar";
+import { esCampanaPorSupervisar, tematicaDeCampana } from "@/lib/supervision/por-supervisar";
 
 type CampaignApiItem = {
   id: string;
@@ -57,7 +59,7 @@ type CampaignApiItem = {
   locationState?: string;
 };
 
-const tematicaDe = (campaign: CampaignApiItem) => String(campaign.tag ?? campaign.tematica ?? "").trim();
+const tematicaDe = (campaign: CampaignApiItem) => tematicaDeCampana(campaign);
 
 type TabKey = "pending" | "supervised" | "finished" | "flagged";
 
@@ -159,18 +161,15 @@ export default function ListaDeSupervision() {
         const supervisedPayload = await supervisedResponse.json();
         const sessionPayload = await sessionResponse.json().catch(() => ({ data: null }));
         const userId = sessionPayload?.data?.id ? String(sessionPayload.data.id) : null;
+        const clavesDeLaEspecialidad = new Set<string>(
+          (Array.isArray(alcancePayload?.data?.tematicas) ? alcancePayload.data.tematicas : []).map((tema: string) => claveDeTematica(tema))
+        );
 
         const rows = Array.isArray(campaignsPayload?.data) ? campaignsPayload.data : [];
         const supervisedRows = Array.isArray(supervisedPayload?.data) ? supervisedPayload.data : [];
-        const visible = rows.filter((campaign: CampaignApiItem) => {
-          const isPending = String(campaign.status ?? "") === "en_revision";
-          const isOwn = userId !== null && String(campaign.creatorId ?? "") === userId;
-          // Solo las libres (cualquiera puede tomarlas) o las que ya tomó este
-          // supervisor: una campaña tiene un único supervisor.
-          const isFree = !campaign.supervisorId && !campaign.supervisedByRoot;
-          const isMine = userId !== null && String(campaign.supervisorId ?? "") === userId;
-          return isPending && !isOwn && (isFree || isMine);
-        });
+        const visible = rows.filter((campaign: CampaignApiItem) =>
+          esCampanaPorSupervisar(campaign, userId, clavesDeLaEspecialidad)
+        );
 
         setPendingCampaigns(visible);
         const supervised = supervisedRows as CampaignApiItem[];

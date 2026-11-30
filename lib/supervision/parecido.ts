@@ -6,24 +6,31 @@
 //   - Título y descripción: palabras clave en común (coeficiente de Dice: 2 × comunes / total de las dos),
 //     normalizadas como las subtemáticas (singular, ortografía; palabrasQueImportan) y sin las palabras que
 //     dice cualquier campaña. En el título también cuenta una errata ("potabel" = "potable").
-//   - Índice: promedio ponderado de los tres (PESOS_DEL_INDICE) y su nivel (NIVELES_DE_SIMILITUD).
+//   - Subtemática, propósito, tipos y lugar afinan el índice; compartir solo temática no basta para aparecer.
+//   - Índice: promedio ponderado de los siete aspectos (PESOS_DEL_INDICE) y su nivel (NIVELES_DE_SIMILITUD).
 // Sin imports de servidor: es lógica pura y la usan lib/supervision/similares.ts y
 // components/supervision/CampanasSimilares.
 
 import { distancia, palabrasQueImportan } from "@/lib/etiquetas/sinonimos";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
 
-export type Aspecto = "tematica" | "titulo" | "descripcion";
+export type Aspecto = "tematica" | "subtematica" | "titulo" | "descripcion" | "proposito" | "tipos" | "lugar";
 
 /** En el orden en que se muestran. */
 export const NOMBRE_DE_ASPECTO: Record<Aspecto, string> = {
   tematica: "Temática",
+  subtematica: "Subtemática",
   titulo: "Título",
   descripcion: "Descripción",
+  proposito: "Propósito",
+  tipos: "Tipo de dato",
+  lugar: "Lugar",
 };
 
-/** Cuánto pesa cada aspecto en el índice (suman 100). El título es lo que más delata una campaña repetida. */
-export const PESOS_DEL_INDICE: Record<Aspecto, number> = { titulo: 40, descripcion: 35, tematica: 25 };
+/** Pesos que suman 100. El texto domina; los datos de contexto solo afinan la comparación. */
+export const PESOS_DEL_INDICE: Record<Aspecto, number> = {
+  titulo: 35, descripcion: 25, tematica: 15, subtematica: 10, proposito: 7, tipos: 5, lugar: 3,
+};
 
 export type NivelDeSimilitud = "muy_alta" | "alta" | "media" | "baja";
 
@@ -64,7 +71,7 @@ export const NIVELES_DE_SIMILITUD: DescripcionDeNivel[] = [
     nivel: "baja",
     desde: 20,
     nombre: "Similitud baja",
-    mensaje: "Solo coinciden en algo general, como la temática. Lo más probable es que sea otra campaña.",
+    mensaje: "Comparten una parte del contenido o una subtemática; comprueba si realmente buscan lo mismo.",
     tono: "default",
   },
 ];
@@ -81,12 +88,21 @@ export type Similitud = {
   indice: number;
   /** Cada aspecto de 0 a 100, entero. */
   porAspecto: Record<Aspecto, number>;
+  /** Distingue una subtemática compartida de dos listas vacías al decidir si mostrar la campaña. */
+  subtematicaConDatos: boolean;
 };
 
 export type DatosParaComparar = {
   tematica: string;
   name: string;
   description: string;
+  proposito?: string | null;
+  propositoOtro?: string | null;
+  etiquetas?: string[];
+  dataTypes?: string[];
+  todoElPais?: boolean;
+  locationState?: string;
+  locationCity?: string;
 };
 
 /** Lo que dice cualquier campaña: que dos las compartan no significa que se parezcan. */
@@ -141,22 +157,71 @@ function parecidoDeDescripciones(a: string, b: string): number {
   return dice(palabrasClave(a), palabrasClave(b), false);
 }
 
+function mismoProposito(a: DatosParaComparar, b: DatosParaComparar): number {
+  if (!a.proposito || a.proposito !== b.proposito) return 0;
+  if (a.proposito !== "otro") return 1;
+  return parecidoDeTitulos(a.propositoOtro ?? "", b.propositoOtro ?? "");
+}
+
 function mismaTematica(a: string, b: string): number {
   const claveA = claveDeTematica(a);
   return claveA !== "" && claveA === claveDeTematica(b) ? 1 : 0;
 }
 
+function coincidenciaDeListas(a: string[] = [], b: string[] = []): number {
+  const clavesA = [...new Set(a.map(claveDeTematica).filter(Boolean))];
+  const clavesB = [...new Set(b.map(claveDeTematica).filter(Boolean))];
+  if (clavesA.length === 0 || clavesB.length === 0) return 0;
+  const comunes = clavesA.filter((clave) => clavesB.includes(clave)).length;
+  return (2 * comunes) / (clavesA.length + clavesB.length);
+}
+
+function tieneSubtematica(etiquetas: string[] = []): boolean {
+  return etiquetas.some((valor) => Boolean(claveDeTematica(valor)));
+}
+
+function mismoLugar(a: DatosParaComparar, b: DatosParaComparar): number {
+  // Dos campañas con alcance nacional declararon el mismo lugar; una nacional y una local no.
+  if (a.todoElPais && b.todoElPais) return 1;
+  if (a.todoElPais || b.todoElPais) return 0;
+  const estadoA = claveDeTematica(a.locationState ?? "");
+  const estadoB = claveDeTematica(b.locationState ?? "");
+  if (!estadoA || estadoA !== estadoB) return 0;
+  const ciudadA = claveDeTematica(a.locationCity ?? "");
+  const ciudadB = claveDeTematica(b.locationCity ?? "");
+  return ciudadA && ciudadB && ciudadA === ciudadB ? 1 : 0.5;
+}
+
 /** El índice de similitud de `b` respecto a `a` (es simétrico) y el porcentaje de cada aspecto. */
 export function medirSimilitud(a: DatosParaComparar, b: DatosParaComparar): Similitud {
+  const subtematicaA = tieneSubtematica(a.etiquetas);
+  const subtematicaB = tieneSubtematica(b.etiquetas);
+  const subtematicaConDatos = subtematicaA && subtematicaB;
   const crudo: Record<Aspecto, number> = {
     tematica: mismaTematica(a.tematica, b.tematica),
+    subtematica: !subtematicaA && !subtematicaB
+      ? 1
+      : coincidenciaDeListas(a.etiquetas, b.etiquetas),
     titulo: parecidoDeTitulos(a.name, b.name),
     descripcion: parecidoDeDescripciones(a.description, b.description),
+    proposito: mismoProposito(a, b),
+    tipos: coincidenciaDeListas(a.dataTypes, b.dataTypes),
+    lugar: mismoLugar(a, b),
   };
   const aspectos = Object.keys(NOMBRE_DE_ASPECTO) as Aspecto[];
   const indice = aspectos.reduce((total, x) => total + crudo[x] * PESOS_DEL_INDICE[x], 0);
   return {
     indice: Math.round(indice),
     porAspecto: Object.fromEntries(aspectos.map((x) => [x, Math.round(crudo[x] * 100)])) as Record<Aspecto, number>,
+    subtematicaConDatos,
   };
+}
+
+/** Una temática amplia o el mismo formato de archivo no bastan para sugerir un duplicado. */
+export function esCoincidenciaUtil(similitud: Similitud): boolean {
+  return similitud.indice >= INDICE_MINIMO && (
+    similitud.porAspecto.titulo >= 20 ||
+    similitud.porAspecto.descripcion >= 20 ||
+    (similitud.subtematicaConDatos && similitud.porAspecto.subtematica >= 50)
+  );
 }

@@ -64,16 +64,17 @@ export async function tomarCampanaParaSupervisar(
   const supervisorId = autor.tipo === "usuario" ? autor.usuarioId : null;
   const porRoot = autor.tipo === "root";
 
-  // Alcance temático (2026-11-28): un supervisor solo toma campañas de su especialidad o sus intereses (o de una
-  // temática que nadie cubre). La que ya es suya no se comprueba.
+  // Un supervisor solo toma campañas de las temáticas asignadas a su especialidad,
+  // incluso si la había tomado antes de un cambio en el grupo.
   if (autor.tipo === "usuario") {
-    const libre = await pool.query<{ tematica: string }>(
+    const revisable = await pool.query<{ tematica: string }>(
       `SELECT COALESCE(NULLIF(tematica, ''), tag, '') AS tematica FROM campanas
-        WHERE id = $1 AND status = 'en_revision' AND supervisor_id IS NULL AND NOT supervisado_por_root`,
-      [campanaId],
+        WHERE id = $1 AND status = 'en_revision'
+          AND ((supervisor_id IS NULL AND NOT supervisado_por_root) OR supervisor_id = $2)`,
+      [campanaId, autor.usuarioId],
     );
-    if (libre.rows[0]) {
-      const fuera = await errorDeAlcance(autor.usuarioId, libre.rows[0].tematica);
+    if (revisable.rows[0]) {
+      const fuera = await errorDeAlcance(autor.usuarioId, revisable.rows[0].tematica);
       if (fuera) return { ok: false, status: 403, error: fuera };
     }
   }
@@ -221,8 +222,8 @@ export async function registrarDecisionDeCampana(
   // Solo el supervisor que la tomó dictamina (o quien la toma al decidir, si está libre).
   const tomarAlDecidir =
     opciones.tomarSiEstaLibre === true && campana.supervisor_id == null && !campana.supervisado_por_root;
-  // Alcance temático (2026-11-28): antes de validar el rechazo, para no pedir motivo de una que no le toca.
-  if (tomarAlDecidir && autor.tipo === "usuario" && !esSuSupervisor(campana, autor)) {
+  // Alcance temático: se exige tanto al tomar como a quien ya tenía asignada la campaña.
+  if (autor.tipo === "usuario" && (tomarAlDecidir || esSuSupervisor(campana, autor))) {
     const fuera = await errorDeAlcance(autor.usuarioId, String(campana.tematica_actual ?? ""));
     if (fuera) return { ok: false, status: 403, error: fuera };
   }

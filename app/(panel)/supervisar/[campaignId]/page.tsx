@@ -45,10 +45,10 @@ export default async function SupervisarCampanaPage({
   searchParams,
 }: {
   params: Promise<{ campaignId: string }>;
-  searchParams: Promise<{ reportes?: string }>;
+  searchParams: Promise<{ reportes?: string; similarDe?: string }>;
 }) {
   await exigirSesionRoot();
-  const [{ campaignId }, { reportes }] = await Promise.all([params, searchParams]);
+  const [{ campaignId }, { reportes, similarDe }] = await Promise.all([params, searchParams]);
   const campaign = await obtenerCampanaParaRoot(campaignId);
   if (!campaign) notFound();
   const claveDeReporte = reportes === `campana-${campaignId}` ? reportes : null;
@@ -67,6 +67,7 @@ export default async function SupervisarCampanaPage({
       ["Propósito", textoDelProposito(campaign.proposito, campaign.propositoOtro) ?? "Sin definir"],
       ["Supervisada por", campaign.supervisadaPor ?? "Nadie todavía"],
       ["Temática", campaign.tag || "Sin temática"],
+      ["Subtemática", campaign.etiquetas.map((etiqueta) => etiqueta.nombre).join(", ") || "Sin subtemática"],
       ["Estado", <Tag key="s" tone={currentStatus.tone}>{currentStatus.label}</Tag>],
       ["Tipo de aporte", dataTypes.join(" y ")],
     ],
@@ -90,6 +91,12 @@ export default async function SupervisarCampanaPage({
   return (
     <div className="w-full min-w-0">
       <BackLink href="/supervisar">Volver a supervisar</BackLink>
+
+      {similarDe && campaign.supervision !== "mia" && (
+        <div role="alert" className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-[13px] text-system-800">
+          Esta campaña se parece a la que estás revisando, pero no la estás supervisando.
+        </div>
+      )}
 
       <AccionesDeSupervision
         campaignId={campaign.id}
@@ -192,7 +199,7 @@ export default async function SupervisarCampanaPage({
         </div>
       </section>
 
-      {similares && <CampanasSimilares similares={similares} rutaBase="/supervisar" />}
+      {similares && <CampanasSimilares similares={similares} rutaBase="/supervisar" origenId={campaign.id} />}
     </div>
   );
 }

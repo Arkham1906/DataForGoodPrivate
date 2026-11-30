@@ -3,8 +3,8 @@
 // estado, sin sesión.
 //   - Cualquiera, con o sin sesión: activa, pausada y finalizada.
 //   - El creador: las suyas, en cualquier estado.
-//   - El supervisor (rol): además las que supervisa y, de las que están en revisión (para tomarlas), solo las de
-//     su alcance temático (2026-11-28: su especialidad o sus intereses, y las que no cubre nadie;
+//   - El supervisor (rol): además las que supervisa fuera de revisión y, de las que están en revisión,
+//     solo las de su alcance temático (las temáticas asignadas a su especialidad;
 //     lib/supervision/alcance-tematico.ts).
 //   - El revisor aceptado de una campaña: esa campaña.
 //   - La sesión raíz: todas.
@@ -34,14 +34,15 @@ export async function condicionDeVisibilidad(
   const esSupervisor = `$${desde + 2}`;
   const supervisor = user.role.includes("supervisor");
   // En revisión, solo las de su alcance temático (2026-11-28).
-  const visibles = supervisor ? await clavesVisiblesPara(Number(user.id)) : { sinAlcance: true, propias: [], cubiertas: [] };
-  const enAlcance = sqlEnAlcance(alias, `$${desde + 3}`, `$${desde + 4}`, visibles.sinAlcance);
+  const visibles = supervisor ? await clavesVisiblesPara(Number(user.id)) : { propias: [] };
+  const enAlcance = sqlEnAlcance(alias, `$${desde + 3}`);
   return {
     sql: `(${alias}.status = ANY(${estados}::text[])
            OR ${alias}.creator_id = ${usuario}
-           OR (${esSupervisor} AND ((${alias}.status = 'en_revision' AND ${enAlcance}) OR ${alias}.supervisor_id = ${usuario}))
+           OR (${esSupervisor} AND ((${alias}.status = 'en_revision' AND ${enAlcance})
+               OR (${alias}.status <> 'en_revision' AND ${alias}.supervisor_id = ${usuario})))
            OR EXISTS (SELECT 1 FROM campana_revisores r
                       WHERE r.campana_id = ${alias}.id AND r.usuario_id = ${usuario} AND r.estado = 'aceptado'))`,
-    params: [[...ESTADOS_PUBLICOS], user.id, supervisor, visibles.propias, visibles.cubiertas],
+    params: [[...ESTADOS_PUBLICOS], user.id, supervisor, visibles.propias],
   };
 }
