@@ -42,9 +42,9 @@ function lineasDe(r: Datos): Linea[] {
     tono: "bg-brand-800 text-brand-300",
   }));
   for (const rec of r.recompensas) {
-    if (rec.tipo === "etapa_avatar")
-      lineas.push({ clave: "etapa", titulo: T.etapa(rec.etapa), detalle: T.etapaDetalle, trazo: TRAZOS.usuario, tono: "bg-success-50 text-success-800" });
-    else if (rec.tipo === "insignia")
+    // La etapa nueva del avatar no va aquí: tiene su propio paso justo después («Tu avatar evolucionó»).
+    if (rec.tipo === "etapa_avatar") continue;
+    if (rec.tipo === "insignia")
       lineas.push({ clave: "insignia", titulo: T.insignia(rec.rango), detalle: T.insigniaDetalle, trazo: TRAZOS.insignia, tono: "bg-brand-100 text-brand-700" });
     else
       lineas.push({ clave: "coleccionable", titulo: T.coleccionable(rec.nombre), detalle: T.coleccionableDetalle, trazo: TRAZOS.regalo, tono: "bg-warning-100 text-warning-700" });

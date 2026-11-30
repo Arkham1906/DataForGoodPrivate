@@ -32,44 +32,15 @@ function Marca({ cumplido }: { cumplido: boolean }) {
   );
 }
 
-function Recompensa({ titulo, detalle, icono, tono }: { titulo: string; detalle?: string; icono: string; tono: "ok" | "info" }) {
-  return (
-    <li className="flex items-center gap-2.5 rounded-lg border border-system-200 bg-system-50 px-3 py-2.5">
-      <span
-        aria-hidden="true"
-        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] ${tono === "ok" ? "bg-success-50 text-success-800" : "bg-brand-50 text-brand-700"}`}
-      >
-        <svg viewBox="0 0 24 24" className="h-[17px] w-[17px]" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-          <path d={icono} />
-        </svg>
-      </span>
-      <span className="min-w-0">
-        <span className="block text-[13.5px] font-bold text-system-900">{titulo}</span>
-        {detalle && <span className="block text-[12px] text-system-600">{detalle}</span>}
-      </span>
-    </li>
-  );
-}
-
-const ICONO = {
-  avatar: "M7 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M20 21a8 8 0 0 0-16 0",
-  insignia:
-    "M7.21 15 2.66 7.14a2 2 0 0 1 .13-2.2L4.4 2.8A2 2 0 0 1 6 2h12a2 2 0 0 1 1.6.8l1.6 2.14a2 2 0 0 1 .14 2.2L16.79 15 M11 12 5.12 2.2 M13 12 l5.88-9.8 M8 7h8 M7 17a5 5 0 1 0 10 0a5 5 0 1 0 -10 0",
-  revelar: "M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0",
-};
-
 export function TarjetaDelRangoActual({
   ficha,
   siguiente,
-  total,
   onAbrir,
 }: {
   ficha: FichaDeRangoActual;
   siguiente: FichaDeRangoSiguiente;
-  total: number;
   onAbrir: (numero: number) => void;
 }) {
-  const ultimo = siguiente.numero >= total;
   return (
     <section aria-labelledby="tu-rango-titulo" className={`flex min-w-0 flex-[2_1_520px] flex-col gap-4 p-6 max-md:p-4 ${TARJETA}`}>
       <div className="flex items-start justify-between gap-4">
@@ -108,22 +79,6 @@ export function TarjetaDelRangoActual({
         ))}
       </ul>
       <p className="-mt-2 text-[12.5px] text-system-600">Un aporte Excepcional también cuenta como Sobresaliente o superior.</p>
-
-      <div>
-        <h3 className="mb-2 text-sm font-extrabold text-system-900">
-          Al completarlo pasas al rango {siguiente.numero} · {siguiente.nombre}
-        </h3>
-        <ul className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-2">
-          <Recompensa icono={ICONO.avatar} tono="ok" titulo={`Etapa ${siguiente.etapaDelAvatar} de tu avatar`} detalle={TEXTOS.camino.avatarDetalle} />
-          <Recompensa icono={ICONO.insignia} tono="info" titulo={`Insignia del rango ${siguiente.numero}`} detalle="Su emblema, aparte de tu avatar." />
-          <Recompensa
-            icono={ICONO.revelar}
-            tono="info"
-            titulo={ultimo ? `Los ${total} rangos completos` : `El rango ${siguiente.numero + 1} completo`}
-            detalle={ultimo ? "No queda ninguno por descubrir." : siguiente.numero + 2 <= total ? `Y la pista del ${siguiente.numero + 2}.` : undefined}
-          />
-        </ul>
-      </div>
 
       <div className="mt-auto flex flex-wrap gap-2.5 border-t border-system-100 pt-3.5">
         <ButtonLink href="/campanas" variant="primary">

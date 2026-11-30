@@ -994,8 +994,6 @@ export const TEXTOS = {
     rangosTexto: (numero: number) => `Llegaste al rango ${n(numero)}.`,
     intermedio: (numero: number, nombre: string) => `También pasaste por el rango ${n(numero)} · ${nombre}`,
     intermedioDetalle: "Se alcanzaron juntos.",
-    etapa: (etapa: number) => `Etapa ${n(etapa)} de tu avatar`,
-    etapaDetalle: "Tu avatar cambió con tu nuevo rango.",
     /** Paso «Tu avatar evolucionó» (2026-11-29): va después del de rango cuando el ascenso cambia la etapa del avatar. */
     avatar: {
       eyebrow: (numero: number, nombre: string) => `Rango ${n(numero)} · ${nombre}`,

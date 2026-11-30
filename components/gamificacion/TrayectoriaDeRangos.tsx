@@ -46,7 +46,7 @@ export default function TrayectoriaDeRangos({
           onAbrir={setAbierta}
         />
         {fichaActual && siguiente ? (
-          <TarjetaDelRangoActual ficha={fichaActual} siguiente={siguiente} total={total} onAbrir={setAbierta} />
+          <TarjetaDelRangoActual ficha={fichaActual} siguiente={siguiente} onAbrir={setAbierta} />
         ) : (
           <TrayectoriaCompleta total={total} />
         )}

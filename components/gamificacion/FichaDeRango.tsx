@@ -12,8 +12,7 @@ import {
   type RequisitoDeRango,
 } from "@/lib/gamificacion/rangos";
 import InsigniaDeRango from "./InsigniaDeRango";
-import { ETAPAS_VISUALES, etapaVisual } from "@/lib/gamificacion/avatar-figura";
-import { objetoDeRango } from "@/lib/gamificacion/objetos-avatar";
+import { recompensasDelAvatar } from "@/lib/gamificacion/avatar-recompensas";
 import { claseDeVentana } from "@/components/ui/ventana-emergente";
 
 const CHIP: Record<DatosDeFicha["estado"], { texto: string; tono: "default" | "ok" | "info" }> = {
@@ -102,22 +101,13 @@ function ListaDeAvance({ requisitos }: { requisitos: AvanceDeRequisito[] }) {
   );
 }
 
-/**
- * Lo que el avatar gana al llegar a un rango (2026-11-29): su etapa solo si esa llegada cambia de etapa visual, y el
- * objeto que el rango entrega, si lo hay. Si no cambia de etapa, no se menciona la etapa en absoluto. `pasado`: ya se
- * llegó (ficha «Lo que recibiste»): dice «Tu avatar pasó a la etapa…» y «Ya lo tienes…» en vez de lo que viene.
- */
+/** Lo que el avatar gana al llegar a un rango: la regla está en lib/gamificacion/avatar-recompensas.ts. */
 function RecompensasDelAvatar({ numero, total, pasado }: { numero: number; total: number; pasado: boolean }) {
-  const T = TEXTOS.camino;
-  const etapa = etapaVisual(numero);
-  const cambiaDeEtapa = numero === 1 || etapaVisual(numero - 1) !== etapa;
-  const objeto = objetoDeRango(numero);
   return (
     <>
-      {numero <= total && cambiaDeEtapa && (
-        <Recompensa titulo={pasado ? T.etapaPasada(etapa, ETAPAS_VISUALES) : T.etapaNueva(etapa, ETAPAS_VISUALES)} detalle={T.avatarDetalle} />
-      )}
-      {objeto && <Recompensa titulo={T.objeto(objeto.nombre)} detalle={pasado ? T.objetoTuyo : T.objetoRecibes} />}
+      {recompensasDelAvatar(numero, total, pasado).map((r) => (
+        <Recompensa key={r.clave} titulo={r.titulo} detalle={r.detalle} />
+      ))}
     </>
   );
 }
