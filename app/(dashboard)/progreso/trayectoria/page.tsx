@@ -27,6 +27,7 @@ export default async function TrayectoriaPage() {
       total={progreso.totalDeRangos}
       nombre={progreso.nombreDelRango}
       datos={datos}
+      avatar={progreso.avatar}
     />
   );
 }

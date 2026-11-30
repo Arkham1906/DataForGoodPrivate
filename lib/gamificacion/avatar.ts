@@ -15,11 +15,13 @@ import {
   TONOS_DE_PIEL,
   capasDeLaFigura,
   etapaVisual,
+  ETAPAS_VISUALES,
   leerManifiesto,
   rutaDeArchivo,
   type Apariencia,
   type Cuerpo,
 } from "./avatar-capas";
+import type { AvatarDeProgreso } from "./progreso-tipos";
 import { POSES_DE_MANO, RANURAS_DE_OBJETO, type OrigenDeObjeto, type PoseDeMano, type RanuraDeObjeto } from "./objetos-avatar";
 import { TEXTOS } from "./textos";
 
@@ -179,11 +181,30 @@ export function versionDelAvatar(huella: string, etapa: number, apariencia: Apar
   return partes.join(".").replace(/[^a-z0-9.:]/gi, "");
 }
 
-/** Retrato de Inicio: las capas de frente (0°) apiladas, recortadas a cabeza y hombros. WebP de 128 px. */
+/** Avatar de Inicio y del sendero: etapa visual por el rango y la URL del retrato con su versión (2026-11-29). */
+export async function avatarDeProgreso(usuarioId: number | string, rango: number): Promise<AvatarDeProgreso> {
+  const etapa = etapaVisual(rango);
+  const [apariencia, datos] = await Promise.all([aparienciaDeLaCuenta(usuarioId), leerManifiesto()]);
+  return {
+    etapa,
+    totalDeEtapas: ETAPAS_VISUALES,
+    retrato: datos ? `/api/avatar/retrato?v=${encodeURIComponent(versionDelAvatar(datos.huella, etapa, apariencia))}` : null,
+  };
+}
+
+/** Caché del servidor de retratos ya armados, por versión. Acotada: se expulsa la entrada más antigua. */
+const RETRATOS_EN_MEMORIA = 200;
+const retratos = new Map<string, Buffer>();
+
+/** Retrato de Inicio: las capas de frente (0°) apiladas en el orden de la figura, recortadas a cabeza y hombros. WebP de 128 px. */
 export async function componerRetrato(etapa: number, apariencia: Apariencia): Promise<Buffer | null> {
   const datos = await leerManifiesto();
   if (!datos) return null;
-  const { manifiesto } = datos;
+  const { manifiesto, huella } = datos;
+  const version = versionDelAvatar(huella, etapa, apariencia);
+  const guardado = retratos.get(version);
+  if (guardado) return guardado;
+
   const indice = ANGULOS.indexOf(RETRATO.angulo as (typeof ANGULOS)[number]);
   const recortes: { input: Buffer }[] = [];
   for (const clave of capasDeLaFigura(apariencia, etapa)) {
@@ -206,8 +227,11 @@ export async function componerRetrato(etapa: number, apariencia: Apariencia): Pr
   const lienzo = sharp({
     create: { width: RETRATO.ancho, height: RETRATO.alto, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
   }).composite(recortes);
-  return sharp(await lienzo.png().toBuffer())
+  const imagen = await sharp(await lienzo.png().toBuffer())
     .resize(RETRATO.salida, RETRATO.salida)
     .webp({ quality: 90, alphaQuality: 100 })
     .toBuffer();
+  if (retratos.size >= RETRATOS_EN_MEMORIA) retratos.delete(retratos.keys().next().value as string);
+  retratos.set(version, imagen);
+  return imagen;
 }

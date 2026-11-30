@@ -87,7 +87,7 @@ export default async function InicioPage() {
       </div>
 
       {progreso ? (
-        <RangoCompacto progreso={progreso} enlace={miProgreso} idDelTitulo="inicio-rango" conAyuda />
+        <RangoCompacto progreso={progreso} enlace={miProgreso} idDelTitulo="inicio-rango" conAyuda avatar={progreso.avatar} />
       ) : (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>

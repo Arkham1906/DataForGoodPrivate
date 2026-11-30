@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import type { EslabonDeLaTrayectoria, HitoDelRecorrido } from "@/lib/gamificacion/mi-progreso-tipos";
 import type { EstadoDeRango } from "@/lib/gamificacion/rangos";
 import AvatarDeGamificacion from "./AvatarDeGamificacion";
+import type { AvatarDeProgreso } from "@/lib/gamificacion/progreso-tipos";
 
 const nf = new Intl.NumberFormat("es-MX");
 
@@ -123,7 +124,10 @@ export default function SenderoDeRangos({
   recorrido,
   pista,
   onAbrir,
+  avatar = null,
 }: {
+  /** Avatar del rango actual (retrato); sin él, el marcador de siempre. */
+  avatar?: AvatarDeProgreso | null;
   actual: number;
   total: number;
   /** Nombre completo del rango actual. */
@@ -226,7 +230,7 @@ export default function SenderoDeRangos({
                       className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-pill text-[17px] font-extrabold transition-transform duration-150 ease-salida group-hover:scale-[1.06] group-active:scale-[0.97] motion-reduce:transition-none ${CIRCULO[e.estado]}`}
                     >
                       {esActual ? (
-                        <AvatarDeGamificacion etapa={actual} tamano="md" />
+                        <AvatarDeGamificacion etapa={avatar?.etapa ?? actual} retrato={avatar?.retrato} tamano="md" />
                       ) : e.estado === "alcanzado" ? (
                         // El número sigue a la derecha («Rango 3 · 21 oct») y en el nombre accesible del botón.
                         <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">

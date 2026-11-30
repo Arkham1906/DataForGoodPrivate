@@ -199,6 +199,8 @@ export const TEXTOS = {
 
   /** Avatar: «Cómo te ves» y lo equipado (2026-11-29, /api/avatar). */
   avatar: {
+    /** Etapa del avatar de 6 (Inicio y sendero de rangos): «Etapa 2 de 6». */
+    etapa: (etapa: number, total: number) => `Etapa ${n(etapa)} de ${n(total)}`,
     errores: {
       cuerpo: "Elige un cuerpo de la lista.",
       piel: "Elige uno de los tres tonos de piel.",

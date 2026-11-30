@@ -18,6 +18,7 @@ import { evaluarProgresoDe } from "./evaluacion";
 import { recompensaDesde, textoDeRecompensa } from "./misiones-reglas";
 import { entregarObjetosDeMisiones, leerPotenciadores } from "./inventario";
 import { nombreDelEnfoque } from "./enfoque";
+import { avatarDeProgreso } from "./avatar";
 import { textoDeTiempoRestante } from "./misiones";
 import type {
   DiaDeRacha,
@@ -263,6 +264,7 @@ export async function obtenerResumenDeProgreso(usuarioId: number | string): Prom
       totalDeRangos: p.total_rangos,
       nombreDelRango: filaActual.nombre,
       etapaDelAvatar: filaActual.etapa_avatar ?? actual,
+      avatar: await avatarDeProgreso(usuarioId, actual),
       siguiente,
       fichas,
       potenciadores,

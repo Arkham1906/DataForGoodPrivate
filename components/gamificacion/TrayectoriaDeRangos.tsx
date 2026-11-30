@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { DatosDeTrayectoria } from "@/lib/gamificacion/mi-progreso-tipos";
+import type { AvatarDeProgreso } from "@/lib/gamificacion/progreso-tipos";
 import type { FichaDeRangoActual, FichaDeRangoAvistado, FichaDeRangoSiguiente } from "@/lib/gamificacion/rangos";
 import FichaDeRango from "./FichaDeRango";
 import SenderoDeRangos, { EncabezadoDeTrayectoria } from "./SenderoDeRangos";
@@ -12,7 +13,9 @@ export default function TrayectoriaDeRangos({
   total,
   nombre,
   datos,
+  avatar,
 }: {
+  avatar?: AvatarDeProgreso | null;
   actual: number;
   total: number;
   /** Nombre del rango actual. */
@@ -39,6 +42,7 @@ export default function TrayectoriaDeRangos({
           eslabones={datos.eslabones}
           recorrido={datos.recorrido}
           pista={avistado?.pista ?? null}
+          avatar={avatar}
           onAbrir={setAbierta}
         />
         {fichaActual && siguiente ? (
