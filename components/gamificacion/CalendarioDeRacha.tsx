@@ -136,7 +136,16 @@ function DetalleDelDia({ dia }: { dia: DiaDelCalendario }) {
   );
 }
 
-export default function CalendarioDeRacha({ racha }: { racha: ResumenDeRacha }) {
+export default function CalendarioDeRacha({
+  racha,
+  texto = "Ver calendario de racha",
+  className = "self-start py-1 text-[12.5px] font-bold text-brand-700 hover:underline",
+}: {
+  racha: ResumenDeRacha;
+  /** Lo que dice el botón (el Resumen dice «Ver calendario →»). */
+  texto?: string;
+  className?: string;
+}) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const peticion = useRef<AbortController | null>(null);
   const [calendario, setCalendario] = useState<CalendarioDeRachaDelMes | null>(null);
@@ -177,8 +186,8 @@ export default function CalendarioDeRacha({ racha }: { racha: ResumenDeRacha }) 
 
   return (
     <>
-      <button type="button" onClick={abrir} aria-haspopup="dialog" className="self-start py-1 text-[12.5px] font-bold text-brand-700 hover:underline">
-        Ver calendario de racha
+      <button type="button" onClick={abrir} aria-haspopup="dialog" className={className}>
+        {texto}
       </button>
       <dialog
         ref={dialogo}

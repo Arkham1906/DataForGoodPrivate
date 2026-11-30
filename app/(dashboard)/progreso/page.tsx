@@ -1,37 +1,37 @@
 // Pantalla /progreso, pestaña Resumen de «Mi progreso» (2026-11-23; pedido del Dr., lienzo «Resumen e Inicio compacto»
 // aprobado el mismo día). Del 12 al 23 nov esta ruta redirigía a Trayectoria (hoy «Progreso»); vuelve a ser la entrada.
-// Cada dato se ve completo en una sola pestaña; aquí va su versión corta con el enlace:
-// rango en una fila (requisitos en Progreso) · cifras · las 2 misiones más cerca de completarse (todas en Misiones) junto
-// a la racha con protectores y calendario · EXP reciente (Historial). Sin medalla ni potenciador (2026-11-23, decisión
-// del responsable): la medalla sobresalía y el potenciador pasó al menú lateral.
+// Rehecha el 2026-11-29 con las decisiones del responsable del 28 nov (lienzo «Resumen con mejoras»): el «uno más».
+// De arriba abajo: encabezado oscuro (frase del día, racha, misión lista, rango solo si un aporte lo completa y el botón
+// Aportar con la campaña sugerida) · EXP (con el avance al rango y lo reciente) · Misiones · Logros · Racha.
+// Cada dato se ve completo en una sola pestaña; aquí va su versión corta con el enlace. Sin tarjeta de rango (decisión del
+// 28 nov): el rango es el enlace de la sección EXP y su ficha sale en el encabezado cuando un aporte lo completa. Sin
+// medalla ni potenciador (2026-11-23): el potenciador está en el menú lateral.
 // Server Component. Acceso: sesión de usuario. Solo lectura. Datos: obtenerResumenDeProgreso(), obtenerMisiones(),
-// obtenerPantallaDeMedallas() y obtenerHistorialDeExp(), los mismos de cada pestaña. Si falla uno, su bloque lo dice
-// y los demás siguen; sin el progreso no hay pantalla.
+// obtenerPantallaDeMedallas() y obtenerHistorialDeExp(), los mismos de cada pestaña, y obtenerExtrasDelResumen()
+// (lib/gamificacion/resumen-del-dia.ts: EXP de la semana, campaña sugerida y aportantes de hoy). Si falla uno, su bloque lo
+// dice y los demás siguen; sin el progreso no hay pantalla.
 
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
-import MetricCard from "@/components/ui/MetricCard";
 import { exigirUsuario } from "@/lib/session";
-import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
+import { hoyEnTepic } from "@/lib/fecha-de-tepic";
+import { obtenerResumenDeProgreso, sumarDias } from "@/lib/gamificacion/progreso";
 import { obtenerMisiones } from "@/lib/gamificacion/misiones";
 import { obtenerPantallaDeMedallas } from "@/lib/gamificacion/medallas-pantalla";
 import { obtenerHistorialDeExp } from "@/lib/gamificacion/historial-exp";
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
+import { obtenerExtrasDelResumen } from "@/lib/gamificacion/resumen-del-dia";
 import { TEXTOS } from "@/lib/gamificacion/textos";
-import Ayuda from "@/components/gamificacion/Ayuda";
-import RangoCompacto from "@/components/gamificacion/RangoCompacto";
-import MisionesDelResumen from "@/components/gamificacion/MisionesDelResumen";
-import RachaSemanal from "@/components/gamificacion/RachaSemanal";
-import CalendarioDeRacha from "@/components/gamificacion/CalendarioDeRacha";
-import ExpReciente from "@/components/gamificacion/ExpReciente";
+import { zonaDetectadaDe } from "@/lib/ubicacion/zona-detectada";
+import EncabezadoDelResumen from "@/components/gamificacion/resumen/EncabezadoDelResumen";
+import SeccionDeExp from "@/components/gamificacion/resumen/SeccionDeExp";
+import SeccionDeMisiones from "@/components/gamificacion/resumen/SeccionDeMisiones";
+import SeccionDeLogros from "@/components/gamificacion/resumen/SeccionDeLogros";
+import SeccionDeRacha from "@/components/gamificacion/resumen/SeccionDeRacha";
 
 export const metadata: Metadata = { title: "Mi progreso" };
 
 const T = TEXTOS.resumen;
-const nf = new Intl.NumberFormat("es-MX");
-/** Movimientos de EXP que muestra el Resumen; el resto, en el Historial. */
-const MOVIMIENTOS_RECIENTES = 3;
-const TARJETA = "flex min-w-0 flex-col gap-2.5 rounded-lg border border-system-200 bg-white p-5 shadow-sm";
 
 function Aviso({ que }: { que: string }) {
   return (
@@ -43,64 +43,52 @@ function Aviso({ que }: { que: string }) {
 
 export default async function ResumenPage() {
   const usuario = await exigirUsuario();
-  const [progreso, misiones, medallas, historial] = await Promise.all([
+  // La zona por GPS decide qué campañas «para ti» hay; el resto de los datos no la espera.
+  const extras = zonaDetectadaDe(Number(usuario.id))
+    .catch(() => null)
+    .then((zona) => obtenerExtrasDelResumen(usuario, zona));
+  const [progreso, misiones, medallas, historial, datosNuevos] = await Promise.all([
     obtenerResumenDeProgreso(usuario.id),
     obtenerMisiones(usuario.id),
     obtenerPantallaDeMedallas(usuario.id),
     obtenerHistorialDeExp(usuario.id),
+    extras,
   ]);
 
   if (!progreso) return <Aviso que="tu progreso" />;
 
+  const hoy = hoyEnTepic();
   const rutas = {
-    progreso: rutaDePantalla("trayectoria"),
+    rangos: rutaDePantalla("trayectoria"),
     misiones: rutaDePantalla("misiones"),
     medallas: rutaDePantalla("medallas"),
     historial: rutaDePantalla("historial"),
   };
-  const enlace = (label: string, href: string | null) => (href ? [{ label, href }] : undefined);
-  const conNivel = medallas ? medallas.medallas.filter((m) => m.nivel > 0).length : null;
 
   return (
-    <div className="space-y-5">
-      <RangoCompacto progreso={progreso} enlace={rutas.progreso} idDelTitulo="resumen-rango" textoDelEnlace={T.verRangos} />
+    <div className="space-y-4">
+      <EncabezadoDelResumen
+        progreso={progreso}
+        misiones={misiones}
+        campana={datosNuevos.campana}
+        hoy={hoy}
+        expMinimaPorAporte={datosNuevos.expMinimaPorAporte}
+      />
 
-      <section aria-label="Tus cifras" className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
-        <MetricCard
-          label={T.cifras.exp}
-          ayuda={<Ayuda concepto="exp" />}
-          value={historial ? nf.format(historial.total) : "—"}
-          links={enlace(T.cifras.historial, rutas.historial)}
-        />
-        <MetricCard
-          label={T.cifras.misiones}
-          value={misiones ? nf.format(misiones.total) : "—"}
-          links={enlace(T.cifras.verMisiones, rutas.misiones)}
-        />
-        <MetricCard
-          label={T.cifras.medallas}
-          ayuda={<Ayuda concepto="medallas" />}
-          value={medallas && conNivel !== null ? T.cifras.deTotal(conNivel, medallas.medallas.length) : "—"}
-          links={enlace(T.cifras.verMedallas, rutas.medallas)}
-        />
-      </section>
+      <SeccionDeExp
+        progreso={progreso}
+        historial={historial}
+        extras={datosNuevos}
+        rutas={{ rangos: rutas.rangos, historial: rutas.historial }}
+        hoy={hoy}
+        ayer={sumarDias(hoy, -1)}
+      />
 
-      <div className="grid gap-5 lg:grid-cols-[1.45fr_1fr]">
-        {misiones ? (
-          <MisionesDelResumen diarias={misiones.diarias} semanales={misiones.semanales} enlace={rutas.misiones} />
-        ) : (
-          <Aviso que="tus misiones" />
-        )}
-        <div className={TARJETA}>
-          <RachaSemanal racha={progreso.racha} accion={<CalendarioDeRacha racha={progreso.racha} />} />
-        </div>
-      </div>
+      {misiones ? <SeccionDeMisiones misiones={misiones} enlace={rutas.misiones} /> : <Aviso que="tus misiones" />}
 
-      {historial ? (
-        <ExpReciente movimientos={historial.pagina.movimientos.slice(0, MOVIMIENTOS_RECIENTES)} enlace={rutas.historial} />
-      ) : (
-        <Aviso que="tu EXP" />
-      )}
+      {medallas ? <SeccionDeLogros medallas={medallas} enlace={rutas.medallas} /> : <Aviso que="tus logros" />}
+
+      <SeccionDeRacha racha={progreso.racha} minutosParaMedianoche={datosNuevos.minutosParaMedianoche} />
     </div>
   );
 }

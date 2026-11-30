@@ -94,6 +94,10 @@ export const TEXTOS = {
       etiqueta: "Qué es la racha máxima",
       texto: "Es tu racha más larga. Es la que piden los rangos y el logro Llama Constante.",
     },
+    aportaronHoy: {
+      etiqueta: "Qué significa «aportaron hoy»",
+      texto: "Son las personas distintas que enviaron un aporte a esta campaña hoy. Solo vemos el total, nunca quiénes.",
+    },
     protector: {
       etiqueta: "Qué es un protector",
       texto: "Cuida tu racha un día que no envíes aportes. Se usa solo. Puedes tener hasta 3 y los ganas en algunas misiones semanales difíciles.",
@@ -868,8 +872,13 @@ export const TEXTOS = {
     cerrar: "Cerrar",
   },
 
-  /** Pestaña Resumen de «Mi progreso» (2026-11-23; lienzo «Resumen e Inicio compacto», aprobado el mismo día). */
+  /**
+   * Pestaña Resumen de «Mi progreso» (2026-11-23; lienzo «Resumen e Inicio compacto»). Rehecha el 2026-11-29 con las
+   * decisiones del 28 nov (lienzo «Resumen con mejoras»): encabezado «uno más», metas a pocos aportes con su parte
+   * rayada, avance dotado y norma social. Tono: «uno más», sin nombrar marcas y sin presionar (RF-GAM-62).
+   */
   resumen: {
+    // Los textos de RangoCompacto, que sigue en /inicio.
     rango: (actual: number, total: number) => `Rango ${n(actual)} de ${n(total)}`,
     etapa: (etapa: number) => `Etapa ${n(etapa)} de tu avatar`,
     paraCompletar: "Para completar tu rango",
@@ -878,39 +887,95 @@ export const TEXTOS = {
     ultimoRango: "Llegaste al último rango.",
     verProgreso: "Ver tu progreso",
     verRangos: "Ver tus rangos",
-    cifras: {
-      exp: "EXP total",
-      racha: "Racha",
-      dias: (dias: number) => (dias === 0 ? "Sin racha" : `${n(dias)} ${dias === 1 ? "día" : "días"}`),
-      maxima: (dias: number) => `Máxima: ${n(dias)} ${dias === 1 ? "día" : "días"}`,
-      misiones: "Misiones completadas",
-      medallas: "Logros conseguidos",
-      deTotal: (valor: number, total: number) => `${n(valor)} de ${n(total)}`,
-      historial: "Historial",
-      verMisiones: "Misiones",
-      verMedallas: "Logros",
+
+    /** «a 1 aporte»: lo que le falta a una meta cercana. Solo sale con 3 aportes o menos (lib/gamificacion/uno-mas.ts). */
+    aUnAporte: (aportes: number) => `a ${n(aportes)} ${plural(aportes, "aporte", "aportes")}`,
+    /** Lo que lee el lector de pantalla de una barra con parte rayada. */
+    barra: (hecho: number, meta: number, aportes: number | null) =>
+      `${n(hecho)} de ${n(meta)}.${aportes === null ? "" : ` ${plural(aportes, "Falta", "Faltan")} ${n(aportes)} ${plural(aportes, "aporte", "aportes")}; la parte rayada es lo que sumaría el próximo.`}`,
+
+    /** Encabezado oscuro. Las frases rotan un día cada una (indiceDeFraseDelDia): título y texto van juntos. */
+    hero: {
+      frases: [
+        { titulo: "¡Un aporte más!", texto: "Mira todo lo que pasa con un aporte más." },
+        { titulo: "¡Uno más y sigues avanzando!", texto: "Mira lo que se mueve con tu próximo aporte." },
+        { titulo: "¡Casi, casi! Uno más", texto: "Un aporte, varias metas que avanzan." },
+        { titulo: "¿Listo para uno más?", texto: "Mira todo lo que se enciende con uno más." },
+        { titulo: "¡Uno más y a celebrar!", texto: "Un aporte bien hecho mueve todo esto." },
+      ],
+      primerAporte: { titulo: "Tu primer aporte", texto: "Con uno solo empieza tu camino." },
+      racha: {
+        /** Con la racha sin contar hoy: a cuánto llega si envías un aporte. */
+        alargar: (dias: number) => `Racha a ${n(dias)} ${plural(dias, "día", "días")}`,
+        antesDeMedianoche: "antes de medianoche",
+        /** Hoy ya cuenta. */
+        mantiene: (dias: number) => `Racha de ${n(dias)} ${plural(dias, "día", "días")}`,
+        yaCuenta: "hoy ya cuenta",
+        empezar: "Empieza tu racha",
+        conUnAporte: "con un aporte hoy",
+      },
+      mision: { lista: "Misión lista" },
+      rango: { titulo: (numero: number) => `Rango ${n(numero)}`, yaLlevas: (cumplidos: number, total: number) => `ya llevas ${n(cumplidos)} de ${n(total)}` },
+      aportar: "Aportar",
+      elegirCampana: "Elige una campaña para aportar",
+      /** «Calidad del agua · 18 aportaron hoy»; sin la cifra (menos del umbral) va solo el nombre. */
+      campana: (nombre: string, aportaronHoy: number | null) => (aportaronHoy === null ? nombre : `${nombre} · ${n(aportaronHoy)} aportaron hoy`),
     },
+
+    exp: {
+      titulo: "EXP total",
+      semana: (exp: number) => `+${n(exp)} esta semana`,
+      historial: "Historial →",
+      paraCompletarTu: "Para completar tu",
+      rangoN: (numero: number) => `rango ${n(numero)}`,
+      /** «Ya llevas el 82 %»: el avance es real, sin regalar nada. */
+      yaLlevas: (porcentaje: number) => `Ya llevas el ${n(porcentaje)} %.`,
+      unaFotoSuma: (minima: number, maxima: number) => `Una foto suma de ${n(minima)} a ${n(maxima)}.`,
+      cumplida: "Ya tienes la EXP que pide tu rango.",
+      /** El rango no pide EXP (o ya la tiene) y se dice lo que sí pide. */
+      otrosRequisitos: (cumplidos: number, total: number) => `Llevas ${n(cumplidos)} de ${n(total)} requisitos.`,
+      recientes: "EXP reciente",
+      vacio: "Todavía no ganas EXP. La ganas cuando aceptan un aporte tuyo o completas una misión.",
+    },
+
     misiones: {
-      titulo: "Misiones",
-      /** Subtítulo: el Resumen muestra solo las más cerca de completarse (2026-11-23). */
-      masCerca: (cuantas: number) => (cuantas === 1 ? "La más cerca de completarse" : `Las ${n(cuantas)} más cerca de completarse`),
+      titulo: "Misiones completadas",
+      /** «1 a un aporte de completarse»; solo cuenta las que de verdad se cumplen con un aporte. */
+      aUnAporte: (cuantas: number) => `${n(cuantas)} a un aporte de completarse`,
       cuenta: (hoy: number, totalHoy: number, semana: number, totalSemana: number) =>
         `Hoy ${n(hoy)} de ${n(totalHoy)} · Esta semana ${n(semana)} de ${n(totalSemana)}`,
+      verTodas: "Todas tus misiones →",
       diaria: "Diaria",
       semanal: "Semanal",
-      terminaEn: (tiempo: string) => `Termina en ${tiempo}`,
+      dificil: "Difícil",
       sinMisiones: "Por ahora no tienes misiones.",
       todasCompletas: "Completaste todas tus misiones de hoy y de esta semana.",
-      avance: (progreso: number, objetivo: number) => `${n(progreso)} de ${n(objetivo)}`,
-      completada: "Completada",
-      dificil: "Difícil",
-      verTodas: "Ver todas tus misiones →",
+      /** Tarjeta punteada: las que no caben en las dos tarjetas. «1 misión más hoy · Envía un audio». */
+      masMisiones: (cuantas: number, periodicidad: "diaria" | "semanal", primera: string) =>
+        `${n(cuantas)} ${plural(cuantas, "misión", "misiones")} más ${periodicidad === "diaria" ? "hoy" : "esta semana"} · ${primera}`,
     },
-    exp: {
-      titulo: "EXP reciente",
-      vacio: "Todavía no ganas EXP. La ganas cuando aceptan un aporte tuyo o completas una misión.",
-      verHistorial: "Ver historial de EXP →",
+
+    logros: {
+      titulo: "Logros por alcanzar",
+      total: (total: number) => `de ${n(total)}`,
+      aPuntoDeSubir: (cuantos: number) => `${cuantos === 1 ? "1 está muy cerca" : `${n(cuantos)} están muy cerca`} de subir`,
+      verTodos: "Todos tus logros →",
+      sinCerca: "Sigue aportando: tus próximos logros aparecerán aquí.",
+      /** Línea de cada tarjeta: el nivel al que va. «Hacia Brote»; con nombres «Nivel 2», «Hacia el nivel 2». */
+      hacia: (nivel: string) => (/^nivel \d+$/i.test(nivel.trim()) ? `Hacia el ${nivel.trim().toLowerCase()}` : `Hacia ${nivel}`),
+      faltan: (cuantos: number) => `${n(cuantos)} más`,
     },
+
+    racha: {
+      titulo: "Racha",
+      /** «Aporta hoy: se apaga en 5 h»: solo con racha y sin aporte hoy. */
+      seApaga: (tiempo: string) => `Aporta hoy: se apaga en ${tiempo}`,
+      protectores: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "protector", "protectores")}`,
+      maxima: (dias: number) => `Máxima: ${n(dias)} ${plural(dias, "día", "días")}`,
+      verCalendario: "Ver calendario →",
+      hoy: "Hoy",
+    },
+
     error: (que: string) => `Todavía no podemos mostrar ${que}. Intenta de nuevo en unos minutos.`,
   },
 
