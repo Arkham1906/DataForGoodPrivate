@@ -12,7 +12,7 @@ import { pool } from "@/lib/db";
 import type { Periodo } from "@/lib/periodo";
 import { condicionDePeriodo, limitesDelPeriodo } from "@/lib/series-de-tiempo";
 import { pendientesDelPanel } from "@/lib/pendientes/del-panel";
-import { DIAS_DE_ESPERA_DE_UN_APORTE, type Pendiente } from "@/lib/pendientes/tipos";
+import { type Pendiente } from "@/lib/pendientes/tipos";
 
 export type Rango = { desde: string; hasta: string };
 
@@ -242,13 +242,6 @@ export async function obtenerResumenDelSistema(periodo: Periodo): Promise<Resume
     texto: `${plural(n, "decisión", "decisiones")} de datos abiertos`,
     detalle: "Campañas terminadas: decide si sus datos se publican en el catálogo abierto.",
     href: "/supervisar",
-    tono: "aviso",
-  }));
-  agregar("aportes", (n) => ({
-    clave: "aportes",
-    texto: `${plural(n, "aporte espera", "aportes esperan")} revisión hace más de ${DIAS_DE_ESPERA_DE_UN_APORTE} días`,
-    detalle: "Los revisa quien creó la campaña o su revisor; quizá convenga recordárselo.",
-    href: "/aportes?etapa=pendientes",
     tono: "aviso",
   }));
   agregar("tematicas", (n) => ({

@@ -46,12 +46,8 @@ export const SECCIONES_DEL_PANEL: Seccion[] = [
   { clave: "tickets", titulo: "Tickets de supervisores", descripcion: "Sanciones y decisiones de datos abiertos que pidieron los supervisores: no se aplican hasta que las apruebas." },
   { clave: "supervision", titulo: "Supervisión", descripcion: "Campañas sin supervisor o a tu cargo y decisiones de datos abiertos." },
   { clave: "moderacion", titulo: "Moderación", descripcion: "Reportes y apelaciones que esperan una decisión." },
-  { clave: "aportes", titulo: "Aportes sin revisar", descripcion: "Campañas con aportes que esperan revisión hace más de una semana." },
   { clave: "catalogo", titulo: "Temáticas, subtemáticas y organizaciones", descripcion: "Propuestas que solo tú apruebas o rechazas." },
 ];
-
-/** Días que un aporte puede esperar revisión antes de salir en los pendientes del panel (antes en lib/sistema/resumen.ts). */
-export const DIAS_DE_ESPERA_DE_UN_APORTE = 7;
 
 /** Días de espera desde los que un pendiente pasa a "pronto" y a "urgente". */
 export const DIAS_PARA_PRONTO = 3;
@@ -59,8 +55,6 @@ export const DIAS_PARA_URGENTE = 7;
 /** Días antes del cierre desde los que una fecha límite es "pronto" y "urgente". */
 export const DIAS_DE_CIERRE_PRONTO = 7;
 export const DIAS_DE_CIERRE_URGENTE = 2;
-/** Cuántos pendientes caben en el recuadro del menú lateral antes de "Ver todos". */
-export const PENDIENTES_EN_EL_MENU = 3;
 
 const ORDEN_DE_URGENCIA: Record<Urgencia, number> = { urgente: 0, pronto: 1, normal: 2 };
 
@@ -113,29 +107,3 @@ export type AvisoDePendientes = {
   enlace?: { href: string; etiqueta: string };
   cierre?: string;
 };
-
-/**
- * El recuadro del menú con los pendientes (2026-11-24): los PENDIENTES_EN_EL_MENU más urgentes y "Ver todos (N)" a la
- * pantalla de pendientes. Sin pendientes, la sugerencia (si hay) o la frase de siempre.
- */
-export function avisoConPendientes(
-  pendientes: Pendiente[],
-  opciones: { verTodos: string; frase: AvisoDePendientes; sugerencia?: Pendiente | null; encabezado?: (n: number) => string },
-): AvisoDePendientes {
-  const n = pendientes.length;
-  if (n > 0) {
-    const encabezado = opciones.encabezado ?? ((total: number) => (total === 1 ? "Tienes 1 pendiente:" : `Tienes ${total} pendientes:`));
-    return {
-      texto: encabezado(n),
-      renglones: pendientes.slice(0, PENDIENTES_EN_EL_MENU).map((p) => ({ texto: p.texto, href: p.href, urgencia: p.urgencia })),
-      enlace: { href: opciones.verTodos, etiqueta: n > PENDIENTES_EN_EL_MENU ? `Ver todos (${n})` : "Ver pendientes" },
-    };
-  }
-  if (opciones.sugerencia) {
-    return {
-      texto: "Te puede interesar:",
-      renglones: [{ texto: `${opciones.sugerencia.texto} (${opciones.sugerencia.detalle?.toLowerCase() ?? ""})`.replace(" ()", ""), href: opciones.sugerencia.href }],
-    };
-  }
-  return opciones.frase;
-}
