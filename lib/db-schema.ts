@@ -20,6 +20,8 @@ import { PARAMETROS_GAMIFICACION_V2 } from "@/lib/gamificacion/exp-reglas";
 import { PROPOSITOS } from "@/lib/campanas/proposito";
 import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
+import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
+import { OBJETOS_DEL_AVATAR, erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 
 /**
  * Único lugar donde se define el DDL de cada tabla. Antes estaba duplicado
@@ -2177,7 +2179,68 @@ export async function ensureObjetosTables(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS usuario_objetos_usuario_idx ON usuario_objetos (usuario_id);
     CREATE INDEX IF NOT EXISTS usuario_objetos_objeto_idx ON usuario_objetos (objeto_id);
+
+    -- Avatar único (2026-11-29, L2): de dónde sale cada objeto («rango» o «sorpresa») y una sola copia por persona.
+    -- categoria guarda la ranura (cabeza, cuello, espalda, mano, compania). Antes de la regla no se entregaba ninguno;
+    -- si quedara algún duplicado, se conserva el primero.
+    ALTER TABLE objetos ADD COLUMN IF NOT EXISTS origen VARCHAR(20);
+    DELETE FROM usuario_objetos a USING usuario_objetos b
+      WHERE a.usuario_id = b.usuario_id AND a.objeto_id = b.objeto_id AND a.id > b.id;
+    CREATE UNIQUE INDEX IF NOT EXISTS usuario_objetos_unico_idx ON usuario_objetos (usuario_id, objeto_id);
+
+    -- Apariencia del avatar («Cómo te ves») y lo que lleva puesto, un objeto por ranura (decisiones del 28 nov).
+    -- Sin fila: apariencia por defecto (lib/gamificacion/avatar-capas.ts). El peinado se valida contra el cuerpo en
+    -- lib/gamificacion/avatar.ts. usuario_objetos.equipado no se usa: lo equipado vive aquí.
+    CREATE TABLE IF NOT EXISTS usuario_avatar (
+      usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
+      cuerpo VARCHAR(10) NOT NULL DEFAULT 'hombre' CHECK (cuerpo IN ('hombre', 'mujer')),
+      piel SMALLINT NOT NULL DEFAULT 1 CHECK (piel BETWEEN 1 AND 3),
+      peinado VARCHAR(20) NOT NULL DEFAULT 'lienzo',
+      cabeza_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
+      cuello_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
+      espalda_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
+      mano_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
+      mano_pose VARCHAR(10) NOT NULL DEFAULT 'colgado' CHECK (mano_pose IN ('colgado', 'mano')),
+      compania_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
+      actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
   `);
+  await sincronizarObjetosDelAvatar();
+}
+
+/**
+ * Copia lib/datos/objetos-avatar.json a `objetos` (2026-11-29). Un objeto del avatar que sale del JSON se desactiva:
+ * quien ya lo tiene lo conserva en su historial. Con un error en el JSON, la tabla se queda como estaba.
+ */
+async function sincronizarObjetosDelAvatar(): Promise<void> {
+  const errores = erroresDeObjetosDelAvatar(OBJETOS_DEL_AVATAR, RANGOS_DEL_CATALOGO.length);
+  if (errores.length > 0) {
+    console.error(`lib/datos/objetos-avatar.json no se aplicó:\n${errores.join("\n")}`);
+    return;
+  }
+  // rango_exclusivo es único: primero se libera el de los que cambian de rango para no chocar a mitad del recorrido.
+  await pool.query(
+    `UPDATE objetos SET rango_exclusivo = NULL WHERE origen IS NOT NULL AND NOT (clave = ANY($1::text[]))`,
+    [OBJETOS_DEL_AVATAR.map((o) => o.clave)],
+  );
+  for (const o of OBJETOS_DEL_AVATAR) {
+    await pool.query(
+      `UPDATE objetos SET rango_exclusivo = NULL WHERE rango_exclusivo = $2 AND clave <> $1`,
+      [o.clave, o.rango ?? null],
+    );
+    await pool.query(
+      `INSERT INTO objetos (clave, nombre, categoria, origen, rango_exclusivo, activo)
+       VALUES ($1, $2, $3, $4, $5, true)
+       ON CONFLICT (clave) DO UPDATE SET
+         nombre = EXCLUDED.nombre, categoria = EXCLUDED.categoria, origen = EXCLUDED.origen,
+         rango_exclusivo = EXCLUDED.rango_exclusivo, activo = true`,
+      [o.clave, o.nombre, o.ranura, o.origen, o.rango ?? null],
+    );
+  }
+  await pool.query(
+    `UPDATE objetos SET activo = false WHERE origen IS NOT NULL AND NOT (clave = ANY($1::text[]))`,
+    [OBJETOS_DEL_AVATAR.map((o) => o.clave)],
+  );
 }
 
 /** Copia lib/datos/rangos.json a la tabla. Con un error en el JSON, la tabla se queda como estaba. */
@@ -2190,14 +2253,17 @@ async function sincronizarRangos(): Promise<void> {
   for (const r of RANGOS_DEL_CATALOGO) {
     const q = r.requisitos;
     await pool.query(
-      `INSERT INTO rangos (numero, nombre, descripcion, req_exp, req_aportes, req_excelentes, req_excepcionales, req_racha, req_misiones)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+      `INSERT INTO rangos (numero, nombre, descripcion, req_exp, req_aportes, req_excelentes, req_excepcionales, req_racha, req_misiones,
+                           etapa_avatar)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
        ON CONFLICT (numero) DO UPDATE SET
          nombre = EXCLUDED.nombre, descripcion = COALESCE(EXCLUDED.descripcion, rangos.descripcion),
+         etapa_avatar = EXCLUDED.etapa_avatar,
          req_exp = EXCLUDED.req_exp, req_aportes = EXCLUDED.req_aportes, req_excelentes = EXCLUDED.req_excelentes,
          req_excepcionales = EXCLUDED.req_excepcionales, req_racha = EXCLUDED.req_racha, req_misiones = EXCLUDED.req_misiones,
          actualizado_en = NOW()`,
-      [r.numero, r.nombre, r.descripcion, q.exp, q.aportes, q.sobresalientes, q.excepcionales, q.racha, q.misiones],
+      // Etapa visual del avatar (2026-11-29): 6 etapas, en los rangos 1, 5, 9, 13, 17 y 20 (lib/gamificacion/avatar-capas.ts).
+      [r.numero, r.nombre, r.descripcion, q.exp, q.aportes, q.sobresalientes, q.excepcionales, q.racha, q.misiones, etapaVisual(r.numero)],
     );
   }
 }

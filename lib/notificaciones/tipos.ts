@@ -18,6 +18,8 @@ export type TipoDeNotificacion =
   // Subió de rango, o una medalla subió de nivel (lib/gamificacion/evaluacion.ts, RF-GAM-49, 61, 62; 2026-11-09).
   | "rango_ascenso"
   | "medalla_nivel"
+  // Objetos del avatar de rangos ya alcanzados antes de que existieran (lib/gamificacion/evaluacion.ts, 2026-11-29).
+  | "objetos_retroactivos"
   // A las 16:00 sin aporte de hoy (lib/gamificacion/racha.ts, RF-GAM-61; 2026-11-10): con racha de 2 días o más,
   // para cuidarla; sin racha, para empezarla.
   | "racha_en_riesgo"
@@ -57,6 +59,8 @@ export type TipoDeNotificacion =
   // A los supervisores (./avisos-a-supervisores.ts): llegó un reporte o una campaña entró a revisión.
   | "reporte_nuevo"
   | "campana_por_revisar"
+  // Al supervisor: el SuperUsuario le asignó una campaña en revisión (lib/supervision/asignacion.ts, 2026-11-30).
+  | "campana_asignada"
   // Al supervisor de la campaña: el creador guardó ajustes en la campaña que pausó la supervisión.
   | "campana_editada"
   // Datos abiertos (lib/supervision/datos-abiertos.ts): al supervisor, por decidir; al creador, el resultado.
@@ -165,6 +169,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     // Necesitas hacer algo (revisar, aceptar o atender tu campaña).
     case "invitacion_revisor":
     case "campana_por_revisar":
+    case "campana_asignada":
     case "datos_por_decidir":
     case "reporte_nuevo":
     case "campana_editada":

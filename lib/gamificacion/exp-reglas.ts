@@ -34,22 +34,21 @@ export function redondearExp(valor: number): number {
 export type CalculoDeExp = {
   base: number;
   multCalidad: number;
-  multCampana: number;
   bonificacionPotenciador: number;
   factor: number;
   exp: number;
 };
 
 /**
- * EXP = redondeo(base × multiplicador de calificación × factor), con factor = 1 + bonificación del potenciador +
- * (multiplicador de campaña − 1), tope `factorMaximo` (RF-GAM-03). Un tipo sin EXP base en los parámetros da 0.
+ * EXP = redondeo(base × multiplicador de calificación × factor), con factor = 1 + bonificación del potenciador, tope
+ * `factorMaximo` (RF-GAM-03). Un tipo sin EXP base en los parámetros da 0.
+ * Desde el 2026-11-28 el multiplicador de campaña ya no entra al factor: se retiraron las campañas especiales
+ * (SRS v1.5, RA-GAM-05 y RA-GAM-33). Los movimientos que ya lo llevan conservan su `mult_campana`.
  */
 export function calcularExpDeAporte(
   entrada: {
     tipo: string;
     calificacion: CalificacionDeAporte;
-    /** Multiplicador de la campaña especial vigente al enviar; 1 si no hay. */
-    multCampana: number;
     /** Bonificación del potenciador vigente al enviar; 0 si no hay (RF-GAM-36). */
     bonificacionPotenciador: number;
   },
@@ -57,15 +56,14 @@ export function calcularExpDeAporte(
 ): CalculoDeExp {
   const base = parametros.expBase[entrada.tipo as TipoDeAporte] ?? 0;
   const multCalidad = parametros.multiplicadorCalificacion[String(entrada.calificacion) as "1"] ?? 1;
-  const multCampana = Math.max(1, entrada.multCampana);
   const bonificacionPotenciador = Math.max(0, entrada.bonificacionPotenciador);
-  const factor = Math.min(parametros.factorMaximo, 1 + bonificacionPotenciador + (multCampana - 1));
-  return { base, multCalidad, multCampana, bonificacionPotenciador, factor, exp: redondearExp(base * multCalidad * factor) };
+  const factor = Math.min(parametros.factorMaximo, 1 + bonificacionPotenciador);
+  return { base, multCalidad, bonificacionPotenciador, factor, exp: redondearExp(base * multCalidad * factor) };
 }
 
 /**
  * Bono por completar la cuota (RF-GAM-37, 38): el porcentaje de la EXP de referencia (base × calificación de los
- * aportes que cumplieron la cuota, sin potenciador ni campaña), entre el mínimo y el máximo. null si la cuota es
+ * aportes que cumplieron la cuota, sin potenciador), entre el mínimo y el máximo. null si la cuota es
  * menor que la mínima: esa campaña no da bono.
  */
 export function bonoDeCuota(

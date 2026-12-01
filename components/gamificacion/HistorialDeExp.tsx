@@ -19,7 +19,8 @@ import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { BASE_PATH } from "@/lib/base-path";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
-import { NOMBRES_DE_ESTRELLAS, calificacionDesde } from "@/lib/aportes/calificacion";
+import { NOMBRES_DE_ESTRELLAS, calificacionDesde, type CalificacionDeAporte } from "@/lib/aportes/calificacion";
+import { EstrellasDeNivel } from "./CalificacionConNombre";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
@@ -77,6 +78,8 @@ const COLORES: Record<TipoDeMovimiento, string> = {
 type Fila = { etiqueta: string; valor: string; fuerte?: boolean };
 type Vista = {
   titulo: string;
+  /** Calificación del aporte, para sus estrellas junto al título (solo en aportes). */
+  calificacion?: CalificacionDeAporte | null;
   origen: string;
   filas: Fila[];
   nota: string | null;
@@ -97,12 +100,17 @@ function vistaDe(m: MovimientoDeExp): Vista {
     const filas: Fila[] = [];
     if (m.calculo) {
       const { base, multCalidad, factor, bonificacionPotenciador, multCampana } = m.calculo;
-      filas.push({ etiqueta: T.detalle.calculo, valor: T.calculoAporte(base, nombreTipo, multCalidad, calificacion, factor, m.exp), fuerte: true });
+      filas.push({
+        etiqueta: T.detalle.calculo,
+        valor: T.calculoAporte(base, nombreTipo, multCalidad, calificacion ? NOMBRES_DE_ESTRELLAS[calificacion] : null, factor, m.exp),
+        fuerte: true,
+      });
       if (factor !== 1) filas.push({ etiqueta: T.detalle.factor, valor: T.factorAporte(bonificacionPotenciador, multCampana) });
     }
     if (m.aporte?.enviadoEn) filas.push({ etiqueta: T.detalle.enviado, valor: fechaYHora(m.aporte.enviadoEn) });
     return {
-      titulo: calificacion ? T.tituloAporte(nombreTipo, calificacion, NOMBRES_DE_ESTRELLAS[calificacion]) : T.tituloAporteSinDatos,
+      titulo: calificacion ? T.tituloAporte(nombreTipo, NOMBRES_DE_ESTRELLAS[calificacion]) : T.tituloAporteSinDatos,
+      calificacion,
       origen: campana ?? T.campanaBorrada,
       filas,
       nota: m.descontado ? T.notaDescontado(fechaCorta(m.descontado.en)) : null,
@@ -404,7 +412,10 @@ function FilaDeMovimiento({
           </svg>
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
-          <span className="truncate text-[14.5px] font-bold text-system-900 max-md:text-sm">{v.titulo}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[14.5px] font-bold text-system-900 max-md:text-sm">{v.titulo}</span>
+            {v.calificacion && <EstrellasDeNivel valor={v.calificacion} />}
+          </span>
           <span className="truncate text-[12.5px] text-system-600 max-md:text-xs">
             {/* En teléfono la hora va primero: un nombre de campaña largo la cortaba. */}
             <span className="md:hidden">{HORA.format(new Date(m.creadoEn))} · </span>

@@ -40,6 +40,8 @@ export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Se
   // La respuesta a un ticket de supervisión (2026-11-24): es parte del trabajo del supervisor.
   "ticket_aprobado",
   "ticket_rechazado",
+  // El SuperUsuario le asignó una campaña para supervisar (2026-11-30): también es trabajo del supervisor.
+  "campana_asignada",
   "campana_baneo",
   "campana_desbaneo",
   "invitacion_revisor",

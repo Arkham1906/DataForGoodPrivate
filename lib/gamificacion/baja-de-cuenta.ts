@@ -27,6 +27,7 @@ const TABLAS_DEL_PERFIL = [
   "medalla_ascensos",
   "medallas_usuario",
   "rango_ascensos",
+  "usuario_avatar",
   "usuario_objetos",
   "usuario_contadores",
   "campana_cuota_bonos",

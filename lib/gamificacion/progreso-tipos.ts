@@ -81,12 +81,22 @@ export type RangoSiguiente = {
   textoQueFalta: string;
 };
 
+/** Avatar de Inicio y del sendero de rangos (2026-11-29; plan avatar-inicio-sendero). Etapa visual 1-6 por el mayor rango. */
+export type AvatarDeProgreso = {
+  etapa: number;
+  totalDeEtapas: number;
+  /** "/api/avatar/retrato?v=…" (sin BASE_PATH); null mientras no existan las capas en el disco. */
+  retrato: string | null;
+};
+
 export type ResumenDeProgreso = {
   rangoActual: number;
   totalDeRangos: number;
   nombreDelRango: string;
   /** Etapa del avatar de gamificación: la del mayor rango alcanzado (RF-GAM-23); no retrocede. */
   etapaDelAvatar: number;
+  /** Avatar nuevo (retrato y etapa de 6); el Resumen sigue usando etapaDelAvatar. */
+  avatar: AvatarDeProgreso;
   /** null en el último rango. */
   siguiente: RangoSiguiente | null;
   /** Rango actual, siguiente y avistado, en ese orden; los que no existan (fin de la trayectoria) no vienen. */

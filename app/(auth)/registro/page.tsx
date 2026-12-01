@@ -12,6 +12,7 @@ import PasswordInput from "@/components/ui/PasswordInput";
 import { REGLAS_DE_CONTRASENA } from "@/lib/reglas-contrasena";
 import { BASE_PATH } from "@/lib/base-path";
 import { conDestino } from "@/lib/redireccion";
+import { PASOS_DEL_REGISTRO } from "@/lib/gamificacion/enfoque-activo";
 
 function GoogleLogo() {
   return (
@@ -107,16 +108,14 @@ function RegistroForm() {
         <h1 className="text-xl font-extrabold text-system-900">Crea tu cuenta</h1>
         <p className="mt-1 text-[13px] text-system-600">Con tu cuenta puedes aportar a campañas y crear las tuyas.</p>
         <p className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-brand-600">
-          Paso 1 de 5 · Tus datos
+          {`Paso 1 de ${PASOS_DEL_REGISTRO} · Tus datos`}
         </p>
       </div>
 
       <div className="my-5 flex gap-1.5">
-        <div className="h-1 flex-1 rounded-pill bg-brand-600" />
-        <div className="h-1 flex-1 rounded-pill bg-system-200" />
-        <div className="h-1 flex-1 rounded-pill bg-system-200" />
-        <div className="h-1 flex-1 rounded-pill bg-system-200" />
-        <div className="h-1 flex-1 rounded-pill bg-system-200" />
+        {Array.from({ length: PASOS_DEL_REGISTRO }, (_, i) => (
+          <div key={i} className={`h-1 flex-1 rounded-pill ${i < 1 ? "bg-brand-600" : "bg-system-200"}`} />
+        ))}
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col">

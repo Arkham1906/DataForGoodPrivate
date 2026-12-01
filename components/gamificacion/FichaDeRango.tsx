@@ -12,6 +12,7 @@ import {
   type RequisitoDeRango,
 } from "@/lib/gamificacion/rangos";
 import InsigniaDeRango from "./InsigniaDeRango";
+import { recompensasDelAvatar } from "@/lib/gamificacion/avatar-recompensas";
 import { claseDeVentana } from "@/components/ui/ventana-emergente";
 
 const CHIP: Record<DatosDeFicha["estado"], { texto: string; tono: "default" | "ok" | "info" }> = {
@@ -100,6 +101,17 @@ function ListaDeAvance({ requisitos }: { requisitos: AvanceDeRequisito[] }) {
   );
 }
 
+/** Lo que el avatar gana al llegar a un rango: la regla está en lib/gamificacion/avatar-recompensas.ts. */
+function RecompensasDelAvatar({ numero, total, pasado }: { numero: number; total: number; pasado: boolean }) {
+  return (
+    <>
+      {recompensasDelAvatar(numero, total, pasado).map((r) => (
+        <Recompensa key={r.clave} titulo={r.titulo} detalle={r.detalle} />
+      ))}
+    </>
+  );
+}
+
 function Recompensa({ titulo, detalle }: { titulo: string; detalle?: string }) {
   return (
     <li className="rounded-lg border border-system-200 bg-system-50 px-3.5 py-2.5">
@@ -151,13 +163,13 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
         {!ultimo && (
           <Seccion id="ficha-rango-pide" titulo="Para completarlo y tu avance">
             <ListaDeAvance requisitos={ficha.requisitos} />
-            <p className="text-[14px] text-system-500">Un aporte de 5★ también cuenta en «4★ o más».</p>
+            <p className="text-[14px] text-system-500">Un aporte Excepcional también cuenta como Sobresaliente o superior.</p>
           </Seccion>
         )}
         {!ultimo && (
           <Seccion id="ficha-rango-recibiras" titulo={`Al completarlo pasas al rango ${ficha.numero + 1}`}>
             <ul className="space-y-2">
-              <Recompensa titulo="La siguiente etapa de tu avatar" detalle={TEXTOS.camino.avatarDetalle} />
+              <RecompensasDelAvatar numero={ficha.numero + 1} total={total} pasado={false} />
               <Recompensa titulo={`Insignia del rango ${ficha.numero + 1}`} detalle="Su emblema, aparte de tu avatar." />
               {ficha.numero + 2 <= total && (
                 <Recompensa
@@ -197,7 +209,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
         </Seccion>
         <Seccion id="ficha-rango-recibiste" titulo="Lo que recibiste al llegar">
           <ul className="space-y-2">
-            <Recompensa titulo={`Etapa ${ficha.etapaDelAvatar} de tu avatar`} detalle="Tu avatar pasó por esta etapa al llegar." />
+            <RecompensasDelAvatar numero={ficha.numero} total={total} pasado />
             <Recompensa titulo={`Insignia del rango ${ficha.numero}`} detalle="Su emblema, aparte de tu avatar." />
           </ul>
         </Seccion>
@@ -215,7 +227,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
         <Descripcion texto={ficha.descripcion} />
         <Seccion id="ficha-rango-recibiras" titulo="Al llegar recibes">
           <ul className="space-y-2">
-            <Recompensa titulo={`Etapa ${ficha.etapaDelAvatar} de tu avatar`} detalle={TEXTOS.camino.avatarDetalle} />
+            <RecompensasDelAvatar numero={ficha.numero} total={total} pasado={false} />
             <Recompensa titulo={`Insignia del rango ${ficha.numero}`} detalle="Su emblema, aparte de tu avatar." />
             <Recompensa
               titulo={ultimo ? `Los ${total} rangos completos` : `El rango ${ficha.numero + 1} completo`}
@@ -329,10 +341,14 @@ export default function FichaDeRango({
               <div className="min-w-0">
                 <Tag tone={chip.tono}>{ficha.estado === "oculto" && ficha.numero >= total ? "El último rango" : chip.texto}</Tag>
                 <h2 id="ficha-rango-titulo" className="mt-1.5 text-xl font-extrabold leading-tight">
-                  <span className="block text-[14px] font-semibold text-brand-200">
-                    Rango {ficha.numero} de {total}
-                  </span>
-                  {ficha.estado === "avistado" || ficha.estado === "oculto" ? "Nombre por descubrir" : ficha.nombre}
+                  {ficha.estado === "actual" ? (
+                    `Rango ${ficha.numero} de ${total}`
+                  ) : (
+                    <>
+                      <span className="block text-[14px] font-semibold text-brand-200">Rango {ficha.numero} de {total}</span>
+                      {ficha.estado === "avistado" || ficha.estado === "oculto" ? "Nombre por descubrir" : ficha.nombre}
+                    </>
+                  )}
                 </h2>
               </div>
             </div>

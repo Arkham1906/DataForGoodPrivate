@@ -2,7 +2,7 @@
 // Server Component: todo viene de obtenerResumenDeProgreso() (lib/gamificacion/progreso.ts).
 
 import ButtonLink from "@/components/ui/ButtonLink";
-import type { ResumenDeProgreso } from "@/lib/gamificacion/progreso-tipos";
+import type { AvatarDeProgreso, ResumenDeProgreso } from "@/lib/gamificacion/progreso-tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import Ayuda from "./Ayuda";
 import AvatarDeGamificacion from "./AvatarDeGamificacion";
@@ -16,7 +16,10 @@ export default function RangoCompacto({
   idDelTitulo = "rango-compacto",
   conAyuda = false,
   textoDelEnlace = T.verProgreso,
+  avatar,
 }: {
+  /** Avatar nuevo (retrato y etapa de 6). Sin él, el marcador y la etapa de siempre (el Resumen no lo pasa). */
+  avatar?: AvatarDeProgreso;
   progreso: ResumenDeProgreso;
   /** A dónde lleva el botón (Inicio: al Resumen; Resumen: a Rangos); sin enlace no hay botón. */
   enlace: string | null;
@@ -32,11 +35,12 @@ export default function RangoCompacto({
       className="flex flex-wrap items-center gap-x-5 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm md:flex-nowrap md:px-5"
     >
       <div className="flex min-w-0 flex-[1_1_220px] items-center gap-3.5">
-        <AvatarDeGamificacion etapa={progreso.etapaDelAvatar} tamano="md" />
+        <AvatarDeGamificacion etapa={avatar?.etapa ?? progreso.etapaDelAvatar} retrato={avatar?.retrato} tamano="md" />
         <div className="min-w-0">
           <p className="flex items-center gap-1 text-[12.5px] text-system-600">
             <span>
-              {T.rango(progreso.rangoActual, progreso.totalDeRangos)} · {T.etapa(progreso.etapaDelAvatar)}
+              {T.rango(progreso.rangoActual, progreso.totalDeRangos)} ·{" "}
+              {avatar ? TEXTOS.avatar.etapa(avatar.etapa, avatar.totalDeEtapas) : T.etapa(progreso.etapaDelAvatar)}
             </span>
             {conAyuda && <Ayuda concepto="rango" />}
           </p>

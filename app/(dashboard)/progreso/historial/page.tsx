@@ -15,7 +15,8 @@ import { obtenerHistorialDeExp } from "@/lib/gamificacion/historial-exp";
 import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
 import type { FichaDeRangoActual } from "@/lib/gamificacion/rangos";
 import type { ReglasDeExp } from "@/lib/gamificacion/historial-exp-tipos";
-import { NOMBRES_DE_ESTRELLAS, calificacionDesde } from "@/lib/aportes/calificacion";
+import { calificacionDesde } from "@/lib/aportes/calificacion";
+import CalificacionConNombre from "@/components/gamificacion/CalificacionConNombre";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import type { TipoDeAporte } from "@/lib/gamificacion/exp-reglas";
 import { TEXTOS } from "@/lib/gamificacion/textos";
@@ -63,9 +64,7 @@ function ComoSeCalcula({ reglas, hayDescuentos }: { reglas: ReglasDeExp; hayDesc
           const calificacion = calificacionDesde(m.calificacion);
           return (
             <div key={m.calificacion} className="contents">
-              <dt>
-                {m.calificacion}★ {calificacion ? NOMBRES_DE_ESTRELLAS[calificacion] : ""}
-              </dt>
+              <dt>{calificacion ? <CalificacionConNombre valor={calificacion} /> : m.calificacion}</dt>
               <dd className="font-mono font-bold">{T.comoMultiplicador(m.multiplicador)}</dd>
             </div>
           );

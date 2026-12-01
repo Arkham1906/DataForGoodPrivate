@@ -4,9 +4,14 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { elegirEnfoque, obtenerEstadoDelEnfoque } from "@/lib/gamificacion/enfoque";
+import { ENFOQUE_ACTIVO } from "@/lib/gamificacion/enfoque-activo";
+
+// Con el enfoque retirado (28 nov) la ruta no existe para nadie.
+const RETIRADO = () => NextResponse.json({ error: "No encontrado" }, { status: 404 });
 
 // GET — enfoque actual, desde cuándo se puede cambiar y las opciones que se pueden elegir.
 export async function GET() {
+  if (!ENFOQUE_ACTIVO) return RETIRADO();
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
@@ -21,6 +26,7 @@ export async function GET() {
 
 // PUT { enfoque: "<clave>" } — elige o cambia el enfoque. 409 con puedeCambiarDesde si aún no pasan los días de espera.
 export async function PUT(request: Request) {
+  if (!ENFOQUE_ACTIVO) return RETIRADO();
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });

@@ -25,7 +25,7 @@ export async function obtenerExpPorTipo(pedidos: readonly string[]): Promise<Exp
   return {
     tipos: (elegidos.length > 0 ? elegidos : TIPOS).map((tipo) => {
       const exps = CALIFICACIONES.map(
-        (calificacion) => calcularExpDeAporte({ tipo, calificacion, multCampana: 1, bonificacionPotenciador: 0 }, vigentes.valores).exp,
+        (calificacion) => calcularExpDeAporte({ tipo, calificacion, bonificacionPotenciador: 0 }, vigentes.valores).exp,
       );
       return { tipo, minimo: Math.min(...exps), maximo: Math.max(...exps) };
     }),

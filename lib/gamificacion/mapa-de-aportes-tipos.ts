@@ -10,10 +10,9 @@ export type EstadoDelAporteEnElMapa = "aceptado" | "pendiente" | "rechazado";
 export type DesgloseDeExp = {
   base: number;
   multCalidad: number;
-  /** base × calidad × factor = EXP. El factor junta potenciador y campaña especial, con tope (exp-reglas.ts). */
+  /** base × calidad × factor = EXP. El factor es el del potenciador, con tope (exp-reglas.ts). */
   factor: number;
   conPotenciador: boolean;
-  conCampanaEspecial: boolean;
 };
 
 export type AporteEnElMapa = {
@@ -49,8 +48,6 @@ export type CampanaEnElMapa = {
   cuota: number | null;
   /** Bono de cuota concedido (RF-GAM-37); null si no hay. */
   bonoDeCuota: number | null;
-  /** Multiplicador de campaña especial vigente hoy; null si no es especial ahora. */
-  especial: number | null;
   /** Aportes tuyos de la campaña, del más reciente al más antiguo. */
   aportes: AporteEnElMapa[];
 };

@@ -26,6 +26,9 @@
 // campaña completada (Cumbres). El SRS no lo dice; se tomó así porque RF-GAM-39 liga la campaña completada al bono.
 // TODO(dominio): la cuota es campanas.quota_per_user, como en las misiones; falta confirmar que es la meta por
 // persona y no un límite (SRS, anexo A.4).
+// El multiplicador de campaña especial ya no se aplica (2026-11-28; SRS v1.5, RA-GAM-05 y RA-GAM-33): los movimientos
+// nuevos guardan mult_campana en NULL y los anteriores conservan el suyo. El «tope diario de XP» de dominio.md § 7 no
+// tiene valor y no está en el SRS: no se aplica.
 
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
@@ -33,7 +36,6 @@ import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { calificacionDesde } from "@/lib/aportes/calificacion";
 import { SQL_SANCION_BLOQUEANTE } from "@/lib/sanciones";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
-import { multiplicadorDeXp } from "@/lib/campanas/especial";
 import type { NuevaNotificacion } from "@/lib/notificaciones/notificaciones";
 import { bonoDeCuota, calcularExpDeAporte, redondearExp } from "./exp-reglas";
 import { leerParametros } from "./parametros";
@@ -135,18 +137,16 @@ async function otorgar(client: Consultor, aporteId: number | string): Promise<Nu
     tematica: string | null;
     cuota: number;
     cierre: string | null;
-    dia_de_envio: string;
   }>(
     `SELECT a.user_id, a.status, a.file_type, a.calificacion, a.exp_otorgada, a.campaign_id,
             (a.reviewed_at >= $2) AS tras_lanzamiento,
             c.status AS campana_status, c.name AS campana_nombre, c.tematica, c.quota_per_user AS cuota,
-            to_char(c.end_date, 'YYYY-MM-DD') AS cierre,
-            to_char(a.submitted_at AT TIME ZONE $3, 'YYYY-MM-DD') AS dia_de_envio
+            to_char(c.end_date, 'YYYY-MM-DD') AS cierre
       FROM aportes a
       JOIN campanas c ON c.id = a.campaign_id
       WHERE a.id = $1
       FOR NO KEY UPDATE OF a`,
-    [aporteId, parametros.lanzamiento.toISOString(), ZONA_DE_CAMPANAS],
+    [aporteId, parametros.lanzamiento.toISOString()],
   );
   const aporte = rows[0];
   if (!aporte || aporte.status !== "aceptado" || aporte.user_id == null || aporte.exp_otorgada !== null) return [];
@@ -189,8 +189,6 @@ async function otorgar(client: Consultor, aporteId: number | string): Promise<Nu
     {
       tipo: aporte.file_type,
       calificacion,
-      // La campaña especial vigente el día en que se envió, como el potenciador (RN-GAM-04).
-      multCampana: await multiplicadorDeXp(aporte.campaign_id, aporte.dia_de_envio),
       bonificacionPotenciador: potenciador?.bonificacion ?? 0,
     },
     parametros.valores,
@@ -212,7 +210,7 @@ async function otorgar(client: Consultor, aporteId: number | string): Promise<Nu
       calculo.base,
       calificacion,
       calculo.multCalidad,
-      calculo.multCampana,
+      null, // mult_campana: ya no se escribe (anexo A.4)
       potenciador?.id ?? null,
       potenciador ? calculo.bonificacionPotenciador : null,
       calculo.factor,

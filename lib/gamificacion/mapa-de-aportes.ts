@@ -4,13 +4,12 @@
 //   cálculo guardado en exp_movimientos (RF-GAM-07).
 // - Por campaña: sus subtemáticas aprobadas (etiquetasDeCampanas, la misma regla que el resto del sistema: a quien
 //   aporta no le llegan las pendientes), meta (goal_contributions), aceptados de todas las personas y los tuyos (RF-GAM-88), cuota y bono de
-//   cuota (campana_cuota_bonos, solo 'concedido'), y el multiplicador de campaña especial vigente hoy.
+//   cuota (campana_cuota_bonos, solo 'concedido'). Sin campaña especial desde el 2026-11-28 (se retiraron, RA-GAM-05).
 // - Los anónimos no llevan user_id: no aparecen (RN-GAM-26). Solo los ve quien aportó (RF-GAM-77).
 
 import { pool } from "@/lib/db";
 import { calificacionDesde } from "@/lib/aportes/calificacion";
 import { etiquetasDeCampanas } from "@/lib/etiquetas/catalogo";
-import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import type {
   AporteEnElMapa,
   CampanaEnElMapa,
@@ -41,7 +40,6 @@ type FilaDeAporte = {
   mult_calidad: number | null;
   factor: number | null;
   potenciador_id: number | null;
-  mult_campana: number | null;
 };
 
 type FilaDeCampana = {
@@ -52,7 +50,6 @@ type FilaDeCampana = {
   quota_per_user: number | null;
   aprobados_de_todos: number;
   bono: number | null;
-  especial: number | null;
 };
 
 /** El mapa completo de una persona. null si falla (se loguea el error): la página sigue sin el mapa. */
@@ -61,11 +58,10 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
     const [aportesR, campanasR, interesesR, subInteresR] = await Promise.all([
       pool.query<FilaDeAporte>(
         `SELECT a.id, a.campaign_id, a.file_type, a.description, a.status, a.calificacion, a.exp_otorgada, a.submitted_at,
-                m.exp_base, m.mult_calidad::float8 AS mult_calidad, m.factor::float8 AS factor, m.potenciador_id,
-                m.mult_campana::float8 AS mult_campana
+                m.exp_base, m.mult_calidad::float8 AS mult_calidad, m.factor::float8 AS factor, m.potenciador_id
           FROM aportes a
           LEFT JOIN LATERAL (
-            SELECT exp_base, mult_calidad, factor, potenciador_id, mult_campana
+            SELECT exp_base, mult_calidad, factor, potenciador_id
               FROM exp_movimientos
               WHERE aporte_id = a.id AND tipo = 'aporte'
               ORDER BY id DESC LIMIT 1
@@ -79,13 +75,10 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
                 c.quota_per_user,
                 (SELECT COUNT(*)::int FROM aportes t WHERE t.campaign_id = c.id AND t.status = 'aceptado') AS aprobados_de_todos,
                 (SELECT b.bono FROM campana_cuota_bonos b
-                  WHERE b.campana_id = c.id AND b.usuario_id = $1 AND b.estado = 'concedido') AS bono,
-                (SELECT e.multiplicador FROM campana_especial e
-                  WHERE e.campana_id = c.id
-                    AND (NOW() AT TIME ZONE $2)::date BETWEEN e.inicio AND e.fin) AS especial
+                  WHERE b.campana_id = c.id AND b.usuario_id = $1 AND b.estado = 'concedido') AS bono
           FROM campanas c
           WHERE c.id IN (SELECT DISTINCT campaign_id FROM aportes WHERE user_id = $1)`,
-        [usuarioId, ZONA_DE_CAMPANAS],
+        [usuarioId],
       ),
       pool.query<{ intereses: unknown }>(`SELECT intereses FROM usuarios WHERE id = $1`, [usuarioId]),
       pool.query<{ nombre: string }>(
@@ -116,7 +109,6 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
                 multCalidad: Number(f.mult_calidad),
                 factor: Number(f.factor),
                 conPotenciador: f.potenciador_id != null,
-                conCampanaEspecial: Number(f.mult_campana ?? 1) > 1,
               }
             : null,
         enviadoEn: new Date(f.submitted_at).toISOString(),
@@ -140,7 +132,6 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
           aprobadosTuyos: aportes.filter((a) => a.estado === "aceptado").length,
           cuota: c.quota_per_user != null && c.quota_per_user > 0 ? Number(c.quota_per_user) : null,
           bonoDeCuota: c.bono != null ? Number(c.bono) : null,
-          especial: c.especial != null && Number(c.especial) > 1 ? Number(c.especial) : null,
           aportes,
         };
       })

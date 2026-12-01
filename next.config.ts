@@ -11,9 +11,11 @@ const nextConfig: NextConfig = {
   // completo a la imagen. No hay servidor personalizado en este repo, así
   // que es compatible (ver AGENTS.md).
   output: "standalone",
-  // /api/docs/spec lee openapi.yaml con fs; sin esto no llega a la imagen.
+  // /api/docs/spec lee openapi.yaml con fs; sin esto no llega a la imagen. Lo mismo las capas del avatar
+  // (recursos/avatar/, fuera de public/ para no servir etapas ocultas: lib/gamificacion/avatar-capas.ts).
   outputFileTracingIncludes: {
     "/api/docs/spec": ["./openapi.yaml"],
+    "/api/avatar/**": ["./recursos/avatar/**/*"],
   },
   basePath,
   experimental: {

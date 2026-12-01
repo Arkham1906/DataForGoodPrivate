@@ -21,6 +21,8 @@ export type AccionAuditada =
   | "sancion.restaurar"
   | "supervision.revertir"
   | "supervision.tomar"
+  // El SuperUsuario asignó una campaña en revisión libre a un supervisor (lib/supervision/asignacion.ts, 2026-11-30).
+  | "supervision.asignar"
   | "supervision.dictaminar"
   // Pausar, reanudar o finalizar una campaña desde la supervisión (lib/supervision/estado-por-supervision.ts).
   | "supervision.pausar"

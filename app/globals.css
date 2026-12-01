@@ -68,6 +68,10 @@
   --color-fuego-50: #fff7ed;
   --color-fuego-100: #ffedd5;
   --color-fuego-200: #fed7aa;
+  /* 2026-11-29: el naranja del Resumen (racha y botón Aportar); los mismos valores que --fuego-* de .celebracion. */
+  --color-fuego-300: #fdba74;
+  --color-fuego-400: #fb923c;
+  --color-fuego-600: #ea580c;
   --color-fuego-700: #c2410c;
   --color-fuego-800: #9a3412;
   /* Success: verdes (también el botón principal) */

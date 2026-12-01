@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
 import Skeleton from "@/components/ui/Skeleton";
 import Tag from "@/components/ui/Tag";
-import { NOMBRES_DE_ESTRELLAS } from "@/lib/aportes/calificacion";
+import CalificacionConNombre from "./CalificacionConNombre";
 import { BASE_PATH } from "@/lib/base-path";
 import type { CalendarioDeRachaDelMes, DiaDelCalendario } from "@/lib/gamificacion/mi-progreso-tipos";
 import { MAXIMO_DE_PROTECTORES, PROTECTORES_ACTIVOS, type ResumenDeRacha } from "@/lib/gamificacion/progreso-tipos";
@@ -117,7 +117,12 @@ function DetalleDelDia({ dia }: { dia: DiaDelCalendario }) {
                 {a.descripcion}
                 <span className="block text-system-600">
                   {a.campana}
-                  {a.calificacion && ` · ${a.calificacion}★ ${NOMBRES_DE_ESTRELLAS[a.calificacion]}`}
+                  {a.calificacion && (
+                    <>
+                      {" · "}
+                      <CalificacionConNombre valor={a.calificacion} className="align-[-1px]" />
+                    </>
+                  )}
                 </span>
               </span>
               <span className={`shrink-0 font-bold ${a.exp ? "text-success-800" : "text-system-600"}`}>
@@ -131,7 +136,16 @@ function DetalleDelDia({ dia }: { dia: DiaDelCalendario }) {
   );
 }
 
-export default function CalendarioDeRacha({ racha }: { racha: ResumenDeRacha }) {
+export default function CalendarioDeRacha({
+  racha,
+  texto = "Ver calendario de racha",
+  className = "self-start py-1 text-[12.5px] font-bold text-brand-700 hover:underline",
+}: {
+  racha: ResumenDeRacha;
+  /** Lo que dice el botón (el Resumen dice «Ver calendario →»). */
+  texto?: string;
+  className?: string;
+}) {
   const dialogo = useRef<HTMLDialogElement>(null);
   const peticion = useRef<AbortController | null>(null);
   const [calendario, setCalendario] = useState<CalendarioDeRachaDelMes | null>(null);
@@ -172,8 +186,8 @@ export default function CalendarioDeRacha({ racha }: { racha: ResumenDeRacha }) 
 
   return (
     <>
-      <button type="button" onClick={abrir} aria-haspopup="dialog" className="self-start py-1 text-[12.5px] font-bold text-brand-700 hover:underline">
-        Ver calendario de racha
+      <button type="button" onClick={abrir} aria-haspopup="dialog" className={className}>
+        {texto}
       </button>
       <dialog
         ref={dialogo}

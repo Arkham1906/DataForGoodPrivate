@@ -2,6 +2,7 @@
 // Server Component. Datos: obtenerCampanaParaRoot() y, en revisión, obtenerCampanasSimilares(). Botones en acciones.tsx.
 // Participantes y panel de cualquier campaña que ya recolecta, la haya aceptado él u otro supervisor.
 // Activa o pausada: pausar (con motivo), reanudar y finalizar (con motivo), en EstadoComoSuperUsuario.
+// En revisión y libre: "Asignar a un supervisor" (asignar.tsx, 2026-11-30), con opcionesDeAsignacion().
 
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import Link from "next/link";
@@ -16,6 +17,8 @@ import { BackLink } from "../_ui";
 import { quienOrganiza } from "@/lib/campanas/organizacion";
 import { textoDelProposito } from "@/lib/campanas/proposito";
 import AccionesDeSupervision, { DatosAbiertosComoSuperUsuario, EstadoComoSuperUsuario } from "./acciones";
+import AsignarSupervisor from "./asignar";
+import { opcionesDeAsignacion } from "@/lib/supervision/asignacion";
 import type { Metadata } from "next";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { BASE_PATH } from "@/lib/base-path";
@@ -52,7 +55,11 @@ export default async function SupervisarCampanaPage({
   const campaign = await obtenerCampanaParaRoot(campaignId);
   if (!campaign) notFound();
   const claveDeReporte = reportes === `campana-${campaignId}` ? reportes : null;
-  const similares = campaign.status === "en_revision" ? await obtenerCampanasSimilares(campaign.id) : null;
+  const enRevisionLibre = campaign.status === "en_revision" && campaign.supervision === "libre";
+  const [similares, asignacion] = await Promise.all([
+    campaign.status === "en_revision" ? obtenerCampanasSimilares(campaign.id) : null,
+    enRevisionLibre ? opcionesDeAsignacion(campaign.id) : null,
+  ]);
 
   const currentStatus = statusMap[campaign.status as keyof typeof statusMap] ?? { label: "En revisión", tone: "warn" };
   const dataTypes = campaign.dataTypes.length > 0 ? campaign.dataTypes : ["texto"];
@@ -122,6 +129,15 @@ export default async function SupervisarCampanaPage({
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">
         La decisión queda registrada como tomada por el SuperUsuario.
       </div>
+
+      {asignacion?.asignable && (
+        <AsignarSupervisor
+          campaignId={campaign.id}
+          nombre={campaign.name}
+          tematica={asignacion.tematica}
+          supervisores={asignacion.supervisores}
+        />
+      )}
 
       {claveDeReporte && campaign.creatorId && (
         <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4">

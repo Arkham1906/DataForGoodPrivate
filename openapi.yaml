@@ -853,6 +853,9 @@ paths:
           las nombra y el creador las ve en el rechazo. `sancion` es opcional: `STRIKE` (aviso, sigue la escala),
           `SUSPENSION_TEMPORAL` con `dias` 2 o 7, o `BANEO_DE_CAMPANA`; deja un reporte ya resuelto en la
           bandeja de la supervisión. `reportada` ya no se acepta (2026-10-16).
+          Al aceptar (2026-11-30): `notaParaCreador` (opcional, hasta 1000; llega al creador en el aviso) y
+          `campanaRelacionadaId` (opcional; debe estar entre `GET /api/campanas/{id}/similares`, si no 400).
+          409 si la campaña dejó de estar en revisión mientras tanto.
         - **Supervisor que la supervisa (2026-10-15):** `{ "action": "pausar" | "finalizar", "motivo": "..." }`
           (motivo obligatorio, hasta 500 caracteres) sobre una activa (pausar) o activa/pausada (finalizar), y
           `{ "action": "reanudar" }` sobre una que pausó la supervisión. Avisa al creador con el motivo.
@@ -871,6 +874,8 @@ paths:
                     action: { type: string, enum: [tomar, aceptada, rechazada, pausar, reanudar, finalizar] }
                     motivo: { type: string, maxLength: 500 }
                     motivoDeLista: { type: string, description: "Solo al rechazar: motivo de la lista." }
+                    notaParaCreador: { type: string, maxLength: 1000, description: "Solo al aceptar: mensaje opcional para el creador." }
+                    campanaRelacionadaId: { type: string, pattern: '^\d{1,9}$', description: "Solo al aceptar: campaña relacionada opcional, una de las similares." }
                     similares:
                       type: array
                       items: { type: string, pattern: '^\d{1,9}$' }
@@ -888,6 +893,7 @@ paths:
               reanudar: { value: { status: activa } }
               programar: { value: { status: aceptada } }
               tomar: { value: { action: tomar } }
+              aceptarConMensaje: { value: { action: aceptada, notaParaCreador: Hay una campaña parecida que puede servirte de referencia, campanaRelacionadaId: "12" } }
               rechazar: { value: { action: rechazada, motivoDeLista: Pide datos personales o sensibles, motivo: Pide la CURP de cada participante } }
               rechazarPorSimilar: { value: { action: rechazada, motivoDeLista: Ya existe una campaña similar, motivo: Las dos piden fotos de baches en Tepic, similares: ["12"] } }
               rechazarConSancion: { value: { action: rechazada, motivoDeLista: Engaño o fraude, pide datos para otro fin, sancion: { tipo: SUSPENSION_TEMPORAL, dias: 2 } } }
@@ -2225,6 +2231,157 @@ paths:
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   # ---------------------------------------------------------------- Progreso
+  /api/avatar:
+    get:
+      tags: [Progreso]
+      summary: Avatar de la cuenta propia
+      description: |
+        (2026-11-29, Andrey; `lib/gamificacion/avatar.ts`) Solo la persona ve su avatar. Devuelve la etapa visual
+        (1 a 6, por el mayor rango alcanzado), la apariencia («Cómo te ves» y lo que lleva puesto en cada ranura),
+        las opciones (cuerpos, tonos de piel, peinados por cuerpo, ranuras y poses de la mano), los objetos que tiene
+        y la URL del retrato (sin basePath; `null` si aún no hay imágenes).
+      responses:
+        "200":
+          description: Estado del avatar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/EstadoDelAvatar" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudo leer el avatar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    put:
+      tags: [Progreso]
+      summary: Cambiar la apariencia o equipar un objeto
+      description: |
+        Todos los campos son opcionales. `equipar` pone o quita (`objeto: null`) un objeto en una ranura; solo
+        objetos que la persona tiene y de esa ranura. El peinado se valida contra el cuerpo. Guarda en
+        `usuario_avatar` y responde lo mismo que `GET`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cuerpo: { type: string, enum: [hombre, mujer] }
+                piel: { type: integer, minimum: 1, maximum: 3 }
+                peinado: { type: string }
+                equipar:
+                  type: object
+                  required: [ranura, objeto]
+                  properties:
+                    ranura: { type: string, enum: [cabeza, cuello, espalda, mano, compania] }
+                    objeto: { type: string, nullable: true, description: Clave del objeto, o null para quitarlo }
+                    pose: { type: string, enum: [colgado, mano] }
+            example: { equipar: { ranura: cabeza, objeto: null } }
+      responses:
+        "200":
+          description: Avatar guardado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/EstadoDelAvatar" }
+        "400":
+          description: Cuerpo inválido, o un valor u objeto que no se puede usar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudo guardar el avatar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/manifiesto:
+    get:
+      tags: [Progreso]
+      summary: Capas del avatar que la cuenta propia puede ver
+      description: |
+        (2026-11-29) Para que la pantalla Avatar sepa qué hojas pedir a `/api/avatar/capas/`. Quita las capas de
+        etapas que la persona aún no alcanza y las de objetos que no tiene (RNF-GAM-14). Lleva `etapa`, `huella`
+        (cambia con cada render de las imágenes) y `retrato`, más las capas visibles.
+      responses:
+        "200":
+          description: Manifiesto visible
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: El avatar aún no tiene imágenes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo leer el avatar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/capas/{ruta}:
+    get:
+      tags: [Progreso]
+      summary: Una hoja de capas del avatar
+      description: |
+        (2026-11-29) Imagen WebP de `recursos/avatar/` (p. ej. `frente/etapa_hombre_e1.webp`; la ruta puede tener
+        varios segmentos). Solo archivos listados en el manifiesto, de una etapa ya alcanzada y, si es de un objeto,
+        de uno que la persona tiene; si no, 404, igual que si no existiera. `?v=<huella>` permite guardarla mucho tiempo.
+      parameters:
+        - { name: ruta, in: path, required: true, schema: { type: string } }
+        - { name: v, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: La imagen
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No existe o la persona no puede verla todavía
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/iconos/{clave}:
+    get:
+      tags: [Progreso]
+      summary: Icono de un objeto del avatar
+      description: |
+        (2026-11-29) Icono de un objeto que la persona ya tiene, recortado de su propia capa
+        (`lib/gamificacion/avatar-iconos.ts`), para las casillas de la pantalla Avatar. De uno que aún no gana
+        responde 404, igual que si no existiera (RNF-GAM-14).
+      parameters:
+        - { name: clave, in: path, required: true, schema: { type: string } }
+        - { name: v, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: El icono
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No existe o la persona no lo tiene
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/retrato:
+    get:
+      tags: [Progreso]
+      summary: Retrato del avatar para Inicio
+      description: |
+        (2026-11-29) Cabeza y hombros del avatar de la cuenta propia, de frente, armado con sus capas (WebP de
+        128 px, `sharp`). La URL que da `GET /api/avatar` lleva `?v=<versión>`, que cambia con el render, la etapa
+        y la apariencia: por eso se guarda un año (`immutable`).
+      parameters:
+        - { name: v, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: El retrato
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: El avatar aún no tiene imágenes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo armar el retrato
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /api/progreso/enfoque:
     get:
       tags: [Progreso]
@@ -2235,6 +2392,9 @@ paths:
         cambiarlo (`null` si ya puede o si aún no elige) y las opciones activas en el orden del catálogo
         (`lib/datos/enfoques.json`). Lo usan el paso 5 de `/bienvenida`, la ventana para cuentas sin enfoque y
         "Tu enfoque" de `/cuenta`. Responde el objeto sin envolver en `data`.
+
+        **Retirada el 2026-11-28** (`ENFOQUE_ACTIVO = false` en `lib/gamificacion/enfoque-activo.ts`): hoy `GET`
+        y `PUT` responden 404 `{ error: "No encontrado" }` para todos. El código se conserva por si se retoma.
       responses:
         "200":
           description: Estado del enfoque
@@ -2464,6 +2624,22 @@ components:
         nombre: { type: string, example: DataTracker }
         subtitulo: { type: string }
         descripcion: { type: string }
+    EstadoDelAvatar:
+      type: object
+      description: Avatar de gamificación de la cuenta propia (2026-11-29, `lib/gamificacion/avatar.ts`).
+      properties:
+        etapa: { type: integer, minimum: 1, maximum: 6 }
+        apariencia: { type: object, additionalProperties: true, description: "Cuerpo, piel, peinado y lo equipado en cada ranura" }
+        opciones:
+          type: object
+          properties:
+            cuerpos: { type: array, items: { type: string } }
+            pieles: { type: array, items: { type: integer } }
+            peinados: { type: object, additionalProperties: true, description: Peinados por cuerpo }
+            ranuras: { type: array, items: { type: string } }
+            poses: { type: array, items: { type: string } }
+        objetos: { type: array, items: { type: object, additionalProperties: true }, description: Objetos que tiene }
+        retrato: { type: string, nullable: true, example: "/api/avatar/retrato?v=abc123" }
     EstadoDelEnfoque:
       type: object
       properties:

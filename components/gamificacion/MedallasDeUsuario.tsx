@@ -12,7 +12,6 @@ import { useState } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { fondoDeAvance } from "@/lib/gamificacion/color-de-avance";
 import { GRUPOS_DE_MEDALLA, type MedallaCercaDeSubir, type MedallaEnPantalla } from "@/lib/gamificacion/medallas";
-import { imagenDeMedalla } from "@/lib/gamificacion/recursos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import FichaDeMedalla, { TONO_DE_ESTADO, estadoDeMedalla, imagenVisible } from "./FichaDeMedalla";
 
@@ -32,8 +31,11 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
       onClick={abrir}
       aria-haspopup="dialog"
       aria-label={T.tarjetaAria(m.nombre, estado.texto, siguiente, avance)}
-      className="flex h-full w-full flex-col items-center gap-2.5 rounded-lg border border-system-200 bg-white px-[18px] pt-5 pb-[18px] text-center transition-[transform,border-color,box-shadow] duration-150 ease-salida hover:border-brand-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 pointer-fine:hover:-translate-y-0.5 motion-reduce:pointer-fine:hover:translate-y-0 max-md:grid max-md:grid-cols-[72px_minmax(0,1fr)] max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-3 max-md:py-2.5 max-md:text-left"
+      className="relative flex h-full w-full flex-col items-center gap-2.5 rounded-lg border border-system-200 bg-white px-[18px] pt-5 pb-[18px] text-center transition-[transform,border-color,box-shadow] duration-150 ease-salida hover:border-brand-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 pointer-fine:hover:-translate-y-0.5 motion-reduce:pointer-fine:hover:translate-y-0 max-md:grid max-md:grid-cols-[72px_minmax(0,1fr)] max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-3 max-md:py-2.5 max-md:text-left"
     >
+      <span aria-hidden="true" className="absolute left-3 top-3 rounded-pill bg-system-100 px-2 py-0.5 font-mono text-[11.5px] font-bold text-system-700 max-md:left-2.5 max-md:top-2.5">
+        {T.nivelCorto(m.nivel)}
+      </span>
       {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
       <img
         src={imagenVisible(m)}
@@ -69,10 +71,30 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
 export default function MedallasDeUsuario({ medallas, cerca }: { medallas: MedallaEnPantalla[]; cerca: MedallaCercaDeSubir[] }) {
   const [abierta, setAbierta] = useState<string | null>(null);
   const grupos = GRUPOS_DE_MEDALLA.map((g) => ({ clave: g, medallas: medallas.filter((m) => m.grupo === g) })).filter((g) => g.medallas.length > 0);
+  const cercaDeSubir = cerca.flatMap((k) => {
+    const m = medallas.find((x) => x.clave === k.clave);
+    return m ? [m] : [];
+  });
 
   return (
     <>
-      <Encabezado medallas={medallas} cerca={cerca} abrir={setAbierta} />
+      <Encabezado medallas={medallas} />
+      {cercaDeSubir.length > 0 && (
+        <section aria-labelledby="medallas-cerca" className="flex flex-col gap-3">
+          <div className="flex items-baseline justify-between gap-3 px-1">
+            <h2 id="medallas-cerca" className="text-xl font-extrabold text-system-900 max-md:text-lg">
+              {T.cerca}
+            </h2>
+          </div>
+          <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5 max-md:grid-cols-1 max-md:gap-2">
+            {cercaDeSubir.map((m) => (
+              <li key={m.clave} className="flex">
+                <Tarjeta m={m} abrir={() => setAbierta(m.clave)} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {grupos.map((g) => {
         const con = g.medallas.filter((m) => m.nivel > 0).length;
         return (
@@ -98,16 +120,8 @@ export default function MedallasDeUsuario({ medallas, cerca }: { medallas: Medal
   );
 }
 
-/** Encabezado oscuro: medallas con nivel, niveles desbloqueados y «Más cerca de subir» (abre la misma ficha). */
-function Encabezado({
-  medallas,
-  cerca,
-  abrir,
-}: {
-  medallas: MedallaEnPantalla[];
-  cerca: MedallaCercaDeSubir[];
-  abrir: (clave: string) => void;
-}) {
+/** Encabezado oscuro: medallas con nivel y niveles desbloqueados. «Más cerca de subir» va en su propia sección, arriba. */
+function Encabezado({ medallas }: { medallas: MedallaEnPantalla[] }) {
   const conNivel = medallas.filter((m) => m.nivel > 0).length;
   const niveles = medallas.reduce((s, m) => s + m.nivel, 0);
   const totalDeNiveles = medallas.reduce((s, m) => s + m.niveles.length, 0);
@@ -136,46 +150,6 @@ function Encabezado({
           ))}
         </div>
       </div>
-      {cerca.length > 0 && <CercaDeSubir cerca={cerca} abrir={abrir} />}
     </section>
-  );
-}
-
-/** «Más cerca de subir»: las mismas tres de Inicio (medallasMasCercanas). */
-function CercaDeSubir({ cerca, abrir }: { cerca: MedallaCercaDeSubir[]; abrir: (clave: string) => void }) {
-  return (
-    <div>
-      <h3 className="mb-2.5 text-[15px] font-bold text-brand-100 max-md:text-sm">{T.cerca}</h3>      <ul className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-3 max-md:grid-cols-1 max-md:gap-2">
-        {cerca.map((k) => (
-          <li key={k.clave}>
-            <button
-              type="button"
-              onClick={() => abrir(k.clave)}
-              aria-haspopup="dialog"
-              className="flex w-full items-center gap-3.5 rounded-lg border border-brand-800 bg-brand-900 px-3.5 py-3 text-left transition-colors hover:bg-brand-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-200 max-md:gap-3 max-md:py-2.5"
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
-              <img
-                src={imagenDeMedalla(k.clave, k.imagen.nivel, k.imagen.nombre, 128, k.imagen.ilustracion)}
-                alt=""
-                width={56}
-                height={56}
-                className={`h-14 w-14 shrink-0 max-md:h-11 max-md:w-11 ${k.bloqueada ? "opacity-45 grayscale" : ""}`}
-              />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <strong className="text-[14.5px] max-md:text-sm">{k.nombre}</strong>
-                <span className="text-[12.5px] text-brand-100 max-md:text-xs">{T.faltanPara(k.umbral - k.valor, k.nivelSiguiente, T.unidad(k.mide, k.umbral - k.valor))}</span>
-                <span className="block h-1.5 overflow-hidden rounded-pill bg-brand-800">
-                  <span
-                    className="block h-full rounded-pill"
-                    style={{ width: `${Math.min(100, k.porcentaje)}%`, background: fondoDeAvance(k.porcentaje / 100, "oscuro") }}
-                  />
-                </span>
-              </span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
   );
 }

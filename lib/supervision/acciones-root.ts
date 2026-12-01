@@ -1,13 +1,14 @@
 "use server";
 
-// Server actions del SuperUsuario en /supervisar: dictaminar campañas (las toma al hacerlo), y
-// pausarlas, reanudarlas o finalizarlas.
+// Server actions del SuperUsuario en /supervisar: dictaminar campañas (las toma al hacerlo), asignar una libre a un
+// supervisor (2026-11-30, ./asignacion.ts), y pausarlas, reanudarlas o finalizarlas.
 // Cada una verifica la sesión raíz; la lógica está en ./decision.ts.
 
 import { revalidatePath } from "next/cache";
 import { DECISIONES_DE_DATOS_ABIERTOS, decidirDatosAbiertos, type DecisionDeDatosAbiertos } from "@/lib/supervision/datos-abiertos";
 
 import { hasRootSession } from "@/lib/rootSession";
+import { asignarCampanaASupervisor } from "@/lib/supervision/asignacion";
 import {
   ACCIONES_DE_SUPERVISION,
   registrarDecisionDeCampana,
@@ -45,6 +46,27 @@ export async function decidirComoSuperUsuario(
   if (!resultado.ok) return { ok: false, error: resultado.error };
 
   revalidatePath("/supervisar", "layout");
+  return { ok: true, mensaje: resultado.mensaje };
+}
+
+/**
+ * Asignar una campaña en revisión que nadie ha tomado a un supervisor que la tiene en su alcance temático
+ * (2026-11-30, a pedido del usuario). Reglas en ./asignacion.ts.
+ */
+export async function asignarSupervisorComoSuperUsuario(
+  campanaId: string,
+  supervisorId: number,
+): Promise<ResultadoDeSupervision> {
+  if (!(await hasRootSession())) throw new Error("No autorizado");
+  if (!/^\d{1,9}$/.test(campanaId) || !Number.isInteger(supervisorId) || supervisorId <= 0) {
+    return { ok: false, error: "Petición inválida." };
+  }
+
+  const resultado = await asignarCampanaASupervisor(campanaId, supervisorId);
+  if (!resultado.ok) return resultado;
+
+  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/pendientes");
   return { ok: true, mensaje: resultado.mensaje };
 }
 
