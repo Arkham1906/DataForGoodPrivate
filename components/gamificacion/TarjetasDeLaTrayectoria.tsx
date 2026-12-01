@@ -36,13 +36,15 @@ export function TarjetaDelRangoActual({
   ficha,
   siguiente,
   onAbrir,
+  className = "",
 }: {
   ficha: FichaDeRangoActual;
   siguiente: FichaDeRangoSiguiente;
   onAbrir: (numero: number) => void;
+  className?: string;
 }) {
   return (
-    <section aria-labelledby="tu-rango-titulo" className={`flex min-w-0 flex-[2_1_520px] flex-col gap-4 p-6 max-md:p-4 ${TARJETA}`}>
+    <section aria-labelledby="tu-rango-titulo" className={`flex min-w-0 flex-[2_1_520px] flex-col gap-4 p-6 max-md:p-4 ${TARJETA} ${className}`}>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <Tag tone="ok">Tu rango</Tag>
@@ -62,7 +64,6 @@ export function TarjetaDelRangoActual({
         </p>
       </div>
 
-      <h3 className="-mb-2 text-sm font-extrabold text-system-900">Para completar tu rango {ficha.numero}</h3>
       <ul aria-label={`Lo que pide completar el rango ${ficha.numero}`}>
         {ficha.requisitos.map((r) => (
           <li key={r.clave} className="grid grid-cols-[20px_minmax(0,1fr)_auto] items-center gap-x-2.5 gap-y-1.5 border-t border-system-100 py-2.5">
@@ -70,6 +71,7 @@ export function TarjetaDelRangoActual({
             <span className="flex items-center gap-1 text-sm font-semibold text-system-900">
               {r.etiqueta}
               {r.clave === "racha" && <Ayuda concepto="rachaMaxima" />}
+              {r.clave === "excelentes" && <Ayuda concepto="sobresalientes" />}
             </span>
             <span className={`font-mono text-[13px] font-bold ${r.cumplido ? "text-success-800" : "text-system-900"}`}>{r.textoAvance}</span>
             <span className="col-start-2 col-end-4">
@@ -78,24 +80,23 @@ export function TarjetaDelRangoActual({
           </li>
         ))}
       </ul>
-      <p className="-mt-2 text-[12.5px] text-system-600">Un aporte Excepcional también cuenta como Sobresaliente o superior.</p>
 
       <div className="mt-auto flex flex-wrap gap-2.5 border-t border-system-100 pt-3.5">
         <ButtonLink href="/campanas" variant="primary">
           Aportar a una campaña
         </ButtonLink>
         <button type="button" onClick={() => onAbrir(siguiente.numero)} aria-haspopup="dialog" className={buttonClasses("secondary")}>
-          Ver la ficha del rango {siguiente.numero}
+          {TEXTOS.camino.verLoQueRecibes(siguiente.numero)}
         </button>
       </div>
     </section>
   );
 }
 
-export function TrayectoriaCompleta({ total }: { total: number }) {
+export function TrayectoriaCompleta({ total, className = "" }: { total: number; className?: string }) {
   const medallas = rutaDePantalla("medallas");
   return (
-    <section aria-labelledby="completa-titulo" className={`flex min-w-0 flex-[2_1_520px] flex-col gap-3 p-7 max-md:p-4 ${TARJETA}`}>
+    <section aria-labelledby="completa-titulo" className={`flex min-w-0 flex-[2_1_520px] flex-col gap-3 p-7 max-md:p-4 ${TARJETA} ${className}`}>
       <Tag tone="ok" className="self-start">
         {TEXTOS.camino.completoEtiqueta}
       </Tag>

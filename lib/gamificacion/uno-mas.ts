@@ -53,8 +53,11 @@ const MEDIDAS_DE_LOGRO_POR_APORTE: ReadonlySet<string> = new Set([
 ]);
 
 /** Aportes que faltan para completar una misión; null si no se puede decir en aportes o ya está completa. */
-export function aportesParaCompletarMision(m: Pick<MisionVigente, "mide" | "progreso" | "objetivo" | "completada">): number | null {
-  if (m.completada || !MEDIDAS_DE_MISION_POR_APORTE.has(m.mide)) return null;
+export function aportesParaCompletarMision(
+  m: Pick<MisionVigente, "mide" | "progreso" | "objetivo" | "completada" | "exigeFiltro">,
+): number | null {
+  // Las que piden una calificación, una descripción larga o una campaña de interés no se cumplen «con un aporte» seguro.
+  if (m.completada || m.exigeFiltro || !MEDIDAS_DE_MISION_POR_APORTE.has(m.mide)) return null;
   const faltan = m.objetivo - m.progreso;
   return faltan > 0 ? faltan : null;
 }

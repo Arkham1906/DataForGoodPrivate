@@ -90,6 +90,10 @@ export const TEXTOS = {
       texto:
         "Son los días seguidos en que envías al menos un aporte. El día cuenta desde que envías el aporte: no tienes que esperar a que lo acepten. Si un día no envías nada, vuelve a cero, salvo que tengas un protector.",
     },
+    sobresalientes: {
+      etiqueta: "Qué cuenta como Sobresaliente o superior",
+      texto: "Un aporte Excepcional también cuenta como Sobresaliente o superior.",
+    },
     rachaMaxima: {
       etiqueta: "Qué es la racha máxima",
       texto: "Es tu racha más larga. Es la que piden los rangos y el logro Llama Constante.",
@@ -279,6 +283,12 @@ export const TEXTOS = {
   /** Camino de rangos (pestaña Progreso), su tabla de requisitos y la ficha de cada rango. */
   camino: {
     /** Lo que el avatar gana al llegar a un rango (ficha de rango, 2026-11-29). */
+    /** Fila «Tu siguiente parada» del sendero: avisa que su ficha trae algo del avatar (2026-11-30). */
+    incluye: (partes: readonly string[]) => `Incluye ${partes.join(" y ")}`,
+    incluyeEtapa: "nueva etapa del avatar",
+    incluyeObjeto: "un objeto para tu avatar",
+    /** Botón de la tarjeta «Tu rango»: la ficha es el único lugar donde se ven las recompensas. */
+    verLoQueRecibes: (rango: number) => `Ver qué recibes en el rango ${n(rango)}`,
     etapaNueva: (etapa: number, total: number) => `Nueva etapa del avatar: etapa ${n(etapa)} de ${n(total)}`,
     etapaPasada: (etapa: number, total: number) => `Tu avatar pasó a la etapa ${n(etapa)} de ${n(total)}`,
     objeto: (nombre: string) => `Objeto para tu avatar: ${nombre}`,
@@ -908,7 +918,7 @@ export const TEXTOS = {
       primerAporte: { titulo: "Tu primer aporte", texto: "Con uno solo empieza tu camino." },
       racha: {
         /** Con la racha sin contar hoy: a cuánto llega si envías un aporte. */
-        alargar: (dias: number) => `Racha a ${n(dias)} ${plural(dias, "día", "días")}`,
+        alargar: (dias: number) => `Hoy llegas a ${n(dias)} ${plural(dias, "día", "días")}`,
         antesDeMedianoche: "antes de medianoche",
         /** Hoy ya cuenta. */
         mantiene: (dias: number) => `Racha de ${n(dias)} ${plural(dias, "día", "días")}`,
@@ -916,7 +926,7 @@ export const TEXTOS = {
         empezar: "Empieza tu racha",
         conUnAporte: "con un aporte hoy",
       },
-      mision: { lista: "Misión lista" },
+      mision: { lista: "Misión lista", alAceptarse: "al aceptarse" },
       rango: { titulo: (numero: number) => `Rango ${n(numero)}`, yaLlevas: (cumplidos: number, total: number) => `ya llevas ${n(cumplidos)} de ${n(total)}` },
       aportar: "Aportar",
       elegirCampana: "Elige una campaña para aportar",
@@ -928,12 +938,16 @@ export const TEXTOS = {
       titulo: "EXP total",
       semana: (exp: number) => `+${n(exp)} esta semana`,
       historial: "Historial →",
+      /** Barra de EXP: el rango pide más que EXP, así que se dice «EXP para tu rango», no «para completar». */
+      expPara: "EXP para tu",
       paraCompletarTu: "Para completar tu",
       rangoN: (numero: number) => `rango ${n(numero)}`,
       /** «Ya llevas el 82 %»: el avance es real, sin regalar nada. */
       yaLlevas: (porcentaje: number) => `Ya llevas el ${n(porcentaje)} %.`,
       unaFotoSuma: (minima: number, maxima: number) => `Una foto suma de ${n(minima)} a ${n(maxima)}.`,
-      cumplida: "Ya tienes la EXP que pide tu rango.",
+      cumplida: "EXP lista.",
+      /** Con la EXP lista, lo que todavía falta para subir (los demás requisitos del rango). */
+      faltanRequisitos: (cuantos: number) => `${cuantos === 1 ? "Te falta" : "Te faltan"} ${n(cuantos)} ${plural(cuantos, "requisito más", "requisitos más")} para subir.`,
       /** El rango no pide EXP (o ya la tiene) y se dice lo que sí pide. */
       otrosRequisitos: (cumplidos: number, total: number) => `Llevas ${n(cumplidos)} de ${n(total)} requisitos.`,
       recientes: "EXP reciente",
@@ -959,7 +973,8 @@ export const TEXTOS = {
 
     logros: {
       titulo: "Logros por alcanzar",
-      total: (total: number) => `de ${n(total)}`,
+      porSubir: "por subir",
+      enTotal: (total: number) => `${n(total)} en total`,
       aPuntoDeSubir: (cuantos: number) => `${cuantos === 1 ? "1 está muy cerca" : `${n(cuantos)} están muy cerca`} de subir`,
       verTodos: "Todos tus logros →",
       sinCerca: "Sigue aportando: tus próximos logros aparecerán aquí.",

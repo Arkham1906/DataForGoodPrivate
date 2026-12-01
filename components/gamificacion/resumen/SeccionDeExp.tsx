@@ -123,7 +123,7 @@ export default function SeccionDeExp({
           <>
             <p className="flex flex-wrap items-baseline justify-between gap-x-3 text-[13.5px] text-system-900">
               <span>
-                <span className="font-bold">{T.paraCompletarTu}</span> {enlaceDelRango(T.rangoN(progreso.rangoActual))}
+                <span className="font-bold">{T.expPara}</span> {enlaceDelRango(T.rangoN(progreso.rangoActual))}
               </span>
               <span className="font-mono text-[12.5px] font-bold text-system-700">
                 {nf.format(Math.min(exp.actual, exp.meta))} / {nf.format(exp.meta)}
@@ -136,7 +136,10 @@ export default function SeccionDeExp({
             />
             <p className="text-[12.5px] text-system-600">
               {exp.cumplido ? (
-                T.cumplida
+                <>
+                  <span className="font-bold text-success-800">{T.cumplida}</span>
+                  {siguiente.activos - siguiente.cumplidos > 0 && ` ${T.faltanRequisitos(siguiente.activos - siguiente.cumplidos)}`}
+                </>
               ) : (
                 <>
                   {T.yaLlevas(porcentajeHecho(exp.actual, exp.meta))}

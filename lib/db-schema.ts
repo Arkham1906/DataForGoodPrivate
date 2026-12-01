@@ -1864,6 +1864,8 @@ async function ensureGamificacionColumnas(): Promise<void> {
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS invalidacion_motivo TEXT;
     -- Racha y misiones leen los aportes de una persona por fecha de envío.
     CREATE INDEX IF NOT EXISTS aportes_usuario_envio_idx ON aportes (user_id, submitted_at);
+    -- «N aportaron hoy» del Resumen de Mi progreso: personas distintas por campaña en el día (2026-11-30).
+    CREATE INDEX IF NOT EXISTS aportes_campana_envio_idx ON aportes (campaign_id, submitted_at);
     ALTER TABLE medallas ADD COLUMN IF NOT EXISTS clave VARCHAR(60) UNIQUE;
     ALTER TABLE medallas ADD COLUMN IF NOT EXISTS mide VARCHAR(40);
     -- Sección de la pantalla (hitos o adicionales) y orden de lib/datos/medallas.json (2026-11-09).

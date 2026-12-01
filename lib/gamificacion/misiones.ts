@@ -367,6 +367,12 @@ export type MisionVigente = {
   objeto: "pendiente" | "entregada" | "cambiada" | "perdida" | null;
   /** «Envía…» cuenta al enviar; «Logra…» al aceptarse (RF-GAM-43). */
   cuenta: CuandoCuenta;
+  /**
+   * Pide algo más que enviar: una calificación mínima («Sobresaliente»), una descripción larga o una campaña de tu interés.
+   * Un aporte cualquiera no basta para completarla, así que no se marca «a N aportes» (2026-11-30). El tipo de dato
+   * («foto», «audio») no cuenta: el nombre de la misión ya lo dice.
+   */
+  exigeFiltro: boolean;
   clave: string;
 };
 
@@ -436,6 +442,8 @@ function grupoDe(filas: FilaVigente[], periodicidad: Periodicidad, usuarioId: nu
         dificil: f.dificultad === "dificil",
         objeto: daObjeto && f.completada ? (f.recompensa_resultado ?? "pendiente") : null,
         cuenta: cuandoCuenta(f.condicion),
+        exigeFiltro:
+          (f.condicion.minEstrellas ?? 0) > 0 || (f.condicion.minCaracteres ?? 0) > 0 || f.condicion.soloDeInteres === true,
         clave: f.clave,
       };
     }),

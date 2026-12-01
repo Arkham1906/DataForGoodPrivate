@@ -7,8 +7,8 @@
 // - Lo que suma un aporte (parametros_gamificacion vigente): «una foto suma de 20 a 40» y lo mínimo que da cualquiera.
 //   Sin potenciador: el potenciador es temporal y el texto no debe prometerlo.
 // - Campaña sugerida para el botón «Aportar»: las mismas «para ti» de /inicio (sus temáticas o su ubicación, sin las
-//   populares de otras). Entre ellas, la primera con aportantes de hoy suficientes para decirlo; si ninguna llega, la
-//   primera, sin la cifra.
+//   populares de otras) y sin las que la persona ya llenó su cuota (el botón no debe llevar a «ya no puedes enviar»). La primera de ellas, en su orden de relevancia (la cifra de
+//   aportantes de hoy no elige la campaña; solo decide si se dice).
 // - Aportantes de hoy (norma social local): personas distintas que enviaron un aporte hoy a esa campaña, sin contar los
 //   invalidados, los marcados como inapropiados ni los rechazados. Solo el número agregado, nunca quiénes.
 
@@ -89,16 +89,30 @@ async function aportantesDeHoy(campanaIds: number[]): Promise<Map<number, number
   return new Map(rows.map((r) => [r.campana_id, r.personas]));
 }
 
+/** Las campañas donde la persona todavía puede enviar: sin las que ya llenaron su cuota por persona (como en /aportar). */
+async function conCuotaLibre(usuarioId: number | string, campanaIds: number[]): Promise<Set<number>> {
+  const { rows } = await pool.query<{ id: number }>(
+    `SELECT c.id
+       FROM campanas c
+      WHERE c.id = ANY($1::int[])
+        AND (SELECT COUNT(*) FROM aportes a WHERE a.campaign_id = c.id AND a.user_id = $2) < c.quota_per_user`,
+    [campanaIds, usuarioId],
+  );
+  return new Set(rows.map((r) => r.id));
+}
+
 async function campanaSugerida(usuario: Usuario, zona: Zona): Promise<CampanaSugerida | null> {
   try {
-    const candidatas = await campanasParaTi(usuario, CAMPANAS_PARA_TI, { zona, sinPopulares: true });
+    const todas = await campanasParaTi(usuario, CAMPANAS_PARA_TI, { zona, sinPopulares: true });
+    const libres = todas.length > 0 ? await conCuotaLibre(usuario.id, todas.map((c) => Number(c.id))) : new Set<number>();
+    const candidatas = todas.filter((c) => libres.has(Number(c.id)));
     if (candidatas.length === 0) return null;
     const hoy = await aportantesDeHoy(candidatas.map((c) => Number(c.id))).catch((error) => {
       console.error("Error leyendo los aportantes de hoy", error);
       return new Map<number, number>();
     });
-    const concurrida = candidatas.find((c) => (hoy.get(Number(c.id)) ?? 0) >= UMBRAL_DE_APORTANTES_HOY);
-    const elegida = concurrida ?? candidatas[0];
+    // La primera «para ti», en su orden de relevancia: la cifra de hoy no elige la campaña, solo decide si se dice.
+    const elegida = candidatas[0];
     const personas = hoy.get(Number(elegida.id)) ?? 0;
     return { id: elegida.id, nombre: elegida.nombre, aportaronHoy: personas >= UMBRAL_DE_APORTANTES_HOY ? personas : null };
   } catch (error) {

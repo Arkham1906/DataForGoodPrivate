@@ -15,6 +15,7 @@ import { useCallback, useEffect, useRef, type CSSProperties } from "react";
 import type { EslabonDeLaTrayectoria, HitoDelRecorrido } from "@/lib/gamificacion/mi-progreso-tipos";
 import type { EstadoDeRango } from "@/lib/gamificacion/rangos";
 import AvatarDeGamificacion from "./AvatarDeGamificacion";
+import { recompensasDelAvatar } from "@/lib/gamificacion/avatar-recompensas";
 import type { AvatarDeProgreso } from "@/lib/gamificacion/progreso-tipos";
 
 const nf = new Intl.NumberFormat("es-MX");
@@ -72,14 +73,21 @@ const ANTETITULO: Record<EstadoDeRango, string> = {
   oculto: "text-system-600",
 };
 
-type Textos = { antes: string; titulo: string; nota: string | null };
+/** `notaEnMovil`: la nota se ve también en teléfono (por defecto no cabe y se oculta). */
+type Textos = { antes: string; titulo: string; nota: string | null; notaEnMovil?: boolean };
 
 function fechaDe(hito: HitoDelRecorrido | undefined): string {
   if (!hito?.fecha) return "";
   return hito.fecha === "hoy" ? "hoy" : `el ${hito.fecha}`;
 }
 
-function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined, pista: string | null): Textos {
+/** «Incluye nueva etapa del avatar y un objeto»: qué trae la ficha de ese rango en el avatar, o null si nada. */
+function incluyeDe(numero: number, total: number): string | null {
+  const partes = recompensasDelAvatar(numero, total, false).map((r) => (r.clave === "etapa" ? TEXTOS.camino.incluyeEtapa : TEXTOS.camino.incluyeObjeto));
+  return partes.length > 0 ? TEXTOS.camino.incluye(partes) : null;
+}
+
+function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined, pista: string | null, total: number): Textos {
   const nombre = e.nombre ?? "Nombre por descubrir";
   switch (e.estado) {
     case "alcanzado":
@@ -89,11 +97,12 @@ function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined,
         antes: fechaDe(hito) ? `Estás aquí · desde ${fechaDe(hito)}` : "Estás aquí",
         // El nombre completo del rango actual vive solo en la tarjeta «Tu rango» (decisión del 30 nov).
         titulo: `Rango ${e.numero}`,
-        // Presentación «completar tu rango» (2026-11-22): el avance es de tu rango, no del siguiente.
-        nota: e.expQuePide === null ? TEXTOS.camino.notaUltimo : `Para completarlo cumples ${e.detalle}.`,
+        // Lo que pide completarlo lo dice la tarjeta «Tu rango»; aquí solo el aviso del último rango (2026-11-30).
+        nota: e.expQuePide === null ? TEXTOS.camino.notaUltimo : null,
       };
     case "siguiente":
-      return { antes: "Tu siguiente parada", titulo: nombre, nota: "Llegas cuando completes tu rango." };
+      // Qué trae su ficha en el avatar; lo demás (cuándo llegas) ya lo dice la tarjeta.
+      return { antes: "Tu siguiente parada", titulo: nombre, nota: incluyeDe(e.numero, total), notaEnMovil: true };
     case "avistado":
       return {
         antes: `Rango ${e.numero} · a la vista`,
@@ -108,7 +117,7 @@ function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined,
 function etiquetaDe(e: EslabonDeLaTrayectoria, textos: Textos): string {
   const estado = {
     alcanzado: "alcanzado",
-    actual: e.expQuePide === null ? "tu rango actual, el último" : `tu rango actual, para completarlo cumples ${e.detalle}`,
+    actual: e.expQuePide === null ? "tu rango actual, el último" : "tu rango actual",
     siguiente: "tu siguiente rango, llegas cuando completes el tuyo",
     avistado: "a la vista, con pista",
     oculto: "por descubrir",
@@ -125,9 +134,11 @@ export default function SenderoDeRangos({
   pista,
   onAbrir,
   avatar = null,
+  className = "",
 }: {
   /** Avatar del rango actual (retrato); sin él, el marcador de siempre. */
   avatar?: AvatarDeProgreso | null;
+  className?: string;
   actual: number;
   total: number;
   eslabones: EslabonDeLaTrayectoria[];
@@ -163,7 +174,7 @@ export default function SenderoDeRangos({
   useEffect(() => irATuRango(false), [irATuRango]);
 
   return (
-    <section aria-labelledby="sendero-titulo" className="flex min-w-0 flex-col gap-2.5 rounded-lg border border-system-200 bg-white p-4 shadow-sm lg:sticky lg:top-6">
+    <section aria-labelledby="sendero-titulo" className={`flex min-w-0 flex-col gap-2.5 rounded-lg border border-system-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 ${className}`}>
       <div className="flex items-center justify-between gap-3">
         <h2 id="sendero-titulo" className="text-[15px] font-extrabold text-system-900">
           Tu sendero · rangos 1 a {total}
@@ -205,7 +216,7 @@ export default function SenderoDeRangos({
           {filas.map((e) => {
             const { x, y } = punto(e.numero);
             const tamano = TAMANO[e.estado];
-            const textos = textosDe(e, hitoDe(e.numero), e.estado === "avistado" ? pista : null);
+            const textos = textosDe(e, hitoDe(e.numero), e.estado === "avistado" ? pista : null, total);
             const esActual = e.estado === "actual";
             return (
               <li key={e.numero} className="absolute inset-x-0" style={{ top: y - ALTO_DE_FILA / 2, height: ALTO_DE_FILA }}>
@@ -240,11 +251,6 @@ export default function SenderoDeRangos({
                         e.numero
                       )}
                     </span>
-                    {esActual && (
-                      <span className="absolute -right-1.5 -bottom-1 flex h-[26px] min-w-[26px] items-center justify-center rounded-pill border-2 border-white bg-success-700 px-1 text-[12px] font-extrabold text-white">
-                        {e.numero}
-                      </span>
-                    )}
                   </span>
                   <span className="absolute top-1/2 right-2 -translate-y-1/2" style={{ left: COLUMNA_DE_TEXTO }}>
                     <span className={`block text-[12px] font-bold ${ANTETITULO[e.estado]}`}>{textos.antes}</span>
@@ -253,8 +259,8 @@ export default function SenderoDeRangos({
                     >
                       {textos.titulo}
                     </span>
-                    {/* En teléfono la nota no cabe: la tarjeta de tu rango y la ficha ya la dicen. */}
-                    {textos.nota && <span className="block text-[12.5px] text-system-600 max-sm:hidden">{textos.nota}</span>}
+                    {/* En teléfono la nota no cabe y se oculta (la tarjeta de tu rango y la ficha ya la dicen), salvo la de «Incluye». */}
+                    {textos.nota && <span className={`block text-[12.5px] text-system-600 ${textos.notaEnMovil ? "" : "max-sm:hidden"}`}>{textos.nota}</span>}
                   </span>
                 </button>
               </li>

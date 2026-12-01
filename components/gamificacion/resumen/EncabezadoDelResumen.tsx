@@ -2,8 +2,9 @@
 // más». Una frase que rota cada día, tres fichas (racha, misión lista y, solo si un aporte la completa, el rango) y el
 // botón Aportar con la campaña sugerida y cuántas personas aportaron hoy.
 //
-// - Racha: la llama va siempre en naranja (decisión del responsable, para probar cómo se ve). Sin aporte hoy dice a cuánto
-//   llegaría («Racha a 5 días, antes de medianoche»); con aporte, que hoy ya cuenta.
+// - Racha: la llama es naranja. Sin aporte hoy dice a cuánto llegarías («Hoy llegas a 5 días, antes de medianoche») y su
+//   texto va en naranja; con aporte, que hoy ya cuenta, y su texto vuelve al color normal (decisión del 30 nov).
+//   Para no leer dos cifras distintas, la de la sección Racha es la de hoy y esta es a la que llegas.
 // - Misión lista: una misión que se completa con un solo aporte (aportesParaCompletarMision), con su recompensa. Sin una
 //   así, no sale la ficha.
 // - Rango: ya no hay tarjeta de rango en el Resumen. Su ficha sale solo si un aporte basta para completarlo (decisión del
@@ -77,6 +78,13 @@ function Palomita() {
 /** «5 EXP» → «+5 EXP»; un objeto («1 protector») se queda como está. */
 const conMas = (recompensa: string) => (/EXP$/.test(recompensa) ? `+${recompensa}` : recompensa);
 
+/** Lo que va bajo «Misión lista»: la recompensa y, si la misión cuenta al aceptarse el aporte, que no es al enviarlo. */
+function textoDeLaMision(recompensa: string | null, alAceptarse: boolean): string {
+  const base = recompensa ? conMas(recompensa) : "";
+  if (!alAceptarse) return base;
+  return base ? `${base} · ${T.mision.alAceptarse}` : T.mision.alAceptarse;
+}
+
 export default function EncabezadoDelResumen({
   progreso,
   misiones,
@@ -141,7 +149,7 @@ export default function EncabezadoDelResumen({
           }
           titulo={fichaDeRacha.titulo}
           texto={fichaDeRacha.texto}
-          colorDelTexto="text-fuego-300"
+          colorDelTexto={hoyYaCuenta ? "text-brand-200" : "text-fuego-300"}
         />
         {lista && (
           <Ficha
@@ -151,7 +159,7 @@ export default function EncabezadoDelResumen({
               </AnilloDeFicha>
             }
             titulo={T.mision.lista}
-            texto={lista.m.recompensa ? conMas(lista.m.recompensa) : lista.m.nombre}
+            texto={textoDeLaMision(lista.m.recompensa, lista.m.cuenta === "aceptacion")}
           />
         )}
         {rangoCerca && siguiente && (

@@ -3,7 +3,7 @@
 // Cada estado se distingue también por su forma y su texto para lectores de pantalla, no solo por el color.
 // Sin estado: sirve en servidor y cliente. El calendario completo y los eventos de la racha (RF-GAM-85, 86) van en
 // CalendarioDeRacha, que /inicio pasa como `accion`.
-// 2026-11-20 (lienzo de objetos aprobado): el día protegido lleva el escudo en naranja, y abajo la fila de protectores
+// 2026-11-20 (lienzo de objetos aprobado): el día protegido lleva el escudo (azul desde el 2026-11-30, como en el calendario y el Resumen), y abajo la fila de protectores
 // con sus escudos (llenos los que tiene, punteados los lugares libres).
 
 import type { ReactNode } from "react";
@@ -19,7 +19,7 @@ import {
 
 const CLASE_DEL_DIA: Record<EstadoDeDiaDeRacha, string> = {
   confirmado: "bg-brand-700",
-  protegido: "flex items-center justify-center bg-fuego-100 text-fuego-700",
+  protegido: "flex items-center justify-center bg-brand-700 text-white",
   sin_actividad: "border border-dashed border-brand-300 bg-white",
   suspendido: "bg-system-300",
 };

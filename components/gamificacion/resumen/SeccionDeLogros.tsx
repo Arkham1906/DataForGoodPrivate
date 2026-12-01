@@ -21,8 +21,8 @@ export default function SeccionDeLogros({ medallas, enlace }: { medallas: Pantal
       id="resumen-logros"
       etiqueta={T.titulo}
       cifra={nf.format(porSubir)}
-      cifraExtra={T.total(medallas.medallas.length)}
-      detalle={tarjetas.length > 0 ? T.aPuntoDeSubir(tarjetas.length) : undefined}
+      cifraExtra={T.porSubir}
+      detalle={tarjetas.length > 0 ? `${T.aPuntoDeSubir(tarjetas.length)} · ${T.enTotal(medallas.medallas.length)}` : T.enTotal(medallas.medallas.length)}
       enlace={enlace ? { texto: T.verTodos, href: enlace } : null}
     >
       {tarjetas.length === 0 ? (

@@ -26,8 +26,8 @@ type Estado = DiaDelCalendario["estado"];
 
 const ESTADOS: Record<Estado, { nombre: string; celda: string; tono: "default" | "ok" | "warn" | "info" }> = {
   confirmado: { nombre: "Con actividad", celda: "bg-success-700 text-white", tono: "ok" },
-  // 2026-11-20: naranja, el color del protector (lienzo de objetos aprobado).
-  protegido: { nombre: "Con protector", celda: "bg-fuego-100 text-fuego-800", tono: "info" },
+  // 2026-11-30: azul, el color del protector en todo el progreso (antes naranja, lienzo de objetos del 20 nov).
+  protegido: { nombre: "Con protector", celda: "bg-brand-700 text-white", tono: "info" },
   sin_actividad: { nombre: "Sin actividad", celda: "border border-system-200 bg-white text-system-600", tono: "default" },
   suspendido: { nombre: "Suspendido", celda: "bg-system-300 text-system-800", tono: "default" },
   por_venir: { nombre: "Por venir", celda: "border border-system-100 bg-system-50 text-system-500", tono: "default" },
