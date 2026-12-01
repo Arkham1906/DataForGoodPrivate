@@ -29,15 +29,15 @@ export default async function ShellDeUsuario({ usuario, children }: { usuario: S
     enfoqueParaElPanel(usuario.id),
   ]);
   return (
-    <div className="min-h-screen bg-system-50">
+    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-system-50">
       <VigilanteDeSesion />
       <ActualizacionEnVivo />
       <DetectorDeUbicacion />
       {enfoque.opciones ? <VentanaDeEnfoque opciones={enfoque.opciones} /> : <Celebraciones enfoque={enfoque.clave} />}
       <TopBar usuario={usuario} pendientes={pendientes} />
-      <div className="dashboard-shell flex min-w-0">
+      <div className="dashboard-shell flex w-full min-w-0 max-w-full overflow-x-clip">
         <SidebarNav usuario={usuario} pendientes={pendientes} potenciadores={potenciadores} />
-        <main id="contenido" className="min-w-0 flex-1">
+        <main id="contenido" className="w-full min-w-0 max-w-full flex-1 overflow-x-clip">
           <div className="dashboard-content mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
             {children}
           </div>

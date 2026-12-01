@@ -4,7 +4,7 @@
 // campañas en revisión que puedes tomar y las que ya supervisas. /supervision es ahora el dashboard.
 // Componente cliente. Datos: GET /api/campanas, GET /api/campanas?supervised=true y GET /api/auth/sesion.
 // Filtros y categorías: components/campanas/BarraDeFiltros.tsx; aplicados en el navegador
-// con lib/campanas/filtro-local.ts. Arriba, las pestañas Campañas / Reportes / Sanciones
+// con lib/campanas/filtro-local.ts. Arriba, las pestañas Tablero / Campañas / Amonestaciones
 // (components/moderacion/PestanasDeModeracion).
 
 import Link from "next/link";
@@ -226,16 +226,32 @@ export default function ListaDeSupervision() {
   );
   const visibles = filtrarCampanas(seleccion, filtros, tematicaDe);
 
-  const renderCampaignList = () => visibles.length === 0 ? (
-    <div className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
-      {avisoSinResultados(campanas.length, vacio)}
-    </div>
-  ) : (
+  const renderCampaignList = () => (
     <SelectorDeVistaCampanas
       toolbar={<span className="text-[12px] text-system-500">Vista</span>}
       orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
       persistKey="dfg:supervision:campanas:vista"
-      renderChildren={(vistaCuadricula) => visibles.map((campaign) => {
+      uniformListRows
+      afterToolbar={(
+        <BarraDeFiltros
+          categoria={{ valor: vista, grupos: gruposDeSupervision, onCambiar: cambiarCategoria }}
+          conTipo={false}
+          conVigencia={activeTab === "pending" || activeTab === "supervised"}
+          textoSinTematica="Cualquier temática"
+          ordenRedondeado
+          ordenFuera
+          valores={filtros}
+          tematicas={themeOptions}
+          etiquetasPorTematica={etiquetasDelFiltro}
+          onCambiar={cambiarFiltro}
+          colapsableEnMovil
+        />
+      )}
+      renderChildren={(vistaCuadricula) => visibles.length === 0 ? (
+        <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+          {avisoSinResultados(campanas.length, vacio)}
+        </div>
+      ) : visibles.map((campaign) => {
         const etiquetaDeEstado = activeTab === "pending"
           ? campaign.supervisorId ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>
           : activeTab === "supervised"
@@ -355,20 +371,6 @@ export default function ListaDeSupervision() {
       <p className="mb-3 mt-1 text-[13px] text-system-600">{activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}</p>
       {alcance && activeTab === "pending" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
       <p className="sr-only" role="status">{visibles.length} {resumen}</p>
-
-      <BarraDeFiltros
-        categoria={{ valor: vista, grupos: gruposDeSupervision, onCambiar: cambiarCategoria }}
-        conTipo={false}
-        conVigencia={activeTab === "pending" || activeTab === "supervised"}
-        textoSinTematica="Cualquier temática"
-        ordenRedondeado
-        ordenFuera
-        valores={filtros}
-        tematicas={themeOptions}
-        etiquetasPorTematica={etiquetasDelFiltro}
-        onCambiar={cambiarFiltro}
-        colapsableEnMovil
-      />
 
       {renderCampaignList()}
     </div>

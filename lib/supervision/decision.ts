@@ -28,6 +28,7 @@ import {
   textoDelMotivoDeRechazo,
 } from "@/lib/reportes/motivos";
 import { obtenerCampanasSimilares } from "@/lib/supervision/similares";
+import { validarDatosDeAceptacion } from "@/lib/supervision/aceptacion";
 
 export type AccionDeSupervision = "aceptada" | "rechazada";
 
@@ -139,6 +140,8 @@ export type EntradaDeDecision = {
    * se parece, de las que muestra la supervisión (obtenerCampanasSimilares). El creador las ve en el rechazo.
    */
   similares?: unknown;
+  notaParaCreador?: unknown;
+  campanaRelacionadaId?: unknown;
 };
 
 type CampanaParecida = { id: number; nombre: string };
@@ -239,6 +242,14 @@ export async function registrarDecisionDeCampana(
 
   if (accion === "rechazada") return rechazar(campana, entrada, autor, tomarAlDecidir);
 
+  const disponibles = entrada.campanaRelacionadaId != null && entrada.campanaRelacionadaId !== ""
+    ? (await obtenerCampanasSimilares(campana.id))?.campanas ?? []
+    : [];
+  const datos = validarDatosDeAceptacion(entrada, disponibles);
+  if (!datos.ok) return { ok: false, status: 400, error: datos.error };
+  const notaParaCreador = datos.nota;
+  const relacionada = datos.relacionada;
+
   // Si el cierre venció mientras esperaba en la cola, al aceptarla se activaría y finalizaría sola
   // (2026-11-04). Va antes de tomarla: rechazarla deja que quien la organiza ponga una fecha nueva.
   // Import dinámico: lib/campaign-date importa notificaciones.
@@ -264,32 +275,48 @@ export async function registrarDecisionDeCampana(
   const supervisorId = autor.tipo === "usuario" ? autor.usuarioId : null;
   const porRoot = autor.tipo === "root";
 
-  await pool.query(
-    `UPDATE campanas SET status = $2, espera_activacion = false, updated_at = NOW() WHERE id = $1`,
-    [campanaId, nextStatus],
-  );
-
-  await pool.query(
-    `INSERT INTO campana_supervisores (campana_id, supervisor_id, por_superusuario, accion, motivo, created_at)
-     VALUES ($1, $2, $3, 'aceptada', NULL, NOW())`,
-    [campanaId, supervisorId, porRoot],
-  );
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const cambiada = await client.query(
+      `UPDATE campanas SET status = $2, espera_activacion = false, updated_at = NOW()
+       WHERE id = $1 AND status = 'en_revision' RETURNING id`,
+      [campanaId, nextStatus],
+    );
+    if (!cambiada.rowCount) {
+      await client.query("ROLLBACK");
+      return { ok: false, status: 409, error: "La campaña cambió mientras tanto. Vuelve a cargar la página" };
+    }
+    await client.query(
+      `INSERT INTO campana_supervisores
+         (campana_id, supervisor_id, por_superusuario, accion, motivo, nota_para_creador, campana_relacionada_id, created_at)
+       VALUES ($1, $2, $3, 'aceptada', NULL, $4, $5, NOW())`,
+      [campanaId, supervisorId, porRoot, notaParaCreador || null, relacionada?.id ?? null],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Error aceptando la campaña", error);
+    return { ok: false, status: 500, error: "No se pudo aceptar la campaña" };
+  } finally {
+    client.release();
+  }
 
   await registrarAuditoria({
     actor: actorDeAuditoria(autor),
     accion: "supervision.dictaminar",
     objetivo: { tipo: "campana", id: campanaId },
-    detalle: { accion, motivo: null, estadoAnterior: "en_revision", estadoNuevo: nextStatus },
+    detalle: { accion, motivo: null, notaParaCreador: notaParaCreador || null, campanaRelacionadaId: relacionada?.id ?? null, campanaRelacionadaNombre: relacionada?.nombre ?? null, estadoAnterior: "en_revision", estadoNuevo: nextStatus },
   });
 
   await notificar({
     usuarioId: campana.creator_id,
     campanaId,
-    metadata: {},
+    metadata: { ...(relacionada ? { campanaRelacionadaId: relacionada.id } : {}) },
     tipo: "campana_aceptada",
     titulo: "Campaña aceptada",
-    mensaje: `Tu campaña "${campana.name}" fue aceptada. Se activará sola en su fecha de inicio; si quieres empezar antes, actívala desde Mis campañas.`,
-    enlace: "/mis-campanas",
+    mensaje: `Tu campaña "${campana.name}" fue aceptada. Se activará sola en su fecha de inicio; si quieres empezar antes, actívala desde Mis campañas.${notaParaCreador ? ` Mensaje del supervisor: ${notaParaCreador}` : ""}${relacionada ? ` Campaña relacionada: ${relacionada.nombre}.` : ""}`,
+    enlace: `/mis-campanas/${campanaId}`,
   });
 
   // Si su inicio ya llegó, se activa ahora. Import dinámico: lib/campaign-date importa notificaciones.

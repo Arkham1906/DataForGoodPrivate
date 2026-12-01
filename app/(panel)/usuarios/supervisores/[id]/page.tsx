@@ -169,6 +169,7 @@ export default async function ActividadDeSupervisorPage({
               }
               detalles={[
                 a.motivo && a.motivo !== "—" ? a.motivo : null,
+                a.campanaRelacionadaNombre ? `Campaña relacionada: ${a.campanaRelacionadaNombre}` : null,
                 formatearFechaHoraSup(a.ejecutadaEn),
                 a.revertidaEn ? `Revertida el ${formatearFechaSup(a.revertidaEn)}` : null,
                 // Reglas en puedeRevertirse (lib/usuarios/supervisores.ts).

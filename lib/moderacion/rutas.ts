@@ -43,9 +43,8 @@ export function rutasDeModeracion(zona: ZonaDeModeracion) {
 }
 
 /**
- * Pestañas de arriba: Tablero / Campañas / Reportes / Sanciones; el tablero es lo primero que se abre (/supervision
- * desde el 2026-11-13; /supervisar desde el 2026-11-26). Desde el 2026-11-28 el modo supervisor del SuperUsuario ya
- * no lleva Sanciones (pasó a la sección Sanciones del panel); el supervisor con cuenta la conserva.
+ * Pestañas de arriba: Tablero / Campañas / Reportes. Las sanciones se abren desde un caso o, para el
+ * SuperUsuario, desde la sección Sanciones del panel.
  */
 export function pestanasDeModeracion(zona: ZonaDeModeracion) {
   const r = rutasDeModeracion(zona);
@@ -53,6 +52,5 @@ export function pestanasDeModeracion(zona: ZonaDeModeracion) {
     { href: r.dashboard, etiqueta: "Tablero" },
     { href: r.campanas, etiqueta: "Campañas" },
     { href: r.reportes, etiqueta: zona === "supervision" ? "Amonestaciones" : "Reportes" },
-    ...(zona === "supervision" ? [{ href: r.sanciones, etiqueta: "Sanciones" }] : []),
   ];
 }

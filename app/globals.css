@@ -305,6 +305,12 @@ html:has(dialog[open]) {
   }
 }
 
+/* El menú móvil tiene desplazamiento horizontal propio; la página de la cuenta no. */
+html:has(.dashboard-shell),
+body:has(.dashboard-shell) {
+  overflow-x: clip;
+}
+
 .dashboard-shell {
   min-height: calc(100vh - 61px);
 }
@@ -322,6 +328,11 @@ html:has(dialog[open]) {
 }
 
 @media (max-width: 767px) {
+  html:has(.dashboard-shell),
+  body:has(.dashboard-shell) {
+    overscroll-behavior-x: none;
+  }
+
   .public-header {
     position: sticky;
     top: 0;
@@ -377,6 +388,8 @@ html:has(dialog[open]) {
     border-right: 0;
     border-bottom: 1px solid var(--color-system-200);
     padding: 10px 16px;
+    overflow-x: clip;
+    overflow-y: visible;
   }
 
   .dashboard-sidebar > p,
@@ -388,6 +401,7 @@ html:has(dialog[open]) {
     flex-direction: row;
     gap: 4px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     padding-bottom: 2px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;

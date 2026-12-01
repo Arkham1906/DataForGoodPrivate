@@ -77,7 +77,7 @@ export default function GraficaDeTiempo({
   const separacion = cubetas.length > 40 ? 1 : cubetas.length > 20 ? 2 : 4;
 
   return (
-    <figure className="m-0">
+    <figure className="m-0 w-full min-w-0 max-w-full">
       {series.length > 1 && (
         <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-system-600">
           {series.map((s) => (
@@ -92,7 +92,7 @@ export default function GraficaDeTiempo({
       {total === 0 ? (
         <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">{vacio}</p>
       ) : (
-        <div className="flex gap-2" aria-hidden="true">
+        <div className="flex min-w-0 gap-2" aria-hidden="true">
           {/* Eje Y: cifras redondas, alineadas con sus líneas guía. */}
           <div className="relative h-40 w-8 shrink-0 font-mono text-[10.5px] tabular-nums text-system-500">
             {marcas.map((m) => (

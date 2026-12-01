@@ -26,7 +26,7 @@ export default async function RevisionesPage({
   const datos = await obtenerDashboardDelRevisor(usuario.id, periodo);
 
   return (
-    <div className="mx-auto max-w-5xl lg:mx-0 lg:max-w-none">
+    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDelRevisor />
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Revisor de aportes</h1>

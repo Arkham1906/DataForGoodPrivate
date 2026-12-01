@@ -46,14 +46,18 @@ export default function SelectorDeVistaCampanas({
   children,
   toolbar,
   orden,
+  afterToolbar,
   renderChildren,
   persistKey,
+  uniformListRows = false,
 }: {
   children?: ReactNode;
   toolbar: ReactNode;
   orden?: ReactNode;
+  afterToolbar?: ReactNode;
   renderChildren?: (vistaCuadricula: boolean) => ReactNode;
   persistKey?: string;
+  uniformListRows?: boolean;
 }) {
   const [vistaLocal, setVistaLocal] = useState(true);
   const suscribir = useCallback(
@@ -86,7 +90,8 @@ export default function SelectorDeVistaCampanas({
         </div>
         </div>
       </div>
-      <div data-vista={vistaCuadricula ? "cuadricula" : "lista"} className={`group ${vistaCuadricula ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" : "flex flex-col gap-3"}`}>
+      {afterToolbar}
+      <div data-vista={vistaCuadricula ? "cuadricula" : "lista"} className={`group ${vistaCuadricula ? "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3" : uniformListRows ? "grid grid-cols-1 auto-rows-fr gap-3" : "flex flex-col gap-3"}`}>
         {renderChildren ? renderChildren(vistaCuadricula) : children}
       </div>
     </div>

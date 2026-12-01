@@ -528,6 +528,8 @@ export async function ensureCampanaSupervisoresTable(): Promise<void> {
   await pool.query(`
     ALTER TABLE campana_supervisores ALTER COLUMN supervisor_id DROP NOT NULL;
     ALTER TABLE campana_supervisores ADD COLUMN IF NOT EXISTS por_superusuario BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE campana_supervisores ADD COLUMN IF NOT EXISTS nota_para_creador TEXT;
+    ALTER TABLE campana_supervisores ADD COLUMN IF NOT EXISTS campana_relacionada_id INTEGER REFERENCES campanas(id) ON DELETE SET NULL;
     DO $$ BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'campana_supervisores_autor_check') THEN
         ALTER TABLE campana_supervisores ADD CONSTRAINT campana_supervisores_autor_check

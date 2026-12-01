@@ -16,7 +16,7 @@ interface MetricCardProps {
 
 export default function MetricCard({ label, value, links, detalle, ayuda }: MetricCardProps) {
   return (
-    <div className="rounded-lg border border-system-200 bg-white p-4">
+    <div className="min-w-0 rounded-lg border border-system-200 bg-white p-4">
       <p className="mb-1 flex items-center gap-1 text-[12px] text-system-600">
         {label}
         {ayuda}

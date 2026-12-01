@@ -117,6 +117,7 @@ export interface Campaign {
   datosAbiertos?: DatosAbiertosDeCampana | null;
   /** Por qué la rechazó la supervisión (lib/campanas/rechazo.ts); solo en ?mine=true y si sigue rechazada. */
   rechazo?: RechazoDeCampana | null;
+  aceptacion?: { fecha: string; mensaje: string | null; relacionada: { id: string; nombre: string; abrible: boolean } | null } | null;
   daysRemaining: number | null;
   hasReviewerAssigned: boolean;
   /** Si el usuario en sesión la guardó. Ausente cuando no hay sesión. */

@@ -50,6 +50,89 @@ test("un contenido casi idéntico se muestra con porcentaje alto", () => {
   assert.equal(esCoincidenciaUtil(similitud), true);
 });
 
+test("las palabras genéricas en plural no crean parecido entre asuntos distintos", () => {
+  const a = { ...campana, name: "Datos de personas sobre el agua", description: "Recopilar datos de personas sobre el agua" };
+  const b = { ...campana, name: "Datos de personas sobre las aves", description: "Recopilar datos de personas sobre las aves", etiquetas: ["Fauna"] };
+  const similitud = medirSimilitud(a, b);
+  assert.equal(similitud.porAspecto.titulo, 0);
+  assert.equal(similitud.porAspecto.descripcion, 0);
+  assert.equal(esCoincidenciaUtil(similitud), false);
+});
+
+test("una sola palabra compartida entre títulos con varios conceptos pesa menos", () => {
+  const a = { ...campana, name: "Medición de agua potable" };
+  const b = { ...campana, name: "Medición de aire limpio" };
+  const similitud = medirSimilitud(a, b);
+  assert.ok(similitud.porAspecto.titulo <= 20);
+  assert.equal(medirSimilitud(a, a).porAspecto.titulo, 100);
+});
+
+test("una errata en el título cuenta, pero palabras distintas de una letra no", () => {
+  const potable = { ...campana, name: "Agua potable" };
+  assert.equal(medirSimilitud(potable, { ...potable, name: "Agua potabel" }).porAspecto.titulo, 100);
+  const renta = { ...campana, name: "Rentas" };
+  assert.equal(medirSimilitud(renta, { ...renta, name: "Ventas" }).porAspecto.titulo, 0);
+});
+
+test("reconoce sinónimos del diccionario en título y descripción", () => {
+  const a = { ...campana, tematica: "Agua y saneamiento", name: "Calidad del agua en pozos", description: "Analizar calidad del agua en pozos" };
+  const b = { ...a, name: "Agua contaminada en pozos", description: "Evaluar agua contaminada en pozos" };
+  const similitud = medirSimilitud(a, b);
+  assert.equal(similitud.porAspecto.titulo, 100);
+  assert.equal(similitud.porAspecto.descripcion, 100);
+  assert.equal(medirSimilitud(b, a).indice, similitud.indice);
+});
+
+test("una errata no pierde la coincidencia al usar el diccionario de la temática", () => {
+  const a = { ...campana, tematica: "Agua y saneamiento", name: "Agua potable" };
+  const b = { ...a, name: "Agua potabel" };
+  assert.equal(medirSimilitud(a, b).porAspecto.titulo, 100);
+});
+
+test("las campañas de perros grandes y perros enormes de las capturas aparecen como similares", () => {
+  const a = {
+    ...campana, tematica: "Educación", name: "campaña para fotos de perros grandes",
+    description: "fotos de los perros mas grandes de la ciudad", etiquetas: [],
+    dataTypes: ["foto"], todoElPais: true,
+  };
+  const b = {
+    ...a, name: "campaña para recabar informacion de perros enormes",
+    description: "buscamos a los perros mas enormes", dataTypes: ["foto", "video", "audio", "texto"],
+  };
+  const similitud = medirSimilitud(a, b);
+  assert.ok(similitud.porAspecto.titulo >= 60, JSON.stringify(similitud));
+  assert.ok(similitud.porAspecto.descripcion >= 60, JSON.stringify(similitud));
+  assert.ok(similitud.indice >= 80, JSON.stringify(similitud));
+  assert.equal(esCoincidenciaUtil(similitud), true);
+});
+
+test("perros no se descarta como la palabra común pero", () => {
+  const a = { ...campana, name: "Perros", description: "Perros" };
+  const b = { ...a, name: "Pero", description: "Pero" };
+  assert.equal(medirSimilitud(a, a).porAspecto.titulo, 100);
+  assert.equal(medirSimilitud(a, b).porAspecto.titulo, 0);
+});
+
+test("reconoce objetivo y tema equivalentes sin confundir objetivos diferentes", () => {
+  const a = { ...campana, tematica: "Residuos y reciclaje", name: "Documentar basura", description: "Documentar basura en parques" };
+  const equivalente = { ...a, name: "Reportar desechos", description: "Reportar desechos en parques" };
+  const diferente = { ...a, name: "Limpiar desechos", description: "Limpiar desechos en parques" };
+  const mismo = medirSimilitud(a, equivalente);
+  const distinto = medirSimilitud(a, diferente);
+  assert.equal(mismo.porAspecto.titulo, 100);
+  assert.equal(mismo.porAspecto.descripcion, 100);
+  assert.ok(distinto.porAspecto.titulo < mismo.porAspecto.titulo);
+  assert.ok(distinto.porAspecto.descripcion < mismo.porAspecto.descripcion);
+});
+
+test("no usa sinónimos de otra temática para cambiar el sentido de un texto", () => {
+  const a = { ...campana, tematica: "Salud", name: "Documentar basura", description: "Documentar basura" };
+  const b = { ...a, name: "Reportar desechos", description: "Reportar desechos" };
+  const similitud = medirSimilitud(a, b);
+  assert.ok(similitud.porAspecto.titulo < 100);
+  assert.ok(similitud.porAspecto.descripcion < 100);
+});
+
 test("un texto idéntico sigue siendo parecido aunque cambie la temática", () => {
   const similitud = medirSimilitud(campana, { ...campana, tematica: "Educación", etiquetas: [] });
   assert.equal(similitud.porAspecto.tematica, 0);

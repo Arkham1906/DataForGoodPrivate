@@ -160,6 +160,15 @@ function mapCampaign(row: Record<string, unknown>) {
     datosAbiertos: datosAbiertosDesdeFila(row),
     // Por qué se rechazó (solo en ?mine=true y mientras siga rechazada).
     rechazo: rechazoDesdeFila(row),
+    aceptacion: row.aceptacion_en ? {
+      fecha: new Date(String(row.aceptacion_en)).toISOString(),
+      mensaje: row.aceptacion_nota ? String(row.aceptacion_nota) : null,
+      relacionada: row.aceptacion_relacionada_id ? {
+        id: String(row.aceptacion_relacionada_id),
+        nombre: String(row.aceptacion_relacionada_nombre),
+        abrible: row.aceptacion_relacionada_abrible === true,
+      } : null,
+    } : null,
     daysRemaining: calculateCampaignDaysRemaining(row.end_date ?? row.endDate),
     hasReviewerAssigned: Boolean(row.has_reviewer_assigned),
     myContributionsCount: row.mis_aportes_count != null ? Number(row.mis_aportes_count) : undefined,
@@ -267,6 +276,16 @@ export async function GET(request: Request) {
       if (result.rowCount === 0) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
       await agregarEtiquetas(result.rows, user, await hasRootSession());
       const campaign = conIsSaved(result.rows[0]);
+      const dictamenDeAceptacion = user && campaign.supervisorId === String(user.id)
+        ? (await pool.query(
+            `SELECT cs.accion, cs.created_at, cs.nota_para_creador, relacionada.name AS relacionada_nombre
+             FROM campana_supervisores cs
+             LEFT JOIN campanas relacionada ON relacionada.id = cs.campana_relacionada_id
+             WHERE cs.campana_id = $1 AND cs.supervisor_id = $2 AND cs.accion IN ('aceptada', 'rechazada')
+             ORDER BY cs.created_at DESC, cs.id DESC LIMIT 1`,
+            [campaignId, user.id],
+          )).rows[0]
+        : null;
       // Visita sin sesión (2026-11-11): "Aportar sin cuenta" lleva a /participa/[id], que no usa el enlace
       // del creador (antes aquí se renovaba el enlace y sus visitas se mezclaban). Con el tope de anónimos
       // lleno no se ofrece: la ficha muestra el aviso.
@@ -276,7 +295,14 @@ export async function GET(request: Request) {
         : null;
       const aporteSinCuenta = sinCuentaPosible && !topeAnonimoLleno;
       return NextResponse.json({
-        data: soloConsultaSimilar ? { ...campaign, hasBanner: false } : campaign,
+        data: soloConsultaSimilar ? { ...campaign, hasBanner: false } : {
+          ...campaign,
+          dictamenDeAceptacion: dictamenDeAceptacion?.accion === "aceptada" ? {
+            fecha: new Date(dictamenDeAceptacion.created_at).toISOString(),
+            mensaje: dictamenDeAceptacion.nota_para_creador || null,
+            campanaRelacionada: dictamenDeAceptacion.relacionada_nombre || null,
+          } : null,
+        },
         viewer: {
           conSesion: user !== null,
           aporteSinCuenta,
@@ -307,6 +333,9 @@ export async function GET(request: Request) {
                   ${sqlPuedeEliminar("c")} AS can_delete,
                   r.motivo AS rechazo_motivo, r.created_at AS rechazo_en, r.por_superusuario AS rechazo_por_root,
                   s.tipo AS rechazo_sancion_tipo, s.dias AS rechazo_sancion_dias,
+                  a.created_at AS aceptacion_en, a.nota_para_creador AS aceptacion_nota,
+                  relacionada.id AS aceptacion_relacionada_id, relacionada.name AS aceptacion_relacionada_nombre,
+                  (relacionada.status = ANY($2::text[]) OR relacionada.creator_id = $1) AS aceptacion_relacionada_abrible,
                   -- Las campañas a las que se parece, si se rechazó por similar (2026-11-11).
                   (SELECT COALESCE(jsonb_agg(jsonb_build_object(
                             'id', p.id, 'nombre', p.name, 'estado', p.status,
@@ -314,6 +343,17 @@ export async function GET(request: Request) {
                      FROM rechazo_campanas_similares rs JOIN campanas p ON p.id = rs.campana_id
                     WHERE rs.dictamen_id = r.id) AS rechazo_similares
            FROM campanas c
+           LEFT JOIN LATERAL (
+             SELECT cs.accion, cs.created_at, cs.nota_para_creador, cs.campana_relacionada_id
+             FROM campana_supervisores cs WHERE cs.campana_id = c.id
+               AND cs.accion IN ('aceptada', 'rechazada')
+             ORDER BY cs.created_at DESC, cs.id DESC LIMIT 1
+           ) ultima ON true
+           LEFT JOIN LATERAL (
+             SELECT ultima.created_at, ultima.nota_para_creador, ultima.campana_relacionada_id
+             WHERE ultima.accion = 'aceptada' AND c.status IN ('aceptada', 'activa', 'pausada', 'finalizada')
+           ) a ON true
+           LEFT JOIN campanas relacionada ON relacionada.id = a.campana_relacionada_id
            LEFT JOIN LATERAL (
              SELECT cs.id, cs.motivo, cs.created_at, cs.por_superusuario
              FROM campana_supervisores cs

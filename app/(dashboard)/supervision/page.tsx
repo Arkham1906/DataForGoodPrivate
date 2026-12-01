@@ -1,5 +1,5 @@
 // Pantalla /supervision: la pestaña "Tablero" (antes "Dashboard") del supervisor, lo primero que se abre (2026-11-13, a pedido del
-// usuario). Arriba las pestañas Dashboard / Campañas / Reportes / Sanciones (PestanasDeModeracion) y el
+// usuario). Arriba las pestañas Tablero / Campañas / Amonestaciones (PestanasDeModeracion) y el
 // dashboard (components/supervision/DashboardDelSupervisor), armado aquí con obtenerDashboardDelSupervisor()
 // (lib/supervision/dashboard.ts); si falla, un aviso con el enlace a la pestaña Campañas. Las listas para
 // trabajar están en /supervision/campanas (hasta ese día eran esta pantalla).
@@ -32,7 +32,7 @@ export default async function SupervisionPage({
   ]);
 
   return (
-    <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
+    <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDeModeracion zona="supervision" />
       {/* h1 con aspecto de etiqueta, como en la pestaña Campañas (WCAG 1.3.1). */}
       <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>

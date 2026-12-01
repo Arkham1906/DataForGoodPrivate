@@ -178,8 +178,8 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
                       a.supervisor
                     ),
                     formatearFechaHoraSup(a.ejecutadaEn),
-                    // Al aceptar no se pide motivo: solo se muestra el de los rechazos (y reportes viejos).
-                    a.tipo !== "ACEPTO_CAMPANA" ? a.motivo : null,
+                    a.tipo === "ACEPTO_CAMPANA" ? (a.motivo ? `Mensaje al creador: ${a.motivo}` : "Sin mensaje al creador") : a.motivo,
+                    a.campanaRelacionadaNombre ? `Campaña relacionada: ${a.campanaRelacionadaNombre}` : null,
                     a.revertidaEn ? `Revertido el ${formatearFechaSup(a.revertidaEn)}` : null,
                     // Reglas en puedeRevertirse (lib/usuarios/supervisores.ts).
                     !a.revertidaEn && !a.reversible ? a.noReversiblePorque : null,

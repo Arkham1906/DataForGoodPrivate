@@ -18,6 +18,7 @@ import CampanasSimilares from "@/components/supervision/CampanasSimilares";
 import DecisionDeDatosAbiertos, { type DecisionPedida } from "@/components/supervision/DecisionDeDatosAbiertos";
 import type { DatosAbiertosDeCampana } from "@/lib/campanas/datos-abiertos";
 import FormularioDeRechazo, { type RechazoPedido } from "@/components/supervision/FormularioDeRechazo";
+import FormularioDeAceptacion, { type AceptacionPedida } from "@/components/supervision/FormularioDeAceptacion";
 import { BackLink } from "../_ui";
 import { BASE_PATH } from "@/lib/base-path";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
@@ -69,6 +70,7 @@ type Campaign = {
   endDate?: string | null;
   pausa?: PausaDeCampana | null;
   datosAbiertos?: DatosAbiertosDeCampana | null;
+  dictamenDeAceptacion?: { fecha: string; mensaje: string | null; campanaRelacionada: string | null } | null;
 };
 
 export default function CampaignDetailPage() {
@@ -88,6 +90,7 @@ export default function CampaignDetailPage() {
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showRejectForm, setShowRejectForm] = useState(false);
+  const [showAcceptForm, setShowAcceptForm] = useState(false);
   const [errorDeDecision, setErrorDeDecision] = useState<string | null>(null);
   const [isCreator, setIsCreator] = useState(false);
   const [isMySupervision, setIsMySupervision] = useState(false);
@@ -130,7 +133,7 @@ export default function CampaignDetailPage() {
       .catch(() => setSimilares(null));
   }, [campaignId, enRevision, recarga]);
 
-  async function handleDecision(action: "aceptada" | "rechazada", rechazo?: RechazoPedido) {
+  async function handleDecision(action: "aceptada" | "rechazada", datos?: RechazoPedido | AceptacionPedida) {
     if (!campaignId) return;
 
     try {
@@ -139,7 +142,7 @@ export default function CampaignDetailPage() {
       const response = await fetch(`${BASE_PATH}/api/campanas/${campaignId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action, ...(rechazo ?? {}) }),
+        body: JSON.stringify({ action, ...(datos ?? {}) }),
       });
 
       const payload = await response.json().catch(() => ({}));
@@ -281,7 +284,7 @@ export default function CampaignDetailPage() {
           {campaign.status === "en_revision" && (
             <button
               type="button"
-              onClick={() => handleDecision("aceptada")}
+              onClick={() => { setErrorDeDecision(null); setShowAcceptForm(true); }}
               disabled={actionLoading !== null}
               className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
             >
@@ -296,6 +299,8 @@ export default function CampaignDetailPage() {
         <div role="alert" className="mb-5 rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{errorDeDecision}</div>
       )}
 
+      <FormularioDeAceptacion abierto={showAcceptForm && campaign.status === "en_revision"} nombre={campaign.name} similares={similares?.campanas ?? []} ocupado={actionLoading !== null} onCancelar={() => setShowAcceptForm(false)} onConfirmar={(datos) => void handleDecision("aceptada", datos)} />
+
       {showRejectForm && (isMySupervision || isAvailable) && campaign.status === "en_revision" && (
         <FormularioDeRechazo
           conTicket
@@ -309,6 +314,12 @@ export default function CampaignDetailPage() {
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">
         La decisión queda registrada y vinculada al supervisor que la toma.
       </div>
+      {isMySupervision && campaign.dictamenDeAceptacion && <section className="mb-5 rounded-lg border border-system-200 bg-white p-5 text-sm text-system-700">
+        <h2 className="font-bold text-system-900">Historial del dictamen</h2>
+        <p className="mt-2">Campaña aceptada el {new Date(campaign.dictamenDeAceptacion.fecha).toLocaleDateString("es-MX")}.</p>
+        <p className="mt-2 whitespace-pre-line break-words">Mensaje al creador: {campaign.dictamenDeAceptacion.mensaje || "No se dejó mensaje"}</p>
+        {campaign.dictamenDeAceptacion.campanaRelacionada && <p className="mt-2">Campaña relacionada: {campaign.dictamenDeAceptacion.campanaRelacionada}</p>}
+      </section>}
 
       {isMySupervision && !isCreator && (
         <>

@@ -111,6 +111,8 @@ export type Notificacion = {
   campaignName: string | null;
   /** Ruta de la app a la que lleva (sin basePath), o null si no lleva a ningún lado. */
   href: string | null;
+  /** Solo cuando el destinatario puede abrir la campaña relacionada en este momento. */
+  relatedCampaignHref: string | null;
   /** Solo en invitacion_revisor: true mientras la invitación siga sin aceptar. */
   invitationPending: boolean;
   readAt: string | null;

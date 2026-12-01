@@ -30,6 +30,8 @@ export type AccionDeSupervisor = {
   /** Sobre qué o quién recayó, en texto para mostrar. */
   sobre: string;
   motivo: string;
+  campanaRelacionadaId?: string;
+  campanaRelacionadaNombre?: string;
   ejecutadaEn: Date;
   /** Si ya fue revertida, cuándo. Una acción revertida no se revierte de nuevo. */
   revertidaEn: Date | null;
@@ -450,7 +452,7 @@ type FilaDeAccionDB = {
   supervisor_id: number | null;
   supervisor: string | null;
   accion: string;
-  detalle: { accion?: string; motivo?: string | null } | null;
+  detalle: { accion?: string; motivo?: string | null; notaParaCreador?: string | null; campanaRelacionadaId?: number | null; campanaRelacionadaNombre?: string | null } | null;
   created_at: Date;
   objetivo_id: string | null;
   campana: string | null;
@@ -513,7 +515,9 @@ function accionDesdeDB(a: FilaDeAccionDB): AccionDeSupervisor {
     id: a.id,
     tipo,
     sobre: a.campana ?? `Campaña #${a.objetivo_id ?? "?"} (ya no existe)`,
-    motivo: a.detalle?.motivo?.trim() || (tipo === "TOMO_CAMPANA" ? "—" : "Sin motivo registrado"),
+    motivo: tipo === "ACEPTO_CAMPANA" ? (a.detalle?.notaParaCreador?.trim() || "") : a.detalle?.motivo?.trim() || (tipo === "TOMO_CAMPANA" ? "—" : "Sin motivo registrado"),
+    campanaRelacionadaId: a.detalle?.campanaRelacionadaId ? String(a.detalle.campanaRelacionadaId) : undefined,
+    campanaRelacionadaNombre: a.detalle?.campanaRelacionadaNombre || undefined,
     ejecutadaEn: a.created_at,
     revertidaEn: a.revertida_en,
     reversible: !a.revertida_en && regla.reversible,

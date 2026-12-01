@@ -281,7 +281,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const resultado = await registrarDecisionDeCampana(
         id,
         accion as AccionDeSupervision,
-        { motivoDeLista: body.motivoDeLista, motivo: body.motivo ?? body.reason, sancion: body.sancion, similares: body.similares },
+        { motivoDeLista: body.motivoDeLista, motivo: body.motivo ?? body.reason, sancion: body.sancion, similares: body.similares, notaParaCreador: body.notaParaCreador, campanaRelacionadaId: body.campanaRelacionadaId },
         { tipo: "usuario", usuarioId: Number(user.id) },
         { tomarSiEstaLibre: true },
       );

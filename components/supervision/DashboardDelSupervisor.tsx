@@ -56,12 +56,12 @@ export default function DashboardDelSupervisor({
   const nadaPorResolver = datos.reportes === 0 && datos.porResolver.length === 0;
 
   return (
-    <section aria-labelledby="resumen-del-supervisor" className="mb-8">
+    <section aria-labelledby="resumen-del-supervisor" className="mb-8 min-w-0">
       <h2 id="resumen-del-supervisor" className="sr-only">
         Tu resumen como supervisor
       </h2>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-4">
         <MetricCard
           label="Por dictaminar"
           value={nf.format(datos.porDictaminar)}
@@ -94,8 +94,8 @@ export default function DashboardDelSupervisor({
         />
       </div>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo={`Tus dictámenes ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`}>
+      <div className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel titulo={`Tus dictámenes ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
           <div className="mb-3">
             <Suspense fallback={null}>
               <SelectorDePeriodo periodo={periodo} defecto="mes" />
@@ -112,7 +112,7 @@ export default function DashboardDelSupervisor({
           />
         </Panel>
 
-        <Panel titulo="Motivos de tus rechazos">
+        <Panel titulo="Motivos de tus rechazos" className="min-w-0">
           {totalDeMotivos === 0 ? (
             <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">
               Cuando rechaces campañas, aquí verás por qué motivos.
@@ -143,8 +143,8 @@ export default function DashboardDelSupervisor({
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo="Esperan tu dictamen">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel titulo="Esperan tu dictamen" className="min-w-0">
           {datos.enEspera.length === 0 ? (
             <p className="text-[13px] text-system-600">No hay campañas en revisión esperándote.</p>
           ) : (
@@ -179,7 +179,7 @@ export default function DashboardDelSupervisor({
           )}
         </Panel>
 
-        <Panel titulo="Campañas que supervisas">
+        <Panel titulo="Campañas que supervisas" className="min-w-0">
           <dl className="grid grid-cols-2 gap-2">
             {estados.map((e) => (
               <div key={e.etiqueta} className="rounded-lg bg-system-100 px-3 py-2">

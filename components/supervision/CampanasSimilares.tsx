@@ -55,7 +55,7 @@ export default function CampanasSimilares({
       <p className="mt-0.5 text-[12.5px] text-system-600">
         {total === 0
           ? "No hay otras campañas parecidas en el sistema."
-          : "El porcentaje compara título, descripción, temática, subtemática, propósito, tipos de dato y lugar. Si ambas no tienen subtemática o ambas abarcan todo el país, esos aspectos coinciden. Se muestran primero las más parecidas. Si rechazas por similitud, explica el motivo."}
+          : "El porcentaje compara título, descripción, temática, subtemática, propósito, tipos de dato y lugar. En los textos reconoce sinónimos de la temática, algunas palabras equivalentes y objetivos similares. Si ambas no tienen subtemática o ambas abarcan todo el país, esos aspectos coinciden. Se muestran primero las más parecidas. Si rechazas por similitud, explica el motivo."}
       </p>
       {total > campanas.length && (
         <p className="mt-1 text-[12px] text-system-600">Se muestran {campanas.length} de {total}: primero las más parecidas.</p>
