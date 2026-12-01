@@ -90,6 +90,10 @@ export const TEXTOS = {
       texto:
         "Son los días seguidos en que envías al menos un aporte. El día cuenta desde que envías el aporte: no tienes que esperar a que lo acepten. Si un día no envías nada, vuelve a cero, salvo que tengas un protector.",
     },
+    sobresalientes: {
+      etiqueta: "Qué cuenta como Sobresaliente o superior",
+      texto: "Un aporte Excepcional también cuenta como Sobresaliente o superior.",
+    },
     rachaMaxima: {
       etiqueta: "Qué es la racha máxima",
       texto: "Es tu racha más larga. Es la que piden los rangos y el logro Llama Constante.",
@@ -279,6 +283,12 @@ export const TEXTOS = {
   /** Camino de rangos (pestaña Progreso), su tabla de requisitos y la ficha de cada rango. */
   camino: {
     /** Lo que el avatar gana al llegar a un rango (ficha de rango, 2026-11-29). */
+    /** Fila «Tu siguiente parada» del sendero: avisa que su ficha trae algo del avatar (2026-11-30). */
+    incluye: (partes: readonly string[]) => `Incluye ${partes.join(" y ")}`,
+    incluyeEtapa: "nueva etapa del avatar",
+    incluyeObjeto: "un objeto para tu avatar",
+    /** Botón de la tarjeta «Tu rango»: la ficha es el único lugar donde se ven las recompensas. */
+    verLoQueRecibes: (rango: number) => `Ver qué recibes en el rango ${n(rango)}`,
     etapaNueva: (etapa: number, total: number) => `Nueva etapa del avatar: etapa ${n(etapa)} de ${n(total)}`,
     etapaPasada: (etapa: number, total: number) => `Tu avatar pasó a la etapa ${n(etapa)} de ${n(total)}`,
     objeto: (nombre: string) => `Objeto para tu avatar: ${nombre}`,

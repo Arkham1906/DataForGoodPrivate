@@ -38,11 +38,13 @@ export default function TrayectoriaDeRangos({
           pista={avistado?.pista ?? null}
           avatar={avatar}
           onAbrir={setAbierta}
+          className="order-2 lg:order-1"
         />
+        {/* En teléfono va primero: es lo que hay que leer, y el sendero ocupa buena parte de la pantalla. */}
         {fichaActual && siguiente ? (
-          <TarjetaDelRangoActual ficha={fichaActual} siguiente={siguiente} onAbrir={setAbierta} />
+          <TarjetaDelRangoActual ficha={fichaActual} siguiente={siguiente} onAbrir={setAbierta} className="order-1 lg:order-2" />
         ) : (
-          <TrayectoriaCompleta total={total} />
+          <TrayectoriaCompleta total={total} className="order-1 lg:order-2" />
         )}
       </div>
 
