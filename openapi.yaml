@@ -2382,6 +2382,29 @@ paths:
           description: No se pudo armar el retrato
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
+  /api/avatar/participantes/{id}:
+    get:
+      tags: [Progreso]
+      summary: Avatar de quien sale en la clasificación
+      description: |
+        (2026-12-01) Figura de frente (WebP) de otra cuenta para su perfil de participante (`/participantes/[id]`):
+        solo sus etapas alcanzadas y los objetos que tiene equipados, con su compañía. Responde solo si la persona
+        sale en la clasificación (`apareceEnLaClasificacion`); si no, 404 como si no existiera. Sin caché
+        (`private, no-store`).
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200":
+          description: La figura
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Participante no encontrado, o el avatar aún no tiene imágenes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo mostrar el avatar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /api/progreso/enfoque:
     get:
       tags: [Progreso]
