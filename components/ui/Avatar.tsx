@@ -10,6 +10,7 @@ const TAMANOS = {
   sm: "h-9 w-9 text-[12px] font-bold",
   md: "h-12 w-12 text-sm font-extrabold",
   lg: "h-16 w-16 text-lg font-extrabold",
+  xl: "h-28 w-28 text-3xl font-extrabold",
 };
 
 const FONDO: Record<IconoPredefinido, string> = {

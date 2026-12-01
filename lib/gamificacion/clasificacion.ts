@@ -322,6 +322,56 @@ export async function apareceEnLaClasificacion(usuarioId: number): Promise<boole
   return (r.rowCount ?? 0) > 0;
 }
 
+/** Datos visibles del perfil de una persona que participa en la clasificación. */
+export async function obtenerPerfilDeParticipante(usuarioId: number) {
+  if (!Number.isSafeInteger(usuarioId) || usuarioId <= 0) return null;
+  const { rows } = await pool.query<FilaDeLider & { aportes: number; campanas: number; rango: number; specialty: string | null; intereses: string[] }>(
+    `SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, u.specialty, u.intereses,
+            COALESCE(p.rango_actual, 1)::int AS rango,
+            (SELECT COUNT(*) FROM aportes a WHERE a.user_id = u.id AND a.status = 'aceptado')::int AS aportes,
+            (SELECT COUNT(DISTINCT a.campaign_id) FROM aportes a WHERE a.user_id = u.id AND a.status = 'aceptado')::int AS campanas,
+            0::int AS valor
+       FROM usuarios u
+       LEFT JOIN usuario_progreso p ON p.usuario_id = u.id
+      WHERE u.id = $1 AND ${SQL_PERSONA_ELEGIBLE}
+        AND (COALESCE(p.rango_actual, 1) > 1
+          OR EXISTS (SELECT 1 FROM aportes a WHERE a.user_id = u.id AND a.status = 'aceptado'))`,
+    [usuarioId]
+  );
+  const fila = rows[0];
+  if (!fila) return null;
+  const [tematicasResult, subtematicasResult] = await Promise.all([
+    pool.query<{ nombre: string; aportes: number }>(
+      `SELECT ${SQL_TEMATICA} AS nombre, COUNT(a.id)::int AS aportes
+         FROM aportes a
+         JOIN campanas c ON c.id = a.campaign_id
+        WHERE a.user_id = $1 AND a.status = 'aceptado' AND ${SQL_TEMATICA} IS NOT NULL
+        GROUP BY 1 ORDER BY aportes DESC, nombre ASC`,
+      [usuarioId]
+    ),
+    pool.query<{ id: number; nombre: string; tematica: string }>(
+      `SELECT e.id, e.nombre, t.nombre AS tematica
+         FROM usuario_etiquetas ue
+         JOIN etiquetas e ON e.id = ue.etiqueta_id
+         JOIN tematicas t ON t.id = e.tematica_id
+        WHERE ue.usuario_id = $1 AND e.aprobada AND NOT e.oculta AND t.aprobada AND NOT t.oculta
+        ORDER BY t.nombre, e.clave`,
+      [usuarioId]
+    ),
+  ]);
+  const lider = aLider(fila, "aportes");
+  return {
+    ...lider,
+    aportes: fila.aportes,
+    campanas: fila.campanas,
+    rango: fila.rango,
+    especialidad: fila.specialty?.trim() || null,
+    intereses: Array.isArray(fila.intereses) ? fila.intereses.filter((interes): interes is string => typeof interes === "string" && interes.trim().length > 0) : [],
+    tematicas: tematicasResult.rows,
+    subtematicas: subtematicasResult.rows,
+  };
+}
+
 /** La tabla de la landing de cada periodo (2026-11-12), para cambiar de periodo sin recargar. */
 export async function obtenerTablasPorPeriodo(): Promise<TablasPorPeriodo> {
   const tablas = await Promise.all(PERIODOS_DE_CLASIFICACION.map((p) => obtenerTablaDeLideres(p.valor)));

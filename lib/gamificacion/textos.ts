@@ -233,7 +233,7 @@ export const TEXTOS = {
       /** Dos partes: el número va en negritas. Se lee «Tu avatar cambia otra vez en el rango 13.». */
       cambiaOtraVez: { antes: "Tu avatar cambia otra vez en el", rango: (rango: number) => `rango ${n(rango)}` },
       ultimaEtapa: "Tu avatar ya está en su última etapa.",
-      soloTu: "Solo tú ves tu avatar. En la clasificación se muestra tu foto de perfil.",
+      soloTu: "Tu avatar se muestra en tu perfil de participante cuando apareces en la clasificación.",
       pestanas: { etiqueta: "Qué quieres cambiar", objetos: "Objetos", comoTeVes: "Cómo te ves" },
       introObjetos: "Un objeto por lugar. Los ganas al subir de rango o en una misión sorpresa.",
       introComoTeVes: "Elige cómo se ve tu figura. Puedes cambiarlo cuando quieras.",

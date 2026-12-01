@@ -235,3 +235,34 @@ export async function componerRetrato(etapa: number, apariencia: Apariencia): Pr
   retratos.set(version, imagen);
   return imagen;
 }
+
+/** Figura frontal de un participante: solo sus capas alcanzadas y objetos equipados. */
+export async function componerFiguraDeParticipante(etapa: number, apariencia: Apariencia): Promise<Buffer | null> {
+  const datos = await leerManifiesto();
+  if (!datos) return null;
+  const capas: { input: Buffer; left?: number; top?: number }[] = [];
+  const indice = ANGULOS.indexOf(0);
+  for (const clave of capasDeLaFigura(apariencia, etapa, "frente")) {
+    const relativa = datos.manifiesto.capas[clave]?.frente;
+    if (!relativa) continue;
+    const archivo = rutaDeArchivo(datos.manifiesto, relativa);
+    if (!archivo) continue;
+    capas.push({
+      input: await sharp(await readFile(archivo.ruta))
+        .extract({ left: indice * CUADRO.ancho, top: 0, width: CUADRO.ancho, height: CUADRO.alto })
+        .png()
+        .toBuffer(),
+    });
+  }
+  if (capas.length === 0) return null;
+  if (apariencia.compania) {
+    const relativa = datos.manifiesto.capas[`mascota/${apariencia.compania}`]?.reposo;
+    const archivo = relativa ? rutaDeArchivo(datos.manifiesto, relativa) : null;
+    if (archivo) {
+      capas.push({ input: await sharp(await readFile(archivo.ruta)).resize(170, 170).png().toBuffer(), left: 35, top: 590 });
+    }
+  }
+  return sharp({
+    create: { width: CUADRO.ancho, height: CUADRO.alto, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
+  }).composite(capas).webp({ quality: 90, alphaQuality: 100 }).toBuffer();
+}
