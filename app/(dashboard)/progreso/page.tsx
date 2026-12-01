@@ -28,6 +28,7 @@ import SeccionDeExp from "@/components/gamificacion/resumen/SeccionDeExp";
 import SeccionDeMisiones from "@/components/gamificacion/resumen/SeccionDeMisiones";
 import SeccionDeLogros from "@/components/gamificacion/resumen/SeccionDeLogros";
 import SeccionDeRacha from "@/components/gamificacion/resumen/SeccionDeRacha";
+import RefrescarAlVolver from "@/components/gamificacion/resumen/RefrescarAlVolver";
 
 export const metadata: Metadata = { title: "Mi progreso" };
 
@@ -67,6 +68,7 @@ export default async function ResumenPage() {
 
   return (
     <div className="space-y-4">
+      <RefrescarAlVolver />
       <EncabezadoDelResumen
         progreso={progreso}
         misiones={misiones}
