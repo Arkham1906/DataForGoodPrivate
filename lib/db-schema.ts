@@ -530,6 +530,8 @@ export async function ensureCampanaSupervisoresTable(): Promise<void> {
   await pool.query(`
     ALTER TABLE campana_supervisores ALTER COLUMN supervisor_id DROP NOT NULL;
     ALTER TABLE campana_supervisores ADD COLUMN IF NOT EXISTS por_superusuario BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE campana_supervisores ADD COLUMN IF NOT EXISTS nota_para_creador TEXT;
+    ALTER TABLE campana_supervisores ADD COLUMN IF NOT EXISTS campana_relacionada_id INTEGER REFERENCES campanas(id) ON DELETE SET NULL;
     DO $$ BEGIN
       IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'campana_supervisores_autor_check') THEN
         ALTER TABLE campana_supervisores ADD CONSTRAINT campana_supervisores_autor_check
@@ -715,6 +717,8 @@ export async function ensureAportesTable(): Promise<void> {
       calificacion SMALLINT,
       status VARCHAR(20) NOT NULL DEFAULT 'pendiente',
       rejection_reason TEXT,
+      revisiones JSONB NOT NULL DEFAULT '[]'::jsonb,
+      contenido_version INTEGER NOT NULL DEFAULT 1,
       first_pass_by VARCHAR(160),
       first_pass_by_user_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
       enlace_id INTEGER REFERENCES campana_enlaces(id) ON DELETE SET NULL,
@@ -733,6 +737,8 @@ export async function ensureAportesTable(): Promise<void> {
   await pool.query(`
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS calificacion SMALLINT;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
+    ALTER TABLE aportes ADD COLUMN IF NOT EXISTS revisiones JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE aportes ADD COLUMN IF NOT EXISTS contenido_version INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS first_pass_by VARCHAR(160);
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS first_pass_by_user_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS enlace_id INTEGER REFERENCES campana_enlaces(id) ON DELETE SET NULL;
@@ -1237,11 +1243,13 @@ export async function ensureReportesTable(): Promise<void> {
       -- usuario: lo hizo alguien con "Reportar"; rechazo: lo dejó la supervisión al rechazar la campaña con sanción (2026-10-16);
       -- supervision: "Reportar a supervisión" de un aporte (2026-10-30; antes en aportes.reporte_*).
       origen VARCHAR(20) NOT NULL DEFAULT 'usuario',
+      aporte_estado_anterior JSONB,
       CHECK (motivo IS NOT NULL OR descripcion IS NOT NULL),
       CHECK (tipo = 'aporte' OR aporte_id IS NULL)
     );
     ALTER TABLE reportes ADD COLUMN IF NOT EXISTS por_superusuario BOOLEAN NOT NULL DEFAULT false;
     ALTER TABLE reportes ADD COLUMN IF NOT EXISTS origen VARCHAR(20) NOT NULL DEFAULT 'usuario';
+    ALTER TABLE reportes ADD COLUMN IF NOT EXISTS aporte_estado_anterior JSONB;
     CREATE UNIQUE INDEX IF NOT EXISTS reportes_campana_una_por_persona
       ON reportes (campana_id, reportado_por) WHERE tipo = 'campana';
     CREATE UNIQUE INDEX IF NOT EXISTS reportes_aporte_uno_por_persona
@@ -1489,6 +1497,24 @@ export async function ensureEtiquetasTables(): Promise<void> {
 }
 
 /**
+ * Grupo de temáticas de cada especialidad (2026-11-28, a pedido del usuario): el SuperUsuario lo arma en
+ * Usuarios › Especialidades y decide qué campañas en revisión ve y dictamina un supervisor con esa especialidad
+ * (lib/supervision/alcance-tematico.ts). Sin temáticas, el supervisor no recibe campañas nuevas. Borrar la
+ * especialidad o la temática borra la fila (CASCADE); renombrarlas no la toca (va por id).
+ */
+export async function ensureEspecialidadTematicasTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS especialidad_tematicas (
+      especialidad_id INTEGER NOT NULL REFERENCES especialidades(id) ON DELETE CASCADE,
+      tematica_id INTEGER NOT NULL REFERENCES tematicas(id) ON DELETE CASCADE,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (especialidad_id, tematica_id)
+    );
+    CREATE INDEX IF NOT EXISTS especialidad_tematicas_tematica_id_idx ON especialidad_tematicas (tematica_id);
+  `);
+}
+
+/**
  * Catálogo de especialidades del perfil (2026-10-26, lib/usuarios/especialidades.ts): empieza con
  * ESPECIALIDADES de lib/perfil-opciones.ts y crece con lo que escriben los usuarios, que se ofrece
  * a todos. `clave` sin acentos ni mayúsculas para no repetir. usuarios.specialty guarda el nombre.
@@ -1540,6 +1566,9 @@ export async function ensureEspecialidadesTable(): Promise<void> {
  * siembra con las que ya usaban las campañas (campanas.organizer) y pasan la validación; después
  * crece con lo que escriben los usuarios, y el SuperUsuario la administra en /sistema/organizaciones.
  * Solo se siembra una vez para que una borrada en el panel no vuelva al arrancar.
+ * Desde el 2026-11-29 (a pedido del usuario) una organización que escribe una persona espera a que el SuperUsuario
+ * la apruebe o la rechace (`aprobada`, `revisada_en`; dominio.md § 8). Al agregar la columna, una sola vez,
+ * pasarOrganizacionesARevision() manda a revisión las que ya existían.
  */
 export async function ensureOrganizacionesTable(): Promise<void> {
   await pool.query(`
@@ -1549,25 +1578,111 @@ export async function ensureOrganizacionesTable(): Promise<void> {
       clave VARCHAR(160) NOT NULL UNIQUE,
       origen VARCHAR(10) NOT NULL DEFAULT 'usuario' CHECK (origen IN ('base', 'usuario', 'panel')),
       creada_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      -- false: la escribió una persona y espera la decisión del SuperUsuario (2026-11-29).
+      aprobada BOOLEAN NOT NULL DEFAULT true,
+      revisada_en TIMESTAMPTZ
     );
   `);
-  const vacia = await pool.query(`SELECT 1 FROM organizaciones LIMIT 1`);
-  if ((vacia.rowCount ?? 0) > 0) return;
-  const escritas = await pool.query<{ organizer: string }>(
-    `SELECT DISTINCT organizer FROM campanas WHERE COALESCE(organizer, '') <> ''`,
+  const yaTeniaAprobada = await pool.query(
+    `SELECT 1 FROM information_schema.columns WHERE table_name = 'organizaciones' AND column_name = 'aprobada'`,
   );
-  const validas = escritas.rows
-    .map((r) => validarOrganizacion(r.organizer))
-    .filter((v): v is { ok: true; nombre: string } => v.ok)
-    .map((v) => v.nombre);
-  if (validas.length > 0) {
-    await pool.query(
-      `INSERT INTO organizaciones (nombre, clave, origen)
-       SELECT nombre, clave, 'usuario' FROM unnest($1::text[], $2::text[]) AS t(nombre, clave)
-       ON CONFLICT (clave) DO NOTHING`,
-      [validas, validas.map(claveDeCatalogo)],
+  // Columna y paso único en la misma transacción: si algo falla, al siguiente arranque se intenta otra vez.
+  if ((yaTeniaAprobada.rowCount ?? 0) === 0) await pasarOrganizacionesARevision();
+  await pool.query(`
+    ALTER TABLE organizaciones ADD COLUMN IF NOT EXISTS aprobada BOOLEAN NOT NULL DEFAULT true;
+    ALTER TABLE organizaciones ADD COLUMN IF NOT EXISTS revisada_en TIMESTAMPTZ;
+  `);
+
+  const vacia = await pool.query(`SELECT 1 FROM organizaciones LIMIT 1`);
+  if ((vacia.rowCount ?? 0) === 0) {
+    const escritas = await pool.query<{ organizer: string }>(
+      `SELECT DISTINCT organizer FROM campanas WHERE COALESCE(organizer, '') <> ''`,
     );
+    const validas = escritas.rows
+      .map((r) => validarOrganizacion(r.organizer))
+      .filter((v): v is { ok: true; nombre: string } => v.ok)
+      .map((v) => v.nombre);
+    if (validas.length > 0) {
+      // Las escribieron los creadores: también esperan la revisión del SuperUsuario.
+      await pool.query(
+        `INSERT INTO organizaciones (nombre, clave, origen, aprobada)
+         SELECT nombre, clave, 'usuario', false FROM unnest($1::text[], $2::text[]) AS t(nombre, clave)
+         ON CONFLICT (clave) DO NOTHING`,
+        [validas, validas.map(claveDeCatalogo)],
+      );
+    }
+  }
+}
+
+/**
+ * Una sola vez (2026-11-29, decisión del usuario: "pendientes de revisar"): las organizaciones escritas por usuarios
+ * pasan a "en revisión" y las que solo estaban en perfiles o campañas entran al catálogo, también en revisión (quien
+ * la propuso: la primera cuenta que la tiene o el creador de la primera campaña). Perfiles y campañas quedan con el
+ * nombre del catálogo (el mismo sin acentos ni mayúsculas), para que aprobar, rechazar o renombrar los alcance. Las
+ * creadas en el panel siguen aprobadas. Los textos que no pasan validarOrganizacion() no se tocan.
+ */
+async function pasarOrganizacionesARevision(): Promise<void> {
+  const cliente = await pool.connect();
+  try {
+    await cliente.query("BEGIN");
+    await cliente.query(`
+      ALTER TABLE organizaciones ADD COLUMN IF NOT EXISTS aprobada BOOLEAN NOT NULL DEFAULT true;
+      ALTER TABLE organizaciones ADD COLUMN IF NOT EXISTS revisada_en TIMESTAMPTZ;
+    `);
+    await cliente.query(`UPDATE organizaciones SET aprobada = false WHERE origen = 'usuario'`);
+    const catalogo = await cliente.query<{ nombre: string; clave: string }>(`SELECT nombre, clave FROM organizaciones`);
+    const porClave = new Map(catalogo.rows.map((r) => [r.clave, r.nombre]));
+    const escritos = await cliente.query<{ texto: string; quien: number | null }>(
+      `SELECT organizacion AS texto, MIN(id) AS quien FROM usuarios
+        WHERE eliminada_en IS NULL AND COALESCE(TRIM(organizacion), '') <> '' GROUP BY organizacion
+       UNION ALL
+       SELECT organizer, MIN(creator_id) FROM campanas WHERE COALESCE(TRIM(organizer), '') <> '' GROUP BY organizer`,
+    );
+    const nuevas: { nombre: string; clave: string; quien: number | null }[] = [];
+    const textos: string[] = [];
+    const canonicos: string[] = [];
+    for (const { texto, quien } of escritos.rows) {
+      const validada = validarOrganizacion(texto);
+      if (!validada.ok) continue;
+      const clave = claveDeCatalogo(validada.nombre);
+      let nombre = porClave.get(clave);
+      if (!nombre) {
+        nombre = validada.nombre;
+        porClave.set(clave, nombre);
+        nuevas.push({ nombre, clave, quien });
+      }
+      if (texto !== nombre) {
+        textos.push(texto);
+        canonicos.push(nombre);
+      }
+    }
+    if (nuevas.length > 0) {
+      await cliente.query(
+        `INSERT INTO organizaciones (nombre, clave, origen, creada_por, aprobada)
+         SELECT nombre, clave, 'usuario', quien, false FROM unnest($1::text[], $2::text[], $3::int[]) AS t(nombre, clave, quien)
+         ON CONFLICT (clave) DO NOTHING`,
+        [nuevas.map((n) => n.nombre), nuevas.map((n) => n.clave), nuevas.map((n) => n.quien)],
+      );
+    }
+    if (textos.length > 0) {
+      await cliente.query(
+        `UPDATE usuarios u SET organizacion = t.canonico FROM unnest($1::text[], $2::text[]) AS t(texto, canonico)
+          WHERE u.organizacion = t.texto`,
+        [textos, canonicos],
+      );
+      await cliente.query(
+        `UPDATE campanas c SET organizer = t.canonico FROM unnest($1::text[], $2::text[]) AS t(texto, canonico)
+          WHERE c.organizer = t.texto`,
+        [textos, canonicos],
+      );
+    }
+    await cliente.query("COMMIT");
+  } catch (error) {
+    await cliente.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    cliente.release();
   }
 }
 
@@ -2705,6 +2820,7 @@ export async function ensureCoreSchema(): Promise<void> {
   await ensureTematicasTable(); // después de usuarios: creada_por la referencia
   await ensureEtiquetasTables(); // después de tematicas, campanas y usuarios: las referencian
   await ensureEspecialidadesTable(); // después de usuarios: creada_por la referencia
+  await ensureEspecialidadTematicasTable(); // después de especialidades y tematicas (2026-11-28)
   await ensureOrganizacionesTable(); // después de usuarios y campanas: creada_por y la siembra
   await ensureMedallasTables(); // después de usuarios: medallas_usuario.usuario_id la referencia
   await ensureGamificacion(); // gamificación SRS v1.1: columnas, catálogos y tablas nuevas

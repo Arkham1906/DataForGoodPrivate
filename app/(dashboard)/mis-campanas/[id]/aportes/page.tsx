@@ -2,28 +2,24 @@
 
 // Pantalla /mis-campanas/[id]/aportes: bandeja de aportes del creador.
 // Componente cliente. Datos: GET /api/campanas/[id] y GET /api/aportes?campaignId= (solo el creador).
-// Incluye la sección de participantes baneados (baneados.tsx). Los botones de arriba filtran
-// la tabla por estado (antes parecían pestañas pero solo eran contadores).
+// Incluye la sección de participantes baneados (baneados.tsx). Filtros, orden y vista de tarjetas
+// van debajo de los controles para gestionar revisores.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Tag from "@/components/ui/Tag";
 import ButtonLink from "@/components/ui/ButtonLink";
+import { ListadoDeAportes, SelectorDeVistaAportes } from "@/components/aportes/ListadoDeAportes";
+import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
+import PestanasDeEstado, { idDePestana } from "@/components/ui/PestanasDeEstado";
 import type { Campaign, Contribution } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 import BaneadosDeCampana from "./baneados";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 
-const STAGE_LABEL: Record<string, string> = {
-  pendiente: "Sin revisar",
-  espera_final: "Espera final",
-  aceptado: "Aceptado",
-  rechazado: "Rechazado",
-};
-
 type Filtro = "todos" | "pendientes" | "aceptados" | "rechazados";
+const CLAVE_VISTA = "dfg:mis-campanas:aportes:vista";
 
 const EN_FILTRO: Record<Filtro, (status: string) => boolean> = {
   todos: () => true,
@@ -38,6 +34,7 @@ export default function BandejaAportesPage() {
   const [inbox, setInbox] = useState<Contribution[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [filtrosDeAportes, setFiltrosDeAportes] = useState(FILTROS_DE_APORTES_INICIALES);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -66,13 +63,15 @@ export default function BandejaAportesPage() {
   if (error) return <p className="text-sm text-error-700">{error}</p>;
   if (!campaign) return <PantallaEsqueleto tipo="tabla" etiqueta="Cargando aportes…" />;
 
-  const filtros: { id: Filtro; etiqueta: string }[] = [
+  const opcionesDeEstado: { id: Filtro; etiqueta: string }[] = [
     { id: "todos", etiqueta: "Todos" },
     { id: "pendientes", etiqueta: campaign.hasReviewerAssigned ? "Pendientes" : "Por revisar" },
     { id: "aceptados", etiqueta: "Aceptados" },
     { id: "rechazados", etiqueta: "Rechazados" },
   ];
-  const visibles = inbox.filter((item) => EN_FILTRO[filtro](item.status));
+  const tipos = [...new Set(inbox.map((item) => item.fileType))].sort((a, b) => a.localeCompare(b, "es"));
+  const filtrados = filtrarAportes(inbox, filtrosDeAportes, (item) => item.submittedAt);
+  const visibles = filtrados.filter((item) => EN_FILTRO[filtro](item.status));
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl lg:mx-0 lg:max-w-none">
@@ -82,25 +81,9 @@ export default function BandejaAportesPage() {
 
       <h1 className="text-xl font-extrabold text-system-900">Aportes recibidos</h1>
       <p className="mt-1 text-[13px] text-system-600">
-        Los aportes que llegaron a tu campaña. Filtra por estado y abre uno para aceptarlo o rechazarlo.
+        Los aportes que llegaron a tu campaña. Busca, filtra y abre uno para aceptarlo o rechazarlo.
       </p>
       <p className="mb-4 mt-1 text-[13px] text-system-500">{campaign.name}</p>
-
-      <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Filtrar por estado">
-        {filtros.map((f) => (
-          <button
-            key={f.id}
-            type="button"
-            aria-pressed={filtro === f.id}
-            onClick={() => setFiltro(f.id)}
-            className={`rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold ${
-              filtro === f.id ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-600"
-            }`}
-          >
-            {f.etiqueta} <span className="ml-1 font-mono">{inbox.filter((item) => EN_FILTRO[f.id](item.status)).length}</span>
-          </button>
-        ))}
-      </div>
 
       {/* Sin límite de revisores (2026-10-22): "Agregar revisor" ya no desaparece con el primero,
           y la lista completa está en /mis-campanas/[id]/aportes/revisores. */}
@@ -136,92 +119,39 @@ export default function BandejaAportesPage() {
         </div>
       )}
 
-      {visibles.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">
-          {inbox.length === 0 ? "Aún no llegan aportes a esta campaña." : "No hay aportes en este estado."}
-        </p>
-      ) : (
-        <>
-          <div className="space-y-3 md:hidden">
-            {visibles.map((item) => (
-              <article key={item.id} className="rounded-lg border border-system-200 bg-white p-3.5">
-                <div className="flex items-start justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="break-words text-sm font-semibold text-system-900">{item.participantName}</p>
-                    <p className="mt-1 font-mono text-[11.5px] text-system-500">
-                      {new Date(item.submittedAt).toLocaleDateString("es-MX", {
-                        day: "numeric",
-                        month: "short",
-                      })} · {new Date(item.submittedAt).toLocaleTimeString("es-MX", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </p>
-                  </div>
-                  <Tag tone={item.status === "espera_final" ? "warn" : "default"}>
-                    {STAGE_LABEL[item.status]}
-                  </Tag>
-                </div>
-                <p className="mt-3 break-words text-[13px] text-system-600">{item.description}</p>
-                <p className="mt-2 text-[12px] text-system-600">Tipo: {item.fileType}</p>
-                <ButtonLink
-                  href={`/mis-campanas/${campaign.id}/aportes/${item.id}`}
-                  size="sm"
-                  className="mt-3 w-full justify-center"
-                >
-                  Abrir
-                </ButtonLink>
-              </article>
-            ))}
-          </div>
+      <PestanasDeEstado
+        etiqueta="Estado de los aportes recibidos"
+        idPanel="panel-aportes-recibidos"
+        elegida={filtro}
+        onElegir={(clave) => setFiltro(clave as Filtro)}
+        pestanas={opcionesDeEstado.map((opcion) => ({
+          clave: opcion.id,
+          titulo: opcion.etiqueta,
+          cantidad: filtrados.filter((item) => EN_FILTRO[opcion.id](item.status)).length,
+        }))}
+      />
+      <div className="mb-3 flex items-center justify-end gap-2">
+        <OrdenDeAportes
+          valor={filtrosDeAportes.orden}
+          onCambiar={(orden) => setFiltrosDeAportes((actual) => ({ ...actual, orden }))}
+        />
+        <SelectorDeVistaAportes persistKey={CLAVE_VISTA} />
+      </div>
+      <FiltrosDeAportes
+        filtros={filtrosDeAportes}
+        tipos={tipos}
+        alCambiar={(cambio) => setFiltrosDeAportes((actual) => ({ ...actual, ...cambio }))}
+      />
 
-          <div className="hidden overflow-hidden rounded-lg border border-system-200 md:block">
-          <table className="w-full text-left text-[13px]">
-            <thead className="bg-system-100 text-[11px] uppercase tracking-wide text-system-500">
-              <tr>
-                <th className="px-3 py-2.5">Participante</th>
-                <th className="px-3 py-2.5">Descripción</th>
-                <th className="px-3 py-2.5">Tipo</th>
-                <th className="px-3 py-2.5">Etapa</th>
-                <th className="px-3 py-2.5"><span className="sr-only">Acciones</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {visibles.map((item) => (
-                <tr key={item.id} className="border-t border-system-200">
-                  <td className="px-3 py-3">
-                    <p className="font-semibold text-system-900">{item.participantName}</p>
-                    <p className="font-mono text-[11.5px] text-system-500">
-                      {new Date(item.submittedAt).toLocaleDateString("es-MX", {
-                        day: "numeric",
-                        month: "short",
-                      })}{" "}
-                      ·{" "}
-                      {new Date(item.submittedAt).toLocaleTimeString("es-MX", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </p>
-                  </td>
-                  <td className="px-3 py-3 text-system-600">{item.description}</td>
-                  <td className="px-3 py-3 text-system-600">{item.fileType}</td>
-                  <td className="px-3 py-3">
-                    <Tag tone={item.status === "espera_final" ? "warn" : "default"}>
-                      {STAGE_LABEL[item.status]}
-                    </Tag>
-                  </td>
-                  <td className="px-3 py-3 text-right">
-                    <ButtonLink href={`/mis-campanas/${campaign.id}/aportes/${item.id}`} size="sm">
-                      Abrir
-                    </ButtonLink>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          </div>
-        </>
-      )}
+      <div role="tabpanel" id="panel-aportes-recibidos" aria-labelledby={idDePestana(filtro)}>
+        {visibles.length === 0 ? (
+          <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">
+            {inbox.length === 0 ? "Aún no llegan aportes a esta campaña." : "No hay aportes que coincidan con los filtros."}
+          </p>
+        ) : (
+          <ListadoDeAportes items={visibles} vistaDelCreador persistKey={CLAVE_VISTA} />
+        )}
+      </div>
 
       {!campaign.hasReviewerAssigned && (
         <div className="mt-4 rounded-lg bg-system-100 p-3.5 text-[12.5px] text-system-600">

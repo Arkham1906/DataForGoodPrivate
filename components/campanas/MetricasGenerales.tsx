@@ -51,12 +51,12 @@ function Barra({ etiqueta, valor, porcentaje, detalle }: { etiqueta: string; val
 
 const Vacio = ({ children }: { children: ReactNode }) => <p className="text-system-500">{children}</p>;
 
-export default function MetricasGenerales({ datos }: { datos: Datos }) {
+export default function MetricasGenerales({ datos, ocultarResumen = false }: { datos: Datos; ocultarResumen?: boolean }) {
   const { tipos, ubicacion, origen, revision, participacion, checklists } = datos;
   const totalRecibidos = tipos.reduce((s, t) => s + t.recibidos, 0);
 
   return (
-    <div className="mt-8">
+    <div className={ocultarResumen ? "" : "mt-8"}>
       <h2 className="mb-1 text-[15px] font-extrabold text-system-900">Métricas generales</h2>
       <p className="mb-4 text-[12.5px] text-system-600">Según los tipos de dato y la ubicación de la campaña, y cómo llegan y se revisan sus aportes.</p>
 
@@ -122,7 +122,7 @@ export default function MetricasGenerales({ datos }: { datos: Datos }) {
                   : `${Math.round((revision.horasPromedio / 24) * 10) / 10} días`
             }
           />
-          <Fila etiqueta="Pendientes de revisar" valor={nf.format(revision.pendientes)} />
+          {!ocultarResumen && <Fila etiqueta="Pendientes de revisar" valor={nf.format(revision.pendientes)} />}
           {revision.motivos.length > 0 ? (
             <div>
               <p className="mb-1 mt-1 font-medium text-system-900">Motivos de rechazo más frecuentes</p>
@@ -153,7 +153,7 @@ export default function MetricasGenerales({ datos }: { datos: Datos }) {
         </Tarjeta>
 
         <Tarjeta titulo="Participación">
-          <Fila etiqueta="Participantes" valor={nf.format(participacion.participantes)} />
+          {!ocultarResumen && <Fila etiqueta="Participantes" valor={nf.format(participacion.participantes)} />}
           <Fila
             etiqueta="Aportes promedio por participante"
             valor={participacion.promedioPorParticipante !== null ? participacion.promedioPorParticipante : "—"}

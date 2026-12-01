@@ -224,6 +224,7 @@ export default function NotificationsBell() {
                       </button>
                     </div>
                   )}
+                  {item.relatedCampaignHref && <div className="px-3 pb-2.5 pl-[1.85rem]"><Link href={item.relatedCampaignHref} onClick={() => setOpen(false)} className="text-[12px] font-semibold text-brand-600 hover:underline">Ver campaña relacionada</Link></div>}
                 </li>
               ))}
             </ul>

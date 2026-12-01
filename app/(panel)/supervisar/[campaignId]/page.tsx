@@ -2,6 +2,7 @@
 // Server Component. Datos: obtenerCampanaParaRoot() y, en revisión, obtenerCampanasSimilares(). Botones en acciones.tsx.
 // Participantes y panel de cualquier campaña que ya recolecta, la haya aceptado él u otro supervisor.
 // Activa o pausada: pausar (con motivo), reanudar y finalizar (con motivo), en EstadoComoSuperUsuario.
+// En revisión y libre: "Asignar a un supervisor" (asignar.tsx, 2026-11-30), con opcionesDeAsignacion().
 
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import Link from "next/link";
@@ -16,6 +17,8 @@ import { BackLink } from "../_ui";
 import { quienOrganiza } from "@/lib/campanas/organizacion";
 import { textoDelProposito } from "@/lib/campanas/proposito";
 import AccionesDeSupervision, { DatosAbiertosComoSuperUsuario, EstadoComoSuperUsuario } from "./acciones";
+import AsignarSupervisor from "./asignar";
+import { opcionesDeAsignacion } from "@/lib/supervision/asignacion";
 import type { Metadata } from "next";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { BASE_PATH } from "@/lib/base-path";
@@ -45,14 +48,18 @@ export default async function SupervisarCampanaPage({
   searchParams,
 }: {
   params: Promise<{ campaignId: string }>;
-  searchParams: Promise<{ reportes?: string }>;
+  searchParams: Promise<{ reportes?: string; similarDe?: string }>;
 }) {
   await exigirSesionRoot();
-  const [{ campaignId }, { reportes }] = await Promise.all([params, searchParams]);
+  const [{ campaignId }, { reportes, similarDe }] = await Promise.all([params, searchParams]);
   const campaign = await obtenerCampanaParaRoot(campaignId);
   if (!campaign) notFound();
   const claveDeReporte = reportes === `campana-${campaignId}` ? reportes : null;
-  const similares = campaign.status === "en_revision" ? await obtenerCampanasSimilares(campaign.id) : null;
+  const enRevisionLibre = campaign.status === "en_revision" && campaign.supervision === "libre";
+  const [similares, asignacion] = await Promise.all([
+    campaign.status === "en_revision" ? obtenerCampanasSimilares(campaign.id) : null,
+    enRevisionLibre ? opcionesDeAsignacion(campaign.id) : null,
+  ]);
 
   const currentStatus = statusMap[campaign.status as keyof typeof statusMap] ?? { label: "En revisión", tone: "warn" };
   const dataTypes = campaign.dataTypes.length > 0 ? campaign.dataTypes : ["texto"];
@@ -61,20 +68,20 @@ export default async function SupervisarCampanaPage({
 
   const filas: [string, React.ReactNode][][] = [
     [
-      ["Usuario de la campaña", <span key="c" className="font-semibold">{campaign.creatorName || "Usuario"}</span>],
+      ["Creador de la campaña", <span key="c" className="font-semibold">{campaign.creatorName || "Usuario"}</span>],
       // La organización que puso; si no puso ninguna, el nombre de quien la creó (2026-10-23).
       ["Organiza", quienOrganiza(campaign)],
       ["Propósito", textoDelProposito(campaign.proposito, campaign.propositoOtro) ?? "Sin definir"],
       ["Supervisada por", campaign.supervisadaPor ?? "Nadie todavía"],
       ["Temática", campaign.tag || "Sin temática"],
+      ["Subtemática", campaign.etiquetas.map((etiqueta) => etiqueta.nombre).join(", ") || "Sin subtemática"],
       ["Estado", <Tag key="s" tone={currentStatus.tone}>{currentStatus.label}</Tag>],
       ["Tipo de aporte", dataTypes.join(" y ")],
     ],
     [
       ["Ubicación", location],
       ["Periodo", <span key="p" className="font-mono">{formatDate(campaign.startDate)} - {formatDate(campaign.endDate)}</span>],
-      ["Progreso", <span key="g" className="font-mono">{campaign.approvedContributions} / {campaign.goalContributions} aprobados</span>],
-      ["Participantes", <span key="n" className="font-mono">{campaign.participants}</span>],
+      ["Meta de la campaña", <span key="g" className="font-mono">{campaign.goalContributions} aportes</span>],
       [
         "Cuota por usuario",
         <span key="q" className="font-mono">
@@ -91,12 +98,18 @@ export default async function SupervisarCampanaPage({
     <div className="w-full min-w-0">
       <BackLink href="/supervisar">Volver a supervisar</BackLink>
 
+      {similarDe && campaign.supervision !== "mia" && (
+        <div role="alert" className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-[13px] text-system-800">
+          Esta campaña se parece a la que estás revisando, pero no la estás supervisando.
+        </div>
+      )}
+
       <AccionesDeSupervision
         campaignId={campaign.id}
         nombre={campaign.name}
         status={campaign.status}
         supervision={campaign.supervision}
-        similares={similares?.campanas.map(({ id, name, status }) => ({ id, name, status })) ?? []}
+        similares={similares?.campanas.map(({ id, name, status, similitud }) => ({ id, name, status, similitud })) ?? []}
         encabezado={
           <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
@@ -116,6 +129,15 @@ export default async function SupervisarCampanaPage({
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">
         La decisión queda registrada como tomada por el SuperUsuario.
       </div>
+
+      {asignacion?.asignable && (
+        <AsignarSupervisor
+          campaignId={campaign.id}
+          nombre={campaign.name}
+          tematica={asignacion.tematica}
+          supervisores={asignacion.supervisores}
+        />
+      )}
 
       {claveDeReporte && campaign.creatorId && (
         <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4">
@@ -192,7 +214,7 @@ export default async function SupervisarCampanaPage({
         </div>
       </section>
 
-      {similares && <CampanasSimilares similares={similares} rutaBase="/supervisar" />}
+      {similares && <CampanasSimilares similares={similares} rutaBase="/supervisar" origenId={campaign.id} />}
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { sqlSinResponsableDeReportes } from "@/lib/reportes/alcance";
 const TIPOS_DE_APORTES: ReadonlySet<TipoDeNotificacion> = new Set([
   "aporte_aceptado",
   "aporte_rechazado",
+  "aporte_restituido",
   "racha_interrumpida",
   "racha_en_riesgo",
   "racha_por_empezar",
@@ -39,10 +40,14 @@ export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Se
   // La respuesta a un ticket de supervisión (2026-11-24): es parte del trabajo del supervisor.
   "ticket_aprobado",
   "ticket_rechazado",
+  // El SuperUsuario le asignó una campaña para supervisar (2026-11-30): también es trabajo del supervisor.
+  "campana_asignada",
   "campana_baneo",
   "campana_desbaneo",
   "invitacion_revisor",
   "revisor_quitado",
+  // Rechazar una organización la quita del perfil o de la campaña (2026-11-29): la persona debe saberlo y por qué.
+  "organizacion_rechazada",
 ]);
 
 export type NuevaNotificacion = {
@@ -116,9 +121,12 @@ export async function listarNotificaciones(
   const [filas, conteo] = await Promise.all([
     pool.query(
       `SELECT n.id, n.tipo, n.titulo, n.mensaje, n.campana_id, n.metadata, n.leida_en, n.created_at,
-              c.name AS campana_nombre, cr.estado AS invitacion_estado
+              c.name AS campana_nombre, cr.estado AS invitacion_estado,
+              relacionada.id AS relacionada_abrible_id
         FROM notificaciones n
         LEFT JOIN campanas c ON c.id = n.campana_id
+        LEFT JOIN campanas relacionada ON relacionada.id::text = n.metadata->>'campanaRelacionadaId'
+          AND (relacionada.status IN ('activa', 'pausada', 'finalizada') OR relacionada.creator_id = n.usuario_id)
         LEFT JOIN campana_revisores cr
           ON n.tipo = 'invitacion_revisor' AND cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id
         WHERE n.usuario_id = $1 AND ${CONDICION_DE_REPORTE_DE_APORTE_VISIBLE}
@@ -158,6 +166,7 @@ function mapearNotificacion(row: Record<string, unknown>): Notificacion {
     campaignId: row.campana_id != null ? String(row.campana_id) : null,
     campaignName: row.campana_nombre ? String(row.campana_nombre) : null,
     href: typeof metadata.enlace === "string" && metadata.enlace.startsWith("/") ? metadata.enlace : null,
+    relatedCampaignHref: row.relacionada_abrible_id ? `/campanas/${row.relacionada_abrible_id}` : null,
     invitationPending: row.tipo === "invitacion_revisor" && row.invitacion_estado === "invitado",
     readAt: row.leida_en ? new Date(String(row.leida_en)).toISOString() : null,
     createdAt: new Date(String(row.created_at)).toISOString(),

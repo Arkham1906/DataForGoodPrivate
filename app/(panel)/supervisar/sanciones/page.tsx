@@ -1,17 +1,18 @@
-// Pantalla /supervisar/sanciones (2026-10-13): lista de sanciones, lista negra, dispositivos bloqueados y buscador
-// para sancionar a cualquier usuario. Acceso: SuperUsuario en modo supervisor (sesión raíz) (exigirModerador).
-// Contenido y acciones en components/moderacion/PantallaDeSanciones.tsx (compartido con /supervision/sanciones).
+// /supervisar/sanciones: desde el 2026-11-28 las sanciones del SuperUsuario están en /sanciones (sección
+// Sanciones del panel; a pedido del usuario). Se deja para que los enlaces viejos sigan funcionando.
+// Server Component sin contenido: redirige conservando la consulta.
 
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import PantallaDeSanciones from "@/components/moderacion/PantallaDeSanciones";
-import { exigirModerador } from "@/lib/moderacion/moderador";
-
-export const metadata: Metadata = { title: "Sanciones" };
-export const dynamic = "force-dynamic";
-
-export default async function SancionesPage({ searchParams }: { searchParams: Promise<{ buscar?: string; q?: string; tipo?: string; vigencia?: string }> }) {
-  const moderador = await exigirModerador("supervisar");
-  const { buscar, q, tipo, vigencia } = await searchParams;
-  return <PantallaDeSanciones zona="supervisar" moderador={moderador} buscar={typeof buscar === "string" ? buscar : ""} filtros={{ q, tipo, vigencia }} />;
+export default async function SancionesDelModoSupervisorRedirige({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const consulta = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(await searchParams)) {
+    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) consulta.append(clave, v);
+  }
+  const qs = consulta.toString();
+  redirect(`/sanciones${qs ? `?${qs}` : ""}`);
 }

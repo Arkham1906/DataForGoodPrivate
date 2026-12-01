@@ -1645,6 +1645,7 @@ function CampanaFormulario({
                   error={errorDe("organizacion")}
                 >
                   <CampoDeOrganizacion
+                    uso="campana"
                     data-campo="organizacion"
                     value={organizer}
                     onChange={setOrganizer}

@@ -20,7 +20,7 @@ import SelectorDePeriodo from "@/components/ui/SelectorDePeriodo";
 import { duracion, esperaDesde } from "@/lib/duracion";
 import type { DashboardDelSupervisor as Datos } from "@/lib/supervision/dashboard";
 import { NOMBRE_DE_UNIDAD, textoDelPeriodo, type Periodo } from "@/lib/periodo";
-import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 
 const nf = new Intl.NumberFormat("es-MX");
 
@@ -56,12 +56,12 @@ export default function DashboardDelSupervisor({
   const nadaPorResolver = datos.reportes === 0 && datos.porResolver.length === 0;
 
   return (
-    <section aria-labelledby="resumen-del-supervisor" className="mb-8">
+    <section aria-labelledby="resumen-del-supervisor" className="mb-8 min-w-0">
       <h2 id="resumen-del-supervisor" className="sr-only">
         Tu resumen como supervisor
       </h2>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-4">
         <MetricCard
           label="Por dictaminar"
           value={nf.format(datos.porDictaminar)}
@@ -94,8 +94,8 @@ export default function DashboardDelSupervisor({
         />
       </div>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo={`Tus dictámenes ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`}>
+      <div className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel titulo={`Tus dictámenes ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
           <div className="mb-3">
             <Suspense fallback={null}>
               <SelectorDePeriodo periodo={periodo} defecto="mes" />
@@ -112,7 +112,7 @@ export default function DashboardDelSupervisor({
           />
         </Panel>
 
-        <Panel titulo="Motivos de tus rechazos">
+        <Panel titulo="Motivos de tus rechazos" className="min-w-0">
           {totalDeMotivos === 0 ? (
             <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">
               Cuando rechaces campañas, aquí verás por qué motivos.
@@ -143,8 +143,8 @@ export default function DashboardDelSupervisor({
         </Panel>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo="Esperan tu dictamen">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel titulo="Esperan tu dictamen" className="min-w-0">
           {datos.enEspera.length === 0 ? (
             <p className="text-[13px] text-system-600">No hay campañas en revisión esperándote.</p>
           ) : (
@@ -179,7 +179,7 @@ export default function DashboardDelSupervisor({
           )}
         </Panel>
 
-        <Panel titulo="Campañas que supervisas">
+        <Panel titulo="Campañas que supervisas" className="min-w-0">
           <dl className="grid grid-cols-2 gap-2">
             {estados.map((e) => (
               <div key={e.etiqueta} className="rounded-lg bg-system-100 px-3 py-2">
@@ -191,14 +191,14 @@ export default function DashboardDelSupervisor({
 
           <h4 className="mb-2 mt-4 text-[13px] font-semibold text-system-900">Por resolver</h4>
           {nadaPorResolver ? (
-            <p className="text-[13px] text-system-600">Nada pendiente: no hay reportes, datos abiertos ni reanudaciones esperándote.</p>
+            <p className="text-[13px] text-system-600">Nada pendiente: no hay {nombreDeReporte(zona, 2)}, datos abiertos ni reanudaciones esperándote.</p>
           ) : (
             <ul className="divide-y divide-system-200 text-[13px]">
               {datos.reportes > 0 && (
                 <li className="flex items-center justify-between gap-3 py-2 first:pt-0">
-                  <span className="min-w-0 text-system-700">{plural(datos.reportes, "reporte por resolver", "reportes por resolver")}</span>
+                  <span className="min-w-0 text-system-700">{plural(datos.reportes, `${nombreDeReporte(zona, 1)} por resolver`, `${nombreDeReporte(zona, 2)} por resolver`)}</span>
                   <Link href={rutas.reportes} className={CLASE_DE_ENLACE}>
-                    Ver<span className="sr-only"> los reportes</span> →
+                    Ver<span className="sr-only"> {zona === "supervision" ? "las" : "los"} {nombreDeReporte(zona, 2)}</span> →
                   </Link>
                 </li>
               )}

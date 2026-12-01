@@ -1,31 +1,21 @@
-// Pantalla /supervisar/sanciones/[usuarioId] (2026-10-13): dar un aviso o banear a una persona; con ?reportes=<clave>
-// confirma los reportes de esa campaña o aporte. Acceso: SuperUsuario en modo supervisor (sesión raíz) (exigirModerador).
-// Contenido y acción en components/moderacion/PantallaDeSancionar.tsx (compartido con la otra zona).
+// /supervisar/sanciones/[usuarioId]: desde el 2026-11-28 es /sanciones/[usuarioId] (a pedido del usuario). Se deja
+// para que los enlaces viejos (p. ej. desde un reporte) sigan funcionando, con su ?reportes=.
+// Server Component sin contenido: redirige conservando la consulta.
 
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import PantallaDeSancionar, { tituloDeSancionar } from "@/components/moderacion/PantallaDeSancionar";
-import { exigirModerador } from "@/lib/moderacion/moderador";
-import { exigirSesionRoot } from "@/lib/supervision/root";
-
-export const dynamic = "force-dynamic";
-
-export async function generateMetadata({ params }: { params: Promise<{ usuarioId: string }> }): Promise<Metadata> {
-  await exigirSesionRoot();
-  const { usuarioId } = await params;
-  return { title: await tituloDeSancionar(usuarioId) };
-}
-
-export default async function SancionarPage({
+export default async function SancionarDelModoSupervisorRedirige({
   params,
   searchParams,
 }: {
   params: Promise<{ usuarioId: string }>;
-  searchParams: Promise<{ reportes?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await exigirSesionRoot();
-  const moderador = await exigirModerador("supervisar");
   const { usuarioId } = await params;
-  const { reportes } = await searchParams;
-  return <PantallaDeSancionar zona="supervisar" moderador={moderador} usuarioId={usuarioId} reportes={reportes} />;
+  const consulta = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(await searchParams)) {
+    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) consulta.append(clave, v);
+  }
+  const qs = consulta.toString();
+  redirect(`/sanciones/${encodeURIComponent(usuarioId)}${qs ? `?${qs}` : ""}`);
 }

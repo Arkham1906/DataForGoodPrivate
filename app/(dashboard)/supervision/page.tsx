@@ -1,5 +1,5 @@
-// Pantalla /supervision: la pestaña "Dashboard" del supervisor, lo primero que se abre (2026-11-13, a pedido del
-// usuario). Arriba las pestañas Dashboard / Campañas / Reportes / Sanciones (PestanasDeModeracion) y el
+// Pantalla /supervision: la pestaña "Tablero" (antes "Dashboard") del supervisor, lo primero que se abre (2026-11-13, a pedido del
+// usuario). Arriba las pestañas Tablero / Campañas / Amonestaciones (PestanasDeModeracion) y el
 // dashboard (components/supervision/DashboardDelSupervisor), armado aquí con obtenerDashboardDelSupervisor()
 // (lib/supervision/dashboard.ts); si falla, un aviso con el enlace a la pestaña Campañas. Las listas para
 // trabajar están en /supervision/campanas (hasta ese día eran esta pantalla).
@@ -13,6 +13,8 @@ import { rutasDeModeracion } from "@/lib/moderacion/rutas";
 import { obtenerDashboardDelSupervisor } from "@/lib/supervision/dashboard";
 import { exigirUsuario } from "@/lib/session";
 import { periodoDesde } from "@/lib/periodo";
+import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
+import { alcanceDelSupervisor } from "@/lib/supervision/alcance-tematico";
 
 // ?periodo= o ?desde=&hasta= (2026-11-22): el periodo de la gráfica "Tus dictámenes" (lib/periodo.ts).
 export default async function SupervisionPage({
@@ -23,10 +25,14 @@ export default async function SupervisionPage({
   const usuario = await exigirUsuario();
   if (!usuario.role.includes("supervisor")) redirect("/campanas");
   const periodo = periodoDesde(await searchParams, "mes");
-  const datos = await obtenerDashboardDelSupervisor({ tipo: "usuario", id: Number(usuario.id) }, periodo);
+  const [datos, alcance] = await Promise.all([
+    obtenerDashboardDelSupervisor({ tipo: "usuario", id: Number(usuario.id) }, periodo),
+    // Qué temáticas supervisa (2026-11-28, alcance temático). Si falla, no sale el aviso.
+    alcanceDelSupervisor(Number(usuario.id)).catch(() => null),
+  ]);
 
   return (
-    <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
+    <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDeModeracion zona="supervision" />
       {/* h1 con aspecto de etiqueta, como en la pestaña Campañas (WCAG 1.3.1). */}
       <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
@@ -35,6 +41,7 @@ export default async function SupervisionPage({
         Tu resumen como supervisor: lo que espera tu dictamen, tus decisiones recientes y cómo van las campañas que
         supervisas.
       </p>
+      {alcance && <AvisoDeAlcance alcance={alcance} className="mb-5" />}
       {datos ? (
         <DashboardDelSupervisor datos={datos} periodo={periodo} />
       ) : (

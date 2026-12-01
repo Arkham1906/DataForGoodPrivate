@@ -4,7 +4,7 @@
 // campañas en revisión que puedes tomar y las que ya supervisas. /supervision es ahora el dashboard.
 // Componente cliente. Datos: GET /api/campanas, GET /api/campanas?supervised=true y GET /api/auth/sesion.
 // Filtros y categorías: components/campanas/BarraDeFiltros.tsx; aplicados en el navegador
-// con lib/campanas/filtro-local.ts. Arriba, las pestañas Campañas / Reportes / Sanciones
+// con lib/campanas/filtro-local.ts. Arriba, las pestañas Tablero / Campañas / Amonestaciones
 // (components/moderacion/PestanasDeModeracion).
 
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { useEffect, useMemo, useState } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Tag from "@/components/ui/Tag";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
 import { BASE_PATH } from "@/lib/base-path";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
@@ -24,6 +25,10 @@ import PestanasDeModeracion from "@/components/moderacion/PestanasDeModeracion";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { DESCRIPCION_DE_PESTANA } from "@/lib/supervision/descripcion-de-pestanas";
+import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
+import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
+import { claveDeTematica } from "@/lib/tematicas/analizar";
+import { esCampanaPorSupervisar, tematicaDeCampana } from "@/lib/supervision/por-supervisar";
 
 type CampaignApiItem = {
   id: string;
@@ -54,7 +59,7 @@ type CampaignApiItem = {
   locationState?: string;
 };
 
-const tematicaDe = (campaign: CampaignApiItem) => String(campaign.tag ?? campaign.tematica ?? "").trim();
+const tematicaDe = (campaign: CampaignApiItem) => tematicaDeCampana(campaign);
 
 type TabKey = "pending" | "supervised" | "finished" | "flagged";
 
@@ -127,17 +132,22 @@ export default function ListaDeSupervision() {
   const activeTab = categoriaDe(vista);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Qué temáticas supervisa (2026-11-28): las campañas en revisión que llegan de la API ya vienen filtradas por esto.
+  const [alcance, setAlcance] = useState<AlcanceDeSupervision | null>(null);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
   useEffect(() => {
     async function load() {
       try {
-        const [campaignsResponse, supervisedResponse, sessionResponse] = await Promise.all([
+        const [campaignsResponse, supervisedResponse, sessionResponse, alcanceResponse] = await Promise.all([
           fetch(`${BASE_PATH}/api/campanas`, { cache: "no-store" }),
           fetch(`${BASE_PATH}/api/campanas?supervised=true`, { cache: "no-store" }),
           fetch(`${BASE_PATH}/api/auth/sesion`, { cache: "no-store" }),
+          fetch(`${BASE_PATH}/api/supervision/alcance`, { cache: "no-store" }),
         ]);
+        const alcancePayload = alcanceResponse.ok ? await alcanceResponse.json().catch(() => null) : null;
+        setAlcance(alcancePayload?.data ?? null);
 
         if (!campaignsResponse.ok) {
           throw new Error("No se pudieron cargar las campañas");
@@ -151,18 +161,15 @@ export default function ListaDeSupervision() {
         const supervisedPayload = await supervisedResponse.json();
         const sessionPayload = await sessionResponse.json().catch(() => ({ data: null }));
         const userId = sessionPayload?.data?.id ? String(sessionPayload.data.id) : null;
+        const clavesDeLaEspecialidad = new Set<string>(
+          (Array.isArray(alcancePayload?.data?.tematicas) ? alcancePayload.data.tematicas : []).map((tema: string) => claveDeTematica(tema))
+        );
 
         const rows = Array.isArray(campaignsPayload?.data) ? campaignsPayload.data : [];
         const supervisedRows = Array.isArray(supervisedPayload?.data) ? supervisedPayload.data : [];
-        const visible = rows.filter((campaign: CampaignApiItem) => {
-          const isPending = String(campaign.status ?? "") === "en_revision";
-          const isOwn = userId !== null && String(campaign.creatorId ?? "") === userId;
-          // Solo las libres (cualquiera puede tomarlas) o las que ya tomó este
-          // supervisor: una campaña tiene un único supervisor.
-          const isFree = !campaign.supervisorId && !campaign.supervisedByRoot;
-          const isMine = userId !== null && String(campaign.supervisorId ?? "") === userId;
-          return isPending && !isOwn && (isFree || isMine);
-        });
+        const visible = rows.filter((campaign: CampaignApiItem) =>
+          esCampanaPorSupervisar(campaign, userId, clavesDeLaEspecialidad)
+        );
 
         setPendingCampaigns(visible);
         const supervised = supervisedRows as CampaignApiItem[];
@@ -219,15 +226,32 @@ export default function ListaDeSupervision() {
   );
   const visibles = filtrarCampanas(seleccion, filtros, tematicaDe);
 
-  const renderCampaignList = () => visibles.length === 0 ? (
-    <div className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
-      {avisoSinResultados(campanas.length, vacio)}
-    </div>
-  ) : (
+  const renderCampaignList = () => (
     <SelectorDeVistaCampanas
       toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+      orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
       persistKey="dfg:supervision:campanas:vista"
-      renderChildren={(vistaCuadricula) => visibles.map((campaign) => {
+      uniformListRows
+      afterToolbar={(
+        <BarraDeFiltros
+          categoria={{ valor: vista, grupos: gruposDeSupervision, onCambiar: cambiarCategoria }}
+          conTipo={false}
+          conVigencia={activeTab === "pending" || activeTab === "supervised"}
+          textoSinTematica="Cualquier temática"
+          ordenRedondeado
+          ordenFuera
+          valores={filtros}
+          tematicas={themeOptions}
+          etiquetasPorTematica={etiquetasDelFiltro}
+          onCambiar={cambiarFiltro}
+          colapsableEnMovil
+        />
+      )}
+      renderChildren={(vistaCuadricula) => visibles.length === 0 ? (
+        <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+          {avisoSinResultados(campanas.length, vacio)}
+        </div>
+      ) : visibles.map((campaign) => {
         const etiquetaDeEstado = activeTab === "pending"
           ? campaign.supervisorId ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>
           : activeTab === "supervised"
@@ -344,21 +368,9 @@ export default function ListaDeSupervision() {
       <PestanasDeModeracion zona="supervision" />
       <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
       {/* Qué muestra la categoría elegida (2026-11-25, a pedido del usuario). */}
-      <p className="mb-3 mt-1 text-[13px] text-system-600">{DESCRIPCION_DE_PESTANA[activeTab]}</p>
+      <p className="mb-3 mt-1 text-[13px] text-system-600">{activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}</p>
+      {alcance && activeTab === "pending" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
       <p className="sr-only" role="status">{visibles.length} {resumen}</p>
-
-      <BarraDeFiltros
-        categoria={{ valor: vista, grupos: gruposDeSupervision, onCambiar: cambiarCategoria }}
-        conTipo={false}
-        conVigencia={activeTab === "pending" || activeTab === "supervised"}
-        textoSinTematica="Cualquier temática"
-        ordenRedondeado
-        valores={filtros}
-        tematicas={themeOptions}
-        etiquetasPorTematica={etiquetasDelFiltro}
-        onCambiar={cambiarFiltro}
-        colapsableEnMovil
-      />
 
       {renderCampaignList()}
     </div>

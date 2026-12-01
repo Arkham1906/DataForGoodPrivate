@@ -21,6 +21,8 @@ export type AccionAuditada =
   | "sancion.restaurar"
   | "supervision.revertir"
   | "supervision.tomar"
+  // El SuperUsuario asignó una campaña en revisión libre a un supervisor (lib/supervision/asignacion.ts, 2026-11-30).
+  | "supervision.asignar"
   | "supervision.dictaminar"
   // Pausar, reanudar o finalizar una campaña desde la supervisión (lib/supervision/estado-por-supervision.ts).
   | "supervision.pausar"
@@ -110,10 +112,14 @@ export type AccionAuditada =
   | "especialidad.crear"
   | "especialidad.editar"
   | "especialidad.borrar"
+  | "especialidad.tematicas"
   // Catálogo de organizaciones (lib/usuarios/acciones-organizaciones.ts).
   | "organizacion.crear"
   | "organizacion.editar"
-  | "organizacion.borrar";
+  | "organizacion.borrar"
+  // El SuperUsuario aprueba o rechaza una organización que escribió una persona (2026-11-29).
+  | "organizacion.aprobar"
+  | "organizacion.rechazar";
 
 export async function registrarAuditoria(entrada: {
   actor: ActorDeAuditoria;

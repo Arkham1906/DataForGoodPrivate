@@ -79,6 +79,7 @@ export default function FiltrosDeCampanas({
       onAplicarPanel={aplicar}
       conVigencia
       colapsableEnMovil
+      dosFilas
     />
   );
 }

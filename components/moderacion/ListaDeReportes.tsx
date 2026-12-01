@@ -16,7 +16,7 @@ import { useState } from "react";
 import Tag from "@/components/sistema/Tag";
 import { ListaDeRenglones, Renglon, RenglonDesplegable } from "@/components/sistema/Renglones";
 import { ETIQUETA_DE_ESTADO_DE_REPORTE, type EstadoDeReporte, type TipoDeReporte } from "@/lib/reportes/motivos";
-import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import BotonDescartar from "./BotonDescartar";
 
 /** Lo que llega del servidor: fechas ya formateadas en hora de Tepic. */
@@ -61,7 +61,7 @@ function Chevron({ abierto }: { abierto: boolean }) {
   );
 }
 
-const cuantos = (n: number) => `${n} ${n === 1 ? "reporte" : "reportes"}`;
+const cuantos = (n: number, zona: ZonaDeModeracion) => `${n} ${nombreDeReporte(zona, n)}`;
 
 /** "Campaña «X»" o "Aporte #55 en «X»". */
 function titulo(g: GrupoParaLista): string {
@@ -90,8 +90,11 @@ function Motivos({ g }: { g: GrupoParaLista }) {
 }
 
 /** Pendiente, Sancionado o Descartado. Qué sanción fue lo dice PieDelGrupo (así cabe en un renglón). */
-function EstadoDelReporte({ r }: { r: ReporteParaLista }) {
-  return <Tag tone={TONO[r.estado]}>{ETIQUETA_DE_ESTADO_DE_REPORTE[r.estado]}</Tag>;
+function EstadoDelReporte({ r, zona }: { r: ReporteParaLista; zona: ZonaDeModeracion }) {
+  const estado = zona === "supervision"
+    ? { pendiente: "Pendiente", descartado: "Descartada", sancionado: "Sancionada" }[r.estado]
+    : ETIQUETA_DE_ESTADO_DE_REPORTE[r.estado];
+  return <Tag tone={TONO[r.estado]}>{estado}</Tag>;
 }
 
 /** Cómo se resolvieron (una línea por resolución distinta) o las acciones si sigue pendiente. */
@@ -99,13 +102,12 @@ function PieDelGrupo({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion })
   const pendientes = g.reportes.some((r) => r.estado === "pendiente");
   if (pendientes) {
     if (g.clave.startsWith("reporte-")) {
-      return <p className="text-[12px] text-system-500">El aporte ya se borró: estos reportes no se pueden resolver juntos.</p>;
+      return <p className="text-[12px] text-system-500">El aporte ya se borró: {zona === "supervision" ? "estas amonestaciones" : "estos reportes"} no se pueden resolver juntos.</p>;
     }
     if (g.enTicket) {
       return (
         <p className="rounded border border-warning-300 bg-warning-50 px-3 py-2 text-[12.5px] text-warning-800">
-          <span className="font-semibold">En revisión por el SuperUsuario:</span> un supervisor pidió una sanción por estos
-          reportes. Se resuelven cuando la apruebe o la rechace.
+          <span className="font-semibold">En revisión por el SuperUsuario:</span> un supervisor pidió una sanción por {zona === "supervision" ? "estas" : "estos"} {nombreDeReporte(zona, 2)}. Se resuelven cuando la apruebe o la rechace.
         </p>
       );
     }
@@ -215,8 +217,13 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
                   >
                     {g.tipo === "campana" ? "Abrir campaña para supervisar" : "Ver la campaña"}
                   </Link>
+                  {g.tipo === "aporte" && g.aporteId && (
+                    <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="block text-[12px] font-semibold text-brand-600 hover:underline">
+                      Revisar contenido del aporte
+                    </Link>
+                  )}
                   {g.reportes.map((r) => (
-                    <TarjetaDeReporte key={r.id} r={r} />
+                    <TarjetaDeReporte key={r.id} r={r} zona={zona} />
                   ))}
                   <PieDelGrupo g={g} zona={zona} />
                 </div>
@@ -228,7 +235,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
 
       {/* Escritorio (2026-11-25): renglones como la vista de lista de Mis aportes. Cada caso es un renglón que se
           despliega y, dentro, un renglón por reporte y el pie con las acciones (antes una rejilla y una tabla). */}
-      <ListaDeRenglones etiqueta="Reportes agrupados por caso" soloEscritorio>
+      <ListaDeRenglones etiqueta={`${zona === "supervision" ? "Amonestaciones agrupadas" : "Reportes agrupados"} por caso`} soloEscritorio>
         {grupos.map((g) => {
           const abierto = abiertos.has(g.clave);
           return (
@@ -242,7 +249,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               detalles={[
                 g.tipo === "aporte" ? `En ${g.campana.nombre}` : null,
                 `${rolDelReportado(g)}: ${g.reportado?.nombre ?? "Cuenta eliminada"}`,
-                cuantos(g.reportes.length),
+                cuantos(g.reportes.length, zona),
                 `Último: ${g.reportes[0].fechaTexto}`,
               ]}
               lateral={
@@ -268,13 +275,18 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               <p className="mb-2 text-[12px] text-system-600">
                 {rolDelReportado(g)}: <Reportado g={g} zona={zona} />
               </p>
-              <ListaDeRenglones etiqueta={`Reportes de ${titulo(g)}`}>
+              {g.tipo === "aporte" && g.aporteId && (
+                <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="mb-3 inline-block text-[12px] font-semibold text-brand-600 hover:underline">
+                  Revisar contenido del aporte
+                </Link>
+              )}
+              <ListaDeRenglones etiqueta={`${zona === "supervision" ? "Amonestaciones" : "Reportes"} de ${titulo(g)}`}>
                 {g.reportes.map((r) => (
                   <Renglon
                     key={r.id}
                     titulo={r.motivo ?? SIN_MOTIVO}
                     detalles={[`Reportó: ${r.quien}`, r.fechaTexto, r.descripcion]}
-                    lateral={<EstadoDelReporte r={r} />}
+                    lateral={<EstadoDelReporte r={r} zona={zona} />}
                   />
                 ))}
               </ListaDeRenglones>
@@ -290,12 +302,12 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
 }
 
 /** Tarjeta de móvil de un reporte, dentro de un caso desplegado. */
-function TarjetaDeReporte({ r }: { r: ReporteParaLista }) {
+function TarjetaDeReporte({ r, zona }: { r: ReporteParaLista; zona: ZonaDeModeracion }) {
   return (
     <article className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <p className="min-w-0 font-mono text-[11px] text-system-500">{r.fechaTexto}</p>
-        <EstadoDelReporte r={r} />
+        <EstadoDelReporte r={r} zona={zona} />
       </div>
       <dl className="mt-3 space-y-3 border-t border-system-200 pt-3">
         <div>

@@ -1,4 +1,4 @@
-// Pantalla /revisiones: la pestaña "Dashboard" del revisor de aportes, lo primero que se abre (2026-11-13, a pedido
+// Pantalla /revisiones: la pestaña "Tablero" (antes "Dashboard") del revisor de aportes, lo primero que se abre (2026-11-13, a pedido
 // del usuario). Arriba las pestañas Dashboard / Campañas (components/revisiones/PestanasDelRevisor) y el
 // dashboard (components/revisiones/DashboardDelRevisor), armado aquí con obtenerDashboardDelRevisor()
 // (lib/revisiones/dashboard.ts). Si falla o la persona aún no revisa ninguna campaña, un aviso con el enlace a la
@@ -26,7 +26,7 @@ export default async function RevisionesPage({
   const datos = await obtenerDashboardDelRevisor(usuario.id, periodo);
 
   return (
-    <div className="mx-auto max-w-5xl lg:mx-0 lg:max-w-none">
+    <div className="mx-auto w-full min-w-0 max-w-5xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDelRevisor />
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Revisor de aportes</h1>

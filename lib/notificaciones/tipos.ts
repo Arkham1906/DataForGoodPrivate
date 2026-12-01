@@ -6,6 +6,7 @@ export type TipoDeNotificacion =
   // Sobre mis aportes
   | "aporte_aceptado"
   | "aporte_rechazado"
+  | "aporte_restituido"
   // Pasó un día sin aportes y la racha terminó (lib/gamificacion/racha.ts, RF-GAM-61).
   | "racha_interrumpida"
   // Se completó una misión y su recompensa ya se entregó (lib/gamificacion/misiones.ts, RF-GAM-61).
@@ -58,6 +59,8 @@ export type TipoDeNotificacion =
   // A los supervisores (./avisos-a-supervisores.ts): llegó un reporte o una campaña entró a revisión.
   | "reporte_nuevo"
   | "campana_por_revisar"
+  // Al supervisor: el SuperUsuario le asignó una campaña en revisión (lib/supervision/asignacion.ts, 2026-11-30).
+  | "campana_asignada"
   // Al supervisor de la campaña: el creador guardó ajustes en la campaña que pausó la supervisión.
   | "campana_editada"
   // Datos abiertos (lib/supervision/datos-abiertos.ts): al supervisor, por decidir; al creador, el resultado.
@@ -84,6 +87,10 @@ export type TipoDeNotificacion =
   // creador de cada campaña que la usaba (pasó a otra temática).
   | "tematica_aprobada"
   | "tematica_rechazada"
+  // El SuperUsuario revisó una organización que la persona tiene en su perfil o usa en su campaña (2026-11-29); al
+  // rechazarla, el perfil o la campaña quedan sin organización y el aviso lleva el motivo.
+  | "organizacion_aprobada"
+  | "organizacion_rechazada"
   // Periódicas, según Preferencias (lib/notificaciones/periodicas.ts)
   | "recordatorio_semanal"
   | "resumen_mensual"
@@ -108,6 +115,8 @@ export type Notificacion = {
   campaignName: string | null;
   /** Ruta de la app a la que lleva (sin basePath), o null si no lleva a ningún lado. */
   href: string | null;
+  /** Solo cuando el destinatario puede abrir la campaña relacionada en este momento. */
+  relatedCampaignHref: string | null;
   /** Solo en invitacion_revisor: true mientras la invitación siga sin aceptar. */
   invitationPending: boolean;
   readAt: string | null;
@@ -160,6 +169,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     // Necesitas hacer algo (revisar, aceptar o atender tu campaña).
     case "invitacion_revisor":
     case "campana_por_revisar":
+    case "campana_asignada":
     case "datos_por_decidir":
     case "reporte_nuevo":
     case "campana_editada":
@@ -168,6 +178,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
       return "accion";
     // Buenas noticias.
     case "aporte_aceptado":
+    case "aporte_restituido":
     case "campana_aceptada":
     case "datos_publicados":
     case "datos_publicados_aporte":
@@ -182,6 +193,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "aportes_recibidos":
     case "etiqueta_aprobada":
     case "tematica_aprobada":
+    case "organizacion_aprobada":
     case "campana_avance":
       return "buena";
     // Novedades para participar.
@@ -194,7 +206,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "resumen_mensual":
       return "novedad";
     // Solo para que lo sepas: campana_finalizada, rol_revocado, revisor_quitado, revisor_rechazo, campana_en_revision,
-    // supervision_revertida, etiqueta_rechazada, tematica_rechazada y los que ya no se crean (campana_reportada, aporte_reportado).
+    // supervision_revertida, etiqueta_rechazada, tematica_rechazada, organizacion_rechazada y los que ya no se crean (campana_reportada, aporte_reportado).
     default:
       return "aviso";
   }

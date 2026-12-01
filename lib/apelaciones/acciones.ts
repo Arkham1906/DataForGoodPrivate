@@ -15,6 +15,7 @@ function revalidar() {
   revalidatePath("/mis-apelaciones");
   revalidatePath("/cuenta-bloqueada");
   revalidatePath("/apelaciones");
+  revalidatePath("/sanciones", "layout");
   revalidatePath("/sistema");
 }
 

@@ -28,6 +28,9 @@ import { leerClaveDeReportes } from "@/lib/reportes/motivos";
 import { sqlDeClave, supervisorPuedeVerClaveDeReportes } from "@/lib/reportes/reportes";
 import { sqlReporteVisibleParaSupervisor } from "@/lib/reportes/alcance";
 import { restaurarBloqueoGlobal } from "@/lib/aportes/sanciones-anonimas";
+import { recalcularContadores } from "@/lib/aportes/comun";
+import { restaurarAportePorReporteDescartado } from "@/lib/gamificacion/recompensas";
+import { actualizarMisiones } from "@/lib/gamificacion/misiones";
 import { actorDeModerador, cuentaDelModerador, firmaDeModerador, moderadorDe } from "@/lib/moderacion/moderador";
 import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import { crearTicketDeSancion, registrarTicketCreado, requiereTicket } from "@/lib/tickets/crear";
@@ -45,6 +48,7 @@ function revalidarModeracion() {
   revalidatePath("/supervisar", "layout");
   revalidatePath("/supervision", "layout");
   revalidatePath("/usuarios", "layout");
+  revalidatePath("/sanciones", "layout");
 }
 
 /**
@@ -267,9 +271,17 @@ export async function descartarReportes(zona: ZonaDeModeracion, claveTexto: stri
   const texto = typeof nota === "string" ? nota.trim() : "";
   if (texto.length > MAXIMO_NOTA) return { ok: false, error: `La nota no puede pasar de ${MAXIMO_NOTA} caracteres.` };
 
+  const client = await pool.connect();
+  let misionRestaurada: { usuarioId: number; enviadoEn: string } | null = null;
+  const aportesRestaurados: { usuarioId: number; campanaId: number; aporteId: number; estado: string }[] = [];
   try {
+    await client.query("BEGIN");
+    const caso = await client.query<{ campana_id: number }>(
+      `SELECT campana_id FROM reportes WHERE ${sqlDeClave(clave)} LIMIT 1`, [clave.id],
+    );
+    if (caso.rows[0]) await client.query(`SELECT 1 FROM campanas WHERE id = $1 FOR NO KEY UPDATE`, [caso.rows[0].campana_id]);
     // $3: un supervisor no descarta los reportes contra él mismo (tampoco los ve en la bandeja).
-    const { rows } = await pool.query<{ id: number }>(
+    const { rows } = await client.query<{ id: number; tipo: string; origen: string; aporte_id: number | null; aporte_estado_anterior: Record<string, unknown> | null; campana_id: number }>(
       `UPDATE reportes
        SET estado = 'descartado', nota_de_resolucion = $2, resuelto_en = NOW()
        WHERE ${sqlDeClave(clave)} AND estado = 'pendiente' AND ticket_id IS NULL
@@ -278,10 +290,44 @@ export async function descartarReportes(zona: ZonaDeModeracion, claveTexto: stri
            SELECT 1 FROM campanas c
            WHERE c.id = reportes.campana_id AND ${sqlReporteVisibleParaSupervisor("reportes", "c", "$4")}
          )
-       RETURNING id`,
+       RETURNING id, tipo, origen, aporte_id, aporte_estado_anterior, campana_id`,
       [clave.id, texto || null, cuentaDelModerador(moderador), cuentaDelModerador(moderador)],
     );
-    if (rows.length === 0) return { ok: false, error: "Ya no hay reportes pendientes aquí (o esperan un ticket del SuperUsuario)." };
+    if (rows.length === 0) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "Ya no hay reportes pendientes aquí (o esperan un ticket del SuperUsuario)." };
+    }
+
+    for (const reporte of rows) {
+      const anterior = reporte.aporte_estado_anterior;
+      if (reporte.tipo !== "aporte" || reporte.origen !== "supervision" || !reporte.aporte_id || !anterior) continue;
+      if (!["pendiente", "espera_final", "aceptado"].includes(String(anterior.status))) continue;
+      // En una campaña finalizada el reporte ocultó la calificación sin cambiar el estado aceptado.
+      if (anterior.status === "aceptado") {
+        const vigente = await client.query(`UPDATE aportes SET calificacion = $2 WHERE id = $1 AND status = 'aceptado' RETURNING id`,
+          [reporte.aporte_id, anterior.calificacion ?? null]);
+        if (vigente.rowCount) continue;
+      }
+      const restaurado = await client.query<{ user_id: number | null; campaign_id: number }>(
+        `UPDATE aportes SET status = $2, rejection_reason = $3, calificacion = $4,
+           first_pass_by = $5, first_pass_by_user_id = $6, reviewed_at = $7,
+           updated_at = NOW()
+         WHERE id = $1 AND status = 'rechazado' AND rejection_reason LIKE 'Reportado:%'
+         RETURNING user_id, campaign_id`,
+        [reporte.aporte_id, anterior.status, anterior.rejection_reason ?? null, anterior.calificacion ?? null,
+          anterior.first_pass_by ?? null, anterior.first_pass_by_user_id ?? null, anterior.reviewed_at ?? null],
+      );
+      if (!restaurado.rowCount) continue;
+      if (restaurado.rows[0].user_id != null) aportesRestaurados.push({
+        usuarioId: Number(restaurado.rows[0].user_id), campanaId: Number(restaurado.rows[0].campaign_id),
+        aporteId: reporte.aporte_id, estado: String(anterior.status),
+      });
+      await recalcularContadores(reporte.campana_id, client);
+      if (anterior.status === "aceptado") {
+        misionRestaurada = await restaurarAportePorReporteDescartado(client, reporte.aporte_id);
+      }
+    }
+    await client.query("COMMIT");
 
     await registrarAuditoria({
       actor: actorDeModerador(moderador),
@@ -290,10 +336,27 @@ export async function descartarReportes(zona: ZonaDeModeracion, claveTexto: stri
       detalle: { reportes: rows.map((r) => r.id), nota: texto || null, zona },
     });
   } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
     console.error("Error descartando reportes", error);
     return { ok: false, error: "No se pudieron descartar los reportes." };
+  } finally {
+    client.release();
   }
 
+  if (misionRestaurada) await actualizarMisiones(misionRestaurada.usuarioId, [misionRestaurada.enviadoEn]);
+  for (const aporte of aportesRestaurados) {
+    await notificar({
+      usuarioId: aporte.usuarioId,
+      tipo: "aporte_restituido",
+      titulo: "Reporte descartado: aporte restituido",
+      mensaje: aporte.estado === "aceptado"
+        ? "Supervisión descartó el reporte y tu aporte volvió a estar aceptado."
+        : "Supervisión descartó el reporte y tu aporte volvió a revisión.",
+      campanaId: aporte.campanaId,
+      enlace: `/mis-aportes/${aporte.campanaId}/${aporte.aporteId}`,
+      metadata: { aporteId: String(aporte.aporteId) },
+    }).catch((error) => console.error("No se pudo avisar la restitución del aporte", error));
+  }
   revalidarModeracion();
   return { ok: true };
 }

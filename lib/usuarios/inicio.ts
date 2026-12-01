@@ -10,8 +10,9 @@ import { calificacionDesde, type CalificacionDeAporte } from "@/lib/aportes/cali
 import { listarNotificaciones } from "@/lib/notificaciones/notificaciones";
 import type { Notificacion } from "@/lib/notificaciones/tipos";
 
-/** Cuántas campañas recomendadas y cuántos aportes recientes se muestran. */
+/** Tres recomendaciones por defecto; Inicio muestra hasta ocho en dos filas. */
 export const CAMPANAS_PARA_TI = 3;
+const CAMPANAS_PARA_TI_EN_INICIO = 8;
 export const APORTES_RECIENTES = 5;
 export const NOTIFICACIONES_RECIENTES = 3;
 
@@ -86,7 +87,7 @@ export async function campanasParaTi(
     `WITH candidatas AS (
        SELECT c.id, c.name, COALESCE(NULLIF(c.tematica, ''), c.tag) AS tematica, est.approved_contributions,
               c.goal_contributions, est.participants, c.created_at,
-              c.description, c.end_date, c.banner_path, c.updated_at,
+              c.description, c.start_date, c.end_date, c.banner_path, c.updated_at,
               c.banner_scale, c.banner_position_x, c.banner_position_y,
               c.location_city, c.location_state, c.todo_el_pais, ${columnaDeTipos("c")},
               CASE WHEN lower(COALESCE(NULLIF(c.tematica, ''), c.tag)) = ANY($2::text[]) THEN 'interes'
@@ -147,7 +148,7 @@ export async function obtenerResumenDeInicio(
         [usuario.id]
       ),
       // Sin populares de otras temáticas (2026-11-03, a pedido del usuario; igual que /campanas).
-      campanasParaTi(usuario, CAMPANAS_PARA_TI, { zona, sinPopulares: true }),
+      campanasParaTi(usuario, CAMPANAS_PARA_TI_EN_INICIO, { zona, sinPopulares: true }),
       pool.query(
         `SELECT a.id, a.campaign_id, c.name AS campana, a.description, a.status, a.calificacion,
                 a.file_type, ${columnasDeArchivo("a")},

@@ -70,20 +70,16 @@ export default function ContributionCard({
           <span>{contribution.fileType}</span>
           <span>{formatearTamano(contribution.fileSizeBytes)}</span>
         </div>
-        {(contribution.calificacion != null || contribution.expOtorgada !== undefined) && contribution.status === "aceptado" ? (
+        {contribution.status === "aceptado" ? (
           <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-system-600">
-            {contribution.calificacion != null && (
-              <>
-                <span className="font-semibold">Calificación:</span> <EstrellasDeCalificacion valor={contribution.calificacion} className="text-[14px]" />
-              </>
-            )}
+            <span className="font-semibold">Calificación:</span> {contribution.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={contribution.calificacion} className="text-[14px]" />}
             {/* La EXP solo llega a quien aportó (RF-GAM-88). */}
             <ExpDelAporte estado={contribution.status} expOtorgada={contribution.expOtorgada} className="ml-1" />
           </p>
         ) : (
-          contribution.calificacion != null && (
+          (contribution.calificacion != null || contribution.status === "rechazado") && (
             <p className="mt-2 flex items-center gap-1.5 text-[12px] text-system-600">
-              <span className="font-semibold">Calificación:</span> <EstrellasDeCalificacion valor={contribution.calificacion} className="text-[14px]" />
+              <span className="font-semibold">Calificación:</span> {contribution.status === "rechazado" ? "Sin calificación" : <EstrellasDeCalificacion valor={contribution.calificacion} className="text-[14px]" />}
             </p>
           )
         )}

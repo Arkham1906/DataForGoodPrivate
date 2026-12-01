@@ -52,11 +52,7 @@ export default async function ReviewerUsersPage({ params }: { params: Promise<{ 
         <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}</h1>
         <p className="mt-1 text-[13px] text-system-600">Consulta los aportes y la información de cada participante.</p>
       </div>
-      {contributions.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">Aún no has aceptado aportes de usuarios en esta campaña.</div>
-      ) : (
-        <VistaAportesAceptados campaignId={String(campaignId)} aportes={contributions} />
-      )}
+      <VistaAportesAceptados campaignId={String(campaignId)} aportes={contributions} />
     </div>
   );
 }

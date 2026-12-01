@@ -40,6 +40,8 @@ const TABLAS_CON_AVISO = [
   "lista_negra_correos",
   "tematicas",
   "especialidades",
+  // Grupo de temáticas de cada especialidad (2026-11-28): cambia lo que ve un supervisor.
+  "especialidad_tematicas",
   "organizaciones",
   "etiquetas",
   "campana_etiquetas",

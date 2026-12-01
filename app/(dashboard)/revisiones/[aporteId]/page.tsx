@@ -59,6 +59,7 @@ export default function RevisionAportePage() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [inapropiado, setInapropiado] = useState(false);
   const [calificacion, setCalificacion] = useState<CalificacionDeAporte | 0>(0);
+  const [calificando, setCalificando] = useState(false);
   const [confirmarEliminacion, setConfirmarEliminacion] = useState(false);
   const [eliminando, setEliminando] = useState(false);
 
@@ -104,6 +105,7 @@ export default function RevisionAportePage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           status,
+          contenidoVersion: item.contenidoVersion,
           rejectionReason,
           ...(status === "aceptado" ? { calificacion } : {}),
           ...(status === "rechazado" && inapropiado ? { inapropiado: true } : {}),
@@ -168,7 +170,6 @@ export default function RevisionAportePage() {
   const puedeRechazar = Boolean(motivo) || motivoPropio.trim().length > 0;
   const statusTone = item.status === "aceptado" ? "ok" : item.status === "rechazado" ? "danger" : "warn";
   const submittedAt = new Date(item.submittedAt);
-  const calificacionMostrada = item.calificacion != null;
   const calificacionVisual = !item.canReview && item.status !== "aceptado" ? null : item.calificacion;
   const puedeEliminar = !item.canReview && (item.status === "pendiente" || item.status === "espera_final");
 
@@ -193,7 +194,7 @@ export default function RevisionAportePage() {
           <p className="mt-1 text-[13px] text-system-600">
             {item.canReview
               ? "Revisa el contenido y decide si se acepta o se rechaza."
-              : "Este es tu propio aporte. Puedes consultar su estado, pero no revisarlo."}
+              : "Consulta su estado y, si aún está en revisión o fue rechazado, corrígelo aquí."}
           </p>
         </div>
         <div className="flex flex-wrap justify-end gap-1.5">
@@ -207,6 +208,11 @@ export default function RevisionAportePage() {
           <Link href={`/mis-aportes/${item.campaignId}`} className={buttonClasses("secondary", "sm")}>
             Historial de aportes de la campaña
           </Link>
+          {item.puedeEditar && (
+            <Link href={`/mis-aportes/${item.campaignId}/${item.id}/editar`} className={buttonClasses("primary", "sm")}>
+              {item.status === "rechazado" ? "Corregir y reenviar" : "Editar aporte"}
+            </Link>
+          )}
           {puedeEliminar && (
             <Button variant="danger" size="sm" onClick={() => setConfirmarEliminacion(true)} disabled={eliminando}>
               Eliminar aporte
@@ -215,12 +221,18 @@ export default function RevisionAportePage() {
         </div>
       )}
 
+      {!item.canReview && item.reporteBloqueaEdicion && (
+        <p className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-system-700">
+          Este aporte está bloqueado mientras Supervisión resuelve el reporte.
+        </p>
+      )}
+
       {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">{error}</p>}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(280px,.9fr)]">
-        <section className="rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-          <p className="mb-3 text-[12.5px] font-semibold text-system-900">Archivo enviado</p>
-          <div className="relative">
+      <div className="grid gap-6">
+        <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+          <h2 className="mb-4 text-center text-lg font-extrabold text-system-900">Aporte enviado</h2>
+          <div className="relative mx-auto w-full max-w-3xl">
             {item.archivoBorrado ? (
               <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500">
                 El creador borró este archivo
@@ -244,49 +256,25 @@ export default function RevisionAportePage() {
               </BotonPantallaCompletaDeAporte>
             )}
           </div>
-          <p className="mt-3 font-mono text-[11.5px] text-system-500">
+          <p className="mx-auto mt-3 w-full max-w-3xl font-mono text-[11.5px] text-system-500">
             {item.fileType} {item.fileSizeBytes ? `· ${formatearTamano(item.fileSizeBytes)}` : ""}
           </p>
         </section>
 
-        <section className="rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+        <section className="order-1 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
           <h2 className="text-lg font-extrabold text-system-900">Datos del aporte</h2>
-          <div className="mt-4 space-y-4">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-system-500">Participante</p>
-              <p className="mt-1 text-sm font-semibold text-system-900">{item.participantName}</p>
-            </div>
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-system-500">Descripción</p>
-              <p className="mt-1 text-sm leading-relaxed text-system-600">{item.description}</p>
-            </div>
+          <dl className="mt-4 grid grid-cols-2 gap-4 text-[13px] sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:gap-6">
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Participante</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
             {item.caracteristicas && item.caracteristicas.length > 0 && (
-              <div>
-                <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-system-500">Características</p>
-                <div className="flex flex-wrap gap-2">
-                  {item.caracteristicas.map((feature) => <Tag key={feature}>{feature}</Tag>)}
-                </div>
-              </div>
+              <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
             )}
-            <dl className="space-y-2 border-t border-system-200 pt-4 text-[13px]">
-              <div className="flex justify-between gap-4"><dt className="text-system-600">Enviado</dt><dd className="font-mono text-right text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
-              <div className="flex justify-between gap-4"><dt className="text-system-600">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
-              {(calificacionMostrada || !item.canReview) && <div className="flex justify-between gap-4"><dt className="text-system-600">Calificación</dt><dd className="text-[16px]"><EstrellasDeCalificacion valor={calificacionVisual} mostrarVacias={!item.canReview} /></dd></div>}
-              {/* Solo quien aportó recibe expOtorgada (RF-GAM-88); al revisor no le llega y la fila no sale. */}
-              {item.status === "aceptado" && item.expOtorgada !== undefined && <div className="flex items-center justify-between gap-4"><dt className="text-system-600">EXP obtenida</dt><dd><ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} /></dd></div>}
-            </dl>
-            {item.canReview && !yaDecidido && !rechazando && (
-              <div className="border-t border-system-200 pt-4 text-center">
-                <p className="mb-2 text-[12.5px] font-semibold text-system-900">
-                  Calificación del aporte <span className="text-error-700">*</span>
-                </p>
-                <p className="mb-2 text-[11.5px] text-system-500">Obligatoria para aceptarlo; al rechazar no se pide.</p>
-                <div className="flex justify-center">
-                  <SelectorDeCalificacion value={calificacion} onChange={setCalificacion} disabled={submitting} />
-                </div>
-              </div>
-            )}
-          </div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Enviado</dt><dd className="truncate font-mono text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
+            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Calificación</dt><dd className="truncate">{calificacionVisual == null ? "Sin calificación" : <EstrellasDeCalificacion valor={calificacionVisual} />}</dd></div>
+            {/* Solo quien aportó recibe expOtorgada (RF-GAM-88); al revisor no le llega y la fila no sale. */}
+            {item.status === "aceptado" && item.expOtorgada !== undefined && <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">EXP obtenida</dt><dd><ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} /></dd></div>}
+          </dl>
         </section>
       </div>
 
@@ -359,13 +347,9 @@ export default function RevisionAportePage() {
 
       {item.canReview && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-system-200 pt-5">
-          <p className="max-w-xl text-[12.5px] text-system-600">
-            {yaDecidido
-              ? "Este aporte ya tiene una decisión."
-              : "Tu decisión es final: el aporte queda aceptado o rechazado, sin pasar por quien creó la campaña."}
-          </p>
-          <div className="flex w-full flex-wrap justify-center gap-2 sm:w-auto sm:justify-start">
-            <div className="order-2 flex flex-wrap justify-center gap-2 sm:order-1 sm:justify-start">
+          {yaDecidido && <p className="max-w-xl text-[12.5px] text-system-600">Este aporte ya tiene una decisión.</p>}
+          <div className="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
+            <div className="order-2 flex flex-wrap justify-end gap-2 sm:order-1">
             {item.userId === null && !item.inapropiado && !yaDecidido && (
               <Button variant="danger" disabled={submitting} onClick={() => void marcarInapropiado()}>
                 Marcar como inapropiado
@@ -373,12 +357,12 @@ export default function RevisionAportePage() {
             )}
             </div>
             {!yaDecidido && (
-              <div className="order-1 flex w-full justify-center gap-2 sm:order-2 sm:w-auto">
+              <div className="order-1 flex w-full justify-end gap-2 sm:order-2 sm:w-auto">
                 <Button size="sm" disabled={submitting || rechazando} onClick={() => setRechazando(true)}>
                   Rechazar
                 </Button>
-                <Button size="sm" variant="primary" disabled={submitting || !calificacion} onClick={() => void decidir("aceptado")}>
-                  {submitting ? "Guardando..." : "Aceptar aporte"}
+                <Button size="sm" variant="primary" disabled={submitting || rechazando} onClick={() => { setError(null); setCalificacion(0); setCalificando(true); }}>
+                  Aceptar aporte
                 </Button>
               </div>
             )}
@@ -404,6 +388,21 @@ export default function RevisionAportePage() {
           />
         </div>
       )}
+
+      <VentanaDeConfirmacion
+        abierto={calificando}
+        titulo="Calificar y aceptar aporte"
+        textoConfirmar="Confirmar aceptación"
+        textoOcupado="Guardando…"
+        ocupado={submitting}
+        confirmarDeshabilitado={!calificacion}
+        onCancelar={() => { setCalificando(false); setCalificacion(0); }}
+        onConfirmar={() => void decidir("aceptado")}
+      >
+        <p className="mb-3 text-[13px] text-system-600">Elige una calificación de 1 a 5 estrellas para aceptar este aporte.</p>
+        <SelectorDeCalificacion value={calificacion} onChange={setCalificacion} disabled={submitting} />
+        {error && <p className="mt-3 text-[12px] text-error-700">{error}</p>}
+      </VentanaDeConfirmacion>
 
       <VentanaDeConfirmacion
         abierto={confirmarEliminacion}

@@ -1,6 +1,10 @@
 "use client";
 
-// Pantalla /mis-campanas: campañas que creaste, con filtros por estado.
+// Pantalla /mis-campanas: campañas que creaste. Desde el 2026-11-28 (a pedido del usuario, "lo mismo que en Mis
+// aportes") van separadas por estado en pestañas (ui/PestanasDeEstado; PESTANAS_DE_CAMPANA): salen las siete siempre,
+// también vacías; la elegida va en ?estado= y, sin ella, abre la primera que tiene campañas. Reemplazan los estados del select
+// "Mostrar", que queda con "Próximas a finalizar" solo en Activas y Pausadas; búsqueda, temática, subtemática y orden
+// se aplican dentro de la pestaña.
 // Componente cliente. Datos: GET /api/campanas?mine=true.
 // Acciones secundarias en "Más", con PATCH /api/campanas/[id] { status }: "Pausar" (activa → pausada),
 // "Reanudar" (pausada → activa; no si la pausó la supervisión, que se muestra con su motivo)
@@ -14,9 +18,12 @@
 // la lista viene de mine=true y el servidor revisa creator_id.
 
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
+import PestanasDeEstado, { guardarPestanaEnLaUrl, idDePestana } from "@/components/ui/PestanasDeEstado";
 import ButtonLink from "@/components/ui/ButtonLink";
 import Tag from "@/components/ui/Tag";
 import ProgressBar from "@/components/ui/ProgressBar";
@@ -41,6 +48,7 @@ const fechaDeRechazo = new Intl.DateTimeFormat("es-MX", { day: "2-digit", month:
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 
 const CLAVE_VISTA_MIS_CAMPANAS = "dfg:mis-campanas:vista";
+const CAMPANAS_POR_PAGINA = 6;
 const EVENTO_VISTA_MIS_CAMPANAS = "dfg:mis-campanas:vista-cambio";
 let vistaMisCampanasEnMemoria = true;
 
@@ -82,18 +90,32 @@ const labels: Record<CampaignStatus, string> = {
   rechazada: "Rechazada",
 };
 
-type Filtro = "todas" | "proximas" | CampaignStatus;
+/** "Próximas a finalizar" (activas o pausadas con 0 a 5 días): solo en las pestañas de esos estados. */
+const FILTROS_DENTRO_DE_LA_PESTANA = [
+  { valor: "todas", etiqueta: "Mostrar: todas" },
+  { valor: "proximas", etiqueta: "Próximas a finalizar" },
+];
 
-const FILTROS: { valor: Filtro; etiqueta: string; fijo?: boolean }[] = [
-  { valor: "todas", etiqueta: "Mostrar: todas", fijo: true },
-  { valor: "proximas", etiqueta: "Próximas a finalizar", fijo: true },
-  { valor: "en_revision", etiqueta: "En revisión", fijo: true },
-  { valor: "aceptada", etiqueta: "Aceptadas", fijo: true },
-  { valor: "activa", etiqueta: "Activas", fijo: true },
-  { valor: "pausada", etiqueta: "Pausadas" },
-  { valor: "finalizada", etiqueta: "Finalizadas", fijo: true },
-  { valor: "rechazada", etiqueta: "Rechazadas" },
-  { valor: "borrador", etiqueta: "Borradores" },
+/**
+ * Pestañas por estado, del ciclo de vida de una campaña. Un color distinto por estado (2026-11-28, a pedido del usuario:
+ * con los de la etiqueta se repetían): verde activa, ámbar pausada, azul fuerte aceptada, azul claro en revisión, rojo
+ * rechazada, gris oscuro finalizada y un aro gris (sin relleno) el borrador, que aún no es nada.
+ */
+const PESTANAS_DE_CAMPANA: {
+  estado: CampaignStatus;
+  clave: string;
+  titulo: string;
+  descripcion: string;
+  vacia: string;
+  punto: string;
+}[] = [
+  { estado: "activa", clave: "activas", titulo: "Activas", descripcion: "Reciben aportes ahora.", vacia: "No tienes campañas activas.", punto: "bg-success-500" },
+  { estado: "pausada", clave: "pausadas", titulo: "Pausadas", descripcion: "No reciben aportes hasta que se reanuden.", vacia: "No tienes campañas pausadas.", punto: "bg-warning-500" },
+  { estado: "aceptada", clave: "aceptadas", titulo: "Aceptadas", descripcion: "La supervisión las aceptó: empiezan en su fecha de inicio o cuando las actives.", vacia: "No tienes campañas aceptadas.", punto: "bg-brand-700" },
+  { estado: "en_revision", clave: "en-revision", titulo: "En revisión", descripcion: `Esperan el dictamen de la supervisión (hasta ${MAX_CAMPANAS_EN_REVISION} a la vez).`, vacia: "No tienes campañas en revisión.", punto: "bg-brand-300" },
+  { estado: "rechazada", clave: "rechazadas", titulo: "Rechazadas", descripcion: "La supervisión no las aceptó: corrígelas y vuelve a enviarlas.", vacia: "No tienes campañas rechazadas.", punto: "bg-error-500" },
+  { estado: "borrador", clave: "borradores", titulo: "Borradores", descripcion: "Todavía no las envías a revisión.", vacia: "No tienes borradores.", punto: "border-[1.5px] border-system-500 bg-white" },
+  { estado: "finalizada", clave: "finalizadas", titulo: "Finalizadas", descripcion: "Ya cerraron y no reciben aportes.", vacia: "No tienes campañas finalizadas.", punto: "bg-system-600" },
 ];
 
 type CampanaDeMisCampanas = Campaign & { canDelete: boolean };
@@ -214,6 +236,9 @@ export default function MisCampanasPage() {
   const [nombreParaEliminar, setNombreParaEliminar] = useState("");
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState<ValoresDeFiltros>({ ...FILTROS_VACIOS, vista: "todas" });
+  const [pagina, setPagina] = useState(1);
+  const parametros = useSearchParams();
+  const [pestanaElegida, setPestanaElegida] = useState<string | null>(() => parametros.get("estado"));
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -232,19 +257,38 @@ export default function MisCampanasPage() {
       .finally(() => setCargando(false));
   }, [recarga]);
 
-  const estadosPresentes = new Set<string>(campaigns.map((c) => c.status));
-  const vistas = FILTROS.filter((f) => f.fijo || f.valor === filtros.vista || estadosPresentes.has(f.valor));
   const tematicas = [...new Set(campaigns.map(tematicaDe).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-  const porEstado =
-    filtros.vista === "todas"
-      ? campaigns
-      : filtros.vista === "proximas"
-        ? campaigns.filter(estaProximaAFinalizar)
-        : campaigns.filter((c) => c.status === filtros.vista);
+  // Las siete siempre (2026-11-28, a pedido del usuario: también las vacías). Sin ?estado=, la primera que tiene campañas.
+  const pestanas = PESTANAS_DE_CAMPANA;
+  const actual =
+    pestanas.find((p) => p.clave === pestanaElegida) ??
+    pestanas.find((p) => campaigns.some((c) => c.status === p.estado)) ??
+    pestanas[0];
+  const conProximas = actual.estado === "activa" || actual.estado === "pausada";
+  const delEstado = (estado: CampaignStatus) => {
+    const lista = campaigns.filter((c) => c.status === estado);
+    return conProximas && filtros.vista === "proximas" && (estado === "activa" || estado === "pausada")
+      ? lista.filter(estaProximaAFinalizar)
+      : lista;
+  };
+  const porEstado = delEstado(actual.estado);
   const visibles = filtrarCampanas(porEstado, filtros, tematicaDe);
   if (filtros.orden === "avance" || filtros.orden === "menor_avance") {
     // Las campañas sin barra de avance van al final, manteniendo el orden de cada grupo.
     visibles.sort((a, b) => Number(sinAportesTodavia(a.status)) - Number(sinAportesTodavia(b.status)));
+  }
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / CAMPANAS_POR_PAGINA)));
+  const visiblesPaginadas = visibles.slice((paginaActual - 1) * CAMPANAS_POR_PAGINA, paginaActual * CAMPANAS_POR_PAGINA);
+
+  function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
+    setFiltros((actual) => conFiltro(actual, clave, valor));
+    setPagina(1);
+  }
+
+  function elegirPestana(clave: string) {
+    setPestanaElegida(clave);
+    setPagina(1);
+    guardarPestanaEnLaUrl(clave);
   }
 
   // Solo el creador ve esta pantalla (viene de mine=true): no hace falta
@@ -407,46 +451,63 @@ export default function MisCampanasPage() {
 
       {campaigns.length > 0 && (
         <div className="mt-4">
+          <PestanasDeEstado
+            etiqueta="Estado de tus campañas"
+            idPanel="panel-de-mis-campanas"
+            elegida={actual.clave}
+            onElegir={elegirPestana}
+            pestanas={pestanas.map((p) => ({
+              clave: p.clave,
+              titulo: p.titulo,
+              cantidad: filtrarCampanas(delEstado(p.estado), filtros, tematicaDe).length,
+            }))}
+          />
+          <div className="mb-2 flex items-center justify-end gap-2">
+            <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
+            {botonCambiarVista("")}
+          </div>
           <BarraDeFiltros
             valores={filtros}
             conTipo={false}
-            vistas={vistas}
+            vistas={conProximas ? FILTROS_DENTRO_DE_LA_PESTANA : undefined}
             tematicas={tematicas}
             textoSinTematica="Cualquier temática"
             etiquetasPorTematica={etiquetasPorTematica(campaigns, tematicaDe)}
-            onCambiar={(clave, valor) => setFiltros((actual) => conFiltro(actual, clave, valor))}
+            onCambiar={cambiarFiltro}
             ordenRedondeado
+            ordenFuera
             colapsableEnMovil
           />
         </div>
       )}
 
-      <div className="mb-3 flex justify-end">
-        {botonCambiarVista("")}
-      </div>
 
       {error ? (
         <p className="rounded-lg bg-error-50 p-4 text-sm text-error-700">{error}</p>
       ) : cargando ? (
         <div role="status" aria-live="polite">
           <span className="sr-only">Cargando tus campañas…</span>
-          <EsqueletoDeTarjetas cantidad={4} columnas={2} />
+          <EsqueletoDeTarjetas cantidad={6} columnas={3} />
         </div>
       ) : campaigns.length === 0 ? (
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">Todavía no has creado campañas.</p>
-      ) : visibles.length === 0 ? (
+      ) : (
+        <div role="tabpanel" id="panel-de-mis-campanas" aria-labelledby={idDePestana(actual.clave)}>
+        <p className="mb-3 text-[12.5px] text-system-600">{actual.descripcion}</p>
+        {visibles.length === 0 ? (
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">
           {avisoSinResultados(
             porEstado.length,
-            filtros.vista === "proximas" ? "No tienes campañas próximas a finalizar." : "No tienes campañas en este estado.",
+            conProximas && filtros.vista === "proximas" ? `No tienes campañas ${actual.titulo.toLowerCase()} próximas a finalizar.` : actual.vacia,
           )}
         </p>
-      ) : (
+        ) : (
+        <>
         <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3" : "flex flex-col gap-2.5 sm:gap-3"}>
-          {visibles.map((campaign) => {
+          {visiblesPaginadas.map((campaign) => {
             const pct = porcentajeDeMeta(campaign.approvedContributions, campaign.goalContributions);
             const puedeFinalizar = campaign.status === "activa" || campaign.status === "pausada";
-            const puedeVerAportesYPanel = ["activa", "pausada", "finalizada"].includes(campaign.status);
+            const puedeVerAportes = ["activa", "pausada", "finalizada"].includes(campaign.status);
             const cambiando = cambiandoId === campaign.id;
 
             return (
@@ -556,8 +617,7 @@ export default function MisCampanasPage() {
                 {campaign.datosAbiertos && (
                   <p className="mb-2.5 line-clamp-2 text-[11.5px] text-system-600">{textoDeDatosAbiertos(campaign.datosAbiertos)}</p>
                 )}
-                {/* Las campañas activas, pausadas y finalizadas conservan acceso
-                    a sus aportes y panel para consultar la información recopilada. */}
+                  {/* La tarjeta abre los detalles; en estos estados también se puede abrir la bandeja de aportes. */}
                 </div>
                 <div className={vistaCuadricula ? "relative z-10 mt-auto flex flex-nowrap items-center justify-between gap-1 border-t border-system-100 pt-2.5 max-lg:mt-auto max-lg:flex-col max-lg:items-stretch max-lg:gap-2 max-lg:pt-2 lg:flex-row lg:items-center lg:gap-1" : "relative z-10 mt-4 flex flex-nowrap items-center gap-1.5 border-t border-system-100 pt-3 max-md:mt-2 max-md:shrink-0 max-md:flex-col max-md:items-stretch max-md:gap-2 max-md:pt-2 md:col-start-3 md:row-span-2 md:row-start-1 md:my-0 md:flex-col md:items-end md:gap-2 md:self-center md:border-l md:border-t-0 md:pl-4"}>
                   <div className={vistaCuadricula ? "flex min-w-0 flex-nowrap items-center gap-0.5 overflow-visible max-lg:w-full max-lg:flex-col max-lg:items-stretch max-lg:gap-1 lg:w-auto lg:flex-row lg:items-center lg:gap-0.5" : "flex items-center gap-1.5 md:order-2 max-md:w-full max-md:flex-col max-md:items-stretch max-md:gap-2"}>
@@ -569,15 +629,12 @@ export default function MisCampanasPage() {
                     <Button variant="primary" size="sm" className={vistaCuadricula ? "min-w-0 whitespace-nowrap max-md:px-0.5 max-md:py-1 max-md:text-[8px] max-lg:w-full lg:w-auto" : "max-md:w-full max-md:justify-center"} onClick={() => setPorActivar(campaign)} disabled={cambiando}>
                       Activar campaña
                     </Button>
-                  ) : puedeVerAportesYPanel ? (
-                    <ButtonLink href={`/mis-campanas/${campaign.id}/aportes`} variant="primary" size="sm" aria-label={`Revisar aportes de ${campaign.name}`} className={vistaCuadricula ? "min-w-0 whitespace-nowrap max-md:px-0.5 max-md:py-1 max-md:text-[8px] max-lg:w-full lg:w-auto" : "md:w-[190px] md:whitespace-nowrap md:justify-center max-md:w-full max-md:justify-center"}>
-                      {vistaCuadricula ? <><span className="max-md:hidden">Revisar aportes</span><span className="md:hidden">Aportes</span></> : "Revisar aportes"}
+                  ) : puedeVerAportes ? (
+                    <ButtonLink href={`/mis-campanas/${campaign.id}/aportes`} variant="primary" size="sm" aria-label={`Aportes de ${campaign.name}`} className={vistaCuadricula ? "min-w-0 whitespace-nowrap max-md:px-0.5 max-md:py-1 max-md:text-[8px] max-lg:w-full lg:w-auto" : "md:w-[190px] md:whitespace-nowrap md:justify-center max-md:w-full max-md:justify-center"}>
+                      Aportes
                       {campaign.pendingContributions > 0 && <span className="font-mono">({campaign.pendingContributions})</span>}
                     </ButtonLink>
                   ) : null}
-                  {puedeVerAportesYPanel && (
-                    <ButtonLink href={`/mis-campanas/${campaign.id}/panel`} size="sm" className={vistaCuadricula ? "min-w-0 whitespace-nowrap max-md:px-0.5 max-md:py-1 max-md:text-[8px] max-lg:w-full lg:w-auto" : "max-md:w-full max-md:justify-center"}>Panel</ButtonLink>
-                  )}
                   </div>
                   <div className={`hidden w-fit items-center gap-1 rounded-lg border border-system-200 bg-system-50 p-1 md:flex ${vistaCuadricula ? "ml-auto md:w-full md:justify-end lg:w-fit lg:justify-start md:order-2" : "md:order-1"}`}>
                   {campaign.status === "activa" && (
@@ -722,6 +779,10 @@ export default function MisCampanasPage() {
               </div>
             );
           })}
+        </div>
+        <PaginacionDeCampanas pagina={paginaActual} total={visibles.length} porPagina={CAMPANAS_POR_PAGINA} alCambiar={setPagina} nombre="mis campañas" />
+        </>
+        )}
         </div>
       )}
 
@@ -888,7 +949,7 @@ export default function MisCampanasPage() {
   );
 }
 
-/** En revisión o rechazada todavía no recibe aportes: sin "Revisar aportes" ni "Panel" (2026-11-01). */
+/** En revisión o rechazada todavía no recibe aportes: sin acceso a la bandeja de aportes. */
 function sinAportesTodavia(estado: string) {
   return estado === "en_revision" || estado === "rechazada";
 }

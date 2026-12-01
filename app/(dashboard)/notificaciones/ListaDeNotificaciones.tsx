@@ -8,6 +8,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import Button from "@/components/ui/Button";
 import MenuDeAcciones from "@/components/ui/MenuDeAcciones";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
@@ -192,6 +193,7 @@ export default function ListaDeNotificaciones({
                   </time>
                 </div>
                 <p className="mt-1 break-words text-[13px] leading-5 text-system-600">{item.message}</p>
+                {item.relatedCampaignHref && <Link href={item.relatedCampaignHref} className="mt-2 inline-flex rounded-pill border border-brand-600 px-3 py-1.5 text-[12px] font-semibold text-brand-600 hover:bg-brand-50">Ver campaña relacionada</Link>}
 
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-semibold">
                   {item.invitationPending && (

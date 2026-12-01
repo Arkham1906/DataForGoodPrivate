@@ -16,6 +16,7 @@ import type { DatosAbiertosDeCampana } from "@/lib/campanas/datos-abiertos";
 import Tag from "@/components/ui/Tag";
 import EstadoDeCampanaSupervisada from "@/components/supervision/EstadoDeCampanaSupervisada";
 import FormularioDeRechazo, { type RechazoPedido, type SimilarParaRechazo } from "@/components/supervision/FormularioDeRechazo";
+import FormularioDeAceptacion, { type AceptacionPedida } from "@/components/supervision/FormularioDeAceptacion";
 import type { AccionDeSupervision } from "@/lib/supervision/decision";
 import type { PausaDeCampana } from "@/lib/campanas/pausa";
 
@@ -96,35 +97,31 @@ export default function AccionesDeSupervision({
   // Aceptar y rechazar preguntan antes (2026-11-22, components/sistema/useConfirmacion); el error sale en la ventana.
   const { pedirConfirmacion, ventana, ocupado: pendiente } = useConfirmacion();
   const [showRejectForm, setShowRejectForm] = useState(false);
+  const [showAcceptForm, setShowAcceptForm] = useState(false);
+  const [aceptando, setAceptando] = useState(false);
+  const [errorAceptacion, setErrorAceptacion] = useState<string | null>(null);
 
-  async function decidir(accion: AccionDeSupervision, rechazo?: RechazoPedido) {
+  async function decidir(accion: AccionDeSupervision, datos?: RechazoPedido | AceptacionPedida) {
     const resultado = await decidirComoSuperUsuario(
       campaignId,
       accion,
-      rechazo
-        ? { motivoDeLista: rechazo.motivoDeLista, motivo: rechazo.motivo, sancion: rechazo.sancion, similares: rechazo.similares }
-        : {},
+      datos ?? {},
     );
     if (resultado.ok) router.push("/supervisar");
     return resultado;
   }
 
-  function aceptar() {
-    pedirConfirmacion({
-      pregunta: `¿Seguro que quieres aceptar «${nombre}»?`,
-      detalle: (
-        <>
-          <p>La campaña queda a tu cargo y se avisa a su creador.</p>
-          <p>
-            Se activa sola en su fecha de inicio (o ahora, si ya llegó): entonces entra al catálogo público, empieza a
-            recibir aportes y se avisa a quienes les interesa su temática.
-          </p>
-        </>
-      ),
-      textoConfirmar: "Sí, aceptar",
-      textoOcupado: "Aceptando…",
-      accion: () => decidir("aceptada"),
-    });
+  async function aceptar(datos: AceptacionPedida) {
+    setAceptando(true);
+    setErrorAceptacion(null);
+    try {
+      const resultado = await decidir("aceptada", datos);
+      if (!resultado.ok) setErrorAceptacion(resultado.error);
+    } catch {
+      setErrorAceptacion("No se pudo aceptar la campaña");
+    } finally {
+      setAceptando(false);
+    }
   }
 
   function rechazar(rechazo: RechazoPedido) {
@@ -170,8 +167,8 @@ export default function AccionesDeSupervision({
             </button>
             <button
               type="button"
-              onClick={aceptar}
-              disabled={pendiente}
+              onClick={() => { setErrorAceptacion(null); setShowAcceptForm(true); }}
+              disabled={pendiente || aceptando}
               className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
             >
               Aceptar campaña
@@ -188,6 +185,8 @@ export default function AccionesDeSupervision({
           onConfirmar={rechazar}
         />
       )}
+      {errorAceptacion && <p role="alert" className="mb-4 text-sm text-error-700">{errorAceptacion}</p>}
+      <FormularioDeAceptacion abierto={showAcceptForm && puedeDictaminar} nombre={nombre} similares={similares} ocupado={aceptando} onCancelar={() => setShowAcceptForm(false)} onConfirmar={(datos) => void aceptar(datos)} />
       {ventana}
     </>
   );

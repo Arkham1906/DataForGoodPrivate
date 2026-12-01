@@ -7,7 +7,7 @@ import type { Pestana } from "@/components/sistema/subtabs";
  */
 
 export const PESTANAS_CAMPANAS: Pestana[] = [
-  { href: "/sistema/campanas/dashboard", etiqueta: "Dashboard" },
+  { href: "/sistema/campanas/dashboard", etiqueta: "Tablero" },
   { href: "/sistema/campanas", etiqueta: "Listado" },
 ];
 
@@ -175,7 +175,12 @@ export type DashboardDeCampanas = {
     duracionMediaEnDias: number | null;
     antiguedadMediaEnDias: number | null;
   };
+  /** Las 5 activas con más participantes (2026-11-30; antes 3). */
   masParticipacion: FilaDeCampana[];
+  /** Activas que todavía no reciben ningún aporte (2026-11-30). */
+  activasSinAportes: number;
+  /** Finalizadas con meta, y cuántas la alcanzaron (aprobados >= meta) (2026-11-30). */
+  finalizadas: { conMeta: number; alcanzaronMeta: number };
   cortadoEn: Date;
 };
 

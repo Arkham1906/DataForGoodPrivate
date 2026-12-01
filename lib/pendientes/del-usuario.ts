@@ -15,6 +15,7 @@
 // sugerencia (2026-11-22). La gamificación (misiones, racha) no entra (decisión del usuario del 2026-11-13).
 
 import { pool } from "@/lib/db";
+import { campanaEnAlcance, clavesVisiblesPara } from "@/lib/supervision/alcance-tematico";
 import { campanasConCuotaPendiente } from "@/lib/campanas/cuota-pendiente";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { ESTADOS_TERMINADOS } from "@/lib/campanas/terminada";
@@ -64,22 +65,25 @@ function sumarDias(dia: string, dias: number): string {
 
 async function deSupervisor(usuarioId: number): Promise<Pendiente[]> {
   const [{ rows }, reportes] = await Promise.all([
-    pool.query<{ tipo: "dictaminar" | "datos" | "reanudar"; id: number; name: string; desde: Date | null }>(
-      `SELECT 'dictaminar' AS tipo, c.id, c.name, COALESCE(c.en_revision_desde, c.updated_at) AS desde FROM campanas c
+    pool.query<{ tipo: "dictaminar" | "datos" | "reanudar"; id: number; name: string; desde: Date | null; tematica: string; suya: boolean }>(
+      `SELECT 'dictaminar' AS tipo, c.id, c.name, COALESCE(c.en_revision_desde, c.updated_at) AS desde,
+              COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica, c.supervisor_id IS NOT DISTINCT FROM $1 AS suya FROM campanas c
         WHERE c.status = 'en_revision' AND c.creator_id <> $1
           AND ((c.supervisor_id IS NULL AND NOT c.supervisado_por_root) OR c.supervisor_id = $1)
        UNION ALL
-       SELECT 'datos', c.id, c.name, c.updated_at FROM campanas c
+       SELECT 'datos', c.id, c.name, c.updated_at, '', true FROM campanas c
          JOIN campana_datos_abiertos d ON d.campana_id = c.id AND d.estado = 'pendiente'
         WHERE c.supervisor_id = $1 AND c.status = 'finalizada' AND ${sqlSinTicketDeDatos("c")}
        UNION ALL
-       SELECT 'reanudar', c.id, c.name, c.ajustes_en FROM campanas c
+       SELECT 'reanudar', c.id, c.name, c.ajustes_en, '', true FROM campanas c
         WHERE c.supervisor_id = $1 AND c.status = 'pausada' AND c.pausa_por = 'supervision' AND c.ajustes_en IS NOT NULL`,
       [usuarioId],
     ),
     contarReportesPendientes(usuarioId, usuarioId),
   ]);
-  const lista: Pendiente[] = rows.map((r) => {
+  // Dictaminar exige una temática de su especialidad, incluso si tomó la campaña antes de cambiar el grupo.
+  const visibles = rows.some((r) => r.tipo === "dictaminar") ? await clavesVisiblesPara(usuarioId) : null;
+  const lista: Pendiente[] = rows.filter((r) => r.tipo !== "dictaminar" || (visibles && campanaEnAlcance(r.tematica, visibles))).map((r) => {
     const dias = diasDesde(r.desde);
     if (r.tipo === "dictaminar") {
       return {
@@ -152,7 +156,7 @@ async function deRevisor(usuarioId: number, terminados: string[]): Promise<Pendi
       const dias = diasDesde(r.desde);
       return {
         clave: `invitacion-${r.id}`,
-        seccion: "revision",
+        seccion: "invitaciones",
         texto: `Responder la invitación para revisar ${nombre(r.name)}`,
         href: "/notificaciones",
         urgencia: alMenosPronto(urgenciaPorEspera(dias)),
@@ -354,7 +358,10 @@ async function sugerenciaDeCampana(usuario: SessionUser, hoy: string, sin: strin
 }
 
 /** Los pendientes de esta persona. Puede lanzar: quien la llama decide qué mostrar si falla. */
-export async function pendientesDelUsuario(usuario: SessionUser): Promise<PendientesDelUsuario> {
+export async function pendientesDelUsuario(
+  usuario: SessionUser,
+  opciones: { incluirSugerencia?: boolean } = {},
+): Promise<PendientesDelUsuario> {
   const hoy = hoyEnTepic();
   const terminados = [...ESTADOS_TERMINADOS];
   const roles = usuario.role ?? [];
@@ -369,7 +376,12 @@ export async function pendientesDelUsuario(usuario: SessionUser): Promise<Pendie
     dePerfil(usuario),
   ]);
   const pendientes = ordenarPendientes(grupos.flat());
-  const yaListadas = pendientes.filter((p) => p.seccion === "aportar").map((p) => p.clave.replace("aportar-", ""));
-  const sugerencia = aporta ? await sugerenciaDeCampana(usuario, hoy, yaListadas) : null;
+  const sugerencia = aporta && opciones.incluirSugerencia !== false
+    ? await sugerenciaDeCampana(
+        usuario,
+        hoy,
+        pendientes.filter((p) => p.seccion === "aportar").map((p) => p.clave.replace("aportar-", "")),
+      )
+    : null;
   return { pendientes, sugerencia };
 }

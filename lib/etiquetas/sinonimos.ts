@@ -343,7 +343,7 @@ function mismaForma(a: Forma, b: Forma): boolean {
 }
 
 /** Distancia de edición con trasposición (Damerau-Levenshtein): "potabel" y "potable" están a 1. */
-function distancia(a: string, b: string): number {
+export function distancia(a: string, b: string): number {
   const filas = Array.from({ length: a.length + 1 }, (_, i) => [i, ...new Array<number>(b.length).fill(0)]);
   for (let j = 0; j <= b.length; j++) filas[0][j] = j;
   for (let i = 1; i <= a.length; i++) {

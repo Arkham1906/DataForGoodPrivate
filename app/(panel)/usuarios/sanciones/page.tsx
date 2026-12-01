@@ -1,23 +1,18 @@
-// Pantalla /usuarios/sanciones del panel: el SuperUsuario fuera del modo supervisor solo CONSULTA las
-// sanciones (2026-10-13, a pedido del usuario): lista, lista negra y dispositivos bloqueados, sin el buscador
-// "Sancionar a alguien" ni botones; desde el 2026-11-22 la lista sí se filtra (?q=, ?tipo=, ?vigencia=). Para dar avisos, banear, restaurar o quitar bloqueos, /supervisar/sanciones (modo supervisor).
-// Server Component. Acceso: sesión raíz (layout de (panel) + exigirSesionRoot()).
-// Contenido en components/moderacion/PantallaDeSanciones.tsx con soloLectura.
+// /usuarios/sanciones: era la copia de solo consulta de las sanciones (pestaña de Usuarios). Desde el 2026-11-28
+// la sección Sanciones del panel (/sanciones) consulta y decide; esta dirección redirige ahí.
+// Server Component sin contenido: redirige conservando la consulta.
 
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import PantallaDeSanciones from "@/components/moderacion/PantallaDeSanciones";
-import { exigirModerador } from "@/lib/moderacion/moderador";
-
-export const metadata: Metadata = { title: "Sanciones" };
-export const dynamic = "force-dynamic";
-
-export default async function SancionesDelPanelPage({
+export default async function SancionesDeUsuariosRedirige({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; tipo?: string; vigencia?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const moderador = await exigirModerador("supervisar");
-  const { q, tipo, vigencia } = await searchParams;
-  return <PantallaDeSanciones zona="supervisar" moderador={moderador} soloLectura filtros={{ q, tipo, vigencia }} />;
+  const consulta = new URLSearchParams();
+  for (const [clave, valor] of Object.entries(await searchParams)) {
+    for (const v of Array.isArray(valor) ? valor : valor === undefined ? [] : [valor]) consulta.append(clave, v);
+  }
+  const qs = consulta.toString();
+  redirect(`/sanciones${qs ? `?${qs}` : ""}`);
 }

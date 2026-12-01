@@ -12,6 +12,7 @@ import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import Tag from "@/components/ui/Tag";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import { avisoSinResultados, etiquetasPorTematica, filtrarCampanas, opcionesDeTematica } from "@/lib/campanas/filtro-local";
 import type { CampanaSupervisable } from "@/lib/supervision/root";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
@@ -106,6 +107,7 @@ export default function PestanasDeSupervision({
   ) : (
     <SelectorDeVistaCampanas
       toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+      orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
       persistKey="dfg:root:supervision:campanas:vista"
       renderChildren={(vistaCuadricula) => items.map((campaign) => {
         const etiquetaDeEstado = activeTab === "pending"
@@ -247,6 +249,7 @@ export default function PestanasDeSupervision({
 
       <BarraDeFiltros
         ordenRedondeado
+        ordenFuera
         valores={{ ...filtros, vista: PESTANA_EN_LA_URL[activeTab] }}
         vistas={VISTAS}
         textoSinTematica="Cualquier temática"
@@ -255,6 +258,7 @@ export default function PestanasDeSupervision({
         onCambiar={cambiarFiltro}
         onAplicarPanel={({ vista, q, tematica, etiqueta, tipo, orden }) => escribirEnLaUrl({ pestana: vista, q, tematica, etiqueta, tipo, orden })}
         colapsableEnMovil
+        dosFilas
       />
 
       {activeTab === "pending" ? renderCampaignList(filtradas, todas, "No hay campa\u00f1as pendientes.") : <div className="space-y-6">{[true, false].map((mias) => <section key={String(mias)}><h2 className="mb-3 text-sm font-bold text-system-900">{mias ? "Supervisadas por ti" : "Supervisadas por otros supervisores"}</h2>{renderCampaignList(filtradas.filter((c) => (c.supervision === "mia") === mias), todas.filter((c) => (c.supervision === "mia") === mias), "No hay campa\u00f1as en este apartado.")}</section>)}</div>}

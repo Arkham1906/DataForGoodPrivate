@@ -50,6 +50,7 @@ import { limpiarImagen, type ImagenLimpia } from "@/lib/aportes/imagen";
 import { borrarArchivo, guardarArchivo } from "@/lib/minio";
 import { asegurarEnlaceVigente } from "@/lib/campanas/enlaces";
 import { errorDeOrganizacion } from "@/lib/campanas/organizacion";
+import { resolverOrganizacionDeCampana } from "@/lib/usuarios/organizaciones";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { activateScheduledCampaigns, ahoraEnZona, hoyEnTepic, calculateCampaignDaysRemaining, errorDeFinAntesDeInicio, errorDeInicioPasado, errorDeReanudarAntesDeInicio, finalizeExpiredCampaigns, hasCampaignEnded, normalizeCampaignDate, normalizeCampaignTime } from "@/lib/campaign-date";
 import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
@@ -280,7 +281,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       const resultado = await registrarDecisionDeCampana(
         id,
         accion as AccionDeSupervision,
-        { motivoDeLista: body.motivoDeLista, motivo: body.motivo ?? body.reason, sancion: body.sancion, similares: body.similares },
+        { motivoDeLista: body.motivoDeLista, motivo: body.motivo ?? body.reason, sancion: body.sancion, similares: body.similares, notaParaCreador: body.notaParaCreador, campanaRelacionadaId: body.campanaRelacionadaId },
         { tipo: "usuario", usuarioId: Number(user.id) },
         { tomarSiEstaLibre: true },
       );
@@ -708,9 +709,16 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const locationColonia = locationCity === ""
       ? ""
       : "locationColonia" in body || "location_colonia" in body ? String(body.locationColonia ?? body.location_colonia ?? "").trim() : null;
-    const organizer = "organizer" in body ? String(body.organizer ?? "").trim() : null;
+    let organizer = "organizer" in body ? String(body.organizer ?? "").trim() : null;
     const errorOrganizacion = errorDeOrganizacion(organizer);
     if (errorOrganizacion) return NextResponse.json({ error: errorOrganizacion }, { status: 400 });
+    // Solo una organización aprobada o la que propuso el creador (2026-11-29), y solo si cambió: la que ya tenía
+    // la campaña no la bloquea al editarse.
+    if (organizer && organizer !== String(existing.rows[0].organizer ?? "")) {
+      const resuelta = await resolverOrganizacionDeCampana(organizer, user);
+      if (!resuelta.ok) return NextResponse.json({ error: resuelta.error }, { status: 400 });
+      organizer = resuelta.valor ?? "";
+    }
     // El XP no lo cambia el creador (lib/campanas/estado-del-creador.ts). "Revisor asignado" se calcula
     // de campana_revisores (columnasCalculadas).
     const xpPerContribution = null;
@@ -987,7 +995,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
-    const existing = await pool.query(`SELECT creator_id, status FROM campanas WHERE id = $1 LIMIT 1`, [id]);
+    const existing = await pool.query(`SELECT creator_id, status, organizer FROM campanas WHERE id = $1 LIMIT 1`, [id]);
     if (existing.rowCount === 0) {
       return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
     }
@@ -1063,9 +1071,15 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     const locationState = todoElPais ? "" : String(body.locationState ?? body.location_state ?? "").trim();
     // Sin municipio la campaña abarca todo el estado, y la colonia no aplica.
     const locationColonia = locationCity ? String(body.locationColonia ?? body.location_colonia ?? "").trim() : "";
-    const organizer = String(body.organizer ?? "").trim();
+    let organizer = String(body.organizer ?? "").trim();
     const errorOrganizacion = errorDeOrganizacion(organizer);
     if (errorOrganizacion) return NextResponse.json({ error: errorOrganizacion }, { status: 400 });
+    // Solo una organización aprobada o la que propuso el creador (2026-11-29), y solo si cambió.
+    if (organizer && organizer !== String(existing.rows[0].organizer ?? "")) {
+      const resuelta = await resolverOrganizacionDeCampana(organizer, user);
+      if (!resuelta.ok) return NextResponse.json({ error: resuelta.error }, { status: 400 });
+      organizer = resuelta.valor ?? "";
+    }
     // El XP se conserva: no lo decide el creador.
     const xpPerContribution = null;
 

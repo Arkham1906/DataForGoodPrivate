@@ -11,17 +11,18 @@ import Button from "@/components/sistema/Button";
 import { Field, Textarea } from "@/components/sistema/Input";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
 import { descartarReportes } from "@/lib/moderacion/acciones";
-import type { ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { nombreDeReporte, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 
 export default function BotonDescartar({ zona, clave, caso }: { zona: ZonaDeModeracion; clave: string; caso: string }) {
   const [abierto, setAbierto] = useState(false);
   const [nota, setNota] = useState("");
   const { pedirConfirmacion, ventana, ocupado: pendiente } = useConfirmacion();
+  const plural = nombreDeReporte(zona, 2);
 
   if (!abierto) {
     return (
       <Button variant="secondary" size="sm" onClick={() => setAbierto(true)}>
-        Descartar<span className="sr-only"> los reportes de {caso}</span>
+        Descartar<span className="sr-only"> {zona === "supervision" ? "las" : "los"} {plural} de {caso}</span>
       </Button>
     );
   }
@@ -41,10 +42,10 @@ export default function BotonDescartar({ zona, clave, caso }: { zona: ZonaDeMode
           disabled={pendiente}
           onClick={() =>
             pedirConfirmacion({
-              pregunta: `¿Seguro que quieres descartar los reportes de ${caso}?`,
+              pregunta: `¿Seguro que quieres descartar ${zona === "supervision" ? "las" : "los"} ${plural} de ${caso}?`,
               detalle: (
                 <p>
-                  Se resuelven todos los reportes pendientes de este caso sin sancionar a nadie y no cuentan para la escala
+                  Se resuelven {zona === "supervision" ? "todas las" : "todos los"} {plural} pendientes de este caso sin sancionar a nadie y no cuentan para la escala
                   de avisos. No se puede deshacer.
                 </p>
               ),
@@ -54,7 +55,7 @@ export default function BotonDescartar({ zona, clave, caso }: { zona: ZonaDeMode
             })
           }
         >
-          Descartar reportes
+          Descartar {plural}
         </Button>
       </div>
       {ventana}

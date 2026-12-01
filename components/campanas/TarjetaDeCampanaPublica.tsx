@@ -7,6 +7,7 @@ import Link from "next/link";
 import { BASE_PATH } from "@/lib/base-path";
 import { entradaDeTarjeta } from "@/lib/animaciones";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
+import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import type { CampanaPublica } from "@/lib/campanas/publicas";
 import { ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
@@ -25,6 +26,7 @@ export default function TarjetaDeCampanaPublica({
   compacta = false,
   lista = false,
   href,
+  mostrarCierre = false,
 }: {
   campana: CampanaPublica;
   /** Posición en la lista: las primeras entran al cargar y las demás con el scroll (entradaDeTarjeta). */
@@ -36,6 +38,7 @@ export default function TarjetaDeCampanaPublica({
   /** Presentación horizontal, equivalente a la lista de /campanas para el usuario común. */
   lista?: boolean;
   href?: string;
+  mostrarCierre?: boolean;
 }) {
   const Titulo = nivel;
   const pct = porcentajeDeMeta(c.approvedContributions, c.goalContributions);
@@ -59,6 +62,7 @@ export default function TarjetaDeCampanaPublica({
           <div className="col-span-1 min-w-0 space-y-1 text-[10.5px] text-system-600 md:col-span-2 xl:col-span-1">
             <p className="truncate" title={c.creatorName || "Sin especificar"}><span className="font-semibold text-system-700">Creador:</span> {c.creatorName || "Sin especificar"}</p>
             <p className="truncate" title={c.daysRemaining === null ? "Sin fecha" : etiquetaDeCierre(c.daysRemaining)}><span className="font-semibold text-system-700">Cierre:</span> {c.daysRemaining === null ? "Sin fecha" : etiquetaDeCierre(c.daysRemaining)}</p>
+            <p className="truncate" title={fechasDeTarjeta(c, mostrarCierre)}>{fechasDeTarjeta(c, mostrarCierre)}</p>
             <p className="truncate" title={lugar}><span className="font-semibold text-system-700">Ubicación:</span> {lugar}</p>
           </div>
           <div className="col-span-1 min-w-0 md:col-span-2 xl:col-span-1 xl:flex xl:flex-col xl:justify-center">
@@ -102,9 +106,10 @@ export default function TarjetaDeCampanaPublica({
                   <Tag key={dt}>{DATA_TYPE_LABELS[dt as DataType] ?? dt}</Tag>
                 ))}
               </div>
-              <p className="mt-2 min-h-5 border-t border-system-200 pt-2 text-[12px] text-system-600">
-                {etiquetaDeCierre(c.daysRemaining)}
-              </p>
+              <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+                <span className="whitespace-nowrap">{etiquetaDeCierre(c.daysRemaining)}</span>
+                <span className="min-w-0 text-right" title={fechasDeTarjeta(c, mostrarCierre)}>{fechasDeTarjeta(c, mostrarCierre)}</span>
+              </div>
             </div>
           </div>
         </article>
@@ -164,8 +169,9 @@ export default function TarjetaDeCampanaPublica({
             ))}
           </div>
         </div>
-        <div className="flex items-center justify-between gap-2 border-t border-system-200 px-4 py-3 text-[12px] text-system-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-system-200 px-4 py-3 text-[12px] text-system-500">
           <span>{etiquetaDeCierre(c.daysRemaining)}</span>
+          <span className="text-right text-[11px]" title={fechasDeTarjeta(c, mostrarCierre)}>{fechasDeTarjeta(c, mostrarCierre)}</span>
           <span className="shrink-0 font-mono">
             {nf.format(c.participants)} {c.participants === 1 ? "participante" : "participantes"}
           </span>

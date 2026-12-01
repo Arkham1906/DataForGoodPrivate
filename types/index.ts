@@ -117,6 +117,7 @@ export interface Campaign {
   datosAbiertos?: DatosAbiertosDeCampana | null;
   /** Por qué la rechazó la supervisión (lib/campanas/rechazo.ts); solo en ?mine=true y si sigue rechazada. */
   rechazo?: RechazoDeCampana | null;
+  aceptacion?: { fecha: string; mensaje: string | null; relacionada: { id: string; nombre: string; abrible: boolean } | null } | null;
   daysRemaining: number | null;
   hasReviewerAssigned: boolean;
   /** Si el usuario en sesión la guardó. Ausente cuando no hay sesión. */
@@ -148,6 +149,12 @@ export interface Contribution {
   // EXP que dejó el aporte, solo para quien aportó (RF-GAM-88). null: aún no se procesa; 0: no le tocó EXP.
   expOtorgada?: number | null;
   status: ContributionStatus;
+  contenidoVersion?: number;
+  updatedAt?: string;
+  puedeEditar?: boolean;
+  reporteBloqueaEdicion?: boolean;
+  checklistSecciones?: import("@/lib/campanas/checklist").SeccionDeChecklist[];
+  formatosDeDocumento?: import("@/lib/aportes/archivo").FormatoDeDocumento[];
   /** Indica si la sesión actual puede revisar este aporte (no es quien lo envió). */
   canReview?: boolean;
   submittedAt: string; // ISO datetime

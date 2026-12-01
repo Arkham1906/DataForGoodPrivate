@@ -46,7 +46,7 @@ export default async function NotificacionesPage({
   ];
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="w-full min-w-0 space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl max-md:leading-tight">Notificaciones</h1>
         <p className="mt-1 text-[13px] text-system-600">

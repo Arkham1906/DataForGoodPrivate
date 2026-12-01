@@ -13,7 +13,7 @@ import { useState } from "react";
 import Tag from "@/components/sistema/Tag";
 import { ListaDeRenglones, Renglon, RenglonDesplegable } from "@/components/sistema/Renglones";
 import type { RegistroDeSancion } from "@/lib/usuarios/directorio";
-import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import BotonRestaurar from "./BotonRestaurar";
 
 /**
@@ -58,7 +58,7 @@ function DondeSeAplico({ s, zona, enLinea = false }: { s: SancionParaLista; zona
         <span className="text-system-500">Toda la cuenta</span>
         {s.porReportes && (
           <span className={`${otroDato}text-[11px] text-system-500`}>
-            {enLinea ? " · " : ""}Por {s.porReportes.reportes} {s.porReportes.reportes === 1 ? "reporte" : "reportes"}
+            {enLinea ? " · " : ""}Por {s.porReportes.reportes} {nombreDeReporte(zona, s.porReportes.reportes)}
             {s.porReportes.tipo === "aporte" ? ` del aporte ${s.porReportes.aporteId ? `#${s.porReportes.aporteId}` : "borrado"} en` : " de"}{" "}
             {s.porReportes.campana ? (
               <Link href={rutas.campana(s.porReportes.campana.id)} className="hover:text-brand-600">

@@ -37,6 +37,8 @@ tags:
   - name: Aportes
   - name: Usuarios
   - name: Revisiones y notificaciones
+  - name: Progreso
+    description: Gamificación (Andrey). Por ahora solo están aquí las rutas del enfoque y de la clasificación (2026-11-26).
   - name: Datos abiertos
 
 security:
@@ -378,7 +380,8 @@ paths:
       summary: Listar los usuarios del sistema (SuperUsuario) o buscar candidatos a revisor
       description: |
         - **SuperUsuario** (token `rootBearer` o cookie de /root): todos los usuarios del sistema,
-          20 por página, del más reciente al más antiguo. Filtros opcionales: `q`, `rol`, `estado`, `pagina`.
+          20 por página, del más reciente al más antiguo. Filtros opcionales: `q`, `rol`, `estado`, `organizacion`,
+          `especialidad` (2026-11-29) y `pagina`.
         - **Usuario** (`session_token`): lista de "agregar revisor". Exige `campanaId` (y ser su
           creador). Sin `q`, todas las cuentas verificadas (menos la suya), 30 por página por nombre;
           `q` filtra por nombre y apellidos desde la primera letra (sin importar acentos), o por correo
@@ -390,6 +393,7 @@ paths:
         - { name: q, in: query, required: false, schema: { type: string }, description: "SuperUsuario: nombre, apellidos, correo o id. Usuario: parte del nombre y apellidos, o el correo completo" }
         - { name: rol, in: query, required: false, schema: { type: string, enum: [usuario, supervisor, revisor, sin_creador, sin_aportador] }, description: "Solo SuperUsuario. sin_creador y sin_aportador (2026-11-22): a quien le quitaron ese rol" }
         - { name: organizacion, in: query, required: false, schema: { type: string }, description: "Solo SuperUsuario (2026-11-22): nombre de la organización del perfil, sin importar mayúsculas; __ninguna para quien no tiene" }
+        - { name: especialidad, in: query, required: false, schema: { type: string }, description: "Solo SuperUsuario (2026-11-29): nombre de la especialidad del perfil, sin importar mayúsculas; __ninguna para quien no tiene" }
         - { name: estado, in: query, required: false, schema: { type: string, enum: [ACTIVA, CON_STRIKES, SUSPENDIDA, BANEADA] }, description: Solo SuperUsuario }
         - { name: pagina, in: query, required: false, schema: { type: integer, minimum: 1, default: 1 }, description: "SuperUsuario: 20 por página. Usuario: 30 por página" }
         - { name: campanaId, in: query, required: false, schema: { type: integer }, description: Solo usuario (obligatorio para él) }
@@ -411,6 +415,8 @@ paths:
                             id: { type: string }
                             nombre: { type: string, description: Nombre y apellidos }
                             correo: { type: string }
+                            organizacion: { type: [string, "null"], description: "La de su perfil (2026-11-22)" }
+                            especialidad: { type: [string, "null"], description: "La de su perfil (2026-11-29)" }
                             rol: { type: string, description: "Rol principal, legible" }
                             roles: { type: array, items: { type: string } }
                             estado: { type: string, enum: [ACTIVA, CON_STRIKES, SUSPENDIDA, BANEADA] }
@@ -847,6 +853,9 @@ paths:
           las nombra y el creador las ve en el rechazo. `sancion` es opcional: `STRIKE` (aviso, sigue la escala),
           `SUSPENSION_TEMPORAL` con `dias` 2 o 7, o `BANEO_DE_CAMPANA`; deja un reporte ya resuelto en la
           bandeja de la supervisión. `reportada` ya no se acepta (2026-10-16).
+          Al aceptar (2026-11-30): `notaParaCreador` (opcional, hasta 1000; llega al creador en el aviso) y
+          `campanaRelacionadaId` (opcional; debe estar entre `GET /api/campanas/{id}/similares`, si no 400).
+          409 si la campaña dejó de estar en revisión mientras tanto.
         - **Supervisor que la supervisa (2026-10-15):** `{ "action": "pausar" | "finalizar", "motivo": "..." }`
           (motivo obligatorio, hasta 500 caracteres) sobre una activa (pausar) o activa/pausada (finalizar), y
           `{ "action": "reanudar" }` sobre una que pausó la supervisión. Avisa al creador con el motivo.
@@ -865,6 +874,8 @@ paths:
                     action: { type: string, enum: [tomar, aceptada, rechazada, pausar, reanudar, finalizar] }
                     motivo: { type: string, maxLength: 500 }
                     motivoDeLista: { type: string, description: "Solo al rechazar: motivo de la lista." }
+                    notaParaCreador: { type: string, maxLength: 1000, description: "Solo al aceptar: mensaje opcional para el creador." }
+                    campanaRelacionadaId: { type: string, pattern: '^\d{1,9}$', description: "Solo al aceptar: campaña relacionada opcional, una de las similares." }
                     similares:
                       type: array
                       items: { type: string, pattern: '^\d{1,9}$' }
@@ -882,6 +893,7 @@ paths:
               reanudar: { value: { status: activa } }
               programar: { value: { status: aceptada } }
               tomar: { value: { action: tomar } }
+              aceptarConMensaje: { value: { action: aceptada, notaParaCreador: Hay una campaña parecida que puede servirte de referencia, campanaRelacionadaId: "12" } }
               rechazar: { value: { action: rechazada, motivoDeLista: Pide datos personales o sensibles, motivo: Pide la CURP de cada participante } }
               rechazarPorSimilar: { value: { action: rechazada, motivoDeLista: Ya existe una campaña similar, motivo: Las dos piden fotos de baches en Tepic, similares: ["12"] } }
               rechazarConSancion: { value: { action: rechazada, motivoDeLista: Engaño o fraude, pide datos para otro fin, sancion: { tipo: SUSPENSION_TEMPORAL, dias: 2 } } }
@@ -1226,9 +1238,11 @@ paths:
       tags: [Campañas]
       summary: Campañas similares a una en revisión
       description: |
-        Las campañas parecidas por temática, subtemática, nombre, descripción y tipos de dato (2026-11-07):
-        las de la misma temática y las de otra con nombre, descripción o subtemática parecidos, hasta 12, de la
-        más parecida a la menos, cada una con `etiquetas` y `coincidencias`; solo activas, programadas (`aceptada`) y finalizadas.
+        Las campañas parecidas, con un índice de similitud (2026-11-28, `lib/supervision/parecido.ts`): temática
+        (misma o no), título y descripción (palabras clave en común), con pesos 25 %, 40 % y 35 %. Cada una trae
+        `similitud: { indice, porAspecto: { tematica, titulo, descripcion } }` (enteros de 0 a 100) y `etiquetas`.
+        Solo las de índice 20 % o más, hasta 12, de la más parecida a la menos; solo activas, programadas (`aceptada`) y finalizadas.
+        Niveles: 80 % o más muy alta, 60 % alta, 40 % media, 20 % baja.
         Para decidir si una campaña en revisión se acepta. Solo el rol de supervisor. Fuera de
         revisión responde una lista vacía.
       parameters:
@@ -1931,6 +1945,32 @@ paths:
                   borradas: { type: integer, description: Cuántas se borraron }
         "401": { $ref: "#/components/responses/Unauthorized" }
 
+  /api/supervision/alcance:
+    get:
+      tags: [Campañas]
+      summary: Temáticas que supervisa la cuenta
+      description: |
+        (2026-11-28) Alcance temático de un supervisor (lib/supervision/alcance-tematico.ts): las temáticas del grupo de
+        su especialidad (tabla especialidad_tematicas, que arma el SuperUsuario) o, si no tiene especialidad o su
+        especialidad no tiene grupo, sus temas de interés; si tampoco tiene, `fuente: ninguna` y no dictamina. Desde
+        ese día GET /api/campanas solo le entrega las campañas en revisión de su alcance (más las de temáticas que no
+        cubre ningún supervisor), y tomar o dictaminar una fuera de él con PATCH /api/campanas/{id} da 403.
+      responses:
+        "200":
+          description: Alcance
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      fuente: { type: string, enum: [especialidad, intereses, ninguna] }
+                      especialidad: { type: [string, "null"] }
+                      tematicas: { type: array, items: { type: string } }
+        "401": { description: Sin sesión }
+        "403": { description: No es supervisor }
   /api/tematicas:
     get:
       tags: [Usuarios]
@@ -2190,6 +2230,283 @@ paths:
           description: La invitación ya no está disponible (ya aceptada, rechazada o cancelada)
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
+  # ---------------------------------------------------------------- Progreso
+  /api/avatar:
+    get:
+      tags: [Progreso]
+      summary: Avatar de la cuenta propia
+      description: |
+        (2026-11-29, Andrey; `lib/gamificacion/avatar.ts`) Solo la persona ve su avatar. Devuelve la etapa visual
+        (1 a 6, por el mayor rango alcanzado), la apariencia («Cómo te ves» y lo que lleva puesto en cada ranura),
+        las opciones (cuerpos, tonos de piel, peinados por cuerpo, ranuras y poses de la mano), los objetos que tiene
+        y la URL del retrato (sin basePath; `null` si aún no hay imágenes).
+      responses:
+        "200":
+          description: Estado del avatar
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/EstadoDelAvatar" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudo leer el avatar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    put:
+      tags: [Progreso]
+      summary: Cambiar la apariencia o equipar un objeto
+      description: |
+        Todos los campos son opcionales. `equipar` pone o quita (`objeto: null`) un objeto en una ranura; solo
+        objetos que la persona tiene y de esa ranura. El peinado se valida contra el cuerpo. Guarda en
+        `usuario_avatar` y responde lo mismo que `GET`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cuerpo: { type: string, enum: [hombre, mujer] }
+                piel: { type: integer, minimum: 1, maximum: 3 }
+                peinado: { type: string }
+                equipar:
+                  type: object
+                  required: [ranura, objeto]
+                  properties:
+                    ranura: { type: string, enum: [cabeza, cuello, espalda, mano, compania] }
+                    objeto: { type: string, nullable: true, description: Clave del objeto, o null para quitarlo }
+                    pose: { type: string, enum: [colgado, mano] }
+            example: { equipar: { ranura: cabeza, objeto: null } }
+      responses:
+        "200":
+          description: Avatar guardado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: "#/components/schemas/EstadoDelAvatar" }
+        "400":
+          description: Cuerpo inválido, o un valor u objeto que no se puede usar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudo guardar el avatar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/manifiesto:
+    get:
+      tags: [Progreso]
+      summary: Capas del avatar que la cuenta propia puede ver
+      description: |
+        (2026-11-29) Para que la pantalla Avatar sepa qué hojas pedir a `/api/avatar/capas/`. Quita las capas de
+        etapas que la persona aún no alcanza y las de objetos que no tiene (RNF-GAM-14). Lleva `etapa`, `huella`
+        (cambia con cada render de las imágenes) y `retrato`, más las capas visibles.
+      responses:
+        "200":
+          description: Manifiesto visible
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, additionalProperties: true }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: El avatar aún no tiene imágenes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo leer el avatar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/capas/{ruta}:
+    get:
+      tags: [Progreso]
+      summary: Una hoja de capas del avatar
+      description: |
+        (2026-11-29) Imagen WebP de `recursos/avatar/` (p. ej. `frente/etapa_hombre_e1.webp`; la ruta puede tener
+        varios segmentos). Solo archivos listados en el manifiesto, de una etapa ya alcanzada y, si es de un objeto,
+        de uno que la persona tiene; si no, 404, igual que si no existiera. `?v=<huella>` permite guardarla mucho tiempo.
+      parameters:
+        - { name: ruta, in: path, required: true, schema: { type: string } }
+        - { name: v, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: La imagen
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No existe o la persona no puede verla todavía
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/iconos/{clave}:
+    get:
+      tags: [Progreso]
+      summary: Icono de un objeto del avatar
+      description: |
+        (2026-11-29) Icono de un objeto que la persona ya tiene, recortado de su propia capa
+        (`lib/gamificacion/avatar-iconos.ts`), para las casillas de la pantalla Avatar. De uno que aún no gana
+        responde 404, igual que si no existiera (RNF-GAM-14).
+      parameters:
+        - { name: clave, in: path, required: true, schema: { type: string } }
+        - { name: v, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: El icono
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No existe o la persona no lo tiene
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/avatar/retrato:
+    get:
+      tags: [Progreso]
+      summary: Retrato del avatar para Inicio
+      description: |
+        (2026-11-29) Cabeza y hombros del avatar de la cuenta propia, de frente, armado con sus capas (WebP de
+        128 px, `sharp`). La URL que da `GET /api/avatar` lleva `?v=<versión>`, que cambia con el render, la etapa
+        y la apariencia: por eso se guarda un año (`immutable`).
+      parameters:
+        - { name: v, in: query, required: false, schema: { type: string } }
+      responses:
+        "200":
+          description: El retrato
+          content: { image/webp: { schema: { type: string, format: binary } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: El avatar aún no tiene imágenes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo armar el retrato
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/progreso/enfoque:
+    get:
+      tags: [Progreso]
+      summary: Enfoque de la persona con sesión
+      description: |
+        (2026-11-26, Andrey; RF-GAM-115, 116; `lib/gamificacion/enfoque.ts`) El enfoque actual (DataTracker,
+        DataCollector o DataExplorer; `null` mientras no elige), cuándo lo eligió, desde cuándo puede volver a
+        cambiarlo (`null` si ya puede o si aún no elige) y las opciones activas en el orden del catálogo
+        (`lib/datos/enfoques.json`). Lo usan el paso 5 de `/bienvenida`, la ventana para cuentas sin enfoque y
+        "Tu enfoque" de `/cuenta`. Responde el objeto sin envolver en `data`.
+
+        **Retirada el 2026-11-28** (`ENFOQUE_ACTIVO = false` en `lib/gamificacion/enfoque-activo.ts`): hoy `GET`
+        y `PUT` responden 404 `{ error: "No encontrado" }` para todos. El código se conserva por si se retoma.
+      responses:
+        "200":
+          description: Estado del enfoque
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/EstadoDelEnfoque" }
+              example:
+                actual: { clave: tracker, nombre: DataTracker, subtitulo: "Registras lo que pasa a tu alrededor.", descripcion: "Para quien aporta fotos, videos y audios de lo que ve y escucha." }
+                elegidoEn: "2026-11-26T20:15:00.000Z"
+                puedeCambiarDesde: "2026-12-03T20:15:00.000Z"
+                esperaParaCambiarDias: 7
+                opciones:
+                  - { clave: tracker, nombre: DataTracker, subtitulo: "Registras lo que pasa a tu alrededor.", descripcion: "Para quien aporta fotos, videos y audios de lo que ve y escucha." }
+                  - { clave: collector, nombre: DataCollector, subtitulo: "Reúnes y describes datos con cuidado.", descripcion: "Para quien aporta textos y documentos bien descritos." }
+                  - { clave: explorer, nombre: DataExplorer, subtitulo: "Buscas causas nuevas a las que aportar.", descripcion: "Para quien llega primero a campañas y temáticas nuevas." }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No se encontró la cuenta
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo cargar el enfoque
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    put:
+      tags: [Progreso]
+      summary: Elegir o cambiar el enfoque
+      description: |
+        El cuerpo lleva solo `enfoque` (la clave, hasta 30 caracteres). La primera elección siempre se acepta;
+        después, una vez cada 7 días (`esperaParaCambiarDias`), contados desde la última elección con la hora de
+        la base. Elegir el mismo que ya tiene no cuenta como cambio (`cambio: false`) ni reinicia la espera.
+        Cada elección queda en `enfoque_cambios`; si el enfoque es nuevo para la persona, aparecen sus logros de
+        enfoque y se avisa con `medalla_nivel`. Responde `cambio` más el estado completo, sin envolver en `data`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [enfoque]
+              additionalProperties: false
+              properties:
+                enfoque: { type: string, maxLength: 30, enum: [tracker, collector, explorer] }
+            example: { enfoque: collector }
+      responses:
+        "200":
+          description: Enfoque guardado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - { $ref: "#/components/schemas/EstadoDelEnfoque" }
+                  - type: object
+                    properties:
+                      cambio: { type: boolean, description: false si ya tenía ese enfoque }
+        "400":
+          description: Cuerpo inválido (`Manda solo { enfoque }`) o enfoque que no existe o ya no se puede elegir
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: No se encontró la cuenta
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "409":
+          description: Todavía no pasan los días de espera
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  puedeCambiarDesde: { type: string, format: date-time }
+              example: { error: "Todavía no puedes cambiar tu enfoque", puedeCambiarDesde: "2026-12-03T20:15:00.000Z" }
+        "500":
+          description: No se pudo guardar el enfoque
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/progreso/lideres:
+    patch:
+      tags: [Progreso]
+      summary: Aparecer u ocultarse en la clasificación
+      description: |
+        (2026-11-26, Andrey; RF-GAM-95) El interruptor "Aparecer en la clasificación" de Preferencias en
+        `/cuenta`. Guarda `usuario_preferencias.oculto_en_lideres` (lo contrario de `apareceEnLideres`; crea la
+        fila si faltara). Oculta, la persona no sale en ninguna tabla de líderes ni en la landing y su foto deja
+        de ser pública. Se guarda al momento y no depende del interruptor general de notificaciones.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [apareceEnLideres]
+              additionalProperties: false
+              properties:
+                apareceEnLideres: { type: boolean }
+            example: { apareceEnLideres: false }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  apareceEnLideres: { type: boolean }
+              example: { apareceEnLideres: false }
+        "400":
+          description: "Cuerpo inválido: `Manda solo { apareceEnLideres: true | false }`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudo guardar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   # ---------------------------------------------------------------- Datos abiertos
   /api/datos/{id}/descarga:
     parameters:
@@ -2299,6 +2616,42 @@ components:
                   isSaved: { type: boolean }
 
   schemas:
+    OpcionDeEnfoque:
+      type: object
+      description: Un enfoque del catálogo (`lib/gamificacion/enfoque-tipos.ts`).
+      properties:
+        clave: { type: string, example: tracker }
+        nombre: { type: string, example: DataTracker }
+        subtitulo: { type: string }
+        descripcion: { type: string }
+    EstadoDelAvatar:
+      type: object
+      description: Avatar de gamificación de la cuenta propia (2026-11-29, `lib/gamificacion/avatar.ts`).
+      properties:
+        etapa: { type: integer, minimum: 1, maximum: 6 }
+        apariencia: { type: object, additionalProperties: true, description: "Cuerpo, piel, peinado y lo equipado en cada ranura" }
+        opciones:
+          type: object
+          properties:
+            cuerpos: { type: array, items: { type: string } }
+            pieles: { type: array, items: { type: integer } }
+            peinados: { type: object, additionalProperties: true, description: Peinados por cuerpo }
+            ranuras: { type: array, items: { type: string } }
+            poses: { type: array, items: { type: string } }
+        objetos: { type: array, items: { type: object, additionalProperties: true }, description: Objetos que tiene }
+        retrato: { type: string, nullable: true, example: "/api/avatar/retrato?v=abc123" }
+    EstadoDelEnfoque:
+      type: object
+      properties:
+        actual:
+          description: null mientras la persona no ha elegido
+          oneOf:
+            - { $ref: "#/components/schemas/OpcionDeEnfoque" }
+            - { type: "null" }
+        elegidoEn: { type: [string, "null"], format: date-time }
+        puedeCambiarDesde: { type: [string, "null"], format: date-time, description: null si ya puede cambiarlo o si aún no elige }
+        esperaParaCambiarDias: { type: integer, example: 7 }
+        opciones: { type: array, items: { $ref: "#/components/schemas/OpcionDeEnfoque" } }
     Error:
       type: object
       properties:

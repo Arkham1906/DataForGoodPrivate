@@ -5,7 +5,7 @@
 // - Actividad: tus decisiones por día, semana, mes o año (ui/GraficaDeTiempo, con detalle al pasar el cursor) del
 //   periodo que eliges arriba de la gráfica (ui/SelectorDePeriodo, este mes por defecto; 2026-11-22).
 // - Estrellas que das: cuántos aceptados calificaste con cada número de estrellas (una sola serie, sin leyenda).
-// - Campañas con pendientes: las que más tienen, con la espera más larga y "Revisar" a su bandeja.
+// - Campañas con pendientes: las tres con aportes pendientes más recientes y acceso a su bandeja desde la tarjeta.
 // Se actualiza solo: ActualizacionEnVivo refresca la página del servidor cuando cambia algo.
 
 import CampanasPendientesDelRevisor from "@/components/revisiones/CampanasPendientesDelRevisor";
@@ -30,12 +30,12 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
   const conEstrellas = datos.porEstrellas.reduce((suma, n) => suma + n, 0);
 
   return (
-    <section aria-labelledby="resumen-del-revisor" className="mb-8">
+    <section aria-labelledby="resumen-del-revisor" className="mb-8 min-w-0">
       <h2 id="resumen-del-revisor" className="sr-only">
         Tu resumen como revisor
       </h2>
 
-      <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-4">
         <MetricCard
           label="Por revisar"
           value={nf.format(datos.porRevisar)}
@@ -62,8 +62,8 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         />
       </div>
 
-      <div className="mb-4 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo={`Tus decisiones ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`}>
+      <div className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <Panel titulo={`Tus decisiones ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
           <div className="mb-3">
             <Suspense fallback={null}>
               <SelectorDePeriodo periodo={periodo} defecto="mes" />
@@ -80,7 +80,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
           />
         </Panel>
 
-        <Panel titulo="Estrellas que das">
+        <Panel titulo="Estrellas que das" className="min-w-0">
           {conEstrellas === 0 ? (
             <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">
               Cuando aceptes aportes, aquí verás cómo los calificas.
@@ -119,9 +119,9 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         </Panel>
       </div>
 
-      <div>
+      <div className="min-w-0">
         <h2 id="campanas-con-aportes-por-revisar" className="mb-3 text-xl font-extrabold text-system-900">
-          Campañas con aportes por revisar
+          Campañas con aportes más recientes
         </h2>
         <section aria-labelledby="campanas-con-aportes-por-revisar" className="rounded-lg border border-system-200 bg-white p-4">
           {datos.conPendientes.length === 0 ? (

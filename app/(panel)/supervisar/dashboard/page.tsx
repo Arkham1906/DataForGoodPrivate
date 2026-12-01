@@ -15,7 +15,7 @@ import { obtenerDashboardDelSupervisor } from "@/lib/supervision/dashboard";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { periodoDesde } from "@/lib/periodo";
 
-export const metadata: Metadata = { title: "Dashboard de supervisión" };
+export const metadata: Metadata = { title: "Tablero de supervisión" };
 
 // ?periodo= o ?desde=&hasta=: el periodo de la gráfica "Tus dictámenes" (lib/periodo.ts), como en /supervision.
 export default async function SupervisarDashboardPage({

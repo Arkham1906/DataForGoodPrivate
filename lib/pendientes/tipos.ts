@@ -30,14 +30,15 @@ export type Pendiente = {
 
 export type Seccion = { clave: string; titulo: string; descripcion: string };
 
-/** Secciones de /pendientes, en el orden de la pantalla (lo que bloquea a otros primero). */
+/** Secciones de /pendientes: primero usuario, después revisor y supervisor. */
 export const SECCIONES_DEL_USUARIO: Seccion[] = [
-  { clave: "supervision", titulo: "Supervisión", descripcion: "Campañas y reportes que esperan tu decisión como supervisor." },
-  { clave: "revision", titulo: "Revisión de aportes", descripcion: "Campañas donde eres revisor de aportes." },
   { clave: "campanas", titulo: "Tus campañas", descripcion: "Lo que falta en las campañas que creaste." },
   { clave: "aportar", titulo: "Aportar", descripcion: "Campañas donde aún te faltan aportes para tu cuota." },
   { clave: "apelaciones", titulo: "Tus apelaciones", descripcion: "Respuestas a tus apelaciones de los últimos días." },
   { clave: "perfil", titulo: "Tu perfil", descripcion: "Datos que ayudan a mostrarte campañas que te interesan." },
+  { clave: "invitaciones", titulo: "Invitaciones para revisar", descripcion: "Invitaciones de revisor que esperan tu respuesta." },
+  { clave: "revision", titulo: "Revisión de aportes", descripcion: "Campañas donde eres revisor de aportes." },
+  { clave: "supervision", titulo: "Supervisión", descripcion: "Campañas y reportes que esperan tu decisión como supervisor." },
 ];
 
 /** Secciones de /sistema/pendientes. */
@@ -46,7 +47,7 @@ export const SECCIONES_DEL_PANEL: Seccion[] = [
   { clave: "supervision", titulo: "Supervisión", descripcion: "Campañas sin supervisor o a tu cargo y decisiones de datos abiertos." },
   { clave: "moderacion", titulo: "Moderación", descripcion: "Reportes y apelaciones que esperan una decisión." },
   { clave: "aportes", titulo: "Aportes sin revisar", descripcion: "Campañas con aportes que esperan revisión hace más de una semana." },
-  { clave: "catalogo", titulo: "Temáticas y subtemáticas", descripcion: "Propuestas que solo tú apruebas o rechazas." },
+  { clave: "catalogo", titulo: "Temáticas, subtemáticas y organizaciones", descripcion: "Propuestas que solo tú apruebas o rechazas." },
 ];
 
 /** Días que un aporte puede esperar revisión antes de salir en los pendientes del panel (antes en lib/sistema/resumen.ts). */

@@ -1,32 +1,29 @@
-// Contenido de la pantalla de sanciones de la moderación (2026-10-13): /supervisar/sanciones (SuperUsuario
-// en modo supervisor) y /supervision/sanciones (usuario con rol de supervisor); antes era /usuarios/sanciones
-// del panel. El supervisor ve sanciones de campañas que supervisa y las que aplicó al resolver reportes;
-// el SuperUsuario ve todas. También muestra la lista negra de correos (listarListaNegra) y los bloqueos globales de
-// dispositivos anónimos.
+// Contenido de la pantalla de sanciones de la moderación (2026-10-13): /sanciones del panel (el SuperUsuario; del
+// 2026-10-13 al 2026-11-28 era /supervisar/sanciones del modo supervisor) y /supervision/sanciones (usuario con rol
+// de supervisor). El supervisor ve sanciones de campañas que supervisa y las que aplicó al resolver reportes;
+// el SuperUsuario ve todas. También muestra la lista negra de correos (listarListaNegra). La sección "Dispositivos
+// anónimos bloqueados" se quitó el 2026-11-28 (a pedido del usuario: ya no se requiere); el bloqueo automático de
+// lib/aportes/sanciones-anonimas.ts sigue y vence solo.
 // Server Component; la página de cada zona comprueba antes la sesión (exigirModerador). Datos:
-// listarSanciones(supervisorId?) (lib/usuarios/directorio.ts) y listarBloqueosGlobales() (lib/aportes/sanciones-anonimas.ts).
-// La lista agrupada por usuario está en ListaDeSanciones (cliente). Acciones: BotonRestaurar y BotonQuitarBloqueo.
+// listarSanciones(supervisorId?) (lib/usuarios/directorio.ts).
+// La lista agrupada por usuario está en ListaDeSanciones (cliente). Acción: BotonRestaurar.
 // "Sancionar a alguien" (?buscar=): busca a cualquier usuario por nombre, correo o id (buscarUsuarios) y lleva
 // a su pantalla de sanción; no muestra correos, solo el nombre y el estado de la cuenta.
-// `soloLectura` (2026-10-13): /usuarios/sanciones del panel, donde el SuperUsuario fuera del modo supervisor
-// solo consulta: pestañas de Usuarios, sin buscador ni botones, y un aviso que lleva a /supervisar/sanciones.
+// En el panel lleva las pestañas de Usuarios (Sanciones es una de ellas, junto a Tickets y Apelaciones, 2026-11-28); se quitó
+// `soloLectura` (la copia de solo consulta de /usuarios/sanciones, que ahora redirige aquí).
 
 import Link from "next/link";
 
 import Button from "@/components/sistema/Button";
 import { Input } from "@/components/sistema/Input";
 import Tag from "@/components/sistema/Tag";
-import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import { Aviso, Encabezado } from "@/components/sistema/ui";
 import type { Moderador } from "@/lib/moderacion/moderador";
 import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import { ETIQUETA_DE_ESTADO, buscarUsuarios, formatearFecha, formatearFechaYHora, listarSanciones } from "@/lib/usuarios/directorio";
 import ListaDeSanciones from "./ListaDeSanciones";
-import BotonQuitarBloqueo from "./BotonQuitarBloqueo";
 import PestanasDeModeracion from "./PestanasDeModeracion";
-import Subtabs from "@/components/sistema/subtabs";
-import { PESTANAS_USUARIOS } from "@/lib/usuarios/dashboard";
-import { DIAS_DE_BLOQUEO, INAPROPIADOS_PARA_BLOQUEO, VENTANA_DE_DIAS, listarBloqueosGlobales } from "@/lib/aportes/sanciones-anonimas";
+import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { listarListaNegra } from "@/lib/usuarios/lista-negra";
 import { AVISOS_PARA_BANEO } from "@/lib/usuarios/escala-de-avisos";
 import { BASE_PATH } from "@/lib/base-path";
@@ -47,7 +44,6 @@ export default async function PantallaDeSanciones({
   zona,
   moderador,
   buscar = "",
-  soloLectura = false,
   filtros = {},
   ticketEnviado = false,
 }: {
@@ -55,8 +51,6 @@ export default async function PantallaDeSanciones({
   moderador: Moderador;
   /** Texto del buscador "Sancionar a alguien" (?buscar=). */
   buscar?: string;
-  /** El SuperUsuario fuera del modo supervisor: solo consulta. */
-  soloLectura?: boolean;
   /** Filtros de la lista (2026-11-22): ?q= (persona, motivo, campaña o quién), ?tipo= y ?vigencia=. */
   filtros?: { q?: string; tipo?: string; vigencia?: string };
   /** Llegó de enviar una sanción como ticket (?ticket=enviado, 2026-11-24). */
@@ -65,12 +59,11 @@ export default async function PantallaDeSanciones({
   const cuentaPropia = moderador.tipo === "usuario" ? String(moderador.usuarioId) : null;
   const rutas = rutasDeModeracion(zona);
   const texto = buscar.trim().slice(0, 100);
-  const encontrados = texto && !soloLectura
+  const encontrados = texto
     ? (await buscarUsuarios({ q: texto })).filas.filter((u) => u.id !== cuentaPropia)
     : null;
-  const [sanciones, bloqueos, listaNegra, tickets] = await Promise.all([
+  const [sanciones, listaNegra, tickets] = await Promise.all([
     listarSanciones(zona === "supervision" && moderador.tipo === "usuario" ? moderador.usuarioId : undefined),
-    listarBloqueosGlobales(),
     listarListaNegra(),
     // "Tus tickets" del supervisor (2026-11-24).
     zona === "supervision" && moderador.tipo === "usuario" ? ticketsDelSupervisor(moderador.usuarioId) : Promise.resolve([]),
@@ -89,20 +82,14 @@ export default async function PantallaDeSanciones({
 
   return (
     <div>
-      {soloLectura ? (
-        <Subtabs pestanas={PESTANAS_USUARIOS} etiquetaAria="Secciones de usuarios" volverAlMenuEnMovil />
-      ) : (
-        <PestanasDeModeracion zona={zona} />
-      )}
+      {zona === "supervisar" ? <PestanasDeUsuarios /> : <PestanasDeModeracion zona={zona} />}
 
       <Encabezado
         titulo="Sanciones"
         descripcion={
-          zona === "supervision" && !soloLectura
-            ? "Usuarios sancionados por reportes o rechazos de tus campañas, y los reportes que resolviste."
-            : soloLectura
-              ? "Avisos, suspensiones y baneos de las cuentas, y los baneos en campañas. Aquí solo se consultan: para sancionar o restaurar, entra al modo supervisor."
-              : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Desde aquí sancionas o restauras el acceso."
+          zona === "supervision"
+            ? "Usuarios sancionados por amonestaciones o rechazos de tus campañas, y las amonestaciones que resolviste."
+            : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Aquí tienes la decisión final: sancionas o restauras el acceso; lo que piden los supervisores está en Tickets y lo que apelan las personas, en Apelaciones."
         }
         subtitulo={`${sanciones.length} ${sanciones.length === 1 ? "sanción" : "sanciones"} · ${vigentes} ${vigentes === 1 ? "vigente" : "vigentes"}`}
       />
@@ -111,14 +98,8 @@ export default async function PantallaDeSanciones({
           Enviaste la sanción al SuperUsuario como ticket. Se aplica solo si la aprueba; te avisaremos de su respuesta.
         </Aviso>
       )}
-      {zona === "supervision" && !soloLectura && <TicketsDelSupervisor tickets={tickets} />}
+      {zona === "supervision" && <TicketsDelSupervisor tickets={tickets} />}
 
-      {soloLectura ? (
-        <Aviso tono="info" className="mb-6 max-w-xl">
-          Aquí solo se consultan. Para dar un aviso, banear, restaurar o quitar un bloqueo, entra a{" "}
-          <Link href={rutas.sanciones} className="font-semibold underline">Modo supervisor → Sanciones</Link>.
-        </Aviso>
-      ) : (
       <section aria-labelledby="sancionar-a-alguien" className="mb-8 max-w-xl">
         <h2 id="sancionar-a-alguien" className="mb-1 text-[15px] font-bold text-system-900">Sancionar a alguien</h2>
         <p className="mb-3 text-[12.5px] text-system-600">Busca a la persona por su nombre, su correo o su número de usuario.</p>
@@ -152,17 +133,18 @@ export default async function PantallaDeSanciones({
           )
         )}
       </section>
-      )}
 
       {sanciones.length === 0 ? (
         <p className="py-7 text-[13px] text-system-600">
           {zona === "supervision"
-            ? "Todavía no hay sanciones de tus campañas ni de reportes que hayas resuelto."
+            ? "Todavía no hay sanciones de tus campañas ni de amonestaciones que hayas resuelto."
             : "Ningún usuario tiene sanciones."}
         </p>
       ) : (
         <>
           <FiltrosEnLaUrl
+            // El acomodo en dos filas es del panel del SuperUsuario (2026-11-29); el supervisor con cuenta sigue con el de antes.
+            acomodo={zona === "supervisar" ? "dos-filas" : "fila"}
             busqueda={{ etiqueta: "Buscar sanciones", placeholder: "Buscar por persona, motivo o campaña" }}
             listas={[
               {
@@ -195,7 +177,6 @@ export default async function PantallaDeSanciones({
               <ListaDeSanciones
                 zona={zona}
                 cuentaPropia={cuentaPropia}
-                soloLectura={soloLectura}
                 sanciones={filtradas.map(({ fecha, ...s }) => ({ ...s, fechaTexto: formatearFechaYHora(fecha) }))}
               />
             </>
@@ -208,7 +189,7 @@ export default async function PantallaDeSanciones({
         {" "}{AVISOS_PARA_BANEO}.º la banea y pone su correo en la lista negra. Los avisos no caducan ni se
         restauran (los strikes de antes cuentan como avisos). Restaurar un baneo saca el correo de la lista
         negra. El baneo en una campaña lo quita quien la creó, desde la lista de aportes de su campaña.
-        {soloLectura ? "" : " Para dar un aviso o banear a alguien, búscalo arriba o entra desde un reporte."}
+        {" "}Para dar un aviso o banear a alguien, búscalo arriba o entra desde {zona === "supervision" ? "una amonestación" : "un reporte"}.
       </Aviso>
 
       <h2 className="mb-1 mt-10 text-[17px] font-extrabold text-system-900">Lista negra de correos</h2>
@@ -233,68 +214,6 @@ export default async function PantallaDeSanciones({
             </li>
           ))}
         </ul>
-      )}
-
-      <h2 className="mb-1 mt-10 text-[17px] font-extrabold text-system-900">Dispositivos anónimos bloqueados</h2>
-      <p className="mb-4 text-[13px] text-system-600">
-        Personas sin cuenta con {INAPROPIADOS_PARA_BLOQUEO} aportes marcados como inapropiados en{" "}
-        {VENTANA_DE_DIAS} días. No pueden aportar sin cuenta desde ese dispositivo en ninguna
-        campaña durante {DIAS_DE_BLOQUEO} días.
-      </p>
-      {bloqueos.length === 0 ? (
-        <p className="py-4 text-[13px] text-system-600">No hay dispositivos bloqueados.</p>
-      ) : (
-        <>
-          <div className="space-y-3 md:hidden">
-            {bloqueos.map((b) => (
-              <article key={b.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
-                <div>
-                  <p className="text-[14px] font-bold text-system-900">Anónimo #{b.id}</p>
-                  <p className="mt-1 break-words text-[11px] text-system-500">
-                    Desde {formatearFecha(b.desde)}
-                    {b.campana ? ` · ${b.campana}` : ""}
-                  </p>
-                </div>
-
-                <dl className="mt-3 space-y-3 border-t border-system-200 pt-3">
-                  <div>
-                    <dt className="text-[11px] text-system-600">Motivo</dt>
-                    <dd className="mt-1 break-words text-[13px] leading-relaxed text-system-900">{b.motivo}</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <dt className="text-[11px] text-system-600">Vence</dt>
-                    <dd className="text-right font-mono text-[12px] text-system-900">
-                      {b.hasta ? formatearFecha(b.hasta) : "Sin fecha"}
-                    </dd>
-                  </div>
-                </dl>
-
-                {!soloLectura && (
-                  <div className="mt-3 grid">
-                    <BotonQuitarBloqueo zona={zona} bloqueoId={b.id} anchoCompleto />
-                  </div>
-                )}
-              </article>
-            ))}
-          </div>
-
-          {/* Escritorio: renglones como la vista de lista de Mis aportes (2026-11-25; antes una tabla). */}
-          <ListaDeRenglones etiqueta="Dispositivos anónimos bloqueados" soloEscritorio>
-            {bloqueos.map((b) => (
-              <Renglon
-                key={b.id}
-                titulo={`Anónimo #${b.id}`}
-                detalles={[
-                  b.motivo,
-                  `Desde ${formatearFecha(b.desde)}`,
-                  b.campana,
-                  b.hasta ? `Vence ${formatearFecha(b.hasta)}` : "Sin fecha de vencimiento",
-                ]}
-                lateral={soloLectura ? null : <BotonQuitarBloqueo zona={zona} bloqueoId={b.id} />}
-              />
-            ))}
-          </ListaDeRenglones>
-        </>
       )}
     </div>
   );

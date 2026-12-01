@@ -6,7 +6,8 @@
 //     SuperUsuario; lib/reportes/alcance.ts). Llevan a /supervision/reportes.
 //   - campana_por_revisar: una campaña entra a revisión (el creador la envía desde POST, PUT o PATCH de
 //     /api/campanas, o el SuperUsuario revierte una decisión y la regresa a la fila con revertirAccion).
-//     Lleva a /supervision/[id], donde se toma.
+//     Lleva a /supervision/[id], donde se toma. Desde el 2026-11-28 solo a los supervisores que la tienen en su
+//     alcance temático (lib/supervision/alcance-tematico.ts: temáticas asignadas a su especialidad).
 //   - campana_editada: el creador guardó ajustes en la campaña que pausó la supervisión. Solo a quien la
 //     supervisa (si la supervisa el SuperUsuario, queda en la bitácora). Lleva a /supervision/[id].
 //     La que pausó el creador vuelve a revisión al editarla y se notifica como campana_por_revisar.
@@ -19,6 +20,7 @@ import { condicionDeRol } from "@/lib/usuarios/tabla-roles";
 import { SQL_SANCION_BLOQUEANTE } from "@/lib/sanciones";
 import { sqlSinResponsableDeReportes } from "@/lib/reportes/alcance";
 import { notificar, type NuevaNotificacion } from "./notificaciones";
+import { supervisoresParaLaTematica } from "@/lib/supervision/alcance-tematico";
 
 const TAMANO_DE_TANDA = 10;
 
@@ -33,14 +35,17 @@ function avisarASupervisores(
   excluir: number[],
   crearAviso: () => Promise<Aviso | null>,
   responsablesDe?: number,
+  soloA?: () => Promise<number[]>,
 ): void {
-  void enviar(excluir, crearAviso, responsablesDe).catch((error) => console.error("Error avisando a los supervisores", error));
+  void enviar(excluir, crearAviso, responsablesDe, soloA).catch((error) => console.error("Error avisando a los supervisores", error));
 }
 
+/** `soloA` (2026-11-28): además, solo a estas cuentas (el alcance temático de campana_por_revisar). */
 async function enviar(
   excluir: number[],
   crearAviso: () => Promise<Aviso | null>,
   responsablesDe?: number,
+  soloA?: () => Promise<number[]>,
 ): Promise<void> {
   const filtroDeDestinatario = responsablesDe === undefined
     ? ""
@@ -61,7 +66,8 @@ async function enviar(
         ${filtroDeDestinatario}`,
     parametros,
   );
-  const ids = supervisores.rows.map((f) => Number(f.id));
+  const permitidos = soloA ? new Set(await soloA()) : null;
+  const ids = supervisores.rows.map((f) => Number(f.id)).filter((id) => !permitidos || permitidos.has(id));
   if (ids.length === 0) return;
   const aviso = await crearAviso();
   if (!aviso) return;
@@ -129,6 +135,12 @@ export function avisarCampanaPorRevisar(campana: { id: number; creadorId: number
       campanaId: campana.id,
       enlace: `/supervision/${campana.id}`,
     };
+  }, undefined, async () => {
+    const { rows } = await pool.query<{ tematica: string }>(
+      `SELECT COALESCE(NULLIF(tematica, ''), tag, '') AS tematica FROM campanas WHERE id = $1`,
+      [campana.id],
+    );
+    return rows[0] ? supervisoresParaLaTematica(rows[0].tematica) : [];
   });
 }
 

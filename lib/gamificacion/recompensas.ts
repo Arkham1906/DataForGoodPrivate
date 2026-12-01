@@ -390,3 +390,52 @@ export async function descontarAportePorReporte(client: Consultor, aporteId: num
   }
   return { usuarioId, exp, enviadoEn: original.enviado };
 }
+
+/** Devuelve la EXP y los contadores que se descontaron al reportar un aporte aceptado. */
+export async function restaurarAportePorReporteDescartado(
+  client: Consultor,
+  aporteId: number | string,
+): Promise<{ usuarioId: number; enviadoEn: string } | null> {
+  const { rows } = await client.query<{
+    ajuste_id: string; usuario_id: number; exp: number; calificacion: number | null;
+    file_type: string; campaign_id: number; tematica: string | null; enviado: string;
+  }>(
+    `SELECT ajuste.id::text AS ajuste_id, ajuste.usuario_id, -ajuste.exp AS exp,
+            COALESCE(original.calificacion, a.calificacion) AS calificacion,
+            a.file_type, a.campaign_id, c.tematica, a.submitted_at::text AS enviado
+       FROM exp_movimientos ajuste
+       JOIN exp_movimientos original ON original.id = ajuste.movimiento_original_id
+       JOIN aportes a ON a.id = ajuste.aporte_id
+       JOIN campanas c ON c.id = a.campaign_id
+      WHERE ajuste.clave_idempotencia = $1 AND ajuste.tipo = 'ajuste_invalidacion'
+      LIMIT 1`,
+    [`reporte:${aporteId}`],
+  );
+  const fila = rows[0];
+  if (!fila || fila.usuario_id == null) return null;
+  const usuarioId = Number(fila.usuario_id);
+  const restaurado = await client.query(
+    `INSERT INTO exp_movimientos (usuario_id, tipo, exp, motivo, aporte_id, campana_id, movimiento_original_id, clave_idempotencia)
+     VALUES ($1, 'ajuste_admin', $2, 'Reporte descartado: aporte restituido', $3, $4, $5, $6)
+     ON CONFLICT (clave_idempotencia) DO NOTHING RETURNING id`,
+    [usuarioId, Number(fila.exp), aporteId, fila.campaign_id, fila.ajuste_id, `reporte-descartado:${aporteId}`],
+  );
+  if (restaurado.rows.length === 0) return null;
+  const calificacion = calificacionDesde(fila.calificacion) ?? 1;
+  await client.query(
+    `UPDATE usuario_progreso SET exp_total = exp_total + $2,
+       aportes_aceptados = aportes_aceptados + 1,
+       aportes_excelentes = aportes_excelentes + $3,
+       aportes_excepcionales = aportes_excepcionales + $4,
+       actualizado_en = NOW() WHERE usuario_id = $1`,
+    [usuarioId, Number(fila.exp), calificacion >= 4 ? 1 : 0, calificacion === 5 ? 1 : 0],
+  );
+  if (TIPOS_CON_CONTADOR.has(fila.file_type)) await sumarContador(client, usuarioId, "tipo", fila.file_type);
+  await sumarContador(client, usuarioId, "campana", String(fila.campaign_id));
+  if (fila.tematica) {
+    const clave = claveDeTematica(fila.tematica);
+    const tematica = await client.query<{ id: number }>(`SELECT id FROM tematicas WHERE clave = $1 LIMIT 1`, [clave]);
+    await sumarContador(client, usuarioId, "tematica", tematica.rows[0] ? String(tematica.rows[0].id) : clave);
+  }
+  return { usuarioId, enviadoEn: fila.enviado };
+}

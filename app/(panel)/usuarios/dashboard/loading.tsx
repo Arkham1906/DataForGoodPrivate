@@ -4,5 +4,5 @@
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 
 export default function Loading() {
-  return <PantallaEsqueleto tipo="tablero" etiqueta="Cargando el dashboard de usuarios…" />;
+  return <PantallaEsqueleto tipo="tablero" etiqueta="Cargando el tablero de usuarios…" />;
 }

@@ -29,6 +29,7 @@ Documento actualizado a partir de la implementación de `lib/notificaciones` y d
 | Tipo | Título mostrado | Texto del mensaje | Destinatario y condición | Ver lleva a |
 | --- | --- | --- | --- | --- |
 | `invitacion_revisor` | **Invitación para revisar aportes** | `Te invitaron a ser revisor de aportes en la campaña "{campaña}".` | Persona invitada a revisar. La invitación pendiente no se puede borrar. | Sin «Ver»: se responde con Aceptar o Rechazar |
+| `campana_asignada` | **Te asignaron una campaña para supervisar** | `El SuperUsuario te asignó "{campaña}". Revísala y dictamina si se acepta o se rechaza.` | Supervisor al que el SuperUsuario le asignó una campaña en revisión (2026-11-30). Esencial: llega aunque apague las notificaciones. | `/supervision/{campaña}` |
 | `campana_por_revisar` | **Nueva campaña por revisar** / **Una campaña vuelve a revisión** | `"{campaña}" espera a que un supervisor la tome y la revise.` | Supervisores disponibles, excepto el creador. | `/supervision/{campaña}` |
 | `datos_por_decidir` | **Decide si se publican sus datos abiertos** | `"{campaña}" terminó con {aprobados} de {meta} aportes aprobados. Revisa si sus datos se publican.` | Supervisor responsable. | `/supervision/{campaña}` |
 | `reporte_nuevo` | **Nuevo reporte de una campaña** / **Nuevo reporte de un aporte** | Campaña: `Reportaron la campaña "{campaña}"{ por "{motivo}"}. Revísalo en Reportes de supervisión.` Aporte: `Reportaron el aporte #{aporte} en "{campaña}"{ por "{motivo}"}. Revísalo en Reportes de supervisión.` | Supervisores. | `/supervision/reportes` |
@@ -101,7 +102,7 @@ En **Cuenta → Preferencias** existen estos controles:
 | **Recordatorios** | `recordatorio_semanal`. |
 | **Newsletter** | `resumen_mensual`. |
 
-Aunque se apague **Notificaciones**, siempre se conservan los avisos esenciales: asignación y retiro de roles, sanciones aplicadas o restauradas, baneo y desbaneo de campaña, invitaciones para revisar y retiro como revisor.
+Aunque se apague **Notificaciones**, siempre se conservan los avisos esenciales: asignación y retiro de roles, sanciones aplicadas o restauradas, baneo y desbaneo de campaña, invitaciones para revisar, retiro como revisor y la campaña que el SuperUsuario le asigna a un supervisor (2026-11-30).
 
 ## 5. Canales y funcionamiento
 
