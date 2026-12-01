@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict C190pIYvpQWGNfeFRQM1CdQpOpuf99AE1YXQGeAuPxx2MeZjPbkVDb0RKjJoXcG
+\restrict PR3ew6VaglZzOXYX0hfsvrxJWXfJfhlnitMlFpgPtgXpcgtcR7F9c6PhJx7dSR9
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -250,6 +250,8 @@ CREATE TABLE public.aportes (
     exp_otorgada integer,
     invalidado_en timestamp with time zone,
     invalidacion_motivo text,
+    revisiones jsonb DEFAULT '[]'::jsonb NOT NULL,
+    contenido_version integer DEFAULT 1 NOT NULL,
     CONSTRAINT aportes_calificacion_check CHECK (((calificacion >= 1) AND (calificacion <= 5))),
     CONSTRAINT aportes_status_check CHECK (((status)::text = ANY ((ARRAY['pendiente'::character varying, 'espera_final'::character varying, 'aceptado'::character varying, 'rechazado'::character varying])::text[])))
 );
@@ -630,6 +632,8 @@ CREATE TABLE public.campana_supervisores (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     por_superusuario boolean DEFAULT false NOT NULL,
     en_revision_desde timestamp with time zone,
+    nota_para_creador text,
+    campana_relacionada_id integer,
     CONSTRAINT campana_supervisores_accion_check CHECK (((accion)::text = ANY (ARRAY[('aceptada'::character varying)::text, ('rechazada'::character varying)::text, ('reportada'::character varying)::text, ('reasignada'::character varying)::text]))),
     CONSTRAINT campana_supervisores_autor_check CHECK (((supervisor_id IS NOT NULL) OR por_superusuario))
 );
@@ -1355,7 +1359,8 @@ CREATE TABLE public.objetos (
     imagen_path character varying(500),
     rango_exclusivo smallint,
     activo boolean DEFAULT true NOT NULL,
-    creado_en timestamp with time zone DEFAULT now() NOT NULL
+    creado_en timestamp with time zone DEFAULT now() NOT NULL,
+    origen character varying(20)
 );
 
 
@@ -1390,6 +1395,8 @@ CREATE TABLE public.organizaciones (
     origen character varying(10) DEFAULT 'usuario'::character varying NOT NULL,
     creada_por integer,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
+    aprobada boolean DEFAULT true NOT NULL,
+    revisada_en timestamp with time zone,
     CONSTRAINT organizaciones_origen_check CHECK (((origen)::text = ANY (ARRAY[('base'::character varying)::text, ('usuario'::character varying)::text, ('panel'::character varying)::text])))
 );
 
@@ -1674,6 +1681,7 @@ CREATE TABLE public.reportes (
     por_superusuario boolean DEFAULT false NOT NULL,
     origen character varying(20) DEFAULT 'usuario'::character varying NOT NULL,
     ticket_id integer,
+    aporte_estado_anterior jsonb,
     CONSTRAINT reportes_check CHECK (((motivo IS NOT NULL) OR (descripcion IS NOT NULL))),
     CONSTRAINT reportes_check1 CHECK ((((tipo)::text = 'aporte'::text) OR (aporte_id IS NULL))),
     CONSTRAINT reportes_estado_check CHECK (((estado)::text = ANY ((ARRAY['pendiente'::character varying, 'descartado'::character varying, 'sancionado'::character varying])::text[]))),
@@ -1883,6 +1891,28 @@ CREATE SEQUENCE public.tickets_id_seq
 --
 
 ALTER SEQUENCE public.tickets_id_seq OWNED BY public.tickets.id;
+
+
+--
+-- Name: usuario_avatar; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.usuario_avatar (
+    usuario_id integer NOT NULL,
+    cuerpo character varying(10) DEFAULT 'hombre'::character varying NOT NULL,
+    piel smallint DEFAULT 1 NOT NULL,
+    peinado character varying(20) DEFAULT 'lienzo'::character varying NOT NULL,
+    cabeza_id integer,
+    cuello_id integer,
+    espalda_id integer,
+    mano_id integer,
+    mano_pose character varying(10) DEFAULT 'colgado'::character varying NOT NULL,
+    compania_id integer,
+    actualizado_en timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT usuario_avatar_cuerpo_check CHECK (((cuerpo)::text = ANY ((ARRAY['hombre'::character varying, 'mujer'::character varying])::text[]))),
+    CONSTRAINT usuario_avatar_mano_pose_check CHECK (((mano_pose)::text = ANY ((ARRAY['colgado'::character varying, 'mano'::character varying])::text[]))),
+    CONSTRAINT usuario_avatar_piel_check CHECK (((piel >= 1) AND (piel <= 3)))
+);
 
 
 --
@@ -3042,6 +3072,14 @@ ALTER TABLE ONLY public.tickets
 
 
 --
+-- Name: usuario_avatar usuario_avatar_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_avatar
+    ADD CONSTRAINT usuario_avatar_pkey PRIMARY KEY (usuario_id);
+
+
+--
 -- Name: usuario_avisos_de_zona usuario_avisos_de_zona_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3804,6 +3842,13 @@ CREATE INDEX usuario_objetos_objeto_idx ON public.usuario_objetos USING btree (o
 
 
 --
+-- Name: usuario_objetos_unico_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX usuario_objetos_unico_idx ON public.usuario_objetos USING btree (usuario_id, objeto_id);
+
+
+--
 -- Name: usuario_objetos_usuario_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4418,6 +4463,14 @@ ALTER TABLE ONLY public.campana_supervisores
 
 
 --
+-- Name: campana_supervisores campana_supervisores_campana_relacionada_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campana_supervisores
+    ADD CONSTRAINT campana_supervisores_campana_relacionada_id_fkey FOREIGN KEY (campana_relacionada_id) REFERENCES public.campanas(id) ON DELETE SET NULL;
+
+
+--
 -- Name: campana_supervisores campana_supervisores_supervisor_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4930,6 +4983,54 @@ ALTER TABLE ONLY public.tickets
 
 
 --
+-- Name: usuario_avatar usuario_avatar_cabeza_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_avatar
+    ADD CONSTRAINT usuario_avatar_cabeza_id_fkey FOREIGN KEY (cabeza_id) REFERENCES public.objetos(id) ON DELETE SET NULL;
+
+
+--
+-- Name: usuario_avatar usuario_avatar_compania_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_avatar
+    ADD CONSTRAINT usuario_avatar_compania_id_fkey FOREIGN KEY (compania_id) REFERENCES public.objetos(id) ON DELETE SET NULL;
+
+
+--
+-- Name: usuario_avatar usuario_avatar_cuello_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_avatar
+    ADD CONSTRAINT usuario_avatar_cuello_id_fkey FOREIGN KEY (cuello_id) REFERENCES public.objetos(id) ON DELETE SET NULL;
+
+
+--
+-- Name: usuario_avatar usuario_avatar_espalda_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_avatar
+    ADD CONSTRAINT usuario_avatar_espalda_id_fkey FOREIGN KEY (espalda_id) REFERENCES public.objetos(id) ON DELETE SET NULL;
+
+
+--
+-- Name: usuario_avatar usuario_avatar_mano_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_avatar
+    ADD CONSTRAINT usuario_avatar_mano_id_fkey FOREIGN KEY (mano_id) REFERENCES public.objetos(id) ON DELETE SET NULL;
+
+
+--
+-- Name: usuario_avatar usuario_avatar_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.usuario_avatar
+    ADD CONSTRAINT usuario_avatar_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
 -- Name: usuario_avisos_de_zona usuario_avisos_de_zona_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5029,5 +5130,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict C190pIYvpQWGNfeFRQM1CdQpOpuf99AE1YXQGeAuPxx2MeZjPbkVDb0RKjJoXcG
+\unrestrict PR3ew6VaglZzOXYX0hfsvrxJWXfJfhlnitMlFpgPtgXpcgtcR7F9c6PhJx7dSR9
 
