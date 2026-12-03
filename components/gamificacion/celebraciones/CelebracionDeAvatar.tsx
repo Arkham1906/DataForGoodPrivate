@@ -1,10 +1,10 @@
 "use client";
 
 // Celebración «Tu avatar evolucionó» (2026-11-29; lienzo «Ceremonia de evolución · rango 13, paso 2 de 2»). Va después
-// de la de rango cuando el ascenso cambia la etapa visual del avatar (la recompensa `etapa_avatar` del ascenso): la
+// de la de rango cuando el ascenso cambia la etapa visual del avatar (aunque se hayan subido varios rangos de una vez): la
 // figura de antes, más chica y apagada, una flecha y la figura nueva grande con su resplandor. Las dos se arman con la
-// apariencia de la persona (GET /api/avatar y /api/avatar/manifiesto): sus objetos siguen puestos. No lleva ids propios:
-// el ascenso ya lo marca visto la celebración de rango. Textos en TEXTOS.celebraciones.avatar.
+// apariencia de la persona (GET /api/avatar y /api/avatar/manifiesto): sus objetos siguen puestos. Lleva los ids del ascenso:
+// la celebración de rango no lo marca visto hasta que termina este paso. Textos en TEXTOS.celebraciones.avatar.
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -18,10 +18,13 @@ import { Accion, retraso } from "./piezas";
 const T = TEXTOS.celebraciones.avatar;
 
 export type DatosDeAvatar = {
+  /** Filas de los ascensos que trajeron este paso: se marcan vistas al terminarlo. */
+  ids: number[];
   /** Rango que se alcanzó y su nombre. */
   numero: number;
   nombre: string;
-  /** Etapa nueva y cuántas hay. */
+  /** Etapa de antes del ascenso (puede ser más de una atrás si se subieron varios rangos), la nueva y cuántas hay. */
+  antes: number;
   etapa: number;
   total: number;
   /** Rango del siguiente cambio de etapa, o null si es la última. */
@@ -67,7 +70,7 @@ export default function CelebracionDeAvatar({
 
   const avatar = rutaDePantalla("avatar");
   const estrena = T.estrena[datos.etapa];
-  const antes = datos.etapa - 1;
+  const antes = datos.antes;
 
   return (
     <div className="relative flex min-h-full items-center justify-center px-5 py-16">

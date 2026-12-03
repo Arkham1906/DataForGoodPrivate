@@ -5,10 +5,10 @@
 // cambiar: «Objetos» (un objeto por lugar: cabeza, cuello, espalda, mano y compañía) y «Cómo te ves» (cuerpo, tono de
 // piel y peinado). Los cambios son un borrador hasta «Guardar»; «Descartar» los quita.
 //
-// Se guarda con PUT /api/avatar, que acepta un cambio de ranura por petición: primero «Cómo te ves» y luego cada
-// ranura que cambió. Si una falla, lo ya guardado se queda y «Reintentar» sigue con lo que falta; nada se pierde.
+// Se guarda con un solo PUT /api/avatar con todo lo que cambió (2026-12-03): el servidor valida todo antes y guarda
+// de una vez, así que o queda todo o no queda nada. Si falla, el borrador sigue igual y «Reintentar» lo vuelve a mandar.
 // Estados: cuenta nueva (sin objetos), no se guardó (sin red o un objeto que el servidor rechaza, con la ranura
-// marcada) y cargando (silueta hasta tener todas las capas). Solo la persona ve su avatar (decisión del 25 nov).
+// marcada) y cargando (silueta hasta tener todas las capas).
 // Los objetos que aún no tiene se ven como candado con su rango, o «por descubrir» si son de misión sorpresa: el
 // servidor no manda nada de ellos. Texto en TEXTOS.avatar.pantalla. Datos: app/(dashboard)/progreso/avatar/page.tsx.
 
@@ -269,51 +269,44 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     setVista("frente");
   };
 
-  async function enviar(cuerpo: unknown): Promise<{ ok: true } | { ok: false; estado: number; mensaje: string }> {
-    try {
-      const respuesta = await fetch(`${BASE_PATH}/api/avatar`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
-      if (respuesta.ok) return { ok: true };
-      const json = (await respuesta.json().catch(() => null)) as { error?: string } | null;
-      return { ok: false, estado: respuesta.status, mensaje: json?.error ?? "" };
-    } catch {
-      return { ok: false, estado: 0, mensaje: "" };
-    }
-  }
-
   async function guardar() {
     if (guardando || !hayCambios) return;
     setGuardando(true);
     setError(null);
     setAviso("");
-    let base = guardado;
+    // Solo lo que cambió, en una sola petición: «Cómo te ves» (los tres juntos, porque el peinado se valida contra el
+    // cuerpo) y las ranuras que cambiaron.
+    const cambios: Record<string, unknown> = {};
+    if (cambioElAspecto(guardado, borrador)) Object.assign(cambios, { cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado });
+    const equipar = RANURAS.filter((r) => cambioLaRanura(guardado, borrador, r)).map((ranura) => ({
+      ranura,
+      objeto: borrador.equipo[ranura],
+      ...(ranura === "mano" && borrador.equipo.mano ? { pose: borrador.pose } : {}),
+    }));
+    if (equipar.length > 0) cambios.equipar = equipar;
 
-    if (cambioElAspecto(base, borrador)) {
-      const r = await enviar({ cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado });
-      if (!r.ok) {
-        setError(r.estado === 0 || r.estado >= 500 ? { tipo: "red", texto: T.noSeGuardo } : { tipo: "servidor", texto: r.mensaje || T.noSeGuardo });
-        setGuardando(false);
-        return;
-      }
-      base = { ...base, cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado };
-      setGuardado(base);
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(`${BASE_PATH}/api/avatar`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios) });
+    } catch {
+      setError({ tipo: "red", texto: T.noSeGuardo });
+      setGuardando(false);
+      return;
     }
-    for (const ranura of RANURAS) {
-      if (!cambioLaRanura(base, borrador, ranura)) continue;
-      const equipar = { ranura, objeto: borrador.equipo[ranura], ...(ranura === "mano" && borrador.equipo.mano ? { pose: borrador.pose } : {}) };
-      const r = await enviar({ equipar });
-      if (!r.ok) {
-        if (r.estado === 0 || r.estado >= 500) setError({ tipo: "red", texto: T.noSeGuardo });
-        else {
-          // El servidor rechazó ese objeto: casi siempre porque ya no está en el inventario.
-          const sinInventario = r.mensaje === TEXTOS.avatar.errores.noLoTienes;
-          setError({ tipo: "servidor", ranura, texto: sinInventario ? T.noEstaEnTuInventario(T.ranuras[ranura]) : r.mensaje || T.noSeGuardo });
-        }
-        setGuardando(false);
-        return;
+    if (!respuesta.ok) {
+      const json = (await respuesta.json().catch(() => null)) as { error?: string; ranura?: string } | null;
+      if (respuesta.status >= 500 || !json?.error) {
+        setError({ tipo: "red", texto: T.noSeGuardo });
+      } else {
+        // El servidor rechazó algo; si fue un objeto, dice de qué ranura (casi siempre: ya no está en el inventario).
+        const ranura = RANURAS.find((r) => r === json.ranura);
+        const sinInventario = ranura && json.error === TEXTOS.avatar.errores.noLoTienes;
+        setError({ tipo: "servidor", ranura, texto: sinInventario ? T.noEstaEnTuInventario(T.ranuras[ranura]) : json.error });
       }
-      base = { ...base, equipo: { ...base.equipo, [ranura]: borrador.equipo[ranura] }, pose: ranura === "mano" && borrador.equipo.mano ? borrador.pose : base.pose };
-      setGuardado(base);
+      setGuardando(false);
+      return;
     }
+    setGuardado(borrador);
     setGuardando(false);
     setAviso(T.guardado);
     router.refresh();

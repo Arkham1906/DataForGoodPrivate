@@ -4,10 +4,11 @@
 // lleva puesto) a un ángulo dado. Cada hoja de frente trae los 7 ángulos en fila (-90 a 90°, 600x800 cada uno) y se
 // recorta con background-position; la vista de espalda es una sola imagen a 180°. La compañía va aparte, de frente y sin
 // girar. Las imágenes salen de /api/avatar/capas/ (solo las que la persona ya puede ver). Hasta que llegan todas las
-// capas no se pinta nada (sin figuras a medias); después, cada capa nueva aparece al llegar. Texto en TEXTOS.avatar.
+// capas no se pinta nada (sin figuras a medias); al cambiar la apariencia se ve la
+// figura anterior, entera, hasta que la nueva está completa. Texto en TEXTOS.avatar.
 // Sirve para la pantalla de Avatar (con giro) y para la celebración de evolución (figuras fijas).
 
-import { useEffect, useMemo, useReducer, useRef } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { BASE_PATH } from "@/lib/base-path";
 import { ANGULOS, capasDeLaFigura, type Apariencia, type CapasDelManifiesto } from "@/lib/gamificacion/avatar-figura";
 
@@ -93,6 +94,11 @@ export default function FiguraDelAvatar({
   }, [figura, compania, conCompania]);
 
   const terminada = faltan.length === 0 && figura.length > 0;
+  // Última figura completa: mientras llegan las capas de una nueva (otro cuerpo, otra piel, otro objeto) se sigue viendo
+  // esta, entera, en vez de quitar capas y dejar una figura a medias (2026-12-03). Se ajusta durante el render, como
+  // recomienda React para estado que se deriva de las props.
+  const [mostrada, setMostrada] = useState<Capa[]>([]);
+  if (terminada && mostrada !== figura) setMostrada(figura);
   const avisada = useRef(false);
   useEffect(() => {
     if (terminada && !estado.completa) despachar({ tipo: "completa" });
@@ -106,8 +112,8 @@ export default function FiguraDelAvatar({
 
   const indice = Math.max(0, ANGULOS.findIndex((a) => a === angulo));
   const accesibilidad = etiqueta ? { role: "img" as const, "aria-label": etiqueta } : { "aria-hidden": true as const };
-  // Antes de la primera figura completa no se dibuja nada; después, cada capa aparece cuando llega.
-  const visibles = estado.completa ? figura.filter((c) => estado.listas.has(c.url)) : terminada ? figura : [];
+  // Antes de la primera figura completa no se dibuja nada; después, siempre una figura completa (la nueva o la anterior).
+  const visibles = terminada ? figura : mostrada;
 
   return (
     <span {...accesibilidad} data-listo={estado.completa ? "" : undefined} className={`relative block ${className}`}>

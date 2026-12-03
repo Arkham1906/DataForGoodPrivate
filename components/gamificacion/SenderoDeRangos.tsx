@@ -59,7 +59,8 @@ function curvaPor(puntos: Punto[]): string {
 
 const CIRCULO: Record<EstadoDeRango, string> = {
   alcanzado: "bg-brand-600 text-white",
-  actual: "bg-brand-950 text-white ring-4 ring-white shadow-[0_10px_24px_rgba(1,23,69,.35)]",
+  // Tu rango lleva tu retrato llenando el círculo, con el borde de la marca (2026-12-03; antes, fondo marino con un recuadro).
+  actual: "border-[3px] border-brand-600 bg-brand-100 ring-4 ring-white shadow-[0_10px_24px_rgba(1,23,69,.35)]",
   siguiente: "border-[3px] border-brand-600 bg-white text-brand-700 shadow-[0_6px_16px_rgba(46,90,172,.25)]",
   avistado: "border-2 border-dashed border-system-400 bg-white text-system-700",
   oculto: "border-2 border-system-300 bg-white text-system-500",
@@ -239,7 +240,7 @@ export default function SenderoDeRangos({
                       className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-pill text-[17px] font-extrabold transition-transform duration-150 ease-salida group-hover:scale-[1.06] group-active:scale-[0.97] motion-reduce:transition-none ${CIRCULO[e.estado]}`}
                     >
                       {esActual ? (
-                        <AvatarDeGamificacion etapa={avatar?.etapa ?? actual} retrato={avatar?.retrato} tamano="md" />
+                        <AvatarDeGamificacion etapa={avatar?.etapa ?? actual} retrato={avatar?.retrato} tamano="llenar" forma="circulo" />
                       ) : e.estado === "alcanzado" ? (
                         // El número sigue a la derecha («Rango 3 · 21 oct») y en el nombre accesible del botón.
                         <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">

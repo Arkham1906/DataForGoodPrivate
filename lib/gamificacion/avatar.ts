@@ -104,28 +104,36 @@ export type CambiosDelAvatar = {
   cuerpo?: unknown;
   piel?: unknown;
   peinado?: unknown;
-  /** Una ranura: el objeto (su clave) o null para quitarlo; en «mano», también la pose. */
-  equipar?: { ranura?: unknown; objeto?: unknown; pose?: unknown };
+  /**
+   * Una ranura, o varias en una lista (2026-12-03): el objeto (su clave) o null para quitarlo; en «mano», también la
+   * pose. Todo se valida antes de guardar y se guarda de una vez: o queda todo o no queda nada.
+   */
+  equipar?: CambioDeRanura | CambioDeRanura[];
 };
 
-/** Valida y guarda. Devuelve el mensaje de error para la persona, o null si se guardó. */
-export async function guardarAvatar(usuarioId: number | string, cambios: CambiosDelAvatar): Promise<string | null> {
+export type CambioDeRanura = { ranura?: unknown; objeto?: unknown; pose?: unknown };
+
+/** Por qué no se guardó: el mensaje para la persona y, si fue por un objeto, su ranura (para marcarla en la pantalla). */
+export type ErrorDelAvatar = { error: string; ranura?: RanuraDeObjeto };
+
+/** Valida y guarda. Devuelve el error para la persona, o null si se guardó. */
+export async function guardarAvatar(usuarioId: number | string, cambios: CambiosDelAvatar): Promise<ErrorDelAvatar | null> {
   const T = TEXTOS.avatar.errores;
   const actual = await aparienciaDeLaCuenta(usuarioId);
 
   let cuerpo = actual.cuerpo;
   if (cambios.cuerpo !== undefined) {
-    if (!CUERPOS.includes(cambios.cuerpo as Cuerpo)) return T.cuerpo;
+    if (!CUERPOS.includes(cambios.cuerpo as Cuerpo)) return { error: T.cuerpo };
     cuerpo = cambios.cuerpo as Cuerpo;
   }
   let piel = actual.piel;
   if (cambios.piel !== undefined) {
-    if (!(TONOS_DE_PIEL as readonly unknown[]).includes(cambios.piel)) return T.piel;
+    if (!(TONOS_DE_PIEL as readonly unknown[]).includes(cambios.piel)) return { error: T.piel };
     piel = cambios.piel as Apariencia["piel"];
   }
   let peinado = PEINADOS[cuerpo].includes(actual.peinado) ? actual.peinado : PEINADOS[cuerpo][0];
   if (cambios.peinado !== undefined) {
-    if (typeof cambios.peinado !== "string" || !PEINADOS[cuerpo].includes(cambios.peinado)) return T.peinado;
+    if (typeof cambios.peinado !== "string" || !PEINADOS[cuerpo].includes(cambios.peinado)) return { error: T.peinado };
     peinado = cambios.peinado;
   }
 
@@ -138,21 +146,26 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
   };
   let pose: PoseDeMano = actual.mano?.pose ?? "colgado";
   if (cambios.equipar !== undefined) {
-    const { ranura, objeto, pose: nuevaPose } = cambios.equipar ?? {};
-    if (!RANURAS_DE_OBJETO.includes(ranura as RanuraDeObjeto)) return T.ranura;
-    const r = ranura as RanuraDeObjeto;
-    if (objeto === null) {
-      equipo[r] = null;
-    } else {
-      if (typeof objeto !== "string") return T.objeto;
-      const propio = (await objetosDeLaCuenta(usuarioId)).find((o) => o.clave === objeto);
-      if (!propio) return T.noLoTienes;
-      if (propio.ranura !== r) return T.otraRanura;
-      equipo[r] = objeto;
-    }
-    if (nuevaPose !== undefined) {
-      if (r !== "mano" || !POSES_DE_MANO.includes(nuevaPose as PoseDeMano)) return T.pose;
-      pose = nuevaPose as PoseDeMano;
+    const lista = Array.isArray(cambios.equipar) ? cambios.equipar : [cambios.equipar];
+    if (lista.length > RANURAS_DE_OBJETO.length) return { error: T.ranura };
+    const propios = await objetosDeLaCuenta(usuarioId);
+    for (const cambio of lista) {
+      const { ranura, objeto, pose: nuevaPose } = (cambio ?? {}) as CambioDeRanura;
+      if (!RANURAS_DE_OBJETO.includes(ranura as RanuraDeObjeto)) return { error: T.ranura };
+      const r = ranura as RanuraDeObjeto;
+      if (objeto === null) {
+        equipo[r] = null;
+      } else {
+        if (typeof objeto !== "string") return { error: T.objeto, ranura: r };
+        const propio = propios.find((o) => o.clave === objeto);
+        if (!propio) return { error: T.noLoTienes, ranura: r };
+        if (propio.ranura !== r) return { error: T.otraRanura, ranura: r };
+        equipo[r] = objeto;
+      }
+      if (nuevaPose !== undefined) {
+        if (r !== "mano" || !POSES_DE_MANO.includes(nuevaPose as PoseDeMano)) return { error: T.pose, ranura: r };
+        pose = nuevaPose as PoseDeMano;
+      }
     }
   }
 

@@ -25,7 +25,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BASE_PATH } from "@/lib/base-path";
-import { proximoCambioDeEtapa } from "@/lib/gamificacion/avatar-figura";
+import { ETAPAS_VISUALES, etapaVisual, proximoCambioDeEtapa } from "@/lib/gamificacion/avatar-figura";
 import { EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
@@ -58,7 +58,8 @@ type Paso =
 const RUTA = `${BASE_PATH}/api/progreso/celebraciones`;
 
 function marcarVistas(pasos: Paso[]) {
-  const rangos = pasos.flatMap((p) => (p.tipo === "rango" ? p.rango.ids : []));
+  // El paso del avatar lleva las filas del ascenso que lo trajo: se marcan vistas cuando él termina (2026-12-03).
+  const rangos = pasos.flatMap((p) => (p.tipo === "rango" ? p.rango.ids : p.tipo === "avatar" ? p.avatar.ids : []));
   const medallas = pasos.flatMap((p) => (p.tipo === "medallas" ? p.medallas.flatMap((m) => m.ids) : []));
   const objetos = pasos.flatMap((p) => (p.tipo === "ganado" ? [p.ganado.instanciaId] : []));
   if (rangos.length === 0 && medallas.length === 0 && objetos.length === 0) return;
@@ -167,10 +168,21 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
       if (rango && libres("r", rango.ids)) {
         reservar("r", rango.ids);
         nuevos.push({ clave: `rango-${rango.ids.join("-")}`, tipo: "rango", rango });
-        // Si el ascenso cambió la etapa del avatar, la figura nueva tiene su propio paso justo después.
-        const etapa = rango.recompensas.find((r) => r.tipo === "etapa_avatar");
-        if (etapa && etapa.tipo === "etapa_avatar") {
-          const avatar: DatosDeAvatar = { numero: rango.numero, nombre: rango.nombre, etapa: etapa.etapa, total: 6, proximo: proximoCambioDeEtapa(rango.numero) };
+        // Si el ascenso cambió la etapa del avatar, la figura nueva tiene su propio paso justo después. Se compara la
+        // etapa de antes del primer ascenso pendiente con la del último: las recompensas que llegan son solo las del
+        // último, y al subir varios rangos de una vez (4 → 6) la etapa nueva viene en uno intermedio (2026-12-03).
+        const antes = etapaVisual(Math.max(1, rango.anterior));
+        const ahora = etapaVisual(rango.numero);
+        if (ahora > antes) {
+          const avatar: DatosDeAvatar = {
+            ids: rango.ids,
+            numero: rango.numero,
+            nombre: rango.nombre,
+            antes,
+            etapa: ahora,
+            total: ETAPAS_VISUALES,
+            proximo: proximoCambioDeEtapa(rango.numero),
+          };
           nuevos.push({ clave: `avatar-${rango.ids.join("-")}`, tipo: "avatar", avatar });
         }
       }
@@ -225,7 +237,8 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
   const alSiguiente = useCallback(() => {
     const [actual, ...resto] = colaRef.current;
     if (!actual) return;
-    marcarVistas([actual]);
+    // El rango no se marca visto mientras falte su paso del avatar: si la página se recarga entre los dos, vuelven a salir.
+    if (!(actual.tipo === "rango" && resto[0]?.tipo === "avatar")) marcarVistas([actual]);
     setCola(resto);
     if (resto.length === 0) terminar();
     else setHechos((h) => h + 1);
