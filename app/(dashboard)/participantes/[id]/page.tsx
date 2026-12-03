@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
 import { BASE_PATH } from "@/lib/base-path";
 import { obtenerPerfilDeParticipante } from "@/lib/gamificacion/clasificacion";
+import { figuraDeParticipante } from "@/lib/gamificacion/avatar";
 import { exigirUsuario } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Perfil de participante" };
@@ -15,6 +16,9 @@ export default async function PerfilDeParticipante({ params }: { params: Promise
   if (!/^[1-9]\d*$/.test(id)) notFound();
   const perfil = await obtenerPerfilDeParticipante(Number(id));
   if (!perfil) notFound();
+  // La versión va en la URL: con ella el navegador guarda la figura hasta que cambie (ver la ruta de la imagen).
+  const figura = await figuraDeParticipante(perfil.usuarioId).catch(() => null);
+  const version = figura ? `?v=${encodeURIComponent(figura.version)}` : "";
 
   return (
     <div className="w-full space-y-6">
@@ -98,7 +102,7 @@ export default async function PerfilDeParticipante({ params }: { params: Promise
           <h2 id="avatar-del-participante" className="self-start text-lg font-bold text-system-900">Avatar</h2>
           {/* eslint-disable-next-line @next/next/no-img-element -- imagen WebP compuesta en el servidor para esta cuenta */}
           <img
-            src={`${BASE_PATH}/api/avatar/participantes/${perfil.usuarioId}`}
+            src={`${BASE_PATH}/api/avatar/participantes/${perfil.usuarioId}${version}`}
             alt={`Avatar de ${perfil.nombre}`}
             className="mt-4 h-auto max-h-[560px] w-full max-w-[420px] object-contain"
           />

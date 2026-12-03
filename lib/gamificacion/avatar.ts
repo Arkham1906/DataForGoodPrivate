@@ -236,10 +236,40 @@ export async function componerRetrato(etapa: number, apariencia: Apariencia): Pr
   return imagen;
 }
 
-/** Figura frontal de un participante: solo sus capas alcanzadas y objetos equipados. */
+/** Versión de la figura de un participante: la del retrato más la compañía, que en la figura sí se dibuja. */
+export function versionDeLaFigura(huella: string, etapa: number, apariencia: Apariencia): string {
+  return `${versionDelAvatar(huella, etapa, apariencia)}.${(apariencia.compania ?? "").replace(/[^a-z0-9]/gi, "")}`;
+}
+
+/**
+ * Lo que identifica la figura de un participante (2026-12-03): su etapa, su apariencia y la versión que va en la URL
+ * (?v=) y en el ETag. Solo consulta la base y el manifiesto: no arma la imagen. null si aún no hay imágenes.
+ */
+export async function figuraDeParticipante(usuarioId: number | string): Promise<{ etapa: number; apariencia: Apariencia; version: string } | null> {
+  const [etapa, apariencia, datos] = await Promise.all([etapaDeLaCuenta(usuarioId), aparienciaDeLaCuenta(usuarioId), leerManifiesto()]);
+  if (!datos) return null;
+  return { etapa, apariencia, version: versionDeLaFigura(datos.huella, etapa, apariencia) };
+}
+
+/** Caché del servidor de figuras de participantes ya armadas, por versión (~35 KB cada una). Se expulsa la más antigua. */
+const FIGURAS_EN_MEMORIA = 100;
+const figuras = new Map<string, Buffer>();
+
+/**
+ * Figura frontal de un participante: solo sus capas alcanzadas y objetos equipados. Armarla cuesta ~0.5 s de CPU, así
+ * que se guarda por versión: la misma etapa, apariencia y render dan la misma imagen, y cualquier cambio da otra versión.
+ */
 export async function componerFiguraDeParticipante(etapa: number, apariencia: Apariencia): Promise<Buffer | null> {
   const datos = await leerManifiesto();
   if (!datos) return null;
+  const version = versionDeLaFigura(datos.huella, etapa, apariencia);
+  const guardada = figuras.get(version);
+  if (guardada) {
+    // Al usarla pasa al final: la que se expulsa es la que lleva más tiempo sin pedirse.
+    figuras.delete(version);
+    figuras.set(version, guardada);
+    return guardada;
+  }
   const capas: { input: Buffer; left?: number; top?: number }[] = [];
   const indice = ANGULOS.indexOf(0);
   for (const clave of capasDeLaFigura(apariencia, etapa, "frente")) {
@@ -262,7 +292,10 @@ export async function componerFiguraDeParticipante(etapa: number, apariencia: Ap
       capas.push({ input: await sharp(await readFile(archivo.ruta)).resize(170, 170).png().toBuffer(), left: 35, top: 590 });
     }
   }
-  return sharp({
+  const imagen = await sharp({
     create: { width: CUADRO.ancho, height: CUADRO.alto, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
   }).composite(capas).webp({ quality: 90, alphaQuality: 100 }).toBuffer();
+  if (figuras.size >= FIGURAS_EN_MEMORIA) figuras.delete(figuras.keys().next().value as string);
+  figuras.set(version, imagen);
+  return imagen;
 }
