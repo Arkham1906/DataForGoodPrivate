@@ -168,6 +168,29 @@ export const TEXTOS = {
   /** Bloque de progreso de Inicio cuando no hay datos. */
   inicio: {
     sinProgreso: "Tu rango, tus misiones y tu racha están en Mi progreso.",
+    /** Tarjeta de rango de Inicio (2026-12-03, propuesta C del lienzo «TarjetaRango»). */
+    tarjeta: {
+      ultimoRango: (total: number) => `Rango ${n(total)} de ${n(total)} · el último`,
+      llevas: (cumplidos: number, total: number) => `Ya llevas ${n(cumplidos)} de ${n(total)}.`,
+      empieza: "Empieza aquí.",
+      /** Se pega a textoQueFalta sin su punto final: «Te falta 1 aporte Sobresaliente para subir al rango 7.». */
+      subesAl: (numero: number) => `para subir al rango ${n(numero)}.`,
+      completaste: (total: number) => `Completaste los ${n(total)} rangos. Tus logros siguen subiendo de nivel.`,
+      siguiente: (nombre: string) => `Siguiente: ${nombre}`,
+      verLogros: "Ver tus logros",
+      barra: (cumplidos: number, total: number) =>
+        `${n(cumplidos)} de ${n(total)} requisitos cumplidos${total - cumplidos === 1 ? ". Falta uno, en naranja" : ""}.`,
+      racha: {
+        dias: (dias: number) => `Racha de ${n(dias)} ${plural(dias, "día", "días")}`,
+        sinRacha: "Sin racha",
+        primerAporte: "Tu primer aporte la enciende",
+        unAporte: "Un aporte hoy la enciende",
+        seApaga: (horas: number) => `Aporta hoy: se apaga en ${n(horas)} h`,
+        conProtector: (horas: number) => `Aporta hoy: quedan ${n(horas)} h`,
+        yaAportaste: "Ya aportaste hoy",
+        enPausa: "En pausa hoy",
+      },
+    },
   },
 
   /** Racha: tarjeta de los últimos 7 días y calendario. */
