@@ -31,6 +31,7 @@ import { OBJETOS_DEL_AVATAR, type ObjetoDelAvatar } from "@/lib/gamificacion/obj
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import FiguraDelAvatar from "./FiguraDelAvatar";
 import { SiluetaDeLaFigura } from "./EsqueletoDelAvatar";
+import FichaDeEspalda from "./FichaDeEspalda";
 
 const T = TEXTOS.avatar.pantalla;
 
@@ -145,7 +146,7 @@ function Casilla({
     >
       {children}
       {marcada && (
-        <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brand-600 text-white">
+        <span aria-hidden="true" className="avatar-palomita absolute right-1.5 top-1.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brand-600 text-white">
           <Icono trazo={TRAZOS.palomita} className="h-3 w-3" grosor={3} />
         </span>
       )}
@@ -174,6 +175,9 @@ const ORDEN_DE_ANGULOS = ANGULOS as readonly number[];
 const INDICE_DE_FRENTE = ORDEN_DE_ANGULOS.indexOf(0);
 /** Píxeles de arrastre que valen un ángulo. */
 const PX_POR_ANGULO = 42;
+/** Cuánto dura la sonrisa después de guardar (lienzo aprobado: «el rostro pasa un momento a feliz»). */
+const DURACION_DEL_FESTEJO = 1400;
+const POSES = ["colgado", "mano"] as const satisfies readonly Pose[];
 
 export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const router = useRouter();
@@ -184,13 +188,16 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const [borrador, setBorrador] = useState<Borrador>(() => aBorrador(inicial));
   const [pestana, setPestana] = useState<"objetos" | "aspecto">("objetos");
   const [indice, setIndice] = useState(INDICE_DE_FRENTE);
-  const [vista, setVista] = useState<"frente" | "espalda">("frente");
-  const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
+  /** Objeto de espalda cuya ficha está abierta (frente y espalda lado a lado). */
+  const [fichaDe, setFichaDe] = useState<string | null>(null);
+  /** Tras guardar, por un momento: la figura sonríe y da un saltito, y la compañía se alegra. */
+  const [festejando, setFestejando] = useState(false);
   const [lista, setLista] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState<{ tipo: "red" | "servidor"; texto: string; ranura?: Ranura } | null>(null);
-  const escenario = useRef<HTMLDivElement>(null);
+  const origenDeLaFicha = useRef<HTMLElement | null>(null);
+  const finDelFestejo = useRef<number | null>(null);
   const arrastre = useRef<{ x: number; indice: number } | null>(null);
 
   const hayCambios = cambioElAspecto(guardado, borrador) || RANURAS.some((r) => cambioLaRanura(guardado, borrador, r));
@@ -206,10 +213,15 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
 
   const alListaLaFigura = useCallback(() => setLista(true), []);
 
-  const aparienciaDeLaVista = useMemo(() => {
-    const a = aApariencia(borrador);
-    return vista === "espalda" && vistaPrevia ? { ...a, espalda: vistaPrevia } : a;
-  }, [borrador, vista, vistaPrevia]);
+  const aparienciaDeLaFigura = useMemo(() => ({ ...aApariencia(borrador), rostro: festejando ? ("feliz" as const) : undefined }), [borrador, festejando]);
+
+  // El rostro feliz y la compañía contenta se piden de antemano: al guardar cambian sin esperar a la red.
+  useEffect(() => {
+    if (!lista) return;
+    const urls = [capas[`rostro/${borrador.cuerpo}/feliz`]?.frente, borrador.equipo.compania ? capas[`mascota/${borrador.equipo.compania}`]?.contenta : undefined];
+    for (const relativa of urls) if (relativa) new Image().src = `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}`;
+  }, [lista, capas, huella, borrador.cuerpo, borrador.equipo.compania]);
+  useEffect(() => () => void (finDelFestejo.current && window.clearTimeout(finDelFestejo.current)), []);
 
   const editar = (cambios: (b: Borrador) => Borrador) => {
     setBorrador(cambios);
@@ -218,12 +230,11 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   };
   const poner = (ranura: Ranura, clave: string | null) => {
     editar((b) => ({ ...b, equipo: { ...b.equipo, [ranura]: clave } }));
-    if (ranura === "espalda") setVistaPrevia(null);
   };
   const cambiarCuerpo = (cuerpo: Cuerpo) => editar((b) => (b.cuerpo === cuerpo ? b : { ...b, cuerpo, peinado: PEINADOS[cuerpo][0] }));
 
   const girar = (paso: number) => setIndice((i) => Math.min(ORDEN_DE_ANGULOS.length - 1, Math.max(0, i + paso)));
-  const puedeGirar = lista && vista === "frente";
+  const puedeGirar = lista;
 
   const alPulsarEscenario = (e: PointerEvent<HTMLDivElement>) => {
     if (!puedeGirar) return;
@@ -251,22 +262,30 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   };
 
   const verDeEspalda = (clave: string) => {
-    setVistaPrevia(clave);
-    setVista("espalda");
-    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    escenario.current?.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "nearest" });
+    origenDeLaFicha.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setFichaDe(clave);
   };
-  const volverAlFrente = () => {
-    setVista("frente");
-    setVistaPrevia(null);
+  /** Grupo de opciones de la pose: las flechas cambian de opción y mueven el foco (patrón radiogroup de WAI-ARIA). */
+  const alTeclearPose = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) || !borrador.equipo.mano) return;
+    e.preventDefault();
+    const siguiente = POSES[(POSES.indexOf(borrador.pose) + 1) % POSES.length];
+    editar((b) => ({ ...b, pose: siguiente }));
+    document.getElementById(`avatar-pose-${siguiente}`)?.focus();
+  };
+  const cerrarFicha = () => {
+    setFichaDe(null);
+    const volver = origenDeLaFicha.current;
+    origenDeLaFicha.current = null;
+    window.setTimeout(() => {
+      if (volver?.isConnected) volver.focus();
+    }, 0);
   };
 
   const descartar = () => {
     setBorrador(guardado);
     setError(null);
     setAviso("");
-    setVistaPrevia(null);
-    setVista("frente");
   };
 
   async function guardar() {
@@ -309,6 +328,9 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     setGuardado(borrador);
     setGuardando(false);
     setAviso(T.guardado);
+    setFestejando(true);
+    if (finDelFestejo.current) window.clearTimeout(finDelFestejo.current);
+    finDelFestejo.current = window.setTimeout(() => setFestejando(false), DURACION_DEL_FESTEJO);
     router.refresh();
   }
 
@@ -317,14 +339,13 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const huboError = error !== null;
 
   // ── Figura ────────────────────────────────────────────────────────────────
-  const grados = vista === "espalda" ? 180 : ORDEN_DE_ANGULOS[indice];
+  const grados = ORDEN_DE_ANGULOS[indice];
   const tarjetaDeLaFigura = (
     <section aria-label={T.figura(datos.nombreDelRango, etapa)} className="rounded-lg border border-system-200 bg-white p-5 shadow-sm max-md:p-4 lg:sticky lg:top-4">
       <p className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-brand-700">{T.eyebrow(datos.rango, etapa, datos.totalDeEtapas)}</p>
       <h2 className="mt-0.5 text-[22px] font-extrabold leading-tight text-system-900 max-md:text-xl">{datos.nombreDelRango}</h2>
 
       <div
-        ref={escenario}
         tabIndex={0}
         role="group"
         aria-label={`${T.figura(datos.nombreDelRango, etapa)}. ${T.anguloActual(grados)}.`}
@@ -337,20 +358,22 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         className={`relative mt-3 aspect-[17/18] w-full touch-pan-y select-none overflow-hidden rounded-xl bg-system-100 ${puedeGirar ? "cursor-grab active:cursor-grabbing" : ""} ${ENFOQUE}`}
       >
         {!lista && <SiluetaDeLaFigura className="absolute inset-0 rounded-none" />}
-        <FiguraDelAvatar apariencia={aparienciaDeLaVista} etapa={etapa} capas={capas} huella={huella} angulo={ORDEN_DE_ANGULOS[indice]} vista={vista} alListaLaFigura={alListaLaFigura} className="h-full w-full" />
+        {/* El saltito va en un envoltorio: la figura no se vuelve a montar ni a cargar. */}
+        <span className={`block h-full w-full ${festejando ? "avatar-salto" : ""}`}>
+          <FiguraDelAvatar
+            apariencia={aparienciaDeLaFigura}
+            etapa={etapa}
+            capas={capas}
+            huella={huella}
+            angulo={ORDEN_DE_ANGULOS[indice]}
+            companiaContenta={festejando}
+            alListaLaFigura={alListaLaFigura}
+            className="h-full w-full"
+          />
+        </span>
         <span aria-hidden="true" className="absolute right-3 top-3 rounded-pill bg-white/85 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-system-700">
           {T.angulo(grados)}
         </span>
-        {vista === "espalda" && (
-          <button
-            type="button"
-            onClick={volverAlFrente}
-            onPointerDown={(e) => e.stopPropagation()}
-            className={`absolute left-3 top-3 rounded-pill border border-system-300 bg-white/90 px-3 py-1 text-[12.5px] font-bold text-system-900 hover:border-brand-600 ${ENFOQUE}`}
-          >
-            {T.volverAlFrente}
-          </button>
-        )}
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3">
@@ -371,10 +394,10 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
               onClick={() => setIndice(i)}
               disabled={!puedeGirar}
               aria-label={T.angulo(angulo)}
-              aria-current={vista === "frente" && i === indice ? "true" : undefined}
+              aria-current={i === indice ? "true" : undefined}
               className={`flex h-7 w-6 items-center justify-center disabled:cursor-not-allowed ${ENFOQUE}`}
             >
-              <span className={`block rounded-full transition-[background-color,width,height] ${vista === "frente" && i === indice ? "h-3 w-3 bg-brand-600" : "h-2 w-2 bg-system-300"}`} />
+              <span className={`block rounded-full transition-[background-color,width,height] ${i === indice ? "h-3 w-3 bg-brand-600" : "h-2 w-2 bg-system-300"}`} />
             </button>
           ))}
         </div>
@@ -434,13 +457,15 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
               <span id="avatar-pose" className="max-md:sr-only">
                 {T.comoLoLleva}
               </span>
-              <div role="radiogroup" aria-labelledby="avatar-pose" className="flex gap-1.5">
-                {(["colgado", "mano"] as const).map((pose) => (
+              <div role="radiogroup" aria-labelledby="avatar-pose" onKeyDown={alTeclearPose} className="flex gap-1.5">
+                {POSES.map((pose) => (
                   <button
                     key={pose}
+                    id={`avatar-pose-${pose}`}
                     type="button"
                     role="radio"
                     aria-checked={borrador.pose === pose}
+                    tabIndex={borrador.pose === pose ? 0 : -1}
                     disabled={!puesto}
                     onClick={() => editar((b) => ({ ...b, pose }))}
                     className={`min-h-9 rounded-pill border px-3.5 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-45 ${ENFOQUE} ${
@@ -473,7 +498,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                   <span className="line-clamp-2 md:line-clamp-3">{o.nombre}</span>
                 </Casilla>
                 {ranura === "espalda" && (
-                  <button type="button" onClick={() => verDeEspalda(o.clave)} className={`mt-1.5 self-center text-[12.5px] font-semibold text-brand-700 underline underline-offset-2 max-md:hidden ${ENFOQUE}`}>
+                  <button type="button" onClick={() => verDeEspalda(o.clave)} aria-label={T.verDeEspaldaDe(o.nombre)} className={`mt-1 min-h-9 self-center text-[12.5px] font-semibold text-brand-700 underline underline-offset-2 ${ENFOQUE}`}>
                     {T.verDeEspalda}
                   </button>
                 )}
@@ -500,11 +525,6 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           )}
         </ul>
 
-        {ranura === "espalda" && puesto && (
-          <button type="button" onClick={() => verDeEspalda(puesto)} className={`text-[13px] font-semibold text-brand-700 underline underline-offset-2 md:hidden ${ENFOQUE}`}>
-            {T.verDeEspaldaDe(OBJETOS_DEL_AVATAR.find((o) => o.clave === puesto)?.nombre ?? "")}
-          </button>
-        )}
       </section>
     );
   };
@@ -576,6 +596,16 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           {PEINADOS[borrador.cuerpo].map((p) => (
             <li key={p}>
               <Casilla marcada={borrador.peinado === p} etiqueta={T.peinados[p] ?? p} alPulsar={() => editar((b) => ({ ...b, peinado: p }))}>
+                {/* La cabeza con ese peinado y la piel elegida (se recorta de las mismas capas de la figura). */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- icono privado del servidor, ya optimizado (WebP 160x160) */}
+                <img
+                  src={`${BASE_PATH}/api/avatar/iconos/peinado-${borrador.cuerpo}-${p}-t${borrador.piel}?v=${encodeURIComponent(huella)}`}
+                  alt=""
+                  width={48}
+                  height={48}
+                  draggable={false}
+                  className="h-12 w-12 select-none object-contain"
+                />
                 <span className="text-[13px]">{T.peinados[p] ?? p}</span>
               </Casilla>
             </li>
@@ -629,9 +659,23 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     </div>
   );
 
+  const objetoDeLaFicha = fichaDe ? OBJETOS_DEL_AVATAR.find((o) => o.clave === fichaDe) : undefined;
+
   return (
     <div className={`grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] ${hayCambios || huboError ? "max-md:pb-24" : ""}`}>
       {tarjetaDeLaFigura}
+      {objetoDeLaFicha && (
+        <FichaDeEspalda
+          objeto={objetoDeLaFicha}
+          apariencia={aApariencia(borrador)}
+          puesto={borrador.equipo.espalda === objetoDeLaFicha.clave}
+          etapa={etapa}
+          capas={capas}
+          huella={huella}
+          alCambiar={(clave) => poner("espalda", clave)}
+          alCerrar={cerrarFicha}
+        />
+      )}
 
       <section className="min-w-0 overflow-hidden rounded-lg border border-system-200 bg-white shadow-sm">
         <div className="space-y-5 p-5 max-md:p-4">

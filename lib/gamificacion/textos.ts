@@ -257,8 +257,16 @@ export const TEXTOS = {
       poses: { colgado: "Colgado", mano: "En la mano" },
       verDeEspalda: "Ver de espalda",
       verDeEspaldaDe: (nombre: string) => `Ver de espalda: ${nombre}`,
-      vistaDeEspalda: "Vista de espalda",
-      volverAlFrente: "Volver al frente",
+      /** Ficha de un objeto de espalda (2026-12-03; lienzo aprobado el 29 nov). */
+      ficha: {
+        origen: (origen: string) => `Espalda · ${origen}`,
+        sorpresa: "Misión sorpresa",
+        deFrente: "De frente",
+        deEspalda: "De espalda",
+        ponermela: "Ponérmela",
+        quitarmela: "Quitármela",
+        cerrar: "Cerrar",
+      },
       cuerpo: "Cuerpo",
       cuerpos: { hombre: "Hombre", mujer: "Mujer" } as Record<string, string>,
       piel: "Tono de piel",
