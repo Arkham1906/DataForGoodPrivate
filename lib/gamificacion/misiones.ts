@@ -20,6 +20,7 @@
 // provocó el cambio (enviar, guardar, inscribirse) o llegó sin ella (aceptaron su aporte): decide si un potenciador se
 // activa ya o se guarda hasta que vuelva (RF-GAM-33).
 
+import { requisitoDeMision, type RequisitoDelAporte } from "./uno-mas";
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
@@ -373,6 +374,8 @@ export type MisionVigente = {
    * («foto», «audio») no cuenta: el nombre de la misión ya lo dice.
    */
   exigeFiltro: boolean;
+  /** Lo que el próximo aporte debe tener para avanzarla (tipo de dato o algo nuevo); null si cuenta cualquiera. */
+  requisito: RequisitoDelAporte | null;
   clave: string;
 };
 
@@ -444,6 +447,7 @@ function grupoDe(filas: FilaVigente[], periodicidad: Periodicidad, usuarioId: nu
         cuenta: cuandoCuenta(f.condicion),
         exigeFiltro:
           (f.condicion.minEstrellas ?? 0) > 0 || (f.condicion.minCaracteres ?? 0) > 0 || f.condicion.soloDeInteres === true,
+        requisito: requisitoDeMision(f.condicion),
         clave: f.clave,
       };
     }),

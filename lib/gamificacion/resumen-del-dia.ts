@@ -6,9 +6,11 @@
 // - EXP de la semana (calendario de Tepic, lunes a domingo, como las misiones semanales): suma neta de exp_movimientos.
 // - Lo que suma un aporte (parametros_gamificacion vigente): «una foto suma de 20 a 40» y lo mínimo que da cualquiera.
 //   Sin potenciador: el potenciador es temporal y el texto no debe prometerlo.
-// - Campaña sugerida para el botón «Aportar»: las mismas «para ti» de /inicio (sus temáticas o su ubicación, sin las
-//   populares de otras) y sin las que la persona ya llenó su cuota (el botón no debe llevar a «ya no puedes enviar»). La primera de ellas, en su orden de relevancia (la cifra de
-//   aportantes de hoy no elige la campaña; solo decide si se dice).
+// - Campañas para el botón «Aportar»: las mismas «para ti» de /inicio (sus temáticas o su ubicación, sin las
+//   populares de otras), en su orden de relevancia y sin las que la persona ya llenó su cuota (el botón no debe llevar a
+//   «ya no puedes enviar»). Desde el 2026-12-03 van varias, con sus tipos de dato y si la persona ya aportó ahí o en esa
+//   temática: el encabezado elige la primera que sirve para la «misión lista» (campanaCumpleRequisito, uno-mas.ts) y
+//   explica por qué la sugiere. La cifra de aportantes de hoy no elige la campaña; solo decide si se dice.
 // - Aportantes de hoy (norma social local): personas distintas que enviaron un aporte hoy a esa campaña, sin contar los
 //   invalidados, los marcados como inapropiados ni los rechazados. Solo el número agregado, nunca quiénes.
 
@@ -16,11 +18,17 @@ import { pool } from "@/lib/db";
 import { ahoraEnZona, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { CAMPANAS_PARA_TI, campanasParaTi } from "@/lib/usuarios/inicio";
 import { leerParametros } from "./parametros";
-import { UMBRAL_DE_APORTANTES_HOY, expMinimaPorAporte, expPorAporteDe } from "./uno-mas";
+import { UMBRAL_DE_APORTANTES_HOY, expMinimaPorAporte, expPorAporteDe, type CampanaParaElRequisito } from "./uno-mas";
 
-export type CampanaSugerida = {
+/** Cuántas campañas candidatas se mandan al encabezado. */
+const CAMPANAS_CANDIDATAS = 8;
+
+export type CampanaSugerida = CampanaParaElRequisito & {
   id: string;
   nombre: string;
+  tematica: string;
+  /** Por qué es «para ti»: su temática está en tus intereses o está en tu zona. */
+  motivo: "interes" | "estado" | "popular";
   /** Personas que aportaron hoy; null si son menos que el umbral (no se dice). */
   aportaronHoy: number | null;
 };
@@ -32,7 +40,8 @@ export type ExtrasDelResumen = {
   expPorFoto: { minima: number; maxima: number } | null;
   /** Lo menos que da un aporte aceptado de cualquier tipo; 0 si no hay parámetros. */
   expMinimaPorAporte: number;
-  campana: CampanaSugerida | null;
+  /** Campañas donde puede aportar, en orden de relevancia; vacío si no hay. */
+  campanas: CampanaSugerida[];
   /** Minutos que quedan del día en Tepic: lo que dura hoy para que la racha cuente. */
   minutosParaMedianoche: number;
 };
@@ -101,27 +110,55 @@ async function conCuotaLibre(usuarioId: number | string, campanaIds: number[]): 
   return new Set(rows.map((r) => r.id));
 }
 
-async function campanaSugerida(usuario: Usuario, zona: Zona): Promise<CampanaSugerida | null> {
+/** Tipos de dato de cada campaña y si la persona ya aportó en ella o en su temática (para el requisito de la misión). */
+async function datosParaElRequisito(usuarioId: number | string, campanaIds: number[]): Promise<Map<number, CampanaParaElRequisito>> {
+  const { rows } = await pool.query<{ id: number; tipos: string[]; ya_aportaste: boolean; tematica_ya_aportada: boolean }>(
+    `SELECT c.id,
+            COALESCE((SELECT array_agg(ct.tipo) FROM campana_tipos ct WHERE ct.campana_id = c.id), '{}') AS tipos,
+            EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = c.id AND a.user_id = $2) AS ya_aportaste,
+            EXISTS (SELECT 1 FROM aportes a JOIN campanas o ON o.id = a.campaign_id
+                     WHERE a.user_id = $2
+                       AND lower(COALESCE(NULLIF(o.tematica, ''), o.tag)) = lower(COALESCE(NULLIF(c.tematica, ''), c.tag))) AS tematica_ya_aportada
+       FROM campanas c
+      WHERE c.id = ANY($1::int[])`,
+    [campanaIds, usuarioId],
+  );
+  return new Map(rows.map((r) => [r.id, { tipos: r.tipos, yaAportaste: r.ya_aportaste, tematicaYaAportada: r.tematica_ya_aportada }]));
+}
+
+async function campanasSugeridas(usuario: Usuario, zona: Zona): Promise<CampanaSugerida[]> {
   try {
     const todas = await campanasParaTi(usuario, CAMPANAS_PARA_TI, { zona, sinPopulares: true });
     const libres = todas.length > 0 ? await conCuotaLibre(usuario.id, todas.map((c) => Number(c.id))) : new Set<number>();
-    const candidatas = todas.filter((c) => libres.has(Number(c.id)));
-    if (candidatas.length === 0) return null;
-    const hoy = await aportantesDeHoy(candidatas.map((c) => Number(c.id))).catch((error) => {
-      console.error("Error leyendo los aportantes de hoy", error);
-      return new Map<number, number>();
+    const candidatas = todas.filter((c) => libres.has(Number(c.id))).slice(0, CAMPANAS_CANDIDATAS);
+    if (candidatas.length === 0) return [];
+    const ids = candidatas.map((c) => Number(c.id));
+    const [hoy, requisito] = await Promise.all([
+      aportantesDeHoy(ids).catch((error) => {
+        console.error("Error leyendo los aportantes de hoy", error);
+        return new Map<number, number>();
+      }),
+      datosParaElRequisito(usuario.id, ids),
+    ]);
+    return candidatas.map((c) => {
+      const personas = hoy.get(Number(c.id)) ?? 0;
+      const datos = requisito.get(Number(c.id)) ?? { tipos: [], yaAportaste: true, tematicaYaAportada: true };
+      return {
+        ...datos,
+        id: c.id,
+        nombre: c.nombre,
+        tematica: c.tematica,
+        motivo: c.motivo,
+        aportaronHoy: personas >= UMBRAL_DE_APORTANTES_HOY ? personas : null,
+      };
     });
-    // La primera «para ti», en su orden de relevancia: la cifra de hoy no elige la campaña, solo decide si se dice.
-    const elegida = candidatas[0];
-    const personas = hoy.get(Number(elegida.id)) ?? 0;
-    return { id: elegida.id, nombre: elegida.nombre, aportaronHoy: personas >= UMBRAL_DE_APORTANTES_HOY ? personas : null };
   } catch (error) {
-    console.error("Error eligiendo la campaña sugerida del Resumen", error);
-    return null;
+    console.error("Error eligiendo las campañas sugeridas del Resumen", error);
+    return [];
   }
 }
 
 export async function obtenerExtrasDelResumen(usuario: Usuario, zona: Zona): Promise<ExtrasDelResumen> {
-  const [semana, exp, campana] = await Promise.all([expDeLaSemana(usuario.id), expDeLosAportes(), campanaSugerida(usuario, zona)]);
-  return { expDeLaSemana: semana, ...exp, campana, minutosParaMedianoche: minutosParaMedianoche() };
+  const [semana, exp, campanas] = await Promise.all([expDeLaSemana(usuario.id), expDeLosAportes(), campanasSugeridas(usuario, zona)]);
+  return { expDeLaSemana: semana, ...exp, campanas, minutosParaMedianoche: minutosParaMedianoche() };
 }

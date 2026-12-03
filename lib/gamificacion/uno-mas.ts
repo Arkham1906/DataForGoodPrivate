@@ -52,6 +52,49 @@ const MEDIDAS_DE_LOGRO_POR_APORTE: ReadonlySet<string> = new Set([
   "tipos_distintos",
 ]);
 
+/**
+ * Lo que el próximo aporte debe tener para que la misión avance (2026-12-03): un tipo de dato («foto») o algo nuevo en el
+ * periodo (un tipo, una campaña o una temática). Sin esto, «Misión lista» prometía de más: «Envía un aporte de foto» no se
+ * completa con un texto, ni «Aporta en 3 campañas distintas» con otro aporte a la misma campaña.
+ */
+export type RequisitoDelAporte = {
+  /** Tipos que cuentan; vacío si cuenta cualquiera. */
+  tipos: string[];
+  /** «tipo»: uno que no hayas enviado en el periodo; «campana» / «tematica»: una distinta o nueva para ti. */
+  novedad: "tipo" | "campana" | "tematica" | null;
+};
+
+const NOVEDAD_POR_MEDIDA: Record<string, RequisitoDelAporte["novedad"]> = {
+  tipos_distintos: "tipo",
+  campanas_distintas: "campana",
+  campanas_nuevas: "campana",
+  tematicas_distintas: "tematica",
+  tematicas_nuevas: "tematica",
+};
+
+/** El requisito del próximo aporte para una misión, o null si cuenta cualquier aporte. */
+export function requisitoDeMision(condicion: { mide: string; tipos?: string[] }): RequisitoDelAporte | null {
+  const tipos = condicion.tipos ?? [];
+  const novedad = NOVEDAD_POR_MEDIDA[condicion.mide] ?? null;
+  return tipos.length > 0 || novedad ? { tipos, novedad } : null;
+}
+
+/** Lo que se sabe de una campaña para ver si sirve a un requisito (lib/gamificacion/resumen-del-dia.ts). */
+export type CampanaParaElRequisito = { tipos: string[]; yaAportaste: boolean; tematicaYaAportada: boolean };
+
+/**
+ * ¿Un aporte a esta campaña cumple el requisito? Para «campaña» y «temática» se pide que sean nuevas para la persona (sin
+ * aportes suyos ahí ni en esa temática): así sirve igual a «distintas en el periodo» y a «nuevas». Para «tipo» no se
+ * puede saber desde la campaña: lo dice el texto de la ficha.
+ */
+export function campanaCumpleRequisito(c: CampanaParaElRequisito, r: RequisitoDelAporte | null): boolean {
+  if (!r) return true;
+  if (r.tipos.length > 0 && !r.tipos.some((t) => c.tipos.includes(t))) return false;
+  if (r.novedad === "campana" && c.yaAportaste) return false;
+  if (r.novedad === "tematica" && c.tematicaYaAportada) return false;
+  return true;
+}
+
 /** Aportes que faltan para completar una misión; null si no se puede decir en aportes o ya está completa. */
 export function aportesParaCompletarMision(
   m: Pick<MisionVigente, "mide" | "progreso" | "objetivo" | "completada" | "exigeFiltro">,

@@ -72,7 +72,7 @@ export default async function ResumenPage() {
       <EncabezadoDelResumen
         progreso={progreso}
         misiones={misiones}
-        campana={datosNuevos.campana}
+        campanas={datosNuevos.campanas}
         hoy={hoy}
         expMinimaPorAporte={datosNuevos.expMinimaPorAporte}
       />

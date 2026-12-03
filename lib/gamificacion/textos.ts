@@ -74,6 +74,15 @@ const META_DE_LOGRO: Record<string, (meta: number) => string> = {
   logros_de_enfoque: () => "Llega al primer nivel de los tres logros de enfoque",
 };
 
+/** «una foto», «un audio»: el tipo de dato con su artículo, para «con una foto o un video». */
+const UN_TIPO: Record<string, string> = {
+  foto: "una foto",
+  video: "un video",
+  audio: "un audio",
+  texto: "un texto",
+  documento: "un documento",
+};
+
 export const TEXTOS = {
   /** Íconos de información (AyudaEmergente): la etiqueta la lee el lector de pantalla; el texto aparece al abrirlo. */
   ayudas: {
@@ -914,15 +923,21 @@ export const TEXTOS = {
     barra: (hecho: number, meta: number, aportes: number | null) =>
       `${n(hecho)} de ${n(meta)}.${aportes === null ? "" : ` ${plural(aportes, "Falta", "Faltan")} ${n(aportes)} ${plural(aportes, "aporte", "aportes")}; la parte rayada es lo que sumaría el próximo.`}`,
 
-    /** Encabezado oscuro. Las frases rotan un día cada una (indiceDeFraseDelDia): título y texto van juntos. */
+    /**
+     * Encabezado oscuro. El título es siempre «Un aporte más» y la frase de abajo rota un día cada una
+     * (indiceDeFraseDelDia). Frases del tono «uno más» aprobadas en el lienzo (28 nov): la broma de «uno más» con premio
+     * de verdad, sin signos de exclamación (RNF-GAM-15: uno por pantalla como máximo).
+     */
     hero: {
+      titulo: "Un aporte más",
       frases: [
-        { titulo: "¡Un aporte más!", texto: "Mira todo lo que pasa con un aporte más." },
-        { titulo: "¡Uno más y sigues avanzando!", texto: "Mira lo que se mueve con tu próximo aporte." },
-        { titulo: "¡Casi, casi! Uno más", texto: "Un aporte, varias metas que avanzan." },
-        { titulo: "¿Listo para uno más?", texto: "Mira todo lo que se enciende con uno más." },
-        { titulo: "¡Uno más y a celebrar!", texto: "Un aporte bien hecho mueve todo esto." },
+        "Aquí no hace falta suerte: cada aporte cuenta.",
+        "Ya casi. En serio, solo uno.",
+        "Este sí trae premio. Todos lo traen.",
+        "Uno más y no te quedas con las ganas.",
       ],
+      /** Con la racha en 0 (y no es su primer aporte): la frase empuja a encenderla. */
+      sinRacha: "Uno y ya tienes racha.",
       primerAporte: { titulo: "Tu primer aporte", texto: "Con uno solo empieza tu camino." },
       racha: {
         /** Con la racha sin contar hoy: a cuánto llega si envías un aporte. */
@@ -934,12 +949,31 @@ export const TEXTOS = {
         empezar: "Empieza tu racha",
         conUnAporte: "con un aporte hoy",
       },
-      mision: { lista: "Misión lista", alAceptarse: "al aceptarse" },
+      mision: {
+        lista: "Misión lista",
+        alAceptarse: "al aceptarse",
+        /** Lo que el próximo aporte debe tener: «con una foto», «con una foto o un video», «en una campaña nueva para ti». */
+        requisito: (tipos: string[], novedad: "tipo" | "campana" | "tematica" | null) => {
+          if (tipos.length > 0) return `con ${tipos.map((t) => UN_TIPO[t] ?? t).join(" o ")}`;
+          if (novedad === "tipo") return "de un tipo nuevo";
+          if (novedad === "campana") return "en una campaña nueva para ti";
+          if (novedad === "tematica") return "en una temática nueva para ti";
+          return "";
+        },
+      },
       rango: { titulo: (numero: number) => `Rango ${n(numero)}`, yaLlevas: (cumplidos: number, total: number) => `ya llevas ${n(cumplidos)} de ${n(total)}` },
       aportar: "Aportar",
       elegirCampana: "Elige una campaña para aportar",
       /** «Calidad del agua · 18 aportaron hoy»; sin la cifra (menos del umbral) va solo el nombre. */
       campana: (nombre: string, aportaronHoy: number | null) => (aportaronHoy === null ? nombre : `${nombre} · ${n(aportaronHoy)} aportaron hoy`),
+      /** ⓘ junto a la campaña sugerida: de 1 a 3 razones (lienzo aprobado el 28 nov). */
+      porQue: {
+        etiqueta: "Por qué te sugerimos esta campaña",
+        interes: (tematica: string) => `Es de ${tematica}, uno de tus intereses.`,
+        zona: "Está en tu zona.",
+        mision: (nombre: string) => `Sirve para tu misión «${nombre}».`,
+        hoy: (personas: number) => `${n(personas)} personas aportaron hoy. Solo vemos el total, nunca quiénes.`,
+      },
     },
 
     exp: {
@@ -980,10 +1014,10 @@ export const TEXTOS = {
     },
 
     logros: {
-      titulo: "Logros por alcanzar",
-      porSubir: "por subir",
-      enTotal: (total: number) => `${n(total)} en total`,
-      aPuntoDeSubir: (cuantos: number) => `${cuantos === 1 ? "1 está muy cerca" : `${n(cuantos)} están muy cerca`} de subir`,
+      // Como las demás cifras del Resumen y en el orden que pidió el Dr.: los conseguidos (2026-12-03; antes «por alcanzar»).
+      titulo: "Logros conseguidos",
+      deTotal: (total: number) => `de ${n(total)}`,
+      aPuntoDeSubir: (cuantos: number) => `${n(cuantos)} a punto de subir`,
       verTodos: "Todos tus logros →",
       sinCerca: "Sigue aportando: tus próximos logros aparecerán aquí.",
       /** Línea de cada tarjeta: el nivel al que va. «Hacia Brote»; con nombres «Nivel 2», «Hacia el nivel 2». */

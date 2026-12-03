@@ -11,9 +11,11 @@ import { useEffect, useRef } from "react";
 
 export default function RefrescarAlVolver({ despuesDeMs = 60_000 }: { despuesDeMs?: number }) {
   const router = useRouter();
-  const ultima = useRef(Date.now());
+  // La hora de la última carga se fija al montar, no al dibujar (Date.now() en render es impuro: react-hooks/purity).
+  const ultima = useRef(0);
 
   useEffect(() => {
+    ultima.current = Date.now();
     const alVolver = () => {
       if (document.visibilityState !== "visible") return;
       if (Date.now() - ultima.current < despuesDeMs) return;
