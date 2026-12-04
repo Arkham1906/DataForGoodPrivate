@@ -4,7 +4,7 @@
 import Avatar from "@/components/ui/Avatar";
 import Link from "next/link";
 import { ChipDeEnfoque } from "@/components/gamificacion/enfoque/estilo-de-enfoque";
-import { textoDelValor, type CategoriaDeClasificacion, type Lider } from "@/lib/gamificacion/tipos";
+import { textoDelValor, type CategoriaDeLaTabla, type Lider } from "@/lib/gamificacion/tipos";
 
 export default function ListaDeLideres({
   lideres,
@@ -13,7 +13,7 @@ export default function ListaDeLideres({
   resaltarId,
 }: {
   lideres: Lider[];
-  categoria: CategoriaDeClasificacion;
+  categoria: CategoriaDeLaTabla;
   /** Lugar del primer renglón (4 si el podio muestra 3). */
   desde: number;
   resaltarId?: number;

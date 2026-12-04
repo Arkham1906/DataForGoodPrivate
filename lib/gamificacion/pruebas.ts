@@ -5,18 +5,20 @@
 //   sorpresa: pone una misión sorpresa al azar esta semana (entre las que aún no ganó), con su aviso.
 //   quitarSorpresas: borra todas las sorpresas de la persona y sus objetos, para repetir el flujo desde cero.
 //   retoReiniciar: borra el reto de hoy (el de todos, se vuelve a sortear), lo que hizo la persona en él y el potenciador
-//     que le dio. retoPaso: cumple el siguiente paso del reto en curso sin aportar. retoVencer: acaba el reloj del reto.
+//     que le dio. retoConfirmar / retoRechazar: dan por aceptados o rechazados los aportes del reto terminado de hoy (patch 14).
+//     retoCerrarPodio: cierra ya el podio de hoy en vez de esperar a las 12:00 del día siguiente. retoPaso: cumple el siguiente paso del reto en curso sin aportar. retoVencer: acaba el reloj del reto.
 
 import { pool } from "@/lib/db";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { actualizarMisiones } from "./misiones";
 import { avanzarReto } from "./reto-del-dia";
+import { cerrarPodioAhora } from "./reto-podio";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import { GRUPO_DE_LA_SORPRESA } from "./misiones-sorpresa";
 import { TEXTOS } from "./textos";
 
-export type AccionDePrueba = "reiniciar" | "sorpresa" | "quitarSorpresas" | "retoReiniciar" | "retoPaso" | "retoVencer";
-export const ACCIONES_DE_PRUEBA: readonly AccionDePrueba[] = ["reiniciar", "sorpresa", "quitarSorpresas", "retoReiniciar", "retoPaso", "retoVencer"];
+export type AccionDePrueba = "reiniciar" | "sorpresa" | "quitarSorpresas" | "retoReiniciar" | "retoPaso" | "retoVencer" | "retoConfirmar" | "retoRechazar" | "retoCerrarPodio";
+export const ACCIONES_DE_PRUEBA: readonly AccionDePrueba[] = ["reiniciar", "sorpresa", "quitarSorpresas", "retoReiniciar", "retoPaso", "retoVencer", "retoConfirmar", "retoRechazar", "retoCerrarPodio"];
 
 export function pruebasHabilitadas(): boolean {
   return process.env.PRUEBAS_DE_GAMIFICACION === "1";
@@ -53,6 +55,18 @@ export async function ejecutarPrueba(usuarioId: number, accion: AccionDePrueba):
   if (accion === "retoPaso") {
     await avanzarReto(usuarioId, "forzar");
     return "Siguiente paso del reto cumplido (si había uno en curso).";
+  }
+  if (accion === "retoConfirmar" || accion === "retoRechazar") {
+    const columna = accion === "retoConfirmar" ? "confirmado_en" : "rechazado_en";
+    const { rowCount } = await pool.query(
+      `UPDATE reto_participaciones SET ${columna} = NOW() WHERE usuario_id = $1 AND fecha = $2 AND estado = 'terminado' AND confirmado_en IS NULL AND rechazado_en IS NULL`,
+      [usuarioId, hoyEnTepic()],
+    );
+    return rowCount ? (accion === "retoConfirmar" ? "Reto de hoy confirmado (aportes aceptados)." : "Reto de hoy marcado con un aporte rechazado.") : "No hay un reto terminado sin revisar hoy.";
+  }
+  if (accion === "retoCerrarPodio") {
+    await cerrarPodioAhora(hoyEnTepic());
+    return "Podio de hoy cerrado ahora (en producción cierra a las 12:00 del día siguiente).";
   }
   if (accion === "retoVencer") {
     const { rowCount } = await pool.query(`UPDATE reto_participaciones SET vence_en = NOW() - interval '1 second' WHERE usuario_id = $1 AND estado = 'en_curso'`, [usuarioId]);

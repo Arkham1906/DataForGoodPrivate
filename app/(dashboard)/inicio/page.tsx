@@ -37,6 +37,7 @@ import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
 import RangoCompacto from "@/components/gamificacion/RangoCompacto";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import { retoDeHoy } from "@/lib/gamificacion/reto-del-dia";
+import { lineaDelPodio } from "@/lib/gamificacion/reto-podio";
 import TarjetaDelReto from "@/components/gamificacion/reto/TarjetaDelReto";
 
 export const metadata: Metadata = { title: "Inicio" };
@@ -53,10 +54,11 @@ export default async function InicioPage() {
   const usuario = await exigirUsuario();
   const mostrarBienvenida = !usuario.bienvenida_vista && (await marcarBienvenidaVista(usuario.id));
   const zona = await zonaDetectadaDe(Number(usuario.id)).catch(() => null);
-  const [resumen, progreso, reto] = await Promise.all([
+  const [resumen, progreso, reto, podioDelReto] = await Promise.all([
     obtenerResumenDeInicio(usuario, zona),
     obtenerResumenDeProgreso(usuario.id),
     retoDeHoy(Number(usuario.id)),
+    lineaDelPodio(Number(usuario.id)),
   ]);
   const miProgreso = rutaDePantalla("resumen") ?? "/progreso";
   const conParaTi = usuario.intereses.length > 0 || Boolean(usuario.state?.trim()) || zona !== null;
@@ -111,7 +113,7 @@ export default async function InicioPage() {
         </Card>
       )}
 
-      <TarjetaDelReto inicial={reto} />
+      <TarjetaDelReto inicial={reto} podio={podioDelReto} />
 
       <section aria-labelledby="inicio-resumen">
         <h2 id="inicio-resumen" className="sr-only">

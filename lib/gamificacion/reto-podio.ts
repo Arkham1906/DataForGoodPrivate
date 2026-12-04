@@ -1,0 +1,375 @@
+// Podio del Reto del día (2026-12-04; lienzo «6. Reto del día» aprobado el mismo día; patch 14). SOLO SERVIDOR.
+// Documento: claude/reto-podio-implementacion.md.
+//
+// Reglas aprobadas:
+//   - Un reto queda CONFIRMADO cuando sus 3 aportes están aceptados (`confirmado_en`). Si se rechaza alguno (`rechazado_en`)
+//     no se confirma. El potenciador no espera: se entregó al terminar (reto-del-dia.ts).
+//   - El podio de un día se cierra UNA sola vez, a las 12:00 (Tepic) del día siguiente (lib/datos/reto-del-dia.json), y ya no
+//     cambia. Entran los retos confirmados antes de esa hora; los que se aceptan después no entran al podio (la racha y la
+//     medalla Retador, en el patch 15, sí los contarán).
+//   - Orden: menos tiempo; si empatan, mejor promedio de estrellas; si siguen empatados, quien terminó antes.
+//   - La tabla muestra «Nombre I.», nunca EXP (RF-GAM-91). Quien se ocultó de líderes no aparece ni ve su ventana (RF-GAM-95).
+//     Cada persona ve su lugar, nunca «cuánto le falta» (RF-GAM-93).
+//   - El cierre es perezoso e idempotente: lo hace la primera lectura posterior a las 12:00 (`cerrarPodiosPendientes`).
+
+import { pool } from "@/lib/db";
+import { hoyEnTepic, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
+import {
+  SQL_PERSONA_ELEGIBLE,
+  aLider,
+  estaOcultoEnLideres,
+} from "./clasificacion";
+import { LIDERES_POR_PAGINA, nombreParaMostrar, type Lider } from "./tipos";
+import {
+  HORA_DE_CIERRE,
+  type FilaDelPodio,
+  type LineaDelPodio,
+  type ResumenDelPodio,
+} from "./reto-tipos";
+
+type Consulta = Pick<import("pg").PoolClient, "query">;
+
+/** Instante de cierre del podio de `d.fecha`: las 12:00 del día siguiente en Tepic. Constantes: no vienen de la persona. */
+const sqlCierre = (alias: string) =>
+  `(((${alias}.fecha + 1) + make_interval(hours => ${HORA_DE_CIERRE})) AT TIME ZONE '${ZONA_DE_CAMPANAS}')`;
+
+type PasoConAporte = { aporteId?: string | null };
+
+/**
+ * Mira los aportes de un reto terminado: con los 3 aceptados lo confirma; con alguno rechazado lo marca. Dentro de la
+ * transacción de quien llama. Un reto con pasos sin aporte (herramientas de prueba) no se confirma solo.
+ */
+export async function reevaluarConfirmacion(
+  client: Consulta,
+  participacionId: number,
+): Promise<void> {
+  const { rows } = await client.query<{
+    pasos: PasoConAporte[];
+    terminado_en: string | null;
+  }>(
+    `SELECT pasos, terminado_en FROM reto_participaciones
+      WHERE id = $1 AND estado = 'terminado' AND confirmado_en IS NULL AND rechazado_en IS NULL FOR UPDATE`,
+    [participacionId],
+  );
+  const fila = rows[0];
+  if (!fila) return;
+  const ids = fila.pasos
+    .map((p) => p.aporteId)
+    .filter((id): id is string => !!id);
+  if (ids.length === 0 || ids.length < fila.pasos.length) return;
+  const aportes = await client.query<{
+    status: string;
+    reviewed_at: string | null;
+  }>(`SELECT status, reviewed_at FROM aportes WHERE id = ANY($1::int[])`, [
+    ids.map(Number),
+  ]);
+  if (aportes.rows.some((a) => a.status === "rechazado")) {
+    await client.query(
+      `UPDATE reto_participaciones SET rechazado_en = NOW() WHERE id = $1`,
+      [participacionId],
+    );
+    return;
+  }
+  if (
+    aportes.rows.length === ids.length &&
+    aportes.rows.every((a) => a.status === "aceptado")
+  ) {
+    // La hora real en que quedó aceptado el último aporte, o la de terminar si ya lo estaban todos.
+    await client.query(
+      `UPDATE reto_participaciones
+          SET confirmado_en = GREATEST(terminado_en, COALESCE((SELECT MAX(reviewed_at) FROM aportes WHERE id = ANY($2::int[])), terminado_en))
+        WHERE id = $1`,
+      [participacionId, ids.map(Number)],
+    );
+  }
+}
+
+/** Una decisión sobre un aporte: si era de un reto terminado sin confirmar, se revisa. Nunca lanza: la revisión ya está guardada. */
+export async function revisarRetoDelAporte(
+  usuarioId: number,
+  aporteId: string | number,
+): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows } = await client.query<{ id: number }>(
+      `SELECT id FROM reto_participaciones
+        WHERE usuario_id = $1 AND estado = 'terminado' AND confirmado_en IS NULL AND rechazado_en IS NULL
+          AND pasos @> jsonb_build_array(jsonb_build_object('aporteId', $2::text))`,
+      [usuarioId, String(aporteId)],
+    );
+    for (const fila of rows) await reevaluarConfirmacion(client, fila.id);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error(`Error confirmando el reto del aporte ${aporteId}`, error);
+  } finally {
+    client.release();
+  }
+}
+
+/** Cierra el podio de una fecha una sola vez; si otro proceso ya lo cerró, no hace nada. */
+async function cerrarPodio(fecha: string): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const marca = await client.query(
+      `INSERT INTO reto_podio_cierres (fecha) VALUES ($1) ON CONFLICT (fecha) DO NOTHING RETURNING fecha`,
+      [fecha],
+    );
+    if (!marca.rowCount) return void (await client.query("ROLLBACK"));
+    const dentro = await client.query(
+      `INSERT INTO reto_podio (fecha, usuario_id, orden, segundos, estrellas)
+       SELECT $1::date, x.usuario_id,
+              ROW_NUMBER() OVER (ORDER BY x.segundos, x.estrellas DESC NULLS LAST, x.terminado_en, x.usuario_id),
+              x.segundos, x.estrellas
+         FROM (SELECT p.usuario_id, p.segundos_totales AS segundos, p.terminado_en,
+                      (SELECT ROUND(AVG(a.calificacion), 2)
+                         FROM jsonb_array_elements(p.pasos) e JOIN aportes a ON a.id = NULLIF(e->>'aporteId', '')::int) AS estrellas
+                 FROM reto_participaciones p JOIN reto_dia d ON d.fecha = p.fecha
+                WHERE p.fecha = $1 AND p.estado = 'terminado' AND p.segundos_totales IS NOT NULL
+                  AND p.confirmado_en IS NOT NULL AND p.confirmado_en < ${sqlCierre("d")}) x`,
+      [fecha],
+    );
+    await client.query(
+      `UPDATE reto_podio_cierres SET participantes = $2 WHERE fecha = $1`,
+      [fecha, dentro.rowCount ?? 0],
+    );
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** Solo herramientas de prueba (lib/gamificacion/pruebas.ts): cierra el podio de esa fecha sin esperar a las 12:00 del día siguiente. */
+export async function cerrarPodioAhora(fecha: string): Promise<void> {
+  await cerrarPodio(fecha);
+}
+
+/** Cierra los podios cuya hora ya pasó y siguen abiertos. Nunca lanza. */
+export async function cerrarPodiosPendientes(): Promise<void> {
+  try {
+    const { rows } = await pool.query<{ fecha: string }>(
+      `SELECT d.fecha::text AS fecha FROM reto_dia d
+        WHERE ${sqlCierre("d")} <= NOW() AND NOT EXISTS (SELECT 1 FROM reto_podio_cierres c WHERE c.fecha = d.fecha)
+        ORDER BY d.fecha`,
+    );
+    for (const { fecha } of rows) await cerrarPodio(fecha);
+  } catch (error) {
+    console.error("Error cerrando el podio del reto del día", error);
+  }
+}
+
+/** Fecha del último podio cerrado, o null si aún no hay ninguno. */
+export async function ultimoPodioCerrado(): Promise<string | null> {
+  const { rows } = await pool.query<{ fecha: string }>(
+    `SELECT fecha::text AS fecha FROM reto_podio_cierres ORDER BY fecha DESC LIMIT 1`,
+  );
+  return rows[0]?.fecha ?? null;
+}
+
+/** El podio cerrado de una fecha sin quien se ocultó: las 3 primeras personas y el lugar de `usuarioId`. */
+export async function resumenDelPodio(
+  fecha: string,
+  usuarioId: number,
+): Promise<ResumenDelPodio> {
+  const { rows } = await pool.query<{
+    id: number;
+    nombre: string;
+    apellidos: string;
+    segundos: number;
+    lugar: number;
+    de: number;
+  }>(
+    `WITH r AS (
+       SELECT p.usuario_id, p.segundos, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar, (COUNT(*) OVER ())::int AS de
+         FROM reto_podio p JOIN usuarios u ON u.id = p.usuario_id
+        WHERE p.fecha = $1 AND ${SQL_PERSONA_ELEGIBLE}
+     )
+     SELECT u.id, u.nombre, u.apellidos, r.segundos, r.lugar, r.de
+       FROM r JOIN usuarios u ON u.id = r.usuario_id
+      WHERE r.lugar <= 3 OR r.usuario_id = $2
+      ORDER BY r.lugar`,
+    [fecha, usuarioId],
+  );
+  const filas: FilaDelPodio[] = rows.map((f) => ({
+    usuarioId: f.id,
+    nombre: nombreParaMostrar(f.nombre, f.apellidos),
+    lugar: f.lugar,
+    segundos: f.segundos,
+    esYo: f.id === usuarioId,
+  }));
+  const yo = filas.find((f) => f.esYo);
+  return {
+    fecha,
+    de: rows[0]?.de ?? 0,
+    lideres: filas.filter((f) => f.lugar <= 3),
+    yo: yo ? { lugar: yo.lugar, segundos: yo.segundos } : null,
+  };
+}
+
+/**
+ * «Así quedó el podio»: la ventana del último podio cerrado para quien terminó ese reto, entró y aún no la ve. Solo del
+ * último cierre (no se acumulan días sin abrir la app). null si no toca o la persona no aparece (se ocultó).
+ */
+export async function ventanaDelPodio(
+  usuarioId: number,
+): Promise<ResumenDelPodio | null> {
+  await cerrarPodiosPendientes();
+  const { rows } = await pool.query<{ fecha: string }>(
+    `SELECT c.fecha::text AS fecha
+       FROM reto_podio_cierres c
+       JOIN reto_participaciones p ON p.fecha = c.fecha AND p.usuario_id = $1
+      WHERE c.fecha = (SELECT MAX(fecha) FROM reto_podio_cierres)
+        AND p.estado = 'terminado' AND p.podio_visto_en IS NULL
+        AND EXISTS (SELECT 1 FROM reto_podio rp WHERE rp.fecha = c.fecha AND rp.usuario_id = $1)`,
+    [usuarioId],
+  );
+  if (!rows[0]) return null;
+  const resumen = await resumenDelPodio(rows[0].fecha, usuarioId);
+  return resumen.yo ? resumen : null;
+}
+
+/** Marca vista la ventana del podio de esa fecha (solo de la persona y solo una vez). */
+export async function marcarPodioVisto(
+  usuarioId: number,
+  fecha: string,
+): Promise<void> {
+  await pool.query(
+    `UPDATE reto_participaciones SET podio_visto_en = NOW() WHERE usuario_id = $1 AND fecha = $2 AND podio_visto_en IS NULL`,
+    [usuarioId, fecha],
+  );
+}
+
+/**
+ * La línea de Inicio sobre el podio: del reto terminado más reciente de hoy o de ayer. null si no hay, si ya pasó de
+ * ayer o si la persona se ocultó de líderes (RF-GAM-95).
+ */
+export async function lineaDelPodio(
+  usuarioId: number,
+): Promise<LineaDelPodio | null> {
+  try {
+    await cerrarPodiosPendientes();
+    const hoy = hoyEnTepic();
+    const { rows } = await pool.query<{
+      fecha: string;
+      confirmado: boolean;
+      rechazado: boolean;
+      cerrado: boolean;
+      en_podio: boolean;
+      dias: number;
+    }>(
+      `SELECT p.fecha::text AS fecha, p.confirmado_en IS NOT NULL AS confirmado, p.rechazado_en IS NOT NULL AS rechazado,
+              EXISTS (SELECT 1 FROM reto_podio_cierres c WHERE c.fecha = p.fecha) AS cerrado,
+              EXISTS (SELECT 1 FROM reto_podio rp WHERE rp.fecha = p.fecha AND rp.usuario_id = p.usuario_id) AS en_podio,
+              ($2::date - p.fecha)::int AS dias
+         FROM reto_participaciones p
+        WHERE p.usuario_id = $1 AND p.estado = 'terminado' AND p.fecha >= $2::date - 1
+        ORDER BY p.fecha DESC LIMIT 1`,
+      [usuarioId, hoy],
+    );
+    const fila = rows[0];
+    if (!fila || (await estaOcultoEnLideres(usuarioId))) return null;
+    const base = { fecha: fila.fecha, cierraHoy: fila.dias > 0 };
+    if (!fila.cerrado) {
+      return {
+        ...base,
+        caso: fila.rechazado
+          ? "rechazado"
+          : fila.confirmado
+            ? "espera_cierre"
+            : "en_revision",
+      };
+    }
+    if (fila.en_podio) {
+      const resumen = await resumenDelPodio(fila.fecha, usuarioId);
+      return resumen.yo
+        ? { ...base, caso: "en_podio", lugar: resumen.yo.lugar, de: resumen.de }
+        : null;
+    }
+    return {
+      ...base,
+      caso: fila.rechazado
+        ? "rechazado"
+        : fila.confirmado
+          ? "tarde"
+          : "no_alcanzo",
+    };
+  } catch (error) {
+    console.error(
+      `Error leyendo la línea del podio del usuario ${usuarioId}`,
+      error,
+    );
+    return null;
+  }
+}
+
+export type ClasificacionDelReto = {
+  /** Fecha del reto cuyos resultados se muestran; null si todavía no se cierra ningún podio. */
+  fecha: string | null;
+  lideres: Lider[];
+  total: number;
+  /** Dónde quedó quien mira (sin «cuánto falta»: RF-GAM-93); null si no aparece. */
+  yo: { lugar: number } | null;
+  /** Hay un podio más reciente que aún no se cierra (sale a las 12:00). */
+  haySiguiente: boolean;
+};
+
+/** La tabla de «Reto del día»: el último podio cerrado, paginado, sin quien se ocultó. */
+export async function obtenerClasificacionDelReto(opciones: {
+  pagina?: number;
+  usuarioId: number;
+}): Promise<ClasificacionDelReto> {
+  const vacio: ClasificacionDelReto = {
+    fecha: null,
+    lideres: [],
+    total: 0,
+    yo: null,
+    haySiguiente: false,
+  };
+  try {
+    await cerrarPodiosPendientes();
+    const fecha = await ultimoPodioCerrado();
+    const siguiente = await pool.query<{ hay: boolean }>(
+      `SELECT EXISTS (SELECT 1 FROM reto_dia d WHERE NOT EXISTS (SELECT 1 FROM reto_podio_cierres c WHERE c.fecha = d.fecha)) AS hay`,
+    );
+    const haySiguiente = !!siguiente.rows[0]?.hay;
+    if (!fecha) return { ...vacio, haySiguiente };
+    const pagina = Math.max(1, Math.floor(opciones.pagina ?? 1));
+    const { rows } = await pool.query<{
+      id: number;
+      nombre: string;
+      apellidos: string;
+      avatar: string | null;
+      avatar_foto: string | null;
+      valor: number;
+      lugar: number;
+      total: number;
+    }>(
+      `WITH r AS (
+         SELECT p.usuario_id, p.segundos, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar, (COUNT(*) OVER ())::int AS total
+           FROM reto_podio p JOIN usuarios u ON u.id = p.usuario_id
+          WHERE p.fecha = $1 AND ${SQL_PERSONA_ELEGIBLE}
+       )
+       SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, r.segundos AS valor, r.lugar, r.total
+         FROM r JOIN usuarios u ON u.id = r.usuario_id
+        ORDER BY r.lugar
+        LIMIT $2 OFFSET $3`,
+      [fecha, LIDERES_POR_PAGINA, (pagina - 1) * LIDERES_POR_PAGINA],
+    );
+    const yo = await resumenDelPodio(fecha, opciones.usuarioId);
+    return {
+      fecha,
+      lideres: rows.map((f) => aLider({ ...f, valor: f.valor }, "reto")),
+      total: rows[0]?.total ?? yo.de,
+      yo: yo.yo ? { lugar: yo.yo.lugar } : null,
+      haySiguiente,
+    };
+  } catch (error) {
+    console.error("Error leyendo la clasificación del reto del día", error);
+    return vacio;
+  }
+}

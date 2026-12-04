@@ -5,7 +5,7 @@
 import Avatar from "@/components/ui/Avatar";
 import Link from "next/link";
 import { ChipDeEnfoque } from "@/components/gamificacion/enfoque/estilo-de-enfoque";
-import { textoDelValor, type CategoriaDeClasificacion, type Lider } from "@/lib/gamificacion/tipos";
+import { textoDelValor, type CategoriaDeLaTabla, type Lider } from "@/lib/gamificacion/tipos";
 
 /** Por lugar: orden visual en escritorio (2.º, 1.º, 3.º), alto del escalón y colores (oro, plata, bronce). */
 const LUGAR = [
@@ -14,7 +14,7 @@ const LUGAR = [
   { orden: "sm:order-3", escalon: "sm:h-14", color: "bg-error-100 text-error-800 border-error-200", medalla: "3.º" },
 ];
 
-export default function Podio({ lideres, categoria, resaltarId }: { lideres: Lider[]; categoria: CategoriaDeClasificacion; resaltarId?: number; }) {
+export default function Podio({ lideres, categoria, resaltarId }: { lideres: Lider[]; categoria: CategoriaDeLaTabla; resaltarId?: number; }) {
   return (
     <ol className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-center sm:gap-4" aria-label="Podio">
       {lideres.slice(0, LUGAR.length).map((lider, i) => {

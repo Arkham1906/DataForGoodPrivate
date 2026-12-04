@@ -20,6 +20,22 @@ export const CATEGORIAS_DE_CLASIFICACION: { valor: CategoriaDeClasificacion; eti
 ];
 
 /**
+ * Las categorías de Clasificación global (la pestaña de Mi progreso): las de la landing y «Reto del día» (patch 14, 2026-12-04).
+ * La landing no la usa: su tabla solo tiene las tres de arriba.
+ */
+export type CategoriaDeLaTabla = CategoriaDeClasificacion | "reto";
+
+export const CATEGORIAS_DE_LA_CLASIFICACION: { valor: CategoriaDeLaTabla; etiqueta: string }[] = [
+  ...CATEGORIAS_DE_CLASIFICACION,
+  { valor: "reto", etiqueta: "Reto del día" },
+];
+
+/** Valida el `?categoria=` de la pestaña Líderes: cualquier otro valor cae en «aportes» (el viejo «nivel» lleva a «rango»). */
+export function categoriaDeLaTabla(valor: string | undefined): CategoriaDeLaTabla {
+  return valor === "reto" ? "reto" : categoriaValida(valor);
+}
+
+/**
  * Periodo de la tabla de la landing (2026-11-12, a pedido del usuario). Los aportes cuentan por la fecha
  * en que se aprobaron, en hora de Tepic: "dia" desde las 00:00 de hoy, "mes" desde el día 1 y "anio"
  * desde el 1 de enero. El rango es acumulado: no cambia con el periodo.
@@ -83,8 +99,10 @@ export type TablaDeLideres = {
 /** La tabla de la landing armada para cada periodo; el cliente cambia de periodo sin recargar. */
 export type TablasPorPeriodo = Record<PeriodoDeClasificacion, TablaDeLideres>;
 
-/** Texto del valor de un líder en cada categoría ("12 aportes", "Rango 5"). */
-export function textoDelValor(categoria: CategoriaDeClasificacion, valor: number): string {
+/** Texto del valor de un líder en cada categoría ("12 aportes", "Rango 5", "12:34 min"). */
+export function textoDelValor(categoria: CategoriaDeLaTabla, valor: number): string {
+  // «Reto del día»: el valor son los segundos que tardó («12:34 min»).
+  if (categoria === "reto") return `${String(Math.floor(valor / 60)).padStart(2, "0")}:${String(valor % 60).padStart(2, "0")} min`;
   const n = new Intl.NumberFormat("es-MX").format(valor);
   if (categoria === "rango") return `Rango ${n}`;
   return `${n} ${valor === 1 ? "aporte" : "aportes"}`;

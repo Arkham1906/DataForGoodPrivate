@@ -14,9 +14,11 @@
 // (ayudas.rango) y que un nivel de medalla no se pierde (ayudas.medallas).
 
 import { ENFOQUE_ACTIVO } from "./enfoque-activo";
+import { HORA_DE_CIERRE } from "./reto-tipos";
 
 const nf = new Intl.NumberFormat("es-MX");
 const n = (valor: number) => nf.format(valor);
+const MESES_DEL_PODIO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 /** Multiplicadores y factores con al menos un decimal, como en el SRS: ×1.0, ×1.25, ×2.0. */
 const nfDecimal = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 const d = (valor: number) => nfDecimal.format(valor);
@@ -1238,6 +1240,51 @@ export const TEXTOS = {
       texto: (cumplidos: number, total: number) => `Cumpliste ${n(cumplidos)} de ${n(total)} pasos. Esos aportes cuentan igual para ti.`,
       manana: "Mañana hay otro reto.",
       cerrar: "Entendido",
+    },
+    /** Podio del reto (patch 14): cierra una sola vez, a las 12:00 del día siguiente. */
+    podio: {
+      hora: `${HORA_DE_CIERRE}:00`,
+      /** «2 de diciembre» desde «2026-12-02». */
+      fecha: (iso: string) => {
+        const [, mes, dia] = iso.split("-").map(Number);
+        return `${dia} de ${MESES_DEL_PODIO[mes - 1]}`;
+      },
+      /** «3 de diciembre» desde la fecha del reto: el día en que se cierra. */
+      fechaDeCierre: (iso: string) => {
+        const [anio, mes, dia] = iso.split("-").map(Number);
+        const siguiente = new Date(Date.UTC(anio, mes - 1, dia + 1));
+        return `${siguiente.getUTCDate()} de ${MESES_DEL_PODIO[siguiente.getUTCMonth()]}`;
+      },
+      ventana: {
+        titulo: "Así quedó el podio",
+        antetitulo: (fecha: string) => `Reto del ${fecha}`,
+        lugar: (lugar: number, de: number) => (de <= 1 ? "Fuiste la única persona en el podio de ese día." : `Vas ${n(lugar)}.º entre ${n(de)} personas.`),
+        vacio: "Nadie más terminó ese reto a tiempo.",
+        clasificacion: "Ver clasificación",
+        hoy: "Ver el reto de hoy",
+        lugarAria: (lugar: number) => `Lugar ${n(lugar)}`,
+        tu: "Tú",
+      },
+      tabla: {
+        ayuda: "Gana quien termina el reto en menos tiempo, con sus tres aportes ya aceptados.",
+        resultados: (fecha: string, cierre: string, hora: string) => `Resultados del ${fecha} · cerrado el ${cierre} a las ${hora}`,
+        siguiente: (hora: string) => `El siguiente podio se cierra a las ${hora}.`,
+        vacio: (hora: string) => `Todavía no se cierra ningún podio del reto. Cada uno se cierra a las ${hora} del día siguiente.`,
+        sinNadie: "Nadie quedó en el podio de ese día.",
+        tuLugar: (lugar: number) => `Quedaste ${n(lugar)}.º en este reto.`,
+        aria: "Reto del día",
+      },
+      linea: {
+        en_revision: (cierraHoy: boolean, hora: string) =>
+          `Tu reto está en revisión: si lo aceptan antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"}, entra al podio.`,
+        espera_cierre: (cierraHoy: boolean, hora: string) =>
+          `Tu reto está confirmado. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
+        rechazado: "Uno de tus aportes del reto no se aceptó, así que no entra al podio.",
+        en_podio: (lugar: number) => `Ayer quedaste ${n(lugar)}.º en el reto.`,
+        tarde: "Tu reto se aceptó después del cierre, así que no entra al podio de ese día.",
+        no_alcanzo: "Tu reto no alcanzó a revisarse antes del cierre, así que no entra al podio de ese día.",
+        ver: "Ver clasificación",
+      },
     },
     tarjeta: {
       disponible: (pasos: number, minutos: number) => `${n(pasos)} pasos en ${n(minutos)} minutos`,

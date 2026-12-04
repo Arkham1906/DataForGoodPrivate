@@ -21,15 +21,16 @@ import Button from "@/components/ui/Button";
 import ListaDeLideres from "@/components/gamificacion/ListaDeLideres";
 import Podio from "@/components/gamificacion/Podio";
 import { estaOcultoEnLideres, obtenerClasificacion, obtenerTematicasConLideres } from "@/lib/gamificacion/clasificacion";
+import { obtenerClasificacionDelReto } from "@/lib/gamificacion/reto-podio";
 import { enfoquesActivos } from "@/lib/gamificacion/enfoque";
 import { IconoDeEnfoque } from "@/components/gamificacion/enfoque/estilo-de-enfoque";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
-    CATEGORIAS_DE_CLASIFICACION,
+    CATEGORIAS_DE_LA_CLASIFICACION,
     LIDERES_POR_PAGINA,
     LUGARES_DEL_PODIO,
-    categoriaValida,
-    type CategoriaDeClasificacion,
+    categoriaDeLaTabla,
+    type CategoriaDeLaTabla,
 } from "@/lib/gamificacion/tipos";
 import { exigirUsuario } from "@/lib/session";
 
@@ -46,7 +47,7 @@ type Busqueda = Record<string, string | undefined>;
 const RUTA = "/progreso/leaderboard";
 
 /** Arma la ruta de la tabla con la categoría, la temática, el enfoque y la página (lo que sea el valor por defecto se omite). */
-function enlaceA(categoria: CategoriaDeClasificacion, tematica: string | undefined, pagina: number, enfoque?: string): string {
+function enlaceA(categoria: CategoriaDeLaTabla, tematica: string | undefined, pagina: number, enfoque?: string): string {
     const params = new URLSearchParams();
     if (categoria !== "aportes") params.set("categoria", categoria);
     if (categoria === "tematica" && tematica) params.set("tematica", tematica);
@@ -58,7 +59,7 @@ function enlaceA(categoria: CategoriaDeClasificacion, tematica: string | undefin
 
 export default async function LideresPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
     const sp = await searchParams;
-    const categoria = categoriaValida(sp.categoria);
+    const categoria = categoriaDeLaTabla(sp.categoria);
     const paginaPedida = Math.max(1, Number.parseInt(sp.pagina ?? "1", 10) || 1);
 
     const [tematicas, sesion, enfoques] = await Promise.all([
@@ -73,12 +74,19 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
     // Una temática que no está en la lista (o ninguna) cae en la primera.
     const tematica = categoria === "tematica" ? (tematicas.find((t) => t === sp.tematica) ?? tematicas[0]) : undefined;
 
-    let { lideres, total } = await obtenerClasificacion({ categoria, tematica, enfoque: enfoque?.clave, pagina: paginaPedida, consultaUsuarioId: sesion.id });
+    // «Reto del día» (patch 14): el último podio cerrado; el resto de las categorías, la clasificación de siempre.
+    const datosDelReto = categoria === "reto" ? await obtenerClasificacionDelReto({ pagina: paginaPedida, usuarioId: Number(sesion.id) }) : null;
+    const clasificacion = categoria === "reto" ? null : categoria;
+    let { lideres, total } = datosDelReto
+        ? { lideres: datosDelReto.lideres, total: datosDelReto.total }
+        : await obtenerClasificacion({ categoria: clasificacion!, tematica, enfoque: enfoque?.clave, pagina: paginaPedida, consultaUsuarioId: sesion.id });
     const paginas = Math.max(1, Math.ceil(total / LIDERES_POR_PAGINA));
     const pagina = Math.min(paginaPedida, paginas);
     // Si pidió una página que no existe (p. ej. ?pagina=99), se muestra la última.
     if (pagina !== paginaPedida && total > 0) {
-        ({ lideres, total } = await obtenerClasificacion({ categoria, tematica, enfoque: enfoque?.clave, pagina, consultaUsuarioId: sesion.id }));
+        ({ lideres, total } = datosDelReto
+            ? await obtenerClasificacionDelReto({ pagina, usuarioId: Number(sesion.id) })
+            : await obtenerClasificacion({ categoria: clasificacion!, tematica, enfoque: enfoque?.clave, pagina, consultaUsuarioId: sesion.id }));
     }
 
     const primerLugar = (pagina - 1) * LIDERES_POR_PAGINA + 1;
@@ -99,6 +107,8 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                         Cada rango se gana con aportes aceptados.
                         <Ayuda concepto="lideresPorRango" />
                     </>
+                ) : categoria === "reto" ? (
+                    TEXTOS.reto.podio.tabla.ayuda
                 ) : (
                     "Solo cuentan los aportes aprobados, desde siempre."
                 )}
@@ -119,7 +129,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                 {/* Categorías arriba; el filtro de cada una (enfoque o temática) en su propio renglón, debajo. */}
                 <div className="flex max-w-full flex-col items-center gap-2 rounded-[18px] bg-white p-2 shadow-sm">
                 <nav aria-label="Categoría" className="flex max-w-full gap-1.5 overflow-x-auto">
-                    {CATEGORIAS_DE_CLASIFICACION.map((c) => (
+                    {CATEGORIAS_DE_LA_CLASIFICACION.map((c) => (
                     <Link
                         key={c.valor}
                         href={enlaceA(c.valor, undefined, 1)}
@@ -180,9 +190,22 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
             </FranjaDeCampo>
 
             <section className="mt-6 rounded-[18px] bg-system-100 p-4 md:p-8" aria-label="Clasificación">
+            {datosDelReto?.fecha && (
+                <div className="mb-4 text-center">
+                <p className="text-[13px] font-semibold text-system-800">
+                    {TEXTOS.reto.podio.tabla.resultados(TEXTOS.reto.podio.fecha(datosDelReto.fecha), TEXTOS.reto.podio.fechaDeCierre(datosDelReto.fecha), TEXTOS.reto.podio.hora)}
+                </p>
+                {datosDelReto.yo && <p className="mt-1 text-[13px] text-system-700">{TEXTOS.reto.podio.tabla.tuLugar(datosDelReto.yo.lugar)}</p>}
+                {datosDelReto.haySiguiente && <p className="mt-1 text-[12.5px] text-system-600">{TEXTOS.reto.podio.tabla.siguiente(TEXTOS.reto.podio.hora)}</p>}
+                </div>
+            )}
             {total === 0 ? (
                 <p className="rounded-lg bg-white p-4 text-center text-[13px] text-system-600">
-                {categoria === "rango"
+                {categoria === "reto"
+                    ? datosDelReto?.fecha
+                        ? TEXTOS.reto.podio.tabla.sinNadie
+                        : TEXTOS.reto.podio.tabla.vacio(TEXTOS.reto.podio.hora)
+                    : categoria === "rango"
                     ? enfoque
                         ? TEXTOS.lideres.vacioPorEnfoque(enfoque.nombre)
                         : "Todavía nadie ha subido de rango. ¡El primer lugar está libre!"

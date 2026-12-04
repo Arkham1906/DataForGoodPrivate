@@ -8,15 +8,17 @@
 //   - Todos tienen el mismo reto, pero los pasos de cada persona se arman al empezar: si una campaña no le sirve (la creó
 //     ella, está baneada, ya llegó a su cuota, el tipo ya no tiene lugar) se cambia por otra equivalente.
 //   - El reloj es el de la base de datos (RNF-GAM-12): `vence_en` se fija con NOW() y se vence al leer.
-//   - Sin culpa: si se acaba el tiempo solo se dice, no resta nada. La racha del reto, el podio y la medalla Retador
-//     quedan para los patches 14 y 15.
-//   - Cada paso cuenta al enviar el aporte (la confirmación por revisión llega en el patch 14).
+//   - Sin culpa: si se acaba el tiempo solo se dice, no resta nada. La racha del reto y la medalla Retador quedan para el
+//     patch 15.
+//   - Cada paso cuenta al enviar el aporte y el potenciador llega al terminar. Que el reto «cuente» para el podio lo decide la
+//     revisión: con los 3 aportes aceptados queda confirmado (patch 14; reto-podio.ts).
 
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import { idsDeCampanasConBaneo } from "@/lib/campanas/baneos";
 import { entregarPotenciadorDelReto } from "./inventario";
+import { marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
 import type {
   CelebracionDelReto,
   MomentoDelReto,
@@ -409,6 +411,8 @@ export async function avanzarReto(
         WHERE id = $1`,
       [fila.id, JSON.stringify(pasos), recompensa],
     );
+    // Si quien revisa ya había aceptado los 3 aportes (o rechazado alguno), la confirmación queda al terminar.
+    await reevaluarConfirmacion(client, fila.id);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -441,14 +445,28 @@ export async function celebracionesDelReto(
         ORDER BY p.fecha DESC LIMIT 2`,
       [usuarioId],
     );
-    const salida: CelebracionDelReto[] = rows.reverse().map((r) => ({
+    const salida: CelebracionDelReto[] = [];
+    // «Así quedó el podio» del reto de ayer va primero: es lo más viejo y antecede al reto de hoy.
+    const podio = await ventanaDelPodio(usuarioId);
+    if (podio) {
+      salida.push({
+        momento: "podio",
+        fecha: podio.fecha,
+        minutos: 0,
+        pasos: [],
+        segundosTotales: podio.yo?.segundos ?? null,
+        recompensa: null,
+        podio,
+      });
+    }
+    salida.push(...rows.reverse().map((r) => ({
       momento: r.estado,
       fecha: r.fecha,
       minutos: r.minutos,
       pasos: aPasos(r.pasos),
       segundosTotales: r.segundos_totales,
       recompensa: r.recompensa,
-    }));
+    })));
     const hoy = await retoDeHoy(usuarioId);
     if (hoy.estado === "disponible") {
       const participacion = await leerParticipacion(pool, usuarioId, hoy.fecha);
@@ -479,7 +497,9 @@ export async function marcarRetoVisto(
   vistos: RetoVisto[],
 ): Promise<void> {
   for (const visto of vistos) {
-    if (visto.momento === "ventana") {
+    if (visto.momento === "podio") {
+      await marcarPodioVisto(usuarioId, visto.fecha);
+    } else if (visto.momento === "ventana") {
       // La fila nace aquí si «Más tarde» llega antes que «Empezar»; solo si el reto de esa fecha existe.
       await pool.query(
         `INSERT INTO reto_participaciones (fecha, usuario_id, ventana_vista_en)
@@ -488,7 +508,7 @@ export async function marcarRetoVisto(
         [visto.fecha, usuarioId],
       );
     } else {
-      const momento: MomentoDelReto = visto.momento;
+      const momento: Exclude<MomentoDelReto, "podio" | "ventana"> = visto.momento;
       await pool.query(
         `UPDATE reto_participaciones SET celebrado_en = NOW()
           WHERE usuario_id = $1 AND fecha = $2 AND estado = $3 AND celebrado_en IS NULL`,

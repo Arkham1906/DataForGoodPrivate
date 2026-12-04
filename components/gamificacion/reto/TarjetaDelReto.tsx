@@ -5,17 +5,34 @@
 // servidor al abrir la página; el reloj corre solo (useReto).
 
 import { useState } from "react";
+import Link from "next/link";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import ListaDePasos from "./ListaDePasos";
 import { RUTA_DEL_RETO, avisarCambioDelReto, useReto } from "./useReto";
-import type { RetoDeHoy } from "@/lib/gamificacion/reto-tipos";
+import { type LineaDelPodio, type RetoDeHoy } from "@/lib/gamificacion/reto-tipos";
 
 const T = TEXTOS.reto;
 
-export default function TarjetaDelReto({ inicial }: { inicial: RetoDeHoy }) {
+/** La línea sobre el podio (patch 14): revisión, cierre o lugar. Sin cuánto falta (RF-GAM-93). */
+function textoDeLaLinea(linea: LineaDelPodio): string {
+  const L = T.podio.linea;
+  const hora = T.podio.hora;
+  switch (linea.caso) {
+    case "en_revision":
+      return L.en_revision(linea.cierraHoy, hora);
+    case "espera_cierre":
+      return L.espera_cierre(linea.cierraHoy, hora);
+    case "en_podio":
+      return L.en_podio(linea.lugar ?? 0);
+    default:
+      return L[linea.caso];
+  }
+}
+
+export default function TarjetaDelReto({ inicial, podio = null }: { inicial: RetoDeHoy; podio?: LineaDelPodio | null }) {
   const { reto, segundos, recargar } = useReto(inicial);
   const [enviando, setEnviando] = useState(false);
-  if (!reto || reto.estado === "sin_reto") return null;
+  if (!reto || (reto.estado === "sin_reto" && !podio)) return null;
 
   const empezar = async () => {
     setEnviando(true);
@@ -39,7 +56,9 @@ export default function TarjetaDelReto({ inicial }: { inicial: RetoDeHoy }) {
         ? T.tarjeta.enCurso(reto.cumplidos, reto.pasos.length)
         : reto.estado === "terminado"
           ? T.tarjeta.terminado(T.tiempo(reto.segundosTotales ?? 0))
-          : T.tarjeta.vencido;
+          : reto.estado === "vencido"
+            ? T.tarjeta.vencido
+            : null;
 
   return (
     <section
@@ -51,7 +70,7 @@ export default function TarjetaDelReto({ inicial }: { inicial: RetoDeHoy }) {
           <h2 className="text-[16px] font-extrabold text-system-900">
             {T.nombre}
           </h2>
-          <p className="text-[13.5px] text-system-700">{resumen}</p>
+          {resumen && <p className="text-[13.5px] text-system-700">{resumen}</p>}
         </div>
         {reto.estado === "en_curso" && segundos !== null && (
           <span
@@ -67,7 +86,20 @@ export default function TarjetaDelReto({ inicial }: { inicial: RetoDeHoy }) {
           {T.tarjeta.disponibleTexto}
         </p>
       )}
-      <ListaDePasos pasos={reto.pasos} conEnlace={reto.estado === "en_curso"} />
+      {reto.pasos.length > 0 && <ListaDePasos pasos={reto.pasos} conEnlace={reto.estado === "en_curso"} />}
+      {podio && (
+        <p className="text-[13px] text-system-700">
+          {textoDeLaLinea(podio)}
+          {podio.caso === "en_podio" && (
+            <>
+              {" "}
+              <Link href="/progreso/leaderboard?categoria=reto" className="font-semibold text-brand-700 underline">
+                {T.podio.linea.ver}
+              </Link>
+            </>
+          )}
+        </p>
+      )}
       {reto.estado === "disponible" && (
         <button
           type="button"

@@ -2771,6 +2771,30 @@ export async function ensureRetoDelDiaTables(): Promise<void> {
     ALTER TABLE reto_participaciones ADD CONSTRAINT reto_participaciones_recompensa_check
       CHECK (recompensa IN ('entregada', 'pendiente', 'cambiada', 'perdida'));
     CREATE INDEX IF NOT EXISTS reto_participaciones_usuario_idx ON reto_participaciones (usuario_id, fecha DESC);
+
+    -- Patch 14 (2026-12-04): confirmación por revisión y podio. confirmado_en: la hora en que el tercer aporte quedó aceptado
+    -- (o, si ya lo estaban, la de terminar); rechazado_en: la hora en que se rechazó alguno. podio_visto_en: ya vio la ventana
+    -- «Así quedó el podio» de su reto.
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS confirmado_en TIMESTAMPTZ;
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS rechazado_en TIMESTAMPTZ;
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS podio_visto_en TIMESTAMPTZ;
+
+    -- El podio de un día se cierra una sola vez, a las 12:00 (Tepic) del día siguiente, y ya no cambia: la fila de cierre es la
+    -- marca y reto_podio guarda a todas las personas confirmadas a tiempo, en orden (el lugar se calcula al leer, sin quien se oculta).
+    CREATE TABLE IF NOT EXISTS reto_podio_cierres (
+      fecha DATE PRIMARY KEY REFERENCES reto_dia(fecha) ON DELETE CASCADE,
+      cerrado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      participantes INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS reto_podio (
+      fecha DATE NOT NULL REFERENCES reto_podio_cierres(fecha) ON DELETE CASCADE,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      orden INTEGER NOT NULL,
+      segundos INTEGER NOT NULL CHECK (segundos >= 0),
+      estrellas NUMERIC(3, 2),
+      PRIMARY KEY (fecha, usuario_id),
+      UNIQUE (fecha, orden)
+    );
   `);
 }
 

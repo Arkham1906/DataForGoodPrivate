@@ -39,6 +39,7 @@ import {
   PERIODOS_DE_CLASIFICACION,
   nombreParaMostrar,
   type CategoriaDeClasificacion,
+  type CategoriaDeLaTabla,
   type Lider,
   type PeriodoDeClasificacion,
   type TablaDeLideres,
@@ -51,7 +52,7 @@ import {
  */
 // Quien eligió ocultarse (usuario_preferencias.oculto_en_lideres, RF-GAM-95) no sale en ninguna tabla ni en la landing,
 // y su foto deja de ser pública (apareceEnLaClasificacion usa esta misma condición).
-const SQL_PERSONA_ELEGIBLE = `u.eliminada_en IS NULL AND u.baja_solicitada_en IS NULL AND NOT (${SQL_SANCION_BLOQUEANTE})
+export const SQL_PERSONA_ELEGIBLE = `u.eliminada_en IS NULL AND u.baja_solicitada_en IS NULL AND NOT (${SQL_SANCION_BLOQUEANTE})
   AND NOT EXISTS (SELECT 1 FROM usuario_preferencias up WHERE up.usuario_id = u.id AND up.oculto_en_lideres)`;
 
 /** Temática de una campaña (las viejas la traen solo en `tag`). Usa el alias `c` de `campanas`. */
@@ -81,7 +82,7 @@ function sqlDelPeriodo(periodo: PeriodoDeClasificacion): string {
   return `AND COALESCE(a.reviewed_at, a.submitted_at) >= date_trunc('${UNIDAD_DEL_PERIODO[periodo]}', NOW() AT TIME ZONE ${zona}) AT TIME ZONE ${zona}`;
 }
 
-type FilaDeLider = {
+export type FilaDeLider = {
   id: number;
   nombre: string;
   apellidos: string;
@@ -97,7 +98,7 @@ type FilaDeLider = {
 
 const AVATARES: ReadonlySet<string> = new Set<TipoDeAvatar>(["masculino", "femenino", "otro", "foto"]);
 
-function aLider(fila: FilaDeLider, categoria: CategoriaDeClasificacion): Lider {
+export function aLider(fila: FilaDeLider, categoria: CategoriaDeLaTabla): Lider {
   // Una "foto" sin archivo sale como iniciales (datosDeAvatar); cualquier otro valor raro, también.
   const datos = datosDeAvatar({ id: fila.id, nombre: fila.nombre, avatar: fila.avatar, avatar_foto: fila.avatar_foto });
   const avatar = datos.avatar && AVATARES.has(datos.avatar) ? datos.avatar : null;

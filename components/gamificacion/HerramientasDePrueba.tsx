@@ -17,6 +17,9 @@ const ACCIONES: { accion: AccionDePrueba; texto: string }[] = [
   { accion: "retoReiniciar", texto: "Reto del día: borrar el de hoy" },
   { accion: "retoPaso", texto: "Reto del día: cumplir el siguiente paso" },
   { accion: "retoVencer", texto: "Reto del día: acabar el reloj" },
+  { accion: "retoConfirmar", texto: "Reto del día: dar por aceptados sus aportes" },
+  { accion: "retoRechazar", texto: "Reto del día: dar un aporte por rechazado" },
+  { accion: "retoCerrarPodio", texto: "Reto del día: cerrar ya el podio de hoy" },
 ];
 
 export default function HerramientasDePrueba() {
