@@ -41,8 +41,6 @@ export type DatosDelEditor = {
   nombreDelRango: string;
   etapa: number;
   totalDeEtapas: number;
-  /** Rango en que la figura vuelve a cambiar, o null si ya está en la última etapa. */
-  proximoCambio: number | null;
   apariencia: Apariencia;
   /** Claves de los objetos que la persona ya tiene. */
   poseidos: string[];
@@ -341,7 +339,6 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     router.refresh();
   }
 
-  const proximo = datos.proximoCambio;
   const bloqueado = error?.tipo === "servidor"; // «Guardar» espera a que cambie algo, para no repetir el mismo rechazo
   const huboError = error !== null;
 
@@ -424,15 +421,6 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
       </p>
 
       <div className="mt-4 space-y-1 border-t border-system-200 pt-4 text-[13px] text-system-600 max-md:hidden">
-        <p>
-          {proximo ? (
-            <>
-              {T.cambiaOtraVez.antes} <strong className="text-system-900">{T.cambiaOtraVez.rango(proximo)}</strong>.
-            </>
-          ) : (
-            T.ultimaEtapa
-          )}
-        </p>
         <p>{T.soloTu}</p>
       </div>
     </section>

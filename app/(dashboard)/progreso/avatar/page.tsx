@@ -5,6 +5,7 @@
 
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
+import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import EditorDeAvatar from "@/components/gamificacion/EditorDeAvatar";
 import { exigirUsuario } from "@/lib/session";
 import { aparienciaDeLaCuenta, etapaDeLaCuenta, objetosDeLaCuenta } from "@/lib/gamificacion/avatar";
@@ -13,6 +14,8 @@ import { OBJETOS_DE_RANGO } from "@/lib/gamificacion/objetos-avatar";
 import { objetoDelAvatar, sorpresasPorDescubrir } from "@/lib/gamificacion/objetos-avatar-servidor";
 import { obtenerRangoDeCuenta } from "@/lib/gamificacion/rango-de-cuenta";
 import { TEXTOS } from "@/lib/gamificacion/textos";
+
+const F = TEXTOS.avatar.pantalla.franja;
 
 export const metadata: Metadata = { title: TEXTOS.avatar.pantalla.titulo };
 
@@ -39,21 +42,43 @@ export default async function AvatarPage() {
   // De los objetos de sorpresa solo viajan los que ya tiene; de los demás, cuántos hay por ranura (RNF-GAM-14).
   const sorpresasPoseidas = poseidos.map(objetoDelAvatar).filter((o) => o?.origen === "sorpresa").map((o) => o!);
 
+  const objetosVisibles = [...OBJETOS_DE_RANGO, ...sorpresasPoseidas];
+  const porDescubrir = sorpresasPorDescubrir(conjunto);
+  // La franja cuenta lo que ya tiene y el total, con los de sorpresa por descubrir sin decir cuáles son (RNF-GAM-14).
+  const tiene = objetosVisibles.filter((o) => conjunto.has(o.clave)).length;
+  const total = objetosVisibles.length + Object.values(porDescubrir).reduce((suma, cuantos) => suma + cuantos, 0);
+
   return (
-    <EditorDeAvatar
-      datos={{
-        rango: rango.numero,
-        nombreDelRango: rango.nombre,
-        etapa,
-        totalDeEtapas: ETAPAS_VISUALES,
-        proximoCambio: proximoCambioDeEtapa(rango.numero),
-        apariencia,
-        poseidos,
-        objetosVisibles: [...OBJETOS_DE_RANGO, ...sorpresasPoseidas],
-        sorpresasPorDescubrir: sorpresasPorDescubrir(conjunto),
-        huella: manifiesto.huella,
-        capas: visible.capas,
-      }}
-    />
+    <div className="space-y-5">
+      <FranjaDeLaPestana
+        id="avatar-titulo"
+        cifra={tiene}
+        etiqueta={F.etiqueta(total)}
+        contexto={F.contexto(etapa, ETAPAS_VISUALES, proximoCambioDeEtapa(rango.numero))}
+        comoFunciona={F.comoFunciona}
+        etiquetaDeLaAyuda={F.etiquetaDeLaAyuda}
+        ayuda={
+          <ul className="list-disc space-y-1.5 pl-4 text-left">
+            {F.ayuda.map((texto) => (
+              <li key={texto}>{texto}</li>
+            ))}
+          </ul>
+        }
+      />
+      <EditorDeAvatar
+        datos={{
+          rango: rango.numero,
+          nombreDelRango: rango.nombre,
+          etapa,
+          totalDeEtapas: ETAPAS_VISUALES,
+          apariencia,
+          poseidos,
+          objetosVisibles,
+          sorpresasPorDescubrir: porDescubrir,
+          huella: manifiesto.huella,
+          capas: visible.capas,
+        }}
+      />
+    </div>
   );
 }

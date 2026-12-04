@@ -266,11 +266,17 @@ export const TEXTOS = {
       girarDerecha: "Girar a la derecha",
       angulo: (grados: number) => `${n(grados)}°`,
       anguloActual: (grados: number) => `Vista a ${n(grados)} grados`,
-      /** Dos partes: el número va en negritas. Se lee «Tu avatar cambia otra vez en el rango 13.». */
-      cambiaOtraVez: { antes: "Tu avatar cambia otra vez en el", rango: (rango: number) => `rango ${n(rango)}` },
-      ultimaEtapa: "Tu avatar ya está en su última etapa.",
       soloTu: "Tu avatar se muestra en tu perfil de participante cuando apareces en la clasificación.",
       pestanas: { etiqueta: "Qué quieres cambiar", objetos: "Objetos", comoTeVes: "Cómo te ves" },
+      /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). */
+      franja: {
+        etiqueta: (total: number) => `de ${n(total)} objetos`,
+        contexto: (etapa: number, totalDeEtapas: number, proximo: number | null) =>
+          `Etapa ${n(etapa)} de ${n(totalDeEtapas)} · ${proximo ? `la próxima llega en el rango ${n(proximo)}` : "ya es la última"}`,
+        comoFunciona: "Cómo se ganan",
+        etiquetaDeLaAyuda: "Cómo se ganan los objetos",
+        ayuda: ["Los ganas al subir de rango o en una misión sorpresa. Un objeto por lugar.", "Los objetos de sorpresa no se ven hasta que los ganas."] as readonly string[],
+      },
       introObjetos: "Un objeto por lugar. Los ganas al subir de rango o en una misión sorpresa.",
       introComoTeVes: "Elige cómo se ve tu figura. Puedes cambiarlo cuando quieras.",
       ranuras: { cabeza: "Cabeza", cuello: "Cuello", espalda: "Espalda", mano: "Mano", compania: "Compañía" },
@@ -341,6 +347,8 @@ export const TEXTOS = {
       if (actual === 1) return "Envía tu primer aporte para subir al rango 2. Cada rango que subes te muestra más del camino.";
       return `Vas avanzando. Del rango ${n(actual + 1)} ya ves todo y del ${n(actual + 2)}, una pista.`;
     },
+    /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). El contexto es `intro`. */
+    franja: { etiqueta: (total: number) => `de ${n(total)} rangos`, comoFunciona: "Cómo se sube", etiquetaDeLaAyuda: "Cómo se sube de rango" },
     notaUltimo: "Llegaste al último rango.",
     notaAvistado: (numero: number) => `Verás su nombre cuando llegues al rango ${n(numero)}.`,
     tablaTitulo: "Lo que pide cada rango",
@@ -610,21 +618,9 @@ export const TEXTOS = {
   /** Pestaña Historial de EXP de Mi progreso (2026-11-14; lienzo aprobado el mismo día). */
   historialDeExp: {
     titulo: "Historial de EXP",
-    intro: "Toda la EXP que has ganado y de dónde vino. Solo tú la ves.",
     total: "EXP acumulada",
-    /** Lo que pide completar el rango actual (presentación del 2026-11-22). */
-    siguiente: (rango: number, meta: number, faltan: number) =>
-      faltan > 0
-        ? `Completar tu rango ${n(rango)} pide ${n(meta)} EXP: ${plural(faltan, "te falta", "te faltan")} ${n(faltan)}.`
-        : `Ya tienes la EXP para completar tu rango ${n(rango)}.`,
-    desgloseEtiqueta: "De dónde viene tu EXP",
-    desglose: {
-      aportes: "Aportes aceptados",
-      misiones: "Misiones",
-      bonos: "Bonos por meta de campaña",
-      descuentos: "Descuentos por reporte",
-      ajustes: "Ajustes",
-    },
+    /** Nombres cortos para la línea de la franja: «Aportes +118 · Misiones +25 · Bonos 0». */
+    desgloseCorto: { aportes: "Aportes", misiones: "Misiones", bonos: "Bonos", descuentos: "Descuentos", ajustes: "Ajustes" },
     movimientos: "Movimientos",
     filtrosEtiqueta: "Filtrar movimientos",
     filtros: { todos: "Todos", aporte: "Aportes", mision: "Misiones", bono: "Bonos", descuento: "Descuentos" },
@@ -716,6 +712,7 @@ export const TEXTOS = {
     cargandoPagina: "Cargando tu historial de EXP…",
 
     comoTitulo: "Cómo se calcula",
+    comoEtiqueta: "Cómo se calcula tu EXP",
     comoFormula: "Tu EXP = EXP del tipo de aporte × extra por estrellas × extra del potenciador",
     comoRedondeo: ", sin decimales.",
     comoBase: (base: number) => `${n(base)} EXP`,
@@ -735,10 +732,13 @@ export const TEXTOS = {
    */
   medallas: {
     titulo: "Logros",
-    intro: "Cada logro sube de nivel con lo que vas haciendo en la plataforma.",
     introNueva: "Tu primer aporte aceptado ya avanza varios a la vez.",
-    conNivel: "logros conseguidos",
-    niveles: "niveles conseguidos",
+    /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). */
+    franja: {
+      etiqueta: (total: number) => `de ${n(total)} logros`,
+      niveles: (conseguidos: number, total: number) => `${n(conseguidos)} de ${n(total)} niveles conseguidos`,
+      comoFunciona: "Cómo suben de nivel",
+    },
     deTotal: (total: number) => ` de ${n(total)}`,
     cerca: "Más cerca de subir",
     /** «Faltan 2 aportes aceptados para Brote»; sin unidad conocida, «Faltan 2 para Brote». */
