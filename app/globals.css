@@ -1210,3 +1210,26 @@ input::-ms-clear {
     transform: scale(0.94);
   }
 }
+
+/* Barra de tramos de la tarjeta de rango de Inicio (components/gamificacion/BarraDeTramos.tsx, 2026-12-03): los tramos
+   cumplidos se llenan de izquierda a derecha al cargar, escalonados por --i. Las rayas del tramo siguiente se mueven
+   desde el componente (Web Animations). Con movimiento reducido, solo un fundido. */
+@media (prefers-reduced-motion: no-preference) {
+  .tramo-llena {
+    transform-origin: left center;
+    animation: tramo-llenar 400ms var(--ease-salida) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tramo-llena {
+    animation: sendero-aparecer 160ms ease both;
+  }
+}
+
+@keyframes tramo-llenar {
+  from {
+    transform: scaleX(0);
+  }
+}

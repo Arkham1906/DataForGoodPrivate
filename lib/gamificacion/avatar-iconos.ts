@@ -6,7 +6,7 @@
 import { readFile } from "fs/promises";
 import sharp from "sharp";
 import { ANGULOS, CUADRO, CUERPOS, PEINADOS, TONOS_DE_PIEL, leerManifiesto, rutaDeArchivo, type Cuerpo } from "./avatar-capas";
-import { objetoDelAvatar } from "./objetos-avatar";
+import { objetoDelAvatar } from "./objetos-avatar-servidor";
 
 /** Lado del icono entregado, en píxeles (se pinta a unos 40 a 56 px: sobra para pantallas de 3x). */
 const LADO = 160;

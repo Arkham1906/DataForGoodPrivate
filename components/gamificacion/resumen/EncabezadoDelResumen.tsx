@@ -128,8 +128,14 @@ export default function EncabezadoDelResumen({
       ? { titulo: T.racha.alargar(racha.actual + 1), texto: T.racha.antesDeMedianoche }
       : { titulo: T.racha.empezar, texto: T.racha.conUnAporte };
 
-  // Misión lista: la más cercana de las que un solo aporte completa.
-  const lista = misiones ? misionesPorCercania(misiones.diarias, misiones.semanales).find((c) => aportesParaCompletarMision(c.m) === 1) : undefined;
+  // Misión lista: la más cercana de las que un solo aporte completa y que alguna campaña sugerida permite cumplir
+  // (2026-12-03). Si su requisito (tipo o novedad) no lo cumple ninguna, no se muestra: la ficha prometería EXP que el
+  // botón «Aportar» no da. Sin requisito, cualquier aporte sirve.
+  const lista = misiones
+    ? misionesPorCercania(misiones.diarias, misiones.semanales).find(
+        (c) => aportesParaCompletarMision(c.m) === 1 && (!c.m.requisito || campanas.some((campana) => campanaCumpleRequisito(campana, c.m.requisito))),
+      )
+    : undefined;
 
   // Rango: solo si un aporte lo completa. `fichas[0]` es el rango actual, con lo que pide completarlo.
   const actual = progreso.fichas[0];
@@ -141,7 +147,7 @@ export default function EncabezadoDelResumen({
     aportesDelRango <= APORTES_PARA_FICHA_DE_RANGO &&
     siguiente.cumplidos >= siguiente.activos * FRACCION_MINIMA_PARA_FICHA_DE_RANGO;
 
-  // Campaña sugerida: la primera que sirve para la misión lista; si ninguna sirve, la primera (la ficha ya dice qué pide).
+  // Campaña sugerida: la primera que sirve para la misión lista (siempre hay una si hay misión lista); sin misión, la primera.
   const requisito = lista?.m.requisito ?? null;
   const campana = campanas.find((c) => campanaCumpleRequisito(c, requisito)) ?? campanas[0] ?? null;
   const sirveALaMision = Boolean(lista && requisito && campana && campanaCumpleRequisito(campana, requisito));

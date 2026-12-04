@@ -21,7 +21,8 @@ import { PROPOSITOS } from "@/lib/campanas/proposito";
 import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
 import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
-import { OBJETOS_DEL_AVATAR, erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
+import { erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
+import { OBJETOS_DEL_AVATAR, erroresDeLosArchivosDeObjetos } from "@/lib/gamificacion/objetos-avatar-servidor";
 
 /**
  * Único lugar donde se define el DDL de cada tabla. Antes estaba duplicado
@@ -2211,13 +2212,13 @@ export async function ensureObjetosTables(): Promise<void> {
 }
 
 /**
- * Copia lib/datos/objetos-avatar.json a `objetos` (2026-11-29). Un objeto del avatar que sale del JSON se desactiva:
+ * Copia lib/datos/objetos-avatar.json y objetos-sorpresa.json (2026-12-03) a `objetos` (2026-11-29). Un objeto del avatar que sale del JSON se desactiva:
  * quien ya lo tiene lo conserva en su historial. Con un error en el JSON, la tabla se queda como estaba.
  */
 async function sincronizarObjetosDelAvatar(): Promise<void> {
-  const errores = erroresDeObjetosDelAvatar(OBJETOS_DEL_AVATAR, RANGOS_DEL_CATALOGO.length);
+  const errores = [...erroresDeObjetosDelAvatar(OBJETOS_DEL_AVATAR, RANGOS_DEL_CATALOGO.length), ...erroresDeLosArchivosDeObjetos()];
   if (errores.length > 0) {
-    console.error(`lib/datos/objetos-avatar.json no se aplicó:\n${errores.join("\n")}`);
+    console.error(`lib/datos/objetos-avatar.json y objetos-sorpresa.json no se aplicaron:\n${errores.join("\n")}`);
     return;
   }
   // rango_exclusivo es único: primero se libera el de los que cambian de rango para no chocar a mitad del recorrido.

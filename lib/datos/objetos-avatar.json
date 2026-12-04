@@ -1,5 +1,5 @@
 {
-  "_comentario": "Objetos del avatar (decisiones del 28 y 29 nov 2026, claude/decisiones-avatar-unico-2026-11-28.md). La clave es la misma que usan las capas de recursos/avatar/. origen «rango»: se entrega al alcanzar ese rango; «sorpresa»: exclusivo de la misión sorpresa (pendiente). Los objetos de la ranura «mano» se pueden llevar colgados o en la mano.",
+  "_comentario": "Objetos del avatar (decisiones del 28 y 29 nov 2026, claude/decisiones-avatar-unico-2026-11-28.md). La clave es la misma que usan las capas de recursos/avatar/. origen «rango»: se entrega al alcanzar ese rango; «sorpresa»: exclusivo de la misión sorpresa (pendiente). Los objetos de la ranura «mano» se pueden llevar colgados o en la mano. Desde el 2026-12-03 aquí solo van los de rango (se ven en la pantalla del avatar a propósito); los de sorpresa están en objetos-sorpresa.json, que solo lee el servidor, para que sus nombres no lleguen al navegador hasta ganarlos (RNF-GAM-14).",
   "objetos": [
     {
       "clave": "camara",
@@ -105,66 +105,6 @@
       "ranura": "cabeza",
       "origen": "rango",
       "rango": 20
-    },
-    {
-      "clave": "lentes",
-      "nombre": "Lentes",
-      "ranura": "cabeza",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "audifonos",
-      "nombre": "Audífonos",
-      "ranura": "cabeza",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "boina",
-      "nombre": "Boina",
-      "ranura": "cabeza",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "antena",
-      "nombre": "Mochila con antena",
-      "ranura": "espalda",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "cantimplora",
-      "nombre": "Cantimplora",
-      "ranura": "espalda",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "carpeta",
-      "nombre": "Carpeta",
-      "ranura": "mano",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "lupa",
-      "nombre": "Lupa",
-      "ranura": "mano",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "dron",
-      "nombre": "Dron",
-      "ranura": "compania",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "colibri",
-      "nombre": "Colibrí",
-      "ranura": "compania",
-      "origen": "sorpresa"
-    },
-    {
-      "clave": "ajolote",
-      "nombre": "Ajolote",
-      "ranura": "compania",
-      "origen": "sorpresa"
     }
   ]
 }

@@ -179,7 +179,7 @@ export const TEXTOS = {
       siguiente: (nombre: string) => `Siguiente: ${nombre}`,
       verLogros: "Ver tus logros",
       barra: (cumplidos: number, total: number) =>
-        `${n(cumplidos)} de ${n(total)} requisitos cumplidos${total - cumplidos === 1 ? ". Falta uno, en naranja" : ""}.`,
+        `${n(cumplidos)} de ${n(total)} requisitos cumplidos.`,
       racha: {
         dias: (dias: number) => `Racha de ${n(dias)} ${plural(dias, "día", "días")}`,
         sinRacha: "Sin racha",

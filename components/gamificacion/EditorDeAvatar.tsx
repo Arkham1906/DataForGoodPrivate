@@ -9,7 +9,8 @@
 // de una vez, así que o queda todo o no queda nada. Si falla, el borrador sigue igual y «Reintentar» lo vuelve a mandar.
 // Estados: cuenta nueva (sin objetos), no se guardó (sin red o un objeto que el servidor rechaza, con la ranura
 // marcada) y cargando (silueta hasta tener todas las capas).
-// Los objetos que aún no tiene se ven como candado con su rango, o «por descubrir» si son de misión sorpresa: el
+// Los objetos que aún no tiene se ven como candado con su rango, o «por descubrir» si son de misión sorpresa (de esos
+// solo llega cuántos hay, no su nombre; 2026-12-03): el
 // servidor no manda nada de ellos. Texto en TEXTOS.avatar.pantalla. Datos: app/(dashboard)/progreso/avatar/page.tsx.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
@@ -27,7 +28,7 @@ import {
   type Pose,
   type Ranura,
 } from "@/lib/gamificacion/avatar-figura";
-import { OBJETOS_DEL_AVATAR, type ObjetoDelAvatar } from "@/lib/gamificacion/objetos-avatar";
+import { OBJETOS_DE_RANGO, type ObjetoDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import FiguraDelAvatar from "./FiguraDelAvatar";
 import { SiluetaDeLaFigura } from "./EsqueletoDelAvatar";
@@ -45,6 +46,12 @@ export type DatosDelEditor = {
   apariencia: Apariencia;
   /** Claves de los objetos que la persona ya tiene. */
   poseidos: string[];
+  /**
+   * Objetos que la persona puede ver (2026-12-03, RNF-GAM-14): todos los de rango y los de sorpresa que ya tiene. De los
+   * de sorpresa que aún no gana solo llega cuántos hay por ranura (`sorpresasPorDescubrir`), nunca su nombre.
+   */
+  objetosVisibles: ObjetoDelAvatar[];
+  sorpresasPorDescubrir: Record<Ranura, number>;
   huella: string;
   capas: CapasDelManifiesto;
 };
@@ -162,13 +169,13 @@ function IconoDelObjeto({ clave, huella }: { clave: string; huella: string }) {
 }
 
 /** Objetos de una ranura en el orden del inventario: los que tiene (por rango), los que faltan (por rango) y los de sorpresa por descubrir. */
-function objetosDeLaRanura(ranura: Ranura, poseidos: ReadonlySet<string>) {
-  const todos = OBJETOS_DEL_AVATAR.filter((o) => o.ranura === ranura);
+function objetosDeLaRanura(ranura: Ranura, poseidos: ReadonlySet<string>, datos: Pick<DatosDelEditor, "objetosVisibles" | "sorpresasPorDescubrir">) {
+  const todos = datos.objetosVisibles.filter((o) => o.ranura === ranura);
   const porRango = (a: ObjetoDelAvatar, b: ObjetoDelAvatar) => (a.rango ?? 99) - (b.rango ?? 99);
   const tiene = todos.filter((o) => poseidos.has(o.clave)).sort(porRango);
   const faltan = todos.filter((o) => !poseidos.has(o.clave) && o.origen === "rango").sort(porRango);
-  const porDescubrir = todos.filter((o) => !poseidos.has(o.clave) && o.origen === "sorpresa").length;
-  return { total: todos.length, tiene, faltan, porDescubrir };
+  const porDescubrir = datos.sorpresasPorDescubrir[ranura] ?? 0;
+  return { total: todos.length + porDescubrir, tiene, faltan, porDescubrir };
 }
 
 const ORDEN_DE_ANGULOS = ANGULOS as readonly number[];
@@ -433,7 +440,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
 
   // ── Inventario ────────────────────────────────────────────────────────────
   const ranuraDelInventario = (ranura: Ranura) => {
-    const { total, tiene, faltan, porDescubrir } = objetosDeLaRanura(ranura, poseidos);
+    const { total, tiene, faltan, porDescubrir } = objetosDeLaRanura(ranura, poseidos, datos);
     const puesto = borrador.equipo[ranura];
     const nombreDeRanura = T.ranuras[ranura];
     const marcadoConError = error?.ranura === ranura;
@@ -529,7 +536,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     );
   };
 
-  const primerObjeto = OBJETOS_DEL_AVATAR.filter((o) => o.origen === "rango" && o.rango).sort((a, b) => (a.rango ?? 99) - (b.rango ?? 99))[0];
+  const primerObjeto = OBJETOS_DE_RANGO.filter((o) => o.origen === "rango" && o.rango).sort((a, b) => (a.rango ?? 99) - (b.rango ?? 99))[0];
   const objetos = sinObjetos ? (
     <div className="space-y-4">
       <div className="rounded-xl bg-brand-50 px-4 py-3">
@@ -539,7 +546,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
       <ul className="flex flex-wrap gap-2">
         {RANURAS.map((r) => (
           <li key={r} className="rounded-pill border border-dashed border-system-300 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-system-600">
-            {T.ranuras[r]} {T.deTotal(0, objetosDeLaRanura(r, poseidos).total)}
+            {T.ranuras[r]} {T.deTotal(0, objetosDeLaRanura(r, poseidos, datos).total)}
           </li>
         ))}
       </ul>
@@ -659,7 +666,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     </div>
   );
 
-  const objetoDeLaFicha = fichaDe ? OBJETOS_DEL_AVATAR.find((o) => o.clave === fichaDe) : undefined;
+  const objetoDeLaFicha = fichaDe ? datos.objetosVisibles.find((o) => o.clave === fichaDe) : undefined;
 
   return (
     <div className={`grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] ${hayCambios || huboError ? "max-md:pb-24" : ""}`}>

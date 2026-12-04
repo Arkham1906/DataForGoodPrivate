@@ -1,6 +1,6 @@
 // Tarjeta de rango de Inicio (2026-12-03, propuesta C del lienzo «TarjetaRango»; pedido del doctor: que llame más).
 // Avatar grande con la insignia del rango encima, nombre del rango grande, barra de tramos (uno por requisito del rango
-// siguiente: cumplidos con el color de avance, los que faltan rayados y, si falta uno solo, ese en naranja), «Ya llevas
+// siguiente: cumplidos con el color de avance y los que faltan rayados, como en el Resumen), «Ya llevas
 // N de M» con lo que falta, y a la derecha la píldora de racha (siempre naranja, con su estado del día), el botón y el
 // nombre del rango siguiente. Estados: a punto (falta uno), cuenta nueva (sin aportes aceptados) y último rango.
 // Solo la usa Inicio. Server Component: todo viene de obtenerResumenDeProgreso() (lib/gamificacion/progreso.ts) y la
@@ -8,11 +8,11 @@
 
 import ButtonLink from "@/components/ui/ButtonLink";
 import { ahoraEnZona } from "@/lib/fecha-de-tepic";
-import { colorDeAvance } from "@/lib/gamificacion/color-de-avance";
 import type { AvatarDeProgreso, ResumenDeProgreso, ResumenDeRacha } from "@/lib/gamificacion/progreso-tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import Ayuda from "./Ayuda";
 import AvatarDeGamificacion from "./AvatarDeGamificacion";
+import BarraDeTramos from "./BarraDeTramos";
 import InsigniaDeRango from "./InsigniaDeRango";
 import { TRAZO_DE_LLAMA } from "./ObjetoDeInventario";
 
@@ -56,33 +56,6 @@ function PildoraDeRacha({ titulo, texto }: { titulo: string; texto: string }) {
         <span className="text-[12px] font-semibold">{texto}</span>
       </span>
     </p>
-  );
-}
-
-/** Un tramo por requisito: cumplidos primero (color de avance), luego rayados; si falta uno solo, ese va en naranja. */
-function BarraDeTramos({ pasos, etiqueta }: { pasos: boolean[]; etiqueta: string }) {
-  const cumplidos = pasos.filter(Boolean).length;
-  const color = colorDeAvance(cumplidos / Math.max(1, pasos.length));
-  const faltaUno = pasos.length - cumplidos === 1;
-  return (
-    <div role="img" aria-label={etiqueta} className="flex max-w-[540px] gap-1">
-      {pasos.map((cumplido, i) => (
-        <span
-          key={i}
-          className={`h-3 flex-1 rounded-sm ${!cumplido && faltaUno ? "bg-fuego-400" : ""}`}
-          style={
-            cumplido
-              ? { background: color }
-              : faltaUno
-                ? undefined
-                : {
-                    backgroundImage:
-                      "repeating-linear-gradient(135deg, var(--color-brand-300) 0 3px, var(--color-brand-100) 3px 6px)",
-                  }
-          }
-        />
-      ))}
-    </div>
   );
 }
 

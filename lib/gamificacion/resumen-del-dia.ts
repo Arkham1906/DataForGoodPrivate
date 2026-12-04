@@ -114,7 +114,16 @@ async function conCuotaLibre(usuarioId: number | string, campanaIds: number[]): 
 async function datosParaElRequisito(usuarioId: number | string, campanaIds: number[]): Promise<Map<number, CampanaParaElRequisito>> {
   const { rows } = await pool.query<{ id: number; tipos: string[]; ya_aportaste: boolean; tematica_ya_aportada: boolean }>(
     `SELECT c.id,
-            COALESCE((SELECT array_agg(ct.tipo) FROM campana_tipos ct WHERE ct.campana_id = c.id), '{}') AS tipos,
+            -- Solo los tipos donde la persona todavía puede enviar (2026-12-03), con las mismas reglas que el envío
+            -- (lib/aportes/comun.ts): cupo total del tipo (enviados cuenta los no rechazados) y tope por persona del
+            -- tipo (cuenta todos sus aportes de ese tipo, como aportesDeLaPersonaPorTipo).
+            COALESCE((SELECT array_agg(ct.tipo ORDER BY ct.orden) FROM campana_tipos ct
+                       WHERE ct.campana_id = c.id
+                         AND (ct.limite IS NULL OR ct.enviados < ct.limite)
+                         AND (ct.cuota_por_persona IS NULL
+                              OR (SELECT COUNT(*) FROM aportes a
+                                   WHERE a.campaign_id = c.id AND a.user_id = $2 AND a.file_type = ct.tipo) < ct.cuota_por_persona)),
+                     '{}') AS tipos,
             EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = c.id AND a.user_id = $2) AS ya_aportaste,
             EXISTS (SELECT 1 FROM aportes a JOIN campanas o ON o.id = a.campaign_id
                      WHERE a.user_id = $2
@@ -140,9 +149,11 @@ async function campanasSugeridas(usuario: Usuario, zona: Zona): Promise<CampanaS
       }),
       datosParaElRequisito(usuario.id, ids),
     ]);
-    return candidatas.map((c) => {
+    // Sin ningún tipo con lugar, el botón «Aportar» llevaría a una página donde no se puede enviar: se quita.
+    return candidatas.flatMap((c) => {
       const personas = hoy.get(Number(c.id)) ?? 0;
-      const datos = requisito.get(Number(c.id)) ?? { tipos: [], yaAportaste: true, tematicaYaAportada: true };
+      const datos = requisito.get(Number(c.id));
+      if (!datos || datos.tipos.length === 0) return [];
       return {
         ...datos,
         id: c.id,
@@ -150,7 +161,7 @@ async function campanasSugeridas(usuario: Usuario, zona: Zona): Promise<CampanaS
         tematica: c.tematica,
         motivo: c.motivo,
         aportaronHoy: personas >= UMBRAL_DE_APORTANTES_HOY ? personas : null,
-      };
+      } satisfies CampanaSugerida;
     });
   } catch (error) {
     console.error("Error eligiendo las campañas sugeridas del Resumen", error);
