@@ -2380,6 +2380,16 @@ export async function ensureMisionesTables(): Promise<void> {
           WHERE recompensa_resultado IS NOT NULL;
       END IF;
     END $$;
+    -- Cuándo se celebró la aparición de una misión sorpresa («Esta semana tienes una sorpresa»). Al crear la columna, las
+    -- que ya existen quedan como celebradas: solo se celebran las que aparezcan después.
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                      WHERE table_name = 'mision_instancias' AND column_name = 'aparicion_celebrada_en') THEN
+        ALTER TABLE mision_instancias ADD COLUMN aparicion_celebrada_en TIMESTAMPTZ;
+        UPDATE mision_instancias SET aparicion_celebrada_en = NOW();
+      END IF;
+    END $$;
     CREATE INDEX IF NOT EXISTS mision_instancias_objeto_sin_celebrar_idx ON mision_instancias (usuario_id)
       WHERE recompensa_resultado = 'entregada' AND objeto_celebrado_en IS NULL;
     -- Total histórico de misiones completadas (requisito de rango) y recompensas por entregar.

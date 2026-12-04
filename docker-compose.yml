@@ -103,6 +103,8 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI}
       APP_ORIGIN: ${APP_ORIGIN:?Falta APP_ORIGIN en .env}
+      # Herramientas de prueba de las misiones (vacío = apagadas; ver .env.example).
+      PRUEBAS_DE_GAMIFICACION: ${PRUEBAS_DE_GAMIFICACION:-}
       ROOT_USER_ID: ${ROOT_USER_ID}
       ROOT_PASSWORD_HASH: ${ROOT_PASSWORD_HASH}
       # Notificaciones push (Web Push). Sin estas llaves la app funciona igual, sin push.

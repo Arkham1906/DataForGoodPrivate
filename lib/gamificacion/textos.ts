@@ -872,6 +872,14 @@ export const TEXTOS = {
       aviso: "Esta semana tienes una misión sorpresa.",
       completadaTitulo: "Misión sorpresa completada",
       completada: (quien: string) => `Descubriste ${quien}. Ya está en tu avatar.`,
+      /** Celebración al aparecer (2026-12-04). El título lleva el único signo de exclamación (RNF-GAM-15). */
+      aparicion: {
+        eyebrow: "Misión sorpresa",
+        titulo: "¡Esta semana tienes una sorpresa!",
+        texto: "Es una misión con premio escondido: un objeto para tu avatar. Esta es la pista.",
+        ver: "Ver la misión",
+        mastarde: "Más tarde",
+      },
       /** Celebración al completarla. */
       celebracion: {
         eyebrow: "Misión sorpresa completada",

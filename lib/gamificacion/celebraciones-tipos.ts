@@ -111,6 +111,21 @@ export type SorpresaGanada = {
   huella: string;
 };
 
+/**
+ * Misión sorpresa que acaba de aparecer, por celebrar (2026-12-04). Lleva solo lo que ya muestra la tarjeta: la pista y
+ * el lugar del avatar. Nunca el objeto (RNF-GAM-14). Se marca vista con mision_instancias.aparicion_celebrada_en.
+ */
+export type SorpresaNueva = {
+  /** mision_instancias.id. */
+  instanciaId: string;
+  nombre: string;
+  pista: string;
+  /** Lugar del avatar al que irá («mano»); sin decir cuál es el objeto. */
+  ranura: string;
+  /** «3 días 4 h»: lo que queda de la semana. */
+  quedan: string;
+};
+
 export type CelebracionesPendientes = {
   rango: CelebracionDeRango | null;
   medallas: CelebracionDeMedalla[];
@@ -118,6 +133,8 @@ export type CelebracionesPendientes = {
   ganados: ObjetoGanado[];
   /** Misiones sorpresa completadas por celebrar; van después de los objetos ganados. */
   sorpresas: SorpresaGanada[];
+  /** Misiones sorpresa recién aparecidas; van después de las completadas. */
+  sorpresasNuevas: SorpresaNueva[];
   objetos: ObjetoPorDecidir[];
 };
 
@@ -151,4 +168,4 @@ export type CambioDeRacha = {
 export const EVENTO_CELEBRAR_RACHA = "dataforgood:celebrar-racha";
 
 /** Lo que se envía a POST /api/progreso/celebraciones para marcar vistas. */
-export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[] };
+export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[] };

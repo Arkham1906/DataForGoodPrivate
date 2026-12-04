@@ -9,9 +9,11 @@ import Card from "@/components/ui/Card";
 import Ayuda from "@/components/gamificacion/Ayuda";
 import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import GrupoDeMisiones from "@/components/gamificacion/GrupoDeMisiones";
+import HerramientasDePrueba from "@/components/gamificacion/HerramientasDePrueba";
 import HistorialDeMisiones from "@/components/gamificacion/HistorialDeMisiones";
 import { exigirUsuario } from "@/lib/session";
 import { obtenerMisiones } from "@/lib/gamificacion/misiones";
+import { pruebasHabilitadas } from "@/lib/gamificacion/pruebas";
 import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { FichaDeRangoActual } from "@/lib/gamificacion/rangos";
@@ -79,6 +81,8 @@ export default async function MisionesPage() {
       </div>
 
       <HistorialDeMisiones historial={datos.historial} />
+
+      {pruebasHabilitadas() && <HerramientasDePrueba />}
     </div>
   );
 }
