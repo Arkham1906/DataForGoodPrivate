@@ -23,7 +23,7 @@ export const CATEGORIAS_DE_CLASIFICACION: { valor: CategoriaDeClasificacion; eti
  * Las categorías de Clasificación global (la pestaña de Mi progreso): las de la landing y «Reto del día» (patch 14, 2026-12-04).
  * La landing no la usa: su tabla solo tiene las tres de arriba.
  */
-export type CategoriaDeLaTabla = CategoriaDeClasificacion | "reto";
+export type CategoriaDeLaTabla = CategoriaDeClasificacion | "reto" | "retos_seguidos";
 
 export const CATEGORIAS_DE_LA_CLASIFICACION: { valor: CategoriaDeLaTabla; etiqueta: string }[] = [
   ...CATEGORIAS_DE_CLASIFICACION,
@@ -31,7 +31,7 @@ export const CATEGORIAS_DE_LA_CLASIFICACION: { valor: CategoriaDeLaTabla; etique
 ];
 
 /** Valida el `?categoria=` de la pestaña Líderes: cualquier otro valor cae en «aportes» (el viejo «nivel» lleva a «rango»). */
-export function categoriaDeLaTabla(valor: string | undefined): CategoriaDeLaTabla {
+export function categoriaDeLaTabla(valor: string | undefined): CategoriaDeClasificacion | "reto" {
   return valor === "reto" ? "reto" : categoriaValida(valor);
 }
 
@@ -79,6 +79,8 @@ export type Lider = {
    * (RF-GAM-92, RNF-GAM-14: el servidor no lo manda si está oculto). Nunca EXP ni racha (RF-GAM-91).
    */
   detalle?: string;
+  /** Corona del podio del reto de ayer (24 h; patch 15). La pone la pantalla de Clasificación global, no la consulta. */
+  corona?: boolean;
   /** En «rango»: el enfoque de la persona (decisión del 26 nov: se ve en Líderes). */
   enfoque?: { clave: string; nombre: string };
 };
@@ -102,6 +104,8 @@ export type TablasPorPeriodo = Record<PeriodoDeClasificacion, TablaDeLideres>;
 /** Texto del valor de un líder en cada categoría ("12 aportes", "Rango 5", "12:34 min"). */
 export function textoDelValor(categoria: CategoriaDeLaTabla, valor: number): string {
   // «Reto del día»: el valor son los segundos que tardó («12:34 min»).
+  // «Retos seguidos» (patch 15): la racha de retos, en días.
+  if (categoria === "retos_seguidos") return `${new Intl.NumberFormat("es-MX").format(valor)} ${valor === 1 ? "reto seguido" : "retos seguidos"}`;
   if (categoria === "reto") return `${String(Math.floor(valor / 60)).padStart(2, "0")}:${String(valor % 60).padStart(2, "0")} min`;
   const n = new Intl.NumberFormat("es-MX").format(valor);
   if (categoria === "rango") return `Rango ${n}`;

@@ -13,6 +13,7 @@ import { rutaDePantalla } from "./pantallas-de-progreso";
 import { ENFOQUE_ACTIVO } from "./enfoque-activo";
 import { nombreDeRangoConEnfoque } from "./rangos";
 import { etapaVisual } from "./avatar-capas";
+import { rachaDeRetos } from "./reto-racha";
 
 type Consultor = Pick<PoolClient, "query">;
 
@@ -63,6 +64,7 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
       )
     : { rows: [] };
 
+  const retos = await rachaDeRetos(client, Number(usuarioId));
   const enfoque = ENFOQUE_ACTIVO ? await valoresDeEnfoque(client, usuarioId) : VALORES_SIN_ENFOQUE;
   const porTipo = await valoresPorTipoDeAporte(client, usuarioId);
 
@@ -79,6 +81,7 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
     tematicas_distintas: contador("tematica"),
     rachas_recuperadas: recuperadasR.rows[0]?.n ?? 0,
     aportes_en_potenciador: potenciadorR.rows[0]?.n ?? 0,
+    retos_seguidos: retos.maxima,
     aceptados_consecutivos: mayorSecuenciaSinRechazo(decisionesR.rows.map((d) => d.status)),
     ...porTipo,
     ...enfoque,

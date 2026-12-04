@@ -13,12 +13,16 @@
 //   - El cierre es perezoso e idempotente: lo hace la primera lectura posterior a las 12:00 (`cerrarPodiosPendientes`).
 
 import { pool } from "@/lib/db";
+import { notificar } from "@/lib/notificaciones/notificaciones";
+import { evaluarProgresoDe } from "./evaluacion";
+import { TEXTOS } from "./textos";
 import { hoyEnTepic, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import {
   SQL_PERSONA_ELEGIBLE,
   aLider,
   estaOcultoEnLideres,
 } from "./clasificacion";
+import { rachaDeRetos } from "./reto-racha";
 import { LIDERES_POR_PAGINA, nombreParaMostrar, type Lider } from "./tipos";
 import {
   HORA_DE_CIERRE,
@@ -42,7 +46,7 @@ type PasoConAporte = { aporteId?: string | null };
 export async function reevaluarConfirmacion(
   client: Consulta,
   participacionId: number,
-): Promise<void> {
+): Promise<"confirmado" | "rechazado" | null> {
   const { rows } = await client.query<{
     pasos: PasoConAporte[];
     terminado_en: string | null;
@@ -52,11 +56,11 @@ export async function reevaluarConfirmacion(
     [participacionId],
   );
   const fila = rows[0];
-  if (!fila) return;
+  if (!fila) return null;
   const ids = fila.pasos
     .map((p) => p.aporteId)
     .filter((id): id is string => !!id);
-  if (ids.length === 0 || ids.length < fila.pasos.length) return;
+  if (ids.length === 0 || ids.length < fila.pasos.length) return null;
   const aportes = await client.query<{
     status: string;
     reviewed_at: string | null;
@@ -68,7 +72,7 @@ export async function reevaluarConfirmacion(
       `UPDATE reto_participaciones SET rechazado_en = NOW() WHERE id = $1`,
       [participacionId],
     );
-    return;
+    return "rechazado";
   }
   if (
     aportes.rows.length === ids.length &&
@@ -81,6 +85,17 @@ export async function reevaluarConfirmacion(
         WHERE id = $1`,
       [participacionId, ids.map(Number)],
     );
+    return "confirmado";
+  }
+  return null;
+}
+
+/** Tras confirmar un reto cambia la racha de retos: se evalúa la medalla Retador. Nunca lanza. */
+export async function evaluarTrasConfirmar(usuarioId: number): Promise<void> {
+  try {
+    await evaluarProgresoDe(usuarioId);
+  } catch (error) {
+    console.error(`Error evaluando la medalla Retador del usuario ${usuarioId}`, error);
   }
 }
 
@@ -98,8 +113,19 @@ export async function revisarRetoDelAporte(
           AND pasos @> jsonb_build_array(jsonb_build_object('aporteId', $2::text))`,
       [usuarioId, String(aporteId)],
     );
-    for (const fila of rows) await reevaluarConfirmacion(client, fila.id);
+    const resultados: Array<"confirmado" | "rechazado" | null> = [];
+    for (const fila of rows) resultados.push(await reevaluarConfirmacion(client, fila.id));
     await client.query("COMMIT");
+    if (resultados.includes("rechazado")) {
+      await notificar({
+        usuarioId,
+        tipo: "reto_no_confirmado",
+        titulo: TEXTOS.reto.podio.aviso.rechazadoTitulo,
+        mensaje: TEXTOS.reto.podio.aviso.rechazadoMensaje,
+        enlace: "/inicio",
+      });
+    }
+    if (resultados.includes("confirmado")) await evaluarTrasConfirmar(usuarioId);
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(`Error confirmando el reto del aporte ${aporteId}`, error);
@@ -136,11 +162,41 @@ async function cerrarPodio(fecha: string): Promise<void> {
       [fecha, dentro.rowCount ?? 0],
     );
     await client.query("COMMIT");
+    await avisarDelPodio(fecha);
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;
   } finally {
     client.release();
+  }
+}
+
+/** Avisa a quien quedó en el podio, con el lugar entre quienes aparecen. Solo si el cierre es de hoy (no avisa de días viejos). */
+async function avisarDelPodio(fecha: string): Promise<void> {
+  try {
+    const { rows } = await pool.query<{ usuario_id: number; lugar: number; de: number }>(
+      `WITH r AS (
+         SELECT p.usuario_id, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar, (COUNT(*) OVER ())::int AS de
+           FROM reto_podio p JOIN usuarios u ON u.id = p.usuario_id
+          WHERE p.fecha = $1 AND ${SQL_PERSONA_ELEGIBLE}
+       )
+       SELECT r.* FROM r JOIN reto_dia d ON d.fecha = $1 WHERE ${sqlCierre("d")} > NOW() - interval '24 hours'`,
+      [fecha],
+    );
+    const A = TEXTOS.reto.podio.aviso;
+    await Promise.all(
+      rows.map((r) =>
+        notificar({
+          usuarioId: r.usuario_id,
+          tipo: "reto_podio",
+          titulo: A.podioTitulo,
+          mensaje: r.lugar <= 3 ? A.podioCorona(r.lugar, TEXTOS.reto.podio.hora) : A.podioMensaje(r.lugar, r.de),
+          enlace: "/progreso/leaderboard?categoria=reto",
+        }),
+      ),
+    );
+  } catch (error) {
+    console.error(`Error avisando del podio del ${fecha}`, error);
   }
 }
 
@@ -208,6 +264,7 @@ export async function resumenDelPodio(
     de: rows[0]?.de ?? 0,
     lideres: filas.filter((f) => f.lugar <= 3),
     yo: yo ? { lugar: yo.lugar, segundos: yo.segundos } : null,
+    racha: (await rachaDeRetos(pool, usuarioId)).actual,
   };
 }
 
@@ -219,18 +276,24 @@ export async function ventanaDelPodio(
   usuarioId: number,
 ): Promise<ResumenDelPodio | null> {
   await cerrarPodiosPendientes();
-  const { rows } = await pool.query<{ fecha: string }>(
-    `SELECT c.fecha::text AS fecha
+  const { rows } = await pool.query<{ fecha: string; corona_vigente: boolean; dias_desde_cierre: number }>(
+    `SELECT c.fecha::text AS fecha, ${sqlCierre("c")} > NOW() - interval '24 hours' AS corona_vigente,
+            ($2::date - (c.fecha + 1))::int AS dias_desde_cierre
        FROM reto_podio_cierres c
        JOIN reto_participaciones p ON p.fecha = c.fecha AND p.usuario_id = $1
       WHERE c.fecha = (SELECT MAX(fecha) FROM reto_podio_cierres)
         AND p.estado = 'terminado' AND p.podio_visto_en IS NULL
         AND EXISTS (SELECT 1 FROM reto_podio rp WHERE rp.fecha = c.fecha AND rp.usuario_id = $1)`,
-    [usuarioId],
+    [usuarioId, hoyEnTepic()],
   );
   if (!rows[0]) return null;
   const resumen = await resumenDelPodio(rows[0].fecha, usuarioId);
-  return resumen.yo ? resumen : null;
+  if (!resumen.yo) return null;
+  // El top 3 ve la celebración de la corona en lugar de la ventana del podio (si su corona sigue vigente).
+  if (resumen.yo.lugar <= 3 && rows[0].corona_vigente) {
+    return { ...resumen, coronaHasta: rows[0].dias_desde_cierre <= 0 ? "manana" : "hoy" };
+  }
+  return resumen;
 }
 
 /** Marca vista la ventana del podio de esa fecha (solo de la persona y solo una vez). */
@@ -371,5 +434,30 @@ export async function obtenerClasificacionDelReto(opciones: {
   } catch (error) {
     console.error("Error leyendo la clasificación del reto del día", error);
     return vacio;
+  }
+}
+
+/**
+ * Quién lleva hoy la corona: las 3 primeras personas visibles del último podio cerrado, durante 24 horas desde su cierre
+ * (hasta que se cierra el siguiente, que es a las 12:00 del día después). Respeta quien se ocultó (RF-GAM-95).
+ */
+export async function coronasVigentes(): Promise<Set<number>> {
+  try {
+    await cerrarPodiosPendientes();
+    const { rows } = await pool.query<{ usuario_id: number }>(
+      `WITH ultimo AS (
+         SELECT c.fecha FROM reto_podio_cierres c JOIN reto_dia d ON d.fecha = c.fecha
+          WHERE ${sqlCierre("d")} > NOW() - interval '24 hours' ORDER BY c.fecha DESC LIMIT 1
+       ), r AS (
+         SELECT p.usuario_id, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar
+           FROM reto_podio p JOIN ultimo ON ultimo.fecha = p.fecha JOIN usuarios u ON u.id = p.usuario_id
+          WHERE ${SQL_PERSONA_ELEGIBLE}
+       )
+       SELECT usuario_id FROM r WHERE lugar <= 3`,
+    );
+    return new Set(rows.map((r) => r.usuario_id));
+  } catch (error) {
+    console.error("Error leyendo las coronas del reto del día", error);
+    return new Set();
   }
 }

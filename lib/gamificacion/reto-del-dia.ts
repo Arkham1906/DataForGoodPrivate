@@ -18,7 +18,7 @@ import { pool } from "@/lib/db";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import { idsDeCampanasConBaneo } from "@/lib/campanas/baneos";
 import { entregarPotenciadorDelReto } from "./inventario";
-import { marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
+import { evaluarTrasConfirmar, marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
 import type {
   CelebracionDelReto,
   MomentoDelReto,
@@ -412,8 +412,9 @@ export async function avanzarReto(
       [fila.id, JSON.stringify(pasos), recompensa],
     );
     // Si quien revisa ya había aceptado los 3 aportes (o rechazado alguno), la confirmación queda al terminar.
-    await reevaluarConfirmacion(client, fila.id);
+    const confirmacion = await reevaluarConfirmacion(client, fila.id);
     await client.query("COMMIT");
+    if (confirmacion === "confirmado") await evaluarTrasConfirmar(usuarioId);
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(
@@ -450,7 +451,7 @@ export async function celebracionesDelReto(
     const podio = await ventanaDelPodio(usuarioId);
     if (podio) {
       salida.push({
-        momento: "podio",
+        momento: podio.coronaHasta ? "corona" : "podio",
         fecha: podio.fecha,
         minutos: 0,
         pasos: [],
@@ -497,7 +498,7 @@ export async function marcarRetoVisto(
   vistos: RetoVisto[],
 ): Promise<void> {
   for (const visto of vistos) {
-    if (visto.momento === "podio") {
+    if (visto.momento === "podio" || visto.momento === "corona") {
       await marcarPodioVisto(usuarioId, visto.fecha);
     } else if (visto.momento === "ventana") {
       // La fila nace aquí si «Más tarde» llega antes que «Empezar»; solo si el reto de esa fecha existe.
@@ -508,7 +509,7 @@ export async function marcarRetoVisto(
         [visto.fecha, usuarioId],
       );
     } else {
-      const momento: Exclude<MomentoDelReto, "podio" | "ventana"> = visto.momento;
+      const momento: Exclude<MomentoDelReto, "podio" | "corona" | "ventana"> = visto.momento;
       await pool.query(
         `UPDATE reto_participaciones SET celebrado_en = NOW()
           WHERE usuario_id = $1 AND fecha = $2 AND estado = $3 AND celebrado_en IS NULL`,

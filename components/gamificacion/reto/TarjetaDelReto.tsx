@@ -23,7 +23,7 @@ function textoDeLaLinea(linea: LineaDelPodio): string {
     case "espera_cierre":
       return L.espera_cierre(linea.cierraHoy, hora);
     case "en_podio":
-      return L.en_podio(linea.lugar ?? 0);
+      return (linea.lugar ?? 99) <= 3 ? L.con_corona(linea.lugar ?? 0, hora) : L.en_podio(linea.lugar ?? 0);
     default:
       return L[linea.caso];
   }

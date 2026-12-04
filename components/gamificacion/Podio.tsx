@@ -3,6 +3,7 @@
 // Datos: los recibe de TablaDeLideres (lib/gamificacion/tipos.ts); no consulta nada.
 
 import Avatar from "@/components/ui/Avatar";
+import Corona from "@/components/gamificacion/Corona";
 import Link from "next/link";
 import { ChipDeEnfoque } from "@/components/gamificacion/enfoque/estilo-de-enfoque";
 import { textoDelValor, type CategoriaDeLaTabla, type Lider } from "@/lib/gamificacion/tipos";
@@ -29,6 +30,7 @@ export default function Podio({ lideres, categoria, resaltarId }: { lideres: Lid
                 />
                 <p className="text-[14px] font-bold text-system-900 group-hover:text-brand-700 group-hover:underline">
                   {lider.nombre}
+                  {lider.corona && <span className="ml-1.5 align-middle"><Corona /></span>}
                   {lider.usuarioId === resaltarId && <span className="ml-1.5 text-[11.5px] font-bold text-brand-700">Tu</span>}
                 </p>
                 <p className="text-[12.5px] font-semibold text-system-600">{textoDelValor(categoria, lider.valor)}</p>

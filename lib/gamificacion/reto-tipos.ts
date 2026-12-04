@@ -46,8 +46,8 @@ export type RetoDeHoy = {
   recompensa: RecompensaDelReto | null;
 };
 
-/** Momento del reto que va a la cola de celebraciones. «podio»: «Así quedó el podio» del reto de ayer (patch 14). */
-export type MomentoDelReto = "ventana" | "terminado" | "vencido" | "podio";
+/** Momento del reto que va a la cola de celebraciones. «podio»: «Así quedó el podio» del reto de ayer (patch 14); «corona»: lo mismo para el top 3, con la corona (patch 15). */
+export type MomentoDelReto = "ventana" | "terminado" | "vencido" | "podio" | "corona";
 
 /** Una persona del podio cerrado: nombre ya listo para mostrar («Carlos P.»), nunca EXP (RF-GAM-91). */
 export type FilaDelPodio = {
@@ -65,6 +65,10 @@ export type ResumenDelPodio = {
   de: number;
   lideres: FilaDelPodio[];
   yo: { lugar: number; segundos: number } | null;
+  /** Racha de retos de quien mira (días seguidos); la ventana la dice desde 2. */
+  racha: number;
+  /** Solo en «corona»: hasta cuándo dura, según el día en que se abre la ventana. */
+  coronaHasta?: "hoy" | "manana";
 };
 
 /**

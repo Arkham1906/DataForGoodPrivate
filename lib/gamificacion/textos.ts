@@ -1244,6 +1244,8 @@ export const TEXTOS = {
     /** Podio del reto (patch 14): cierra una sola vez, a las 12:00 del día siguiente. */
     podio: {
       hora: `${HORA_DE_CIERRE}:00`,
+      /** Nombre accesible de la corona junto al nombre. */
+      corona: "Podio del reto de ayer",
       /** «2 de diciembre» desde «2026-12-02». */
       fecha: (iso: string) => {
         const [, mes, dia] = iso.split("-").map(Number);
@@ -1264,6 +1266,15 @@ export const TEXTOS = {
         hoy: "Ver el reto de hoy",
         lugarAria: (lugar: number) => `Lugar ${n(lugar)}`,
         tu: "Tú",
+        /** Racha de retos en la ventana (desde dos días). */
+        racha: (dias: number) => `Racha de retos: ${n(dias)}.`,
+        corona: {
+          titulo: (lugar: number) => (lugar === 1 ? "¡Quedaste 1.º en el reto!" : `Quedaste ${n(lugar)}.º en el reto`),
+          sub: (segundos: string, de: number) => (de <= 1 ? `Terminaste en ${segundos} min.` : `Terminaste en ${segundos} min entre ${n(de)} personas.`),
+          texto: (hasta: "hoy" | "manana", hora: string) =>
+            `Tu corona aparece junto a tu nombre en la tabla de líderes hasta las ${hora} de ${hasta === "hoy" ? "hoy" : "mañana"}.`,
+          aria: (lugar: number) => `Corona del lugar ${n(lugar)}`,
+        },
       },
       tabla: {
         ayuda: "Gana quien termina el reto en menos tiempo, con sus tres aportes ya aceptados.",
@@ -1273,6 +1284,13 @@ export const TEXTOS = {
         sinNadie: "Nadie quedó en el podio de ese día.",
         tuLugar: (lugar: number) => `Quedaste ${n(lugar)}.º en este reto.`,
         aria: "Reto del día",
+        /** Periodos propios de la categoría (patch 15). */
+        periodo: "Periodo",
+        ayer: "Ayer",
+        seguidos: "Retos seguidos",
+        ayudaSeguidos: "Días seguidos con el reto confirmado, sus tres aportes aceptados. Hay racha desde dos días.",
+        tuRacha: (dias: number) => `Tu racha de retos: ${n(dias)} ${dias === 1 ? "día" : "días"}.`,
+        sinRachas: "Todavía nadie tiene una racha viva de retos. Un reto confirmado cada día la empieza.",
       },
       linea: {
         en_revision: (cierraHoy: boolean, hora: string) =>
@@ -1281,9 +1299,18 @@ export const TEXTOS = {
           `Tu reto está confirmado. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
         rechazado: "Uno de tus aportes del reto no se aceptó, así que no entra al podio.",
         en_podio: (lugar: number) => `Ayer quedaste ${n(lugar)}.º en el reto.`,
-        tarde: "Tu reto se aceptó después del cierre, así que no entra al podio de ese día.",
+        /** Top 3: la corona dura hasta que se cierra el siguiente podio. */
+        con_corona: (lugar: number, hora: string) => `Ayer quedaste ${n(lugar)}.º. Tu corona dura hasta las ${hora} de mañana.`,
+        tarde: "Tu reto se aceptó después del cierre: cuenta para tu racha y tu medalla, no para el podio.",
         no_alcanzo: "Tu reto no alcanzó a revisarse antes del cierre, así que no entra al podio de ese día.",
         ver: "Ver clasificación",
+      },
+      aviso: {
+        podioTitulo: "Salió el podio del reto",
+        podioMensaje: (lugar: number, de: number) => `Quedaste ${n(lugar)}.º entre ${n(de)} ${de === 1 ? "persona" : "personas"} en el reto de ayer.`,
+        podioCorona: (lugar: number, hora: string) => `Quedaste ${n(lugar)}.º en el reto de ayer. Tu corona dura hasta las ${hora} de mañana.`,
+        rechazadoTitulo: "Tu reto no se confirmó",
+        rechazadoMensaje: "Uno de los aportes de tu reto no se aceptó, así que no entra al podio ni suma a tu racha de retos.",
       },
     },
     tarjeta: {
