@@ -21,29 +21,9 @@ import { BASE_PATH } from "@/lib/base-path";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
-import { DESCRIPCION_DE_PESTANA } from "@/lib/supervision/descripcion-de-pestanas";
+import { DESCRIPCION_DE_PESTANA, VALOR_DE_PESTANA, VISTAS_DE_SUPERVISION, pestanaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
 
-type TabKey = "pending" | "supervised" | "finished" | "flagged";
-
-/** Cómo se escribe cada pestaña en ?pestana= ("Por supervisar" es la de entrada y no se escribe). */
-const PESTANA_EN_LA_URL: Record<TabKey, string> = {
-  pending: "",
-  supervised: "supervisadas",
-  flagged: "reportadas",
-  finished: "finalizadas",
-};
-
-const VISTAS = [
-  { valor: PESTANA_EN_LA_URL.pending, etiqueta: "Mostrar: por supervisar" },
-  { valor: PESTANA_EN_LA_URL.supervised, etiqueta: "Supervisadas" },
-  { valor: PESTANA_EN_LA_URL.flagged, etiqueta: "Reportadas o rechazadas" },
-  { valor: PESTANA_EN_LA_URL.finished, etiqueta: "Finalizadas" },
-];
-
-function pestanaDeLaUrl(valor: string): TabKey {
-  const encontrada = (Object.keys(PESTANA_EN_LA_URL) as TabKey[]).find((k) => PESTANA_EN_LA_URL[k] === valor && valor);
-  return encontrada ?? "pending";
-}
+const MODO_DE_TIPOS = "alguno";
 
 /** Cambia parámetros de la URL actual sin navegar (vacío = se quita). */
 function escribirEnLaUrl(cambios: Record<string, string | undefined>) {
@@ -72,7 +52,7 @@ export default function PestanasDeSupervision({
   // El estado inicial sale de la URL real (useSearchParams), no de los searchParams del servidor: con el botón atrás
   // Next restaura la página de su caché, armada con la URL de cuando se cargó, sin lo que se escribió después.
   const consulta = useSearchParams();
-  const activeTab = pestanaDeLaUrl(consulta.get("pestana") ?? "");
+  const activeTab = pestanaDeSupervision(consulta.get("pestana"));
   const filtros = useMemo(() => ({
     q: consulta.get("q") ?? "",
     tematica: consulta.get("tematica") ?? "",
@@ -87,7 +67,7 @@ export default function PestanasDeSupervision({
   );
 
   const todas = activeTab === "pending" ? todasPendientes : activeTab === "supervised" ? todasSupervisadas : activeTab === "finished" ? todasFinalizadas : todasConIncidencia;
-  const filtradas = useMemo(() => filtrarCampanas(todas, filtros, tematicaDe), [todas, filtros]);
+  const filtradas = useMemo(() => filtrarCampanas(todas, filtros, tematicaDe, MODO_DE_TIPOS), [todas, filtros]);
 
   function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
     escribirEnLaUrl(clave === "tematica" ? { tematica: valor, etiqueta: "" } : { [clave === "vista" ? "pestana" : clave]: valor });
@@ -100,16 +80,22 @@ export default function PestanasDeSupervision({
   );
 
   // `todas`: las del apartado sin filtrar; sin el filtro de tipo se cuentan para el aviso de tipo de dato (2026-11-24).
-  const renderCampaignList = (items: CampanaSupervisable[], todas: CampanaSupervisable[], vacio: string) => items.length === 0 ? (
-    <div className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
-      {avisoSinResultados(todas.length, vacio, { tipo: filtros.tipo, sinFiltroDeTipo: filtrarCampanas(todas, { ...filtros, tipo: "" }, tematicaDe).length })}
-    </div>
-  ) : (
-    <SelectorDeVistaCampanas
-      toolbar={<span className="text-[12px] text-system-500">Vista</span>}
-      orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
-      persistKey="dfg:root:supervision:campanas:vista"
-      renderChildren={(vistaCuadricula) => items.map((campaign) => {
+  const renderCampaignList = (
+    items: CampanaSupervisable[],
+    todas: CampanaSupervisable[],
+    vacio: string,
+    vistaCuadricula: boolean,
+  ) =>
+    items.length === 0 ? (
+      <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+        {avisoSinResultados(todas.length, vacio, {
+          tipo: filtros.tipo,
+          sinFiltroDeTipo: filtrarCampanas(todas, { ...filtros, tipo: "" }, tematicaDe).length,
+          modo: MODO_DE_TIPOS,
+        })}
+      </div>
+    ) : (
+      items.map((campaign) => {
         const etiquetaDeEstado = activeTab === "pending"
           ? campaign.supervision === "mia" ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>
           : activeTab === "supervised"
@@ -207,9 +193,8 @@ export default function PestanasDeSupervision({
             )}
           </Link>
         );
-      })}
-    />
-  );
+      })
+    );
 
   // Datos abiertos que nadie más decidirá (2026-11-09, a pedido del usuario): las que supervisa el SuperUsuario o
   // que no tienen supervisor. El SuperUsuario no tiene cuenta y no recibe datos_por_decidir: se le avisa aquí.
@@ -239,7 +224,7 @@ export default function PestanasDeSupervision({
           </p>
           <button
             type="button"
-            onClick={() => cambiarFiltro("vista", PESTANA_EN_LA_URL.finished)}
+            onClick={() => cambiarFiltro("vista", VALOR_DE_PESTANA.finished)}
             className="shrink-0 rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-[13px] font-semibold text-system-900 hover:border-brand-600"
           >
             Ver campañas finalizadas
@@ -247,21 +232,42 @@ export default function PestanasDeSupervision({
         </div>
       )}
 
-      <BarraDeFiltros
-        ordenRedondeado
-        ordenFuera
-        valores={{ ...filtros, vista: PESTANA_EN_LA_URL[activeTab] }}
-        vistas={VISTAS}
-        textoSinTematica="Cualquier temática"
-        tematicas={tematicas}
-        etiquetasPorTematica={etiquetasDelFiltro}
-        onCambiar={cambiarFiltro}
-        onAplicarPanel={({ vista, q, tematica, etiqueta, tipo, orden }) => escribirEnLaUrl({ pestana: vista, q, tematica, etiqueta, tipo, orden })}
-        colapsableEnMovil
-        dosFilas
+      <SelectorDeVistaCampanas
+        toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+        orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
+        persistKey="dfg:root:supervision:campanas:vista"
+        afterToolbar={(
+          <BarraDeFiltros
+            ordenFuera
+            valores={{ ...filtros, vista: VALOR_DE_PESTANA[activeTab] }}
+            vistas={VISTAS_DE_SUPERVISION}
+            textoSinTematica="Cualquier temática"
+            tematicas={tematicas}
+            etiquetasPorTematica={etiquetasDelFiltro}
+            onCambiar={cambiarFiltro}
+            onAplicarPanel={({ vista, q, tematica, etiqueta, tipo, orden }) => escribirEnLaUrl({ pestana: vista, q, tematica, etiqueta, tipo, orden })}
+            colapsableEnMovil
+          />
+        )}
+        renderChildren={(vistaCuadricula) => activeTab === "pending"
+          ? renderCampaignList(filtradas, todas, "No hay campañas pendientes.", vistaCuadricula)
+          : [true, false].map((mias) => (
+            <section
+              key={String(mias)}
+              className={vistaCuadricula ? "col-span-full grid grid-cols-subgrid gap-4" : "flex flex-col gap-3"}
+            >
+              <h2 className="col-span-full text-sm font-bold text-system-900">
+                {mias ? "Supervisadas por ti" : "Supervisadas por otros supervisores"}
+              </h2>
+              {renderCampaignList(
+                filtradas.filter((c) => (c.supervision === "mia") === mias),
+                todas.filter((c) => (c.supervision === "mia") === mias),
+                "No hay campañas en este apartado.",
+                vistaCuadricula,
+              )}
+            </section>
+          ))}
       />
-
-      {activeTab === "pending" ? renderCampaignList(filtradas, todas, "No hay campa\u00f1as pendientes.") : <div className="space-y-6">{[true, false].map((mias) => <section key={String(mias)}><h2 className="mb-3 text-sm font-bold text-system-900">{mias ? "Supervisadas por ti" : "Supervisadas por otros supervisores"}</h2>{renderCampaignList(filtradas.filter((c) => (c.supervision === "mia") === mias), todas.filter((c) => (c.supervision === "mia") === mias), "No hay campa\u00f1as en este apartado.")}</section>)}</div>}
     </div>
   );
 }

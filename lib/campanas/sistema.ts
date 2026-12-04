@@ -98,7 +98,7 @@ export type FiltrosDeCampanas = {
   tematica?: string;
   /** Subtemática (nombre, aprobada); solo junto con `tematica`. */
   etiqueta?: string;
-  /** Salen las campañas que piden todos estos tipos (2026-11-03). */
+  /** Salen las campañas que piden al menos uno de estos tipos. */
   tipos?: TipoDeDato[];
   vigencia?: string;
   orden?: string;
@@ -140,7 +140,7 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
                WHERE ce.campana_id = base.id AND e.aprobada AND e.nombre = ${param(f.etiqueta)})`,
     );
   }
-  if (f.tipos?.length) condiciones.push(condicionDeTipos("base", param(f.tipos)));
+  if (f.tipos?.length) condiciones.push(condicionDeTipos("base", param(f.tipos), "alguno"));
   if (f.vigencia === "7d" || f.vigencia === "30d" || f.vigencia === "mas30") {
     const hoy = param(hoyLocal());
     condiciones.push(

@@ -46,7 +46,6 @@ export default function BarraDeFiltros({
   contarTipos,
   etiquetasPorTematica,
   vistas,
-  categoria,
   ordenRedondeado = false,
   ordenFuera = false,
   dosFilas = false,
@@ -71,11 +70,6 @@ export default function BarraDeFiltros({
   contarTipos?: (filtros: ValoresDeFiltros) => Record<string, number>;
   /** Select "Mostrar" con estas listas (p. ej. Todas / Favoritas / Cerca de ti); sin él no sale. */
   vistas?: { valor: string; etiqueta: string }[];
-  categoria?: {
-    valor: string;
-    grupos: { etiqueta: string; opciones: { valor: string; etiqueta: string }[] }[];
-    onCambiar: (valor: string) => void;
-  };
   ordenRedondeado?: boolean;
   /** El orden se muestra junto al selector de vista fuera de esta barra. */
   ordenFuera?: boolean;
@@ -124,31 +118,6 @@ export default function BarraDeFiltros({
           className={`w-full rounded border border-system-300 bg-white px-3.5 py-2 text-sm text-system-900 outline-none transition-colors focus:border-brand-600 ${dosFilas ? "min-h-[38px]" : ""}`}
         />
       </div>
-    );
-  }
-
-  function selectorDeCategoria() {
-    if (!categoria) return null;
-    return (
-      <label className="min-w-0 flex-1">
-        <span className="sr-only">Mostrar campañas por categoría</span>
-        <select
-          className={CLASE_SELECT}
-          value={categoria.valor}
-          onChange={(e) => {
-            setPanelAbierto(false);
-            categoria.onCambiar(e.target.value);
-          }}
-        >
-          {categoria.grupos.map((grupo) => (
-            <optgroup key={grupo.etiqueta} label={grupo.etiqueta}>
-              {grupo.opciones.map((opcion) => (
-                <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>
-              ))}
-            </optgroup>
-          ))}
-        </select>
-      </label>
     );
   }
 
@@ -314,7 +283,6 @@ export default function BarraDeFiltros({
     <>
       {colapsableEnMovil && (
         <div className="relative mb-5 md:hidden">
-          {categoria && <div className="mb-2.5 flex">{selectorDeCategoria()}</div>}
           <div className="flex items-center gap-2.5">
             {campoBusqueda("mobile")}
             <PanelDeFiltrosMovil titulo="Filtros de campañas" abierto={panelAbierto} alternar={alternarPanel} aplicar={aplicarPanel}>
@@ -331,7 +299,6 @@ export default function BarraDeFiltros({
         }`}
       >
         {campoBusqueda("desktop")}
-        {selectorDeCategoria()}
         {controles("desktop", false)}
       </div>
     </>

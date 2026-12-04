@@ -154,7 +154,7 @@ export default async function InicioPage() {
         <section aria-labelledby="inicio-aportes">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
             <h2 id="inicio-aportes" className="text-lg font-extrabold text-system-900">
-              Tus últimos aportes
+              Tus ultimos 5 aportes
             </h2>
             <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
               <ButtonLink href="/campanas" size="sm">
