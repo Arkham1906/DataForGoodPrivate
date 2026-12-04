@@ -113,20 +113,16 @@ export const TEXTOS = {
     },
     protector: {
       etiqueta: "Qué es un protector",
-      texto: "Cuida tu racha un día que no envíes aportes. Se usa solo. Puedes tener hasta 3 y los ganas en algunas misiones semanales difíciles.",
+      texto: "Cuida tu racha un día que no envíes aportes. Se usa solo. Puedes tener hasta 3.",
     },
     potenciador: {
       etiqueta: "Qué es un potenciador",
       texto:
-        "Durante 15 minutos, los aportes que envíes ganan 50 % más EXP cuando los acepten. Se activa solo cuando estás en la plataforma. Los ganas en algunas misiones semanales difíciles.",
+        "Durante 15 minutos, los aportes que envíes ganan 50 % más EXP cuando los acepten. Se activa solo cuando estás en la plataforma.",
     },
     estrellas: {
       etiqueta: "Qué significan las estrellas",
       texto: "Quien revisa tu aporte le pone de 1 a 5 estrellas al aceptarlo. Más estrellas, más EXP. Una vez puestas, no cambian.",
-    },
-    dificil: {
-      etiqueta: "Qué es una misión difícil",
-      texto: "Algunas semanas sale una misión más difícil. En lugar de EXP te da un protector o un potenciador; la tarjeta te dice cuál.",
     },
     medallas: {
       etiqueta: "Cómo funcionan los logros",
@@ -841,7 +837,6 @@ export const TEXTOS = {
       envio: "Cuenta al enviar",
       aceptacion: "Cuenta cuando lo aceptan",
     },
-    dificil: "Difícil",
     /** «+20 EXP» o «1 protector». */
     recompensa: (texto: string) => (texto.endsWith("EXP") ? `+${texto}` : texto),
     recibiste: (texto: string) => `Recibiste ${texto.endsWith("EXP") ? `+${texto}` : texto}`,
@@ -850,7 +845,42 @@ export const TEXTOS = {
     comoCuentan: [
       "«Cuenta al enviar»: avanza en cuanto envías el aporte.",
       "«Cuenta cuando lo aceptan»: avanza cuando lo aceptan, aunque sea días después, y cuenta para el día en que lo enviaste.",
+      "Algunas semanas sale una misión sorpresa: en lugar de EXP, te da un objeto para tu avatar. La tarjeta no dice cuál; lo descubres al completarla.",
     ] as readonly string[],
+    /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
+    sorpresa: {
+      etiqueta: "Misión sorpresa",
+      /** Chip de la tarjeta: lo que queda de la semana. */
+      quedan: (tiempo: string) => `Quedan ${tiempo}`,
+      /** Dónde irá en el avatar, sin decir cuál es. */
+      lugar: {
+        cabeza: "Para la cabeza de tu avatar",
+        cuello: "Para el cuello de tu avatar",
+        espalda: "Para la espalda de tu avatar",
+        mano: "Para la mano de tu avatar",
+        compania: "Una compañía para tu avatar",
+      } as Record<string, string>,
+      faltaUno: "Te falta 1 para descubrirla.",
+      /** Ya completada (con su objeto a la vista). */
+      descubriste: (quien: string) => `Descubriste ${quien}`,
+      verEnAvatar: "Ver en mi avatar",
+      vencida: "La sorpresa se fue sin abrir",
+      vencidaDetalle: (nombre: string, progreso: number, objetivo: number) => `${nombre} · ${n(progreso)}/${n(objetivo)}. Puede volver otra semana.`,
+      filtro: "Sorpresa",
+      /** Notificaciones. */
+      avisoTitulo: "Misión sorpresa",
+      aviso: "Esta semana tienes una misión sorpresa.",
+      completadaTitulo: "Misión sorpresa completada",
+      completada: (quien: string) => `Descubriste ${quien}. Ya está en tu avatar.`,
+      /** Celebración al completarla. */
+      celebracion: {
+        eyebrow: "Misión sorpresa completada",
+        titulo: (quien: string) => `¡Era yo, ${quien}!`,
+        descubiertas: (lugar: string, tienes: number, total: number) => `${lugar} · ${n(tienes)} de ${n(total)} sorpresas descubiertas`,
+        ponermelo: "Ponérmelo",
+        mastarde: "Más tarde",
+      },
+    },
     historialPaginas: "Páginas del historial de misiones",
     historialRango: (desde: number, hasta: number, total: number) =>
       `${n(desde)}–${n(hasta)} de ${n(total)} ${plural(total, "misión", "misiones")}`,
@@ -1035,7 +1065,7 @@ export const TEXTOS = {
       verTodas: "Todas tus misiones →",
       diaria: "Diaria",
       semanal: "Semanal",
-      dificil: "Difícil",
+      sorpresa: "Sorpresa",
       sinMisiones: "Por ahora no tienes misiones.",
       todasCompletas: "Completaste todas tus misiones de hoy y de esta semana.",
       /** Tarjeta punteada: las que no caben en las dos tarjetas. «1 misión más hoy · Envía un audio». */

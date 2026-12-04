@@ -28,6 +28,9 @@ import { notificar } from "@/lib/notificaciones/notificaciones";
 import { DIFICILES_DEL_CATALOGO, SELECCION_DE_MISIONES } from "./catalogos";
 import { evaluarProgresoDe } from "./evaluacion";
 import { entregarObjetosDeMisiones } from "./inventario";
+import { APARICION_DE_LA_SORPRESA, GRUPO_DE_LA_SORPRESA, elegirSorpresa, esMisionSorpresa, misionSorpresaDe } from "./misiones-sorpresa";
+import type { RanuraDeObjeto } from "./objetos-avatar";
+import { OBJETOS_DE_SORPRESA } from "./objetos-avatar-servidor";
 import {
   DURACION_MS,
   type PeriodicidadSorteada,
@@ -90,13 +93,59 @@ async function contextoDeSeleccion(client: Pick<PoolClient, "query">, intereses:
   };
 }
 
+/**
+ * Misión sorpresa de una semana nueva (2026-12-04): decide si sale y cuál, y la guarda como una instancia más, sin
+ * quitar ninguna de las semanales. Devuelve su clave, o null si esta semana no sale. Las semanas sin sorpresa que
+ * cuentan para la segura son las seguidas, justo antes de esta (solo las que la persona ya tuvo).
+ */
+async function asignarSorpresa(
+  client: Pick<PoolClient, "query">,
+  usuarioId: number | string,
+  semanal: { inicio: number; fin: number },
+  misiones: readonly FilaDeMision[],
+  contexto: ContextoDeSeleccion,
+): Promise<string | null> {
+  const historial = await client.query<{ con_sorpresa: boolean }>(
+    `SELECT BOOL_OR(m.grupo = $3) AS con_sorpresa
+       FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
+      WHERE i.usuario_id = $1 AND m.periodicidad = 'semanal' AND i.periodo_inicio < to_timestamp($2 / 1000.0)
+      GROUP BY i.periodo_inicio ORDER BY i.periodo_inicio DESC LIMIT $4`,
+    [usuarioId, semanal.inicio, GRUPO_DE_LA_SORPRESA, APARICION_DE_LA_SORPRESA.semanasParaGarantizar],
+  );
+  let semanasSinSorpresa = 0;
+  for (const semana of historial.rows) {
+    if (semana.con_sorpresa) break;
+    semanasSinSorpresa++;
+  }
+  const poseidosR = await client.query<{ clave: string }>(
+    `SELECT o.clave FROM usuario_objetos uo JOIN objetos o ON o.id = uo.objeto_id WHERE uo.usuario_id = $1`,
+    [usuarioId],
+  );
+  const elegida = elegirSorpresa({
+    semilla: `${usuarioId}:sorpresa:${semanal.inicio}`,
+    semanasSinSorpresa,
+    poseidos: new Set(poseidosR.rows.map((o) => o.clave)),
+    contexto,
+  });
+  const fila = elegida && misiones.find((m) => m.clave === elegida.clave && m.activa);
+  if (!elegida || !fila) return null;
+  const { rowCount } = await client.query(
+    `INSERT INTO mision_instancias (usuario_id, mision_id, periodo_inicio, periodo_fin, objetivo, recompensa)
+      VALUES ($1, $2, to_timestamp($3 / 1000.0), to_timestamp($4 / 1000.0), $5, $6::jsonb)
+      ON CONFLICT (usuario_id, mision_id, periodo_inicio) DO NOTHING`,
+    [usuarioId, fila.id, semanal.inicio, semanal.fin, elegida.condicion.objetivo, JSON.stringify({ tipo: "sorpresa" })],
+  );
+  return rowCount ? elegida.clave : null;
+}
+
 /** Nunca lanza: un fallo aquí no debe tumbar el aporte; la siguiente actividad de la persona lo recalcula. */
 export async function actualizarMisiones(
   usuarioId: number | string,
   instantes: (Date | string)[] = [],
   opciones: { permitirBajar?: boolean; presente?: boolean } = {},
 ): Promise<void> {
-  const completadas: { nombre: string; recompensa: RecompensaDeMision }[] = [];
+  const completadas: { nombre: string; recompensa: RecompensaDeMision; sorpresa: string | null }[] = [];
+  let sorpresaNueva = false;
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -168,7 +217,8 @@ export async function actualizarMisiones(
     let contexto: ContextoDeSeleccion | null = null;
     for (const { periodicidad, inicio, fin } of periodos.values()) {
       if (clavesDe(previas.rows, periodicidad, inicio).length > 0) continue;
-      const activas = misiones.filter((m) => m.activa && m.periodicidad === periodicidad);
+      // Las sorpresa no entran al sorteo normal: tienen su propia regla (asignarSorpresa).
+      const activas = misiones.filter((m) => m.activa && m.periodicidad === periodicidad && m.grupo !== GRUPO_DE_LA_SORPRESA);
       // Las de inicio no se sortean: salen todas (RF-GAM-103).
       if (periodicidad !== "inicio") contexto ??= await contextoDeSeleccion(client, intereses);
       const elegidas =
@@ -199,6 +249,10 @@ export async function actualizarMisiones(
             ON CONFLICT (usuario_id, mision_id, periodo_inicio) DO NOTHING`,
           [usuarioId, mision.id, inicio, fin, mision.condicion.objetivo, recompensa ? JSON.stringify(recompensa) : null],
         );
+      }
+      // Misión sorpresa: la 4.ª semanal de la semana, si le toca (2026-12-04).
+      if (periodicidad === "semanal" && contexto && (await asignarSorpresa(client, usuarioId, { inicio, fin }, misiones, contexto))) {
+        sorpresaNueva = true;
       }
     }
 
@@ -270,6 +324,8 @@ export async function actualizarMisiones(
         semillaDelObjeto(usuarioId, mision.clave, instancia.inicio),
       );
       const exp = recompensa?.tipo === "exp" ? recompensa.cantidad : 0;
+      // La sorpresa da su objeto aquí mismo, en la transacción: no hay inventario ni «máximo» que decidir.
+      const sorpresa = recompensa?.tipo === "sorpresa" ? misionSorpresaDe(mision.clave) : undefined;
       // La EXP se entrega aquí. Un objeto queda pendiente (recompensa_entregada_en NULL) y lo entrega
       // entregarObjetosDeMisiones al terminar. Se guarda lo que dio, también en las asignadas antes del 19 nov.
       await client.query(
@@ -277,8 +333,16 @@ export async function actualizarMisiones(
           SET progreso = $2, completada_en = NOW(), recompensa_entregada_en = CASE WHEN $3 THEN NOW() END,
               recompensa = COALESCE(recompensa, $4::jsonb)
           WHERE id = $1`,
-        [instancia.id, avance, exp > 0, recompensa ? JSON.stringify(recompensa) : null],
+        [instancia.id, avance, exp > 0 || Boolean(sorpresa), recompensa ? JSON.stringify(recompensa) : null],
       );
+      if (sorpresa) {
+        await client.query(
+          `INSERT INTO usuario_objetos (usuario_id, objeto_id, clave_idempotencia)
+            SELECT $1, o.id, 'sorpresa:' || $2::text FROM objetos o WHERE o.clave = $3
+            ON CONFLICT DO NOTHING`,
+          [usuarioId, instancia.id, sorpresa.objeto],
+        );
+      }
       if (exp > 0) {
         await client.query(
           `INSERT INTO exp_movimientos (usuario_id, tipo, exp, motivo, mision_instancia_id, clave_idempotencia)
@@ -292,7 +356,7 @@ export async function actualizarMisiones(
           WHERE usuario_id = $1`,
         [usuarioId, exp],
       );
-      completadas.push({ nombre: mision.nombre, recompensa });
+      completadas.push({ nombre: mision.nombre, recompensa, sorpresa: sorpresa?.quien ?? null });
     }
     await client.query("COMMIT");
   } catch (error) {
@@ -310,7 +374,27 @@ export async function actualizarMisiones(
     await entregarObjetosDeMisiones(usuarioId, { presente: opciones.presente ?? false });
   }
 
-  for (const { nombre, recompensa } of completadas) {
+  if (sorpresaNueva) {
+    await notificar({
+      usuarioId: Number(usuarioId),
+      tipo: "mision_sorpresa",
+      titulo: TEXTOS.misiones.sorpresa.avisoTitulo,
+      mensaje: TEXTOS.misiones.sorpresa.aviso,
+      enlace: "/progreso/misiones",
+    });
+  }
+
+  for (const { nombre, recompensa, sorpresa } of completadas) {
+    if (sorpresa) {
+      await notificar({
+        usuarioId: Number(usuarioId),
+        tipo: "mision_completada",
+        titulo: TEXTOS.misiones.sorpresa.completadaTitulo,
+        mensaje: TEXTOS.misiones.sorpresa.completada(sorpresa),
+        enlace: "/progreso/avatar",
+      });
+      continue;
+    }
     const texto = textoDeRecompensa(recompensa);
     await notificar({
       usuarioId: Number(usuarioId),
@@ -363,8 +447,9 @@ export type MisionVigente = {
   recompensa: string | null;
   /** Para el ícono de la recompensa. */
   tipoDeRecompensa: "exp" | "potenciador" | "protector" | null;
-  dificil: boolean;
-  /** Qué pasó con el objeto de una difícil completada; null si no da objeto o no se completó. */
+  /** Misión sorpresa (2026-12-04); null en las demás. */
+  sorpresa: DatosDeLaSorpresa | null;
+  /** Qué pasó con el objeto (protector o potenciador) de una misión completada; null si no da objeto o no se completó. */
   objeto: "pendiente" | "entregada" | "cambiada" | "perdida" | null;
   /** «Envía…» cuenta al enviar; «Logra…» al aceptarse (RF-GAM-43). */
   cuenta: CuandoCuenta;
@@ -377,6 +462,16 @@ export type MisionVigente = {
   /** Lo que el próximo aporte debe tener para avanzarla (tipo de dato o algo nuevo); null si cuenta cualquiera. */
   requisito: RequisitoDelAporte | null;
   clave: string;
+};
+
+/**
+ * Lo que sabe el navegador de una misión sorpresa. Sin completar: la pista y el lugar del avatar, nunca el objeto
+ * (RNF-GAM-14). Completada: el objeto, que ya es suyo.
+ */
+export type DatosDeLaSorpresa = {
+  pista: string;
+  ranura: RanuraDeObjeto;
+  descubierto: { clave: string; quien: string } | null;
 };
 
 export type GrupoDeMisiones = {
@@ -395,6 +490,8 @@ export type MisionCompletada = {
   periodo: string;
   completadaEn: string;
   recompensa: string | null;
+  /** Misión sorpresa: con el objeto que dio («los Lentes»), o sin él si venció sin completarse. */
+  sorpresa: { quien: string | null; vencida: boolean; progreso: number; objetivo: number } | null;
 };
 
 export type DatosDeMisiones = {
@@ -433,6 +530,8 @@ function grupoDe(filas: FilaVigente[], periodicidad: Periodicidad, usuarioId: nu
     misiones: delGrupo.map((f) => {
       const recompensa = recompensaDeInstancia(f.recompensa_instancia, f.recompensa, semillaDelObjeto(usuarioId, f.clave, f.inicio));
       const daObjeto = recompensa?.tipo === "potenciador" || recompensa?.tipo === "protector";
+      const sorpresa = f.grupo === GRUPO_DE_LA_SORPRESA ? misionSorpresaDe(f.clave) : undefined;
+      const objetoDeLaSorpresa = sorpresa ? OBJETOS_DE_SORPRESA.find((o) => o.clave === sorpresa.objeto) : undefined;
       return {
         id: f.id,
         nombre: f.nombre,
@@ -442,13 +541,22 @@ function grupoDe(filas: FilaVigente[], periodicidad: Periodicidad, usuarioId: nu
         completada: f.completada,
         recompensa: textoDeRecompensa(recompensa),
         tipoDeRecompensa: tipoDeRecompensa(recompensa),
-        dificil: f.dificultad === "dificil",
+        sorpresa:
+          sorpresa && objetoDeLaSorpresa
+            ? {
+                pista: sorpresa.pista,
+                ranura: objetoDeLaSorpresa.ranura,
+                // El nombre del objeto solo viaja cuando ya lo ganó.
+                descubierto: f.completada ? { clave: objetoDeLaSorpresa.clave, quien: sorpresa.quien } : null,
+              }
+            : null,
         objeto: daObjeto && f.completada ? (f.recompensa_resultado ?? "pendiente") : null,
         cuenta: cuandoCuenta(f.condicion),
         exigeFiltro:
           (f.condicion.minEstrellas ?? 0) > 0 || (f.condicion.minCaracteres ?? 0) > 0 || f.condicion.soloDeInteres === true,
         requisito: requisitoDeMision(f.condicion),
-        clave: f.clave,
+        // El nombre de la clave de una sorpresa dice el objeto: al navegador solo llega una genérica.
+        clave: sorpresa ? GRUPO_DE_LA_SORPRESA : f.clave,
       };
     }),
   };
@@ -462,7 +570,7 @@ type FilaVigente = {
   recompensa: unknown;
   recompensa_instancia: unknown;
   recompensa_resultado: "entregada" | "cambiada" | "perdida" | null;
-  dificultad: Dificultad;
+  grupo: string | null;
   progreso: number;
   objetivo: number;
   completada: boolean;
@@ -478,7 +586,7 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
     const [vigentesR, historialR, totalR] = await Promise.all([
       pool.query<FilaVigente>(
         `SELECT i.id::text AS id, m.clave, m.nombre, m.periodicidad, m.condicion, m.recompensa,
-                i.recompensa AS recompensa_instancia, i.recompensa_resultado, m.dificultad, i.progreso, i.objetivo,
+                i.recompensa AS recompensa_instancia, i.recompensa_resultado, m.grupo, i.progreso, i.objetivo,
                 (i.completada_en IS NOT NULL) AS completada,
                 (EXTRACT(EPOCH FROM i.periodo_inicio) * 1000)::float8 AS inicio,
                 (EXTRACT(EPOCH FROM i.periodo_fin) * 1000)::float8 AS fin
@@ -497,16 +605,22 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
         fin: number;
         completada: number;
         clave: string;
+        progreso: number;
+        objetivo: number;
+        vencida: boolean;
       }>(
+        // Además de las completadas, las sorpresa que vencieron sin abrirse (2026-12-04): «se fue sin abrir».
         `SELECT i.id::text AS id, m.clave, m.nombre, m.periodicidad, m.recompensa, i.recompensa AS recompensa_instancia,
+                i.progreso, i.objetivo, (i.completada_en IS NULL) AS vencida,
                 (EXTRACT(EPOCH FROM i.periodo_inicio) * 1000)::float8 AS inicio,
                 (EXTRACT(EPOCH FROM i.periodo_fin) * 1000)::float8 AS fin,
-                (EXTRACT(EPOCH FROM i.completada_en) * 1000)::float8 AS completada
+                (EXTRACT(EPOCH FROM COALESCE(i.completada_en, i.periodo_fin)) * 1000)::float8 AS completada
           FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
-          WHERE i.usuario_id = $1 AND i.completada_en IS NOT NULL
-          ORDER BY i.completada_en DESC, i.id DESC
+          WHERE i.usuario_id = $1
+            AND (i.completada_en IS NOT NULL OR (m.grupo = $2 AND i.periodo_fin <= NOW()))
+          ORDER BY COALESCE(i.completada_en, i.periodo_fin) DESC, i.id DESC
           LIMIT ${LIMITE_DEL_HISTORIAL}`,
-        [usuarioId],
+        [usuarioId, GRUPO_DE_LA_SORPRESA],
       ),
       pool.query<{ misiones_completadas: number }>(`SELECT misiones_completadas FROM usuario_progreso WHERE usuario_id = $1`, [usuarioId]),
     ]);
@@ -525,7 +639,15 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
         recompensa: textoDeRecompensa(
           recompensaDeInstancia(h.recompensa_instancia, h.recompensa, semillaDelObjeto(usuarioId, h.clave, h.inicio)),
         ),
-        clave : h.clave,
+        clave: esMisionSorpresa(h.clave) ? GRUPO_DE_LA_SORPRESA : h.clave,
+        sorpresa: esMisionSorpresa(h.clave)
+          ? {
+              quien: h.vencida ? null : (misionSorpresaDe(h.clave)?.quien ?? null),
+              vencida: h.vencida,
+              progreso: h.progreso,
+              objetivo: h.objetivo,
+            }
+          : null,
       })),
     };
   } catch (error) {

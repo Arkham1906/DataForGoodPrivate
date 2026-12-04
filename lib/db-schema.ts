@@ -23,6 +23,7 @@ import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
 import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
 import { erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { OBJETOS_DEL_AVATAR, erroresDeLosArchivosDeObjetos } from "@/lib/gamificacion/objetos-avatar-servidor";
+import { GRUPO_DE_LA_SORPRESA, MISIONES_SORPRESA, erroresDeMisionesSorpresa } from "@/lib/gamificacion/misiones-sorpresa";
 
 /**
  * Único lugar donde se define el DDL de cada tabla. Antes estaba duplicado
@@ -2271,7 +2272,7 @@ async function sincronizarRangos(): Promise<void> {
   }
 }
 
-/** Copia lib/datos/misiones.json a la tabla. Una misión que sale del JSON se desactiva: su historial se conserva. */
+/** Copia lib/datos/misiones.json y misiones-sorpresa.json a la tabla. Una misión que sale del JSON se desactiva: su historial se conserva. */
 async function sincronizarMisiones(): Promise<void> {
   const errores = erroresDeMisiones(MISIONES_DEL_CATALOGO);
   if (errores.length > 0) {
@@ -2298,8 +2299,23 @@ async function sincronizarMisiones(): Promise<void> {
       ],
     );
   }
+  // Misiones sorpresa (2026-12-04): viven en la misma tabla, con el grupo «sorpresa», y la selección semanal normal las
+  // salta. Con un error en su catálogo no se aplican (las instancias que ya existen siguen su curso).
+  const erroresDeSorpresa = erroresDeMisionesSorpresa();
+  const sorpresas = erroresDeSorpresa.length === 0 ? MISIONES_SORPRESA : [];
+  if (erroresDeSorpresa.length > 0) console.error(`lib/datos/misiones-sorpresa.json no se aplicó:\n${erroresDeSorpresa.join("\n")}`);
+  for (const m of sorpresas) {
+    await pool.query(
+      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa, dificultad)
+       VALUES ($1, $2, NULL, 'semanal', $3, $4::jsonb, $5::jsonb, true, 'normal')
+       ON CONFLICT (clave) DO UPDATE SET
+         nombre = EXCLUDED.nombre, periodicidad = EXCLUDED.periodicidad, grupo = EXCLUDED.grupo,
+         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = true, dificultad = EXCLUDED.dificultad`,
+      [m.clave, m.nombre, GRUPO_DE_LA_SORPRESA, JSON.stringify(m.condicion), JSON.stringify({ tipo: "sorpresa" })],
+    );
+  }
   await pool.query(`UPDATE misiones SET activa = false WHERE activa AND clave <> ALL($1::text[])`, [
-    MISIONES_DEL_CATALOGO.map((m) => m.clave),
+    [...MISIONES_DEL_CATALOGO, ...sorpresas].map((m) => m.clave),
   ]);
 }
 

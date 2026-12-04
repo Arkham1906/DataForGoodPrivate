@@ -57,7 +57,13 @@ export type ObjetoDeMision = (typeof OBJETOS_DE_MISION)[number];
  * EXP o un objeto. «sorteo» solo vive en el catálogo: al asignar la misión se cambia por el objeto que salió
  * (sortearObjeto) y eso se guarda en la instancia. Una misión sin recompensa se completa y cuenta para los rangos.
  */
-export type RecompensaDeMision = { tipo: "exp"; cantidad: number } | { tipo: ObjetoDeMision } | { tipo: "sorteo" } | null;
+export type RecompensaDeMision =
+  | { tipo: "exp"; cantidad: number }
+  | { tipo: ObjetoDeMision }
+  | { tipo: "sorteo" }
+  /** Misión sorpresa (2026-12-04): da un objeto del avatar, que fija lib/gamificacion/misiones-sorpresa.ts. Sin EXP. */
+  | { tipo: "sorpresa" }
+  | null;
 
 /** Cuándo avanza una misión: al enviar («Envía…»), al aceptarse el aporte («Logra…») o al hacer la acción (RN-GAM-40). */
 export type CuandoCuenta = "envio" | "aceptacion" | "accion";
@@ -216,13 +222,14 @@ export function avanceDeMision(condicion: CondicionDeMision, datos: DatosParaMis
 export function recompensaDesde(valor: unknown): RecompensaDeMision {
   const r = valor as { tipo?: string; cantidad?: number } | null;
   if (r?.tipo === "exp" && typeof r.cantidad === "number") return { tipo: "exp", cantidad: r.cantidad };
-  if (r?.tipo === "potenciador" || r?.tipo === "protector" || r?.tipo === "sorteo") return { tipo: r.tipo };
+  if (r?.tipo === "potenciador" || r?.tipo === "protector" || r?.tipo === "sorteo" || r?.tipo === "sorpresa") return { tipo: r.tipo };
   return null;
 }
 
 /** «15 EXP», «1 protector», «1 potenciador o 1 protector»; null sin recompensa. */
 export function textoDeRecompensa(recompensa: RecompensaDeMision): string | null {
-  if (!recompensa) return null;
+  // La sorpresa no se nombra antes de ganarla: la tarjeta da una pista, no un texto de recompensa.
+  if (!recompensa || recompensa.tipo === "sorpresa") return null;
   if (recompensa.tipo === "exp") return `${recompensa.cantidad} EXP`;
   if (recompensa.tipo === "sorteo") return "1 potenciador o 1 protector";
   return `1 ${recompensa.tipo}`;
@@ -230,7 +237,7 @@ export function textoDeRecompensa(recompensa: RecompensaDeMision): string | null
 
 /** Tipo para el ícono de la tarjeta; null sin recompensa. */
 export function tipoDeRecompensa(recompensa: RecompensaDeMision): "exp" | ObjetoDeMision | null {
-  return recompensa && recompensa.tipo !== "sorteo" ? recompensa.tipo : null;
+  return recompensa && recompensa.tipo !== "sorteo" && recompensa.tipo !== "sorpresa" ? recompensa.tipo : null;
 }
 
 /** Semilla del sorteo de una instancia: persona, misión y periodo. La misma al asignarla y al completarla. */

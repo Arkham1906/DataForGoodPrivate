@@ -93,6 +93,32 @@ export function erroresDeRangos(rangos: RangoDelCatalogo[]): string[] {
   return errores;
 }
 
+/** Errores de la condición de una misión (las de misiones.json y las de misiones-sorpresa.json). */
+export function erroresDeCondicion(quien: string, c: CondicionDeMision | undefined): string[] {
+  const errores: string[] = [];
+  if (!c || !MEDIDAS_DE_MISION.includes(c.mide)) errores.push(`${quien}: «mide» debe ser ${MEDIDAS_DE_MISION.join(", ")}.`);
+  if (!esEntero(c?.objetivo, 1)) errores.push(`${quien}: el objetivo debe ser un entero mayor que 0.`);
+  if (c?.tipos && !c.tipos.every((t) => (TIPOS_DE_APORTE as readonly string[]).includes(t))) {
+    errores.push(`${quien}: los tipos válidos son ${TIPOS_DE_APORTE.join(", ")}.`);
+  }
+  if (c?.minEstrellas !== undefined && (!esEntero(c.minEstrellas, 1) || c.minEstrellas > 5 || !c.soloAceptados)) {
+    errores.push(`${quien}: minEstrellas va de 1 a 5 y requiere soloAceptados.`);
+  }
+  if (c?.minCaracteres !== undefined && !esEntero(c.minCaracteres, 1)) errores.push(`${quien}: minCaracteres debe ser un entero mayor que 0.`);
+  return errores;
+}
+
+/** El nombre dice cuándo cuenta (RF-GAM-43, RN-GAM-40): no puede contradecir la condición. */
+export function erroresDeNombre(quien: string, nombre: string, c: CondicionDeMision | undefined): string[] {
+  const errores: string[] = [];
+  if (c && MEDIDAS_DE_MISION.includes(c.mide)) {
+    const cuenta = cuandoCuenta(c);
+    if (cuenta === "envio" && /^Logra\b/.test(nombre)) errores.push(`${quien}: empieza con «Logra» pero cuenta al enviar.`);
+    if (cuenta === "aceptacion" && /^Env[ií]a\b/.test(nombre)) errores.push(`${quien}: empieza con «Envía» pero cuenta al aceptarse.`);
+  }
+  return errores;
+}
+
 export function erroresDeMisiones(
   misiones: MisionDelCatalogo[],
   seleccion: SeleccionDelCatalogo = SELECCION_DE_MISIONES,
@@ -120,16 +146,7 @@ export function erroresDeMisiones(
     if (!["diaria", "semanal", "inicio"].includes(m.periodicidad)) errores.push(`${quien}: periodicidad debe ser diaria, semanal o inicio.`);
     if (!esTexto(m.grupo)) errores.push(`${quien}: falta el grupo.`);
     if (typeof m.activa !== "boolean") errores.push(`${quien}: activa debe ser true o false.`);
-    const c = m.condicion;
-    if (!c || !MEDIDAS_DE_MISION.includes(c.mide)) errores.push(`${quien}: «mide» debe ser ${MEDIDAS_DE_MISION.join(", ")}.`);
-    if (!esEntero(c?.objetivo, 1)) errores.push(`${quien}: el objetivo debe ser un entero mayor que 0.`);
-    if (c?.tipos && !c.tipos.every((t) => (TIPOS_DE_APORTE as readonly string[]).includes(t))) {
-      errores.push(`${quien}: los tipos válidos son ${TIPOS_DE_APORTE.join(", ")}.`);
-    }
-    if (c?.minEstrellas !== undefined && (!esEntero(c.minEstrellas, 1) || c.minEstrellas > 5 || !c.soloAceptados)) {
-      errores.push(`${quien}: minEstrellas va de 1 a 5 y requiere soloAceptados.`);
-    }
-    if (c?.minCaracteres !== undefined && !esEntero(c.minCaracteres, 1)) errores.push(`${quien}: minCaracteres debe ser un entero mayor que 0.`);
+    errores.push(...erroresDeCondicion(quien, m.condicion));
     const r = m.recompensa;
     const recompensaValida =
       !r ||
@@ -146,12 +163,7 @@ export function erroresDeMisiones(
     if ((m.dificultad === "dificil") !== (r?.tipo === "sorteo")) {
       errores.push(`${quien}: una misión difícil tiene recompensa { "tipo": "sorteo" }, y solo ella.`);
     }
-    // El nombre dice cuándo cuenta (RF-GAM-43, RN-GAM-40): no puede contradecir la condición.
-    if (c && MEDIDAS_DE_MISION.includes(c.mide)) {
-      const cuenta = cuandoCuenta(c);
-      if (cuenta === "envio" && /^Logra\b/.test(m.nombre)) errores.push(`${quien}: empieza con «Logra» pero cuenta al enviar.`);
-      if (cuenta === "aceptacion" && /^Env[ií]a\b/.test(m.nombre)) errores.push(`${quien}: empieza con «Envía» pero cuenta al aceptarse.`);
-    }
+    errores.push(...erroresDeNombre(quien, m.nombre, m.condicion));
   }
   return errores;
 }

@@ -19,6 +19,8 @@
 // envío (rango, medalla) se abría encimada con "Aporte enviado".
 // Objetos ganados: cada objeto que entró al inventario tiene su paso después de las medallas (CelebracionDeObjetoGanado);
 // se marca visto como los demás.
+// Sorpresas (2026-12-04): la misión sorpresa completada tiene su paso (CelebracionDeSorpresa) después de los objetos
+// ganados; se marca vista con objeto_celebrado_en, igual que ellos.
 // Objetos (2026-11-19): el protector o potenciador de una misión difícil que no cabe en el inventario va al final de la
 // cola, un paso por objeto (CelebracionDeObjeto). No se marca visto: lo quita la decisión. Cerrar la cola con Esc lo deja
 // para la siguiente visita (enCola evita que vuelva a salir en esta).
@@ -36,6 +38,7 @@ import {
   type CelebracionesPendientes,
   type ObjetoGanado,
   type ObjetoPorDecidir,
+  type SorpresaGanada,
 } from "@/lib/gamificacion/celebraciones-tipos";
 import CelebracionDeRacha from "./CelebracionDeRacha";
 import CelebracionDeRango from "./CelebracionDeRango";
@@ -43,6 +46,7 @@ import CelebracionDeAvatar, { type DatosDeAvatar } from "./CelebracionDeAvatar";
 import CelebracionDeMedallas from "./CelebracionDeMedallas";
 import CelebracionDeObjetoGanado from "./CelebracionDeObjetoGanado";
 import CelebracionDeObjeto from "./CelebracionDeObjeto";
+import CelebracionDeSorpresa from "./CelebracionDeSorpresa";
 import { EnfoqueDeCelebraciones } from "./enfoque-de-celebraciones";
 
 const T = TEXTOS.celebraciones;
@@ -53,6 +57,7 @@ type Paso =
   | { clave: string; tipo: "avatar"; avatar: DatosDeAvatar }
   | { clave: string; tipo: "medallas"; medallas: CelebracionDeMedalla[] }
   | { clave: string; tipo: "ganado"; ganado: ObjetoGanado }
+  | { clave: string; tipo: "sorpresa"; sorpresa: SorpresaGanada }
   | { clave: string; tipo: "objeto"; objeto: ObjetoPorDecidir };
 
 const RUTA = `${BASE_PATH}/api/progreso/celebraciones`;
@@ -61,7 +66,7 @@ function marcarVistas(pasos: Paso[]) {
   // El paso del avatar lleva las filas del ascenso que lo trajo: se marcan vistas cuando él termina (2026-12-03).
   const rangos = pasos.flatMap((p) => (p.tipo === "rango" ? p.rango.ids : p.tipo === "avatar" ? p.avatar.ids : []));
   const medallas = pasos.flatMap((p) => (p.tipo === "medallas" ? p.medallas.flatMap((m) => m.ids) : []));
-  const objetos = pasos.flatMap((p) => (p.tipo === "ganado" ? [p.ganado.instanciaId] : []));
+  const objetos = pasos.flatMap((p) => (p.tipo === "ganado" ? [p.ganado.instanciaId] : p.tipo === "sorpresa" ? [p.sorpresa.instanciaId] : []));
   if (rangos.length === 0 && medallas.length === 0 && objetos.length === 0) return;
   // keepalive: el enlace «Ver tu trayectoria» navega en seguida.
   void fetch(RUTA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rangos, medallas, objetos }), keepalive: true }).catch(() => {});
@@ -70,7 +75,7 @@ function marcarVistas(pasos: Paso[]) {
 function textoDeSiguiente(paso: Paso | undefined): string | null {
   if (!paso) return null;
   if (paso.tipo === "racha") return T.siguiente.racha;
-  if (paso.tipo === "objeto" || paso.tipo === "ganado") return T.siguiente.objeto;
+  if (paso.tipo === "objeto" || paso.tipo === "ganado" || paso.tipo === "sorpresa") return T.siguiente.objeto;
   if (paso.tipo === "avatar") return T.siguiente.avatar;
   return paso.tipo === "rango" ? T.siguiente.rango : T.siguiente.medallas(paso.medallas.length, paso.medallas[0]?.nombre ?? "");
 }
@@ -83,6 +88,7 @@ const CLASE_DE_VENTANA: Record<Paso["tipo"], string> = {
   // Teléfono: hoja pegada abajo. Desde sm: ventana centrada.
   medallas: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[520px] sm:rounded-2xl`,
   ganado: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:rounded-2xl`,
+  sorpresa: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:rounded-2xl`,
   objeto: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:rounded-2xl`,
 };
 
@@ -196,6 +202,11 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
         enCola.current.add(`g${ganado.instanciaId}`);
         nuevos.push({ clave: `ganado-${ganado.instanciaId}`, tipo: "ganado", ganado });
       }
+      for (const sorpresa of pendientes.sorpresas ?? []) {
+        if (enCola.current.has(`s${sorpresa.instanciaId}`)) continue;
+        enCola.current.add(`s${sorpresa.instanciaId}`);
+        nuevos.push({ clave: `sorpresa-${sorpresa.instanciaId}`, tipo: "sorpresa", sorpresa });
+      }
       for (const objeto of pendientes.objetos ?? []) {
         if (enCola.current.has(`o${objeto.instanciaId}`)) continue;
         enCola.current.add(`o${objeto.instanciaId}`);
@@ -272,6 +283,7 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
         {actual.tipo === "avatar" && <CelebracionDeAvatar datos={actual.avatar} {...comunes} />}
         {actual.tipo === "medallas" && <CelebracionDeMedallas medallas={actual.medallas} {...comunes} />}
         {actual.tipo === "ganado" && <CelebracionDeObjetoGanado datos={actual.ganado} {...comunes} />}
+        {actual.tipo === "sorpresa" && <CelebracionDeSorpresa datos={actual.sorpresa} paso={paso} alSiguiente={alSiguiente} />}
         {actual.tipo === "objeto" && <CelebracionDeObjeto datos={actual.objeto} paso={paso} alSiguiente={alSiguiente} />}
       </Ventana>
     </EnfoqueDeCelebraciones.Provider>

@@ -1,6 +1,6 @@
 // Sección Misiones del Resumen (2026-11-29; decisiones del 28 nov): cuántas misiones llevas completadas, cuántas están a un
 // aporte, las dos más cerca de completarse (con su parte rayada si de verdad se cumplen con aportes) y, en una tarjeta
-// punteada, lo que queda sin mostrar. Solo avance real: nada se regala. Server Component.
+// punteada, lo que queda sin mostrar. La misión sorpresa sin completar siempre ocupa un lugar (2026-12-04). Solo avance real: nada se regala. Server Component.
 // Datos: obtenerMisiones() (lib/gamificacion/misiones.ts), los mismos de la pestaña Misiones.
 
 import type { DatosDeMisiones } from "@/lib/gamificacion/misiones";
@@ -21,10 +21,12 @@ export default function SeccionDeMisiones({ misiones, enlace }: { misiones: Dato
   const hechas = (g: typeof diarias) => g.misiones.filter((m) => m.completada).length;
 
   const ordenadas = misionesPorCercania(diarias, semanales);
-  const visibles = limitarMarcas(
-    ordenadas.slice(0, MISIONES_A_MOSTRAR).map((c) => ({ ...c, aportes: aportesParaCompletarMision(c.m) })),
-  );
-  const restantes = ordenadas.slice(MISIONES_A_MOSTRAR);
+  // La misión sorpresa vigente siempre tiene lugar aquí (2026-12-04): si no está entre las más cercanas, ocupa la última.
+  const cercanas = ordenadas.slice(0, MISIONES_A_MOSTRAR);
+  const sorpresa = ordenadas.find((c) => c.m.sorpresa);
+  const elegidas = sorpresa && !cercanas.includes(sorpresa) ? [...cercanas.slice(0, MISIONES_A_MOSTRAR - 1), sorpresa] : cercanas;
+  const visibles = limitarMarcas(elegidas.map((c) => ({ ...c, aportes: aportesParaCompletarMision(c.m) })));
+  const restantes = ordenadas.filter((c) => !elegidas.includes(c));
   const aUnAporte = ordenadas.filter((c) => aportesParaCompletarMision(c.m) === 1).length;
 
   const detalle =
@@ -51,15 +53,17 @@ export default function SeccionDeMisiones({ misiones, enlace }: { misiones: Dato
                 key={m.id}
                 titulo={m.nombre}
                 etiquetaDeTitulo={
-                  m.dificil ? (
-                    <span className="ml-1.5 inline-block rounded-pill bg-brand-950 px-2 py-0.5 align-[1px] text-[11px] font-bold text-white">{T.dificil}</span>
+                  m.sorpresa ? (
+                    <span className="ml-1.5 inline-block rounded-pill bg-warning-100 px-2 py-0.5 align-[1px] text-[11px] font-bold text-warning-900">{T.sorpresa}</span>
                   ) : undefined
                 }
                 avance={`${nf.format(hechos)}/${nf.format(m.objetivo)}`}
                 hecho={hechos / Math.max(1, m.objetivo)}
                 rayado={parteDelProximoAporte(m.objetivo)}
                 aportes={aportes}
-                detalle={`${periodo === "diaria" ? T.diaria : T.semanal}${m.recompensa ? ` · ${/EXP$/.test(m.recompensa) ? `+${m.recompensa}` : m.recompensa}` : ""}`}
+                detalle={`${periodo === "diaria" ? T.diaria : T.semanal}${
+                  m.sorpresa ? ` · ${TEXTOS.misiones.sorpresa.lugar[m.sorpresa.ranura]}` : m.recompensa ? ` · ${/EXP$/.test(m.recompensa) ? `+${m.recompensa}` : m.recompensa}` : ""
+                }`}
                 textoDeLaBarra={TEXTOS.resumen.barra(hechos, m.objetivo, aportes)}
               />
             );

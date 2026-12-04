@@ -92,11 +92,32 @@ export type ObjetoGanado = {
   potenciadoresEnEspera: number;
 };
 
+/**
+ * Misión sorpresa completada, por celebrar (2026-12-04; lienzo «4. Misiones»): revela el objeto, que ya es suyo. Se marca
+ * vista con mision_instancias.objeto_celebrado_en, como los objetos ganados.
+ */
+export type SorpresaGanada = {
+  /** mision_instancias.id. */
+  instanciaId: string;
+  objeto: { clave: string; nombre: string; ranura: string };
+  /** «los Lentes»: para «¡Era yo, los Lentes!». */
+  quien: string;
+  /** Cierra la pista de la tarjeta: «Ahora todo se ve más claro.». */
+  revelacion: string;
+  /** Sorpresas que ya tiene (con esta) y cuántas hay. */
+  descubiertas: number;
+  total: number;
+  /** Huella de las capas del avatar, para pedir el icono del objeto. */
+  huella: string;
+};
+
 export type CelebracionesPendientes = {
   rango: CelebracionDeRango | null;
   medallas: CelebracionDeMedalla[];
   /** Objetos entregados por celebrar; van después de rango y medallas. */
   ganados: ObjetoGanado[];
+  /** Misiones sorpresa completadas por celebrar; van después de los objetos ganados. */
+  sorpresas: SorpresaGanada[];
   objetos: ObjetoPorDecidir[];
 };
 

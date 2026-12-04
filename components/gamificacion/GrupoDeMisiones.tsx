@@ -3,17 +3,19 @@
 // Sin estado: Server Component.
 //
 // 2026-11-19 (SRS v1.4: RF-GAM-43, 122; lienzo «Misiones: Envía/Logra, dificultad y recompensa», aprobado): la recompensa
-// va con su ícono (EXP, protector o potenciador), las difíciles llevan la etiqueta «Difícil» con ícono, y una línea dice
+// va con su ícono (EXP, protector o potenciador), una línea dice
 // cuándo cuenta la misión. 2026-11-20: protector y potenciador con su glifo aprobado (escudo naranja, frasco azul).
 // 2026-12-03: tarjeta en una línea y sin la línea «Válidas: …» (lienzo «4. Misiones», pedido del Dr.).
+// 2026-12-04: sin misiones difíciles (se retiran) y con la misión sorpresa como 4.ª tarjeta semanal.
 
 import type { ReactNode } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
+import Link from "next/link";
 import Tag from "@/components/ui/Tag";
 import type { GrupoDeMisiones as DatosDelGrupo, MisionVigente } from "@/lib/gamificacion/misiones";
 import type { MedidaDeMision } from "@/lib/gamificacion/misiones-reglas";
 import { TEXTOS } from "@/lib/gamificacion/textos";
-import Ayuda from "./Ayuda";
+import { Icono, TRAZOS } from "./celebraciones/piezas";
 import IconoDeMision from "./IconoDeMision";
 import { GlifoDeObjeto } from "./ObjetoDeInventario";
 import { colorDeAvance, fondoDeAvance } from "@/lib/gamificacion/color-de-avance";
@@ -42,9 +44,8 @@ const ICONOS: Record<MedidaDeMision, string> = {
   campanas_guardadas: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z",
 };
 
-// EXP, Difícil, enviar y aceptado (Lucide); protector y potenciador, su glifo (ObjetoDeInventario).
+// EXP, enviar y aceptado (Lucide); protector y potenciador, su glifo (ObjetoDeInventario).
 const ESTRELLA = "M12 3l1.9 5.8L20 10.7l-5.1 3.7L16.8 21 12 17.3 7.2 21l1.9-6.6L4 10.7l6.1-1.9z";
-const MONTANA = "M8 3l4 8 5-5 5 15H2L8 3z";
 const ICONO_DE_CUENTA = {
   envio: "M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z",
   aceptacion: "M22 11.1V12a10 10 0 1 1-5.9-9.1M22 4L12 14l-3-3",
@@ -86,12 +87,32 @@ function recompensaCompletada(mision: MisionVigente): { tipo: "exp" | "potenciad
   return { tipo, texto: T.recibiste(mision.recompensa), clase: recibida };
 }
 
+/** Tramos (hasta 5 pasos) o barra continua, en la paleta «azul a verde» según el avance (2026-11-23). */
+function BarraDeAvance({ progreso, objetivo, completada }: { progreso: number; objetivo: number; completada: boolean }) {
+  const fraccion = completada ? 1 : progreso / Math.max(1, objetivo);
+  const color = colorDeAvance(fraccion);
+  return (
+    <div aria-hidden="true" className="min-w-0 flex-1">
+      {objetivo <= MAXIMO_DE_TRAMOS ? (
+        <div className="flex gap-1">
+          {Array.from({ length: objetivo }, (_, i) => (
+            <span
+              key={i}
+              className={`h-2 flex-1 rounded-pill ${i >= progreso && !completada ? "bg-system-200" : ""}`}
+              style={i < progreso || completada ? { background: color } : undefined}
+            />
+          ))}
+        </div>
+      ) : (
+        <ProgressBar pct={completada ? 100 : (progreso / objetivo) * 100} color={fondoDeAvance(fraccion)} />
+      )}
+    </div>
+  );
+}
+
 function Mision({ mision }: { mision: MisionVigente }) {
   const { completada, objetivo, progreso } = mision;
   const hecha = completada ? recompensaCompletada(mision) : null;
-  // Paleta «azul a verde» según el avance (2026-11-23): segmentos en color plano, barra continua en degradado.
-  const fraccion = completada ? 1 : progreso / Math.max(1, objetivo);
-  const color = colorDeAvance(fraccion);
   const recompensa =
     !completada && mision.recompensa && mision.tipoDeRecompensa
       ? { tipo: mision.tipoDeRecompensa, texto: T.recompensa(mision.recompensa), clase: CLASE_DE_RECOMPENSA[mision.tipoDeRecompensa] }
@@ -106,13 +127,6 @@ function Mision({ mision }: { mision: MisionVigente }) {
       </span>
       <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <strong className="text-sm text-system-900">{mision.nombre}</strong>
-        {mision.dificil && (
-          <span className="inline-flex items-center gap-1 rounded-pill bg-brand-950 py-0.5 pl-1.5 pr-2.5 text-[11.5px] font-bold text-white">
-            <Trazo d={MONTANA} className="h-3.5 w-3.5" />
-            {T.dificil}
-          </span>
-        )}
-        {mision.dificil && !completada && <Ayuda concepto="dificil" />}
       </p>
       {recompensa ? (
         <span className={`inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap rounded-pill border py-1 pl-2 pr-2.5 text-[12.5px] font-bold ${recompensa.clase}`}>
@@ -123,21 +137,7 @@ function Mision({ mision }: { mision: MisionVigente }) {
         <span />
       )}
       <div className="col-span-2 col-start-2 flex items-center gap-2.5">
-        <div aria-hidden="true" className="min-w-0 flex-1">
-          {objetivo <= MAXIMO_DE_TRAMOS ? (
-            <div className="flex gap-1">
-              {Array.from({ length: objetivo }, (_, i) => (
-                <span
-                  key={i}
-                  className={`h-2 flex-1 rounded-pill ${i >= progreso && !completada ? "bg-system-200" : ""}`}
-                  style={i < progreso || completada ? { background: color } : undefined}
-                />
-              ))}
-            </div>
-          ) : (
-            <ProgressBar pct={completada ? 100 : (progreso / objetivo) * 100} color={fondoDeAvance(fraccion)} />
-          )}
-        </div>
+        <BarraDeAvance progreso={progreso} objetivo={objetivo} completada={completada} />
         {completada ? (
           <span className="whitespace-nowrap text-[12.5px] font-bold text-success-800">{T.completada}</span>
         ) : (
@@ -155,6 +155,68 @@ function Mision({ mision }: { mision: MisionVigente }) {
           </span>
         )}
       </div>
+    </li>
+  );
+}
+
+/**
+ * Misión sorpresa (2026-12-04; lienzo «4. Misiones»): tarjeta dorada, la 4.ª de las semanales. Sin completar da una
+ * pista en la voz del objeto y dice en qué lugar del avatar va; nunca nombra el objeto (RNF-GAM-14). Completada, lo
+ * revela y lleva al avatar.
+ */
+function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | null }) {
+  const datos = mision.sorpresa;
+  if (!datos) return null;
+  const S = T.sorpresa;
+  const { completada, objetivo, progreso } = mision;
+  const faltan = objetivo - progreso;
+  return (
+    <li className="mt-3 list-none rounded-lg border border-warning-300 bg-warning-50 p-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p className="inline-flex items-center gap-2 text-[12.5px] font-bold text-warning-900">
+          <Icono trazo={TRAZOS.regalo} className="h-[18px] w-[18px]" />
+          {completada ? `${S.etiqueta} · ${T.completada.toLowerCase()}` : S.etiqueta}
+        </p>
+        {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-[12px] font-bold text-warning-900">{S.quedan(quedan)}</span>}
+      </div>
+      {completada && datos.descubierto ? (
+        <>
+          <h3 className="mt-1.5 text-base font-extrabold text-system-900">{S.descubriste(datos.descubierto.quien)}</h3>
+          <Link
+            href="/progreso/avatar"
+            className="mt-1 inline-flex min-h-11 items-center text-[13px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
+          >
+            {S.verEnAvatar}
+          </Link>
+          <p className="mt-1 text-[12.5px] text-system-700">
+            {mision.nombre} · {progreso}/{objetivo}
+          </p>
+        </>
+      ) : (
+        <>
+          <h3 className="mt-1.5 text-[15px] font-extrabold text-system-900">{mision.nombre}</h3>
+          <p className="mt-1 text-[13.5px] italic text-system-800">«{datos.pista}»</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className="text-[12.5px] font-semibold text-warning-900">{S.lugar[datos.ranura]}</span>
+            <div className="flex min-w-[120px] flex-1 items-center gap-2.5">
+              <BarraDeAvance progreso={progreso} objetivo={objetivo} completada={false} />
+              <span className="whitespace-nowrap font-mono text-[12.5px] font-extrabold text-system-700">
+                <span className="sr-only">{T.avance(progreso, objetivo)}</span>
+                <span aria-hidden="true">
+                  {progreso}/{objetivo}
+                </span>
+              </span>
+              {mision.cuenta !== "accion" && (
+                <span className="inline-flex shrink-0 text-system-600" title={T.cuenta[mision.cuenta]}>
+                  <Trazo d={ICONO_DE_CUENTA[mision.cuenta]} className="h-4 w-4" />
+                  <span className="sr-only">{T.cuenta[mision.cuenta]}</span>
+                </span>
+              )}
+            </div>
+          </div>
+          {progreso > 0 && faltan === 1 && <p className="mt-2 text-[12.5px] font-semibold text-warning-900">{S.faltaUno}</p>}
+        </>
+      )}
     </li>
   );
 }
@@ -192,8 +254,11 @@ export default function GrupoDeMisiones({
         <p className="py-3 text-[13px] text-system-600">Por ahora no tienes misiones aquí.</p>
       ) : (
         <ul>
-          {grupo.misiones.map((m) => (
+          {grupo.misiones.filter((m) => !m.sorpresa).map((m) => (
             <Mision key={m.id} mision={m} />
+          ))}
+          {grupo.misiones.filter((m) => m.sorpresa).map((m) => (
+            <Sorpresa key={m.id} mision={m} quedan={grupo.seRenuevanEn} />
           ))}
         </ul>
       )}

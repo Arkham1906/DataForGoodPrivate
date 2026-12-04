@@ -11,6 +11,8 @@ export type TipoDeNotificacion =
   | "racha_interrumpida"
   // Se completó una misión y su recompensa ya se entregó (lib/gamificacion/misiones.ts, RF-GAM-61).
   | "mision_completada"
+  // Esta semana le tocó una misión sorpresa (lib/gamificacion/misiones.ts, 2026-12-04). No dice qué objeto da.
+  | "mision_sorpresa"
   // El objeto de una misión difícil no cabía y la persona eligió dejarlo pasar (lib/gamificacion/inventario.ts, 2026-11-19).
   | "objeto_perdido"
   // Un protector cubrió un día sin aportes (lib/gamificacion/racha.ts, 2026-11-20).

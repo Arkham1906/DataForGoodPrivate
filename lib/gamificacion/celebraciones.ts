@@ -20,7 +20,11 @@ import {
   type ObjetoGanado,
   type PotenciadorGanado,
   type RecompensaDeRango,
+  type SorpresaGanada,
 } from "./celebraciones-tipos";
+import { leerManifiesto } from "./avatar-capas";
+import { GRUPO_DE_LA_SORPRESA, misionSorpresaDe } from "./misiones-sorpresa";
+import { OBJETOS_DE_SORPRESA } from "./objetos-avatar-servidor";
 
 /** Las recompensas guardadas que la celebración sabe mostrar; cualquier otra se ignora. */
 function recompensasDe(guardadas: unknown): RecompensaDeRango[] {
@@ -177,6 +181,44 @@ async function objetosGanados(usuarioId: number | string): Promise<ObjetoGanado[
   });
 }
 
+/** Misiones sorpresa completadas sin celebrar, de la más vieja a la más nueva, con el objeto que revelaron. */
+async function sorpresasGanadas(usuarioId: number | string): Promise<SorpresaGanada[]> {
+  const { rows } = await pool.query<{ id: string; clave: string }>(
+    `SELECT i.id::text AS id, m.clave
+       FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
+      WHERE i.usuario_id = $1 AND m.grupo = $2 AND i.completada_en IS NOT NULL AND i.objeto_celebrado_en IS NULL
+      ORDER BY i.completada_en, i.id
+      LIMIT 10`,
+    [usuarioId, GRUPO_DE_LA_SORPRESA],
+  );
+  if (rows.length === 0) return [];
+  const [tieneR, manifiesto] = await Promise.all([
+    pool.query<{ clave: string }>(
+      `SELECT o.clave FROM usuario_objetos uo JOIN objetos o ON o.id = uo.objeto_id WHERE uo.usuario_id = $1 AND o.origen = 'sorpresa'`,
+      [usuarioId],
+    ),
+    leerManifiesto(),
+  ]);
+  const tiene = new Set(tieneR.rows.map((o) => o.clave));
+  return rows.flatMap((f) => {
+    const mision = misionSorpresaDe(f.clave);
+    const objeto = mision && OBJETOS_DE_SORPRESA.find((o) => o.clave === mision.objeto);
+    // Sin el objeto en su cuenta no hay nada que revelar.
+    if (!mision || !objeto || !tiene.has(objeto.clave)) return [];
+    return [
+      {
+        instanciaId: f.id,
+        objeto: { clave: objeto.clave, nombre: objeto.nombre, ranura: objeto.ranura },
+        quien: mision.quien,
+        revelacion: mision.revelacion,
+        descubiertas: tiene.size,
+        total: OBJETOS_DE_SORPRESA.length,
+        huella: manifiesto?.huella ?? "",
+      },
+    ];
+  });
+}
+
 /**
  * Nunca lanza: si falla, no hay celebración (lo pendiente sigue pendiente y sale en la siguiente carga). La persona está
  * en la app: se activan sus potenciadores guardados y se entregan los objetos que ya caben; los que no, se preguntan.
@@ -184,11 +226,16 @@ async function objetosGanados(usuarioId: number | string): Promise<ObjetoGanado[
 export async function obtenerCelebracionesPendientes(usuarioId: number | string): Promise<CelebracionesPendientes> {
   try {
     const objetos = await entregarObjetosDeMisiones(usuarioId, { presente: true });
-    const [rango, medallas, ganados] = await Promise.all([rangoPendiente(usuarioId), medallasPendientes(usuarioId), objetosGanados(usuarioId)]);
-    return { rango, medallas, ganados, objetos };
+    const [rango, medallas, ganados, sorpresas] = await Promise.all([
+      rangoPendiente(usuarioId),
+      medallasPendientes(usuarioId),
+      objetosGanados(usuarioId),
+      sorpresasGanadas(usuarioId),
+    ]);
+    return { rango, medallas, ganados, sorpresas, objetos };
   } catch (error) {
     console.error(`Error leyendo las celebraciones pendientes del usuario ${usuarioId}`, error);
-    return { rango: null, medallas: [], ganados: [], objetos: [] };
+    return { rango: null, medallas: [], ganados: [], sorpresas: [], objetos: [] };
   }
 }
 

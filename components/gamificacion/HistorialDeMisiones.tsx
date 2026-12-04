@@ -14,7 +14,7 @@ import Paginacion from "./Paginacion";
 
 const POR_PAGINA = 10;
 
-type Filtro = "todas" | Periodicidad;
+type Filtro = "todas" | Periodicidad | "sorpresa";
 
 const FILTROS: { valor: Filtro; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
@@ -23,6 +23,9 @@ const FILTROS: { valor: Filtro; etiqueta: string }[] = [
 ];
 /** Solo si hay alguna completada: la mayoría de las cuentas ya pasó su primera semana (2026-11-18). */
 const FILTRO_DE_INICIO: { valor: Filtro; etiqueta: string } = { valor: "inicio", etiqueta: TEXTOS.misionesDeInicio.filtro };
+
+/** Solo si hay alguna sorpresa, completada o vencida (2026-12-04). */
+const FILTRO_DE_SORPRESA: { valor: Filtro; etiqueta: string } = { valor: "sorpresa", etiqueta: TEXTOS.misiones.sorpresa.filtro };
 
 const NOMBRE_DE_PERIODO: Record<Periodicidad, string> = {
   diaria: "Diaria",
@@ -34,7 +37,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [pagina, setPagina] = useState(1);
   const titulo = useRef<HTMLHeadingElement>(null);
-  const todas = historial.filter((h) => filtro === "todas" || h.periodicidad === filtro);
+  const todas = historial.filter((h) => filtro === "todas" || (filtro === "sorpresa" ? h.sorpresa : h.periodicidad === filtro));
   const paginas = Math.max(1, Math.ceil(todas.length / POR_PAGINA));
   const actual = Math.min(pagina, paginas);
   const desde = (actual - 1) * POR_PAGINA;
@@ -52,7 +55,11 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
       h.focus({ preventScroll: true });
     });
   }
-  const filtros = historial.some((h) => h.periodicidad === "inicio") ? [...FILTROS, FILTRO_DE_INICIO] : FILTROS;
+  const filtros = [
+    ...FILTROS,
+    ...(historial.some((h) => h.periodicidad === "inicio") ? [FILTRO_DE_INICIO] : []),
+    ...(historial.some((h) => h.sorpresa) ? [FILTRO_DE_SORPRESA] : []),
+  ];
 
   return (
     <section aria-labelledby="misiones-historial" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
@@ -91,9 +98,13 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
             <li key={h.id} className="flex items-center gap-3 border-t border-system-100 py-2.5 first:border-t-0">
               <IconoDeMision clave={h.clave} tamano={28} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-semibold text-system-900">{h.nombre}</span>
+                <span className="block text-[13.5px] font-semibold text-system-900">
+                  {h.sorpresa ? (h.sorpresa.quien ? TEXTOS.misiones.sorpresa.descubriste(h.sorpresa.quien) : TEXTOS.misiones.sorpresa.vencida) : h.nombre}
+                </span>
                 <span className="block text-[12.5px] text-system-600">
-                  {NOMBRE_DE_PERIODO[h.periodicidad]}, {h.periodo} · {TEXTOS.misiones.completadaEl(h.completadaEn)}
+                  {h.sorpresa?.vencida
+                    ? TEXTOS.misiones.sorpresa.vencidaDetalle(h.nombre, h.sorpresa.progreso, h.sorpresa.objetivo)
+                    : `${h.sorpresa ? `${TEXTOS.misiones.sorpresa.etiqueta}: ${h.nombre}` : `${NOMBRE_DE_PERIODO[h.periodicidad]}, ${h.periodo}`} · ${TEXTOS.misiones.completadaEl(h.completadaEn)}`}
                 </span>
               </span>
               {h.recompensa && (
