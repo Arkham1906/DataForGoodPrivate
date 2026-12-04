@@ -11,6 +11,7 @@
 // al decidir (POST con `objeto`); cerrarla la deja para la siguiente visita (lib/gamificacion/inventario.ts).
 
 import type { ObjetoDeMision } from "./misiones-reglas";
+import type { CelebracionDelReto, RetoVisto } from "./reto-tipos";
 
 /** Lo que trae un ascenso (rango_ascensos.recompensas, que escribe evaluacion.ts). */
 export type RecompensaDeRango =
@@ -136,6 +137,8 @@ export type CelebracionesPendientes = {
   /** Misiones sorpresa recién aparecidas; van después de las completadas. */
   sorpresasNuevas: SorpresaNueva[];
   objetos: ObjetoPorDecidir[];
+  /** Reto del día (2026-12-04): la ventana de hoy y los resultados por celebrar; salen al final de la cola. */
+  reto: CelebracionDelReto[];
 };
 
 /** Respuesta de la ventana: cambiar por el otro objeto o dejarlo pasar («No, gracias» o «Entendido»). */
@@ -168,4 +171,4 @@ export type CambioDeRacha = {
 export const EVENTO_CELEBRAR_RACHA = "dataforgood:celebrar-racha";
 
 /** Lo que se envía a POST /api/progreso/celebraciones para marcar vistas. */
-export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[] };
+export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };

@@ -1,0 +1,5 @@
+{
+  "minutos": 30,
+  "pasos": 3,
+  "recompensa": { "tipo": "potenciador" }
+}

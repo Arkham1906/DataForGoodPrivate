@@ -2281,11 +2281,11 @@ async function sincronizarMisiones(): Promise<void> {
   }
   for (const m of MISIONES_DEL_CATALOGO) {
     await pool.query(
-      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa, dificultad)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9)
+      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8)
        ON CONFLICT (clave) DO UPDATE SET
          nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion, periodicidad = EXCLUDED.periodicidad, grupo = EXCLUDED.grupo,
-         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = EXCLUDED.activa, dificultad = EXCLUDED.dificultad`,
+         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = EXCLUDED.activa`,
       [
         m.clave,
         m.nombre,
@@ -2295,7 +2295,6 @@ async function sincronizarMisiones(): Promise<void> {
         JSON.stringify(m.condicion),
         JSON.stringify(m.recompensa ?? {}),
         m.activa,
-        m.dificultad ?? "normal",
       ],
     );
   }
@@ -2306,11 +2305,11 @@ async function sincronizarMisiones(): Promise<void> {
   if (erroresDeSorpresa.length > 0) console.error(`lib/datos/misiones-sorpresa.json no se aplicó:\n${erroresDeSorpresa.join("\n")}`);
   for (const m of sorpresas) {
     await pool.query(
-      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa, dificultad)
-       VALUES ($1, $2, NULL, 'semanal', $3, $4::jsonb, $5::jsonb, true, 'normal')
+      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa)
+       VALUES ($1, $2, NULL, 'semanal', $3, $4::jsonb, $5::jsonb, true)
        ON CONFLICT (clave) DO UPDATE SET
          nombre = EXCLUDED.nombre, periodicidad = EXCLUDED.periodicidad, grupo = EXCLUDED.grupo,
-         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = true, dificultad = EXCLUDED.dificultad`,
+         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = true`,
       [m.clave, m.nombre, GRUPO_DE_LA_SORPRESA, JSON.stringify(m.condicion), JSON.stringify({ tipo: "sorpresa" })],
     );
   }
@@ -2344,9 +2343,8 @@ export async function ensureMisionesTables(): Promise<void> {
     );
     -- Variedad de la selección aleatoria (lib/gamificacion/misiones-reglas.ts, 2026-11-04).
     ALTER TABLE misiones ADD COLUMN IF NOT EXISTS grupo VARCHAR(40);
-    -- Dificultad (2026-11-19, RF-GAM-44, 122): como máximo una difícil por periodo.
-    ALTER TABLE misiones ADD COLUMN IF NOT EXISTS dificultad VARCHAR(10) NOT NULL DEFAULT 'normal'
-      CHECK (dificultad IN ('normal', 'dificil'));
+    -- Las misiones difíciles se retiraron (2026-12-04, RF-GAM-44, RN-GAM-47): se quita la columna que las marcaba.
+    ALTER TABLE misiones DROP COLUMN IF EXISTS dificultad;
 
     CREATE TABLE IF NOT EXISTS mision_instancias (
       id BIGSERIAL PRIMARY KEY,
@@ -2737,6 +2735,45 @@ async function sincronizarEnfoques(): Promise<void> {
 }
 
 /** Todo el esquema de la gamificación, en el orden de sus llaves foráneas. Lo llama ensureCoreSchema(). */
+/**
+ * Reto del día (2026-12-04; lienzo «6. Reto del día»): una carrera de 3 pasos y 30 minutos que se arma una vez por día.
+ *   reto_dia: el reto de la fecha (de Tepic) con los pasos que armó el sorteo; sin pasos = hoy no hay reto.
+ *   reto_participaciones: la de cada persona. Se crea al ver la ventana o al empezar; sus pasos se arman al empezar (si un
+ *     paso no le sirve se cambia por otro igual) y guardan el aporte que lo cumplió. El reloj es el de la base (RNF-GAM-12).
+ *     estado: pendiente (aún no empieza), en_curso, terminado, vencido. ventana_vista_en y celebrado_en: lo ya visto.
+ */
+export async function ensureRetoDelDiaTables(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reto_dia (
+      fecha DATE PRIMARY KEY,
+      pasos JSONB NOT NULL DEFAULT '[]'::jsonb,
+      minutos SMALLINT NOT NULL CHECK (minutos > 0),
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS reto_participaciones (
+      id SERIAL PRIMARY KEY,
+      fecha DATE NOT NULL REFERENCES reto_dia(fecha) ON DELETE CASCADE,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      estado VARCHAR(12) NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'en_curso', 'terminado', 'vencido')),
+      pasos JSONB NOT NULL DEFAULT '[]'::jsonb,
+      iniciado_en TIMESTAMPTZ,
+      vence_en TIMESTAMPTZ,
+      terminado_en TIMESTAMPTZ,
+      segundos_totales INTEGER CHECK (segundos_totales >= 0),
+      recompensa VARCHAR(10),
+      ventana_vista_en TIMESTAMPTZ,
+      celebrado_en TIMESTAMPTZ,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (fecha, usuario_id),
+      CHECK (estado NOT IN ('en_curso', 'terminado', 'vencido') OR (iniciado_en IS NOT NULL AND vence_en IS NOT NULL))
+    );
+    ALTER TABLE reto_participaciones DROP CONSTRAINT IF EXISTS reto_participaciones_recompensa_check;
+    ALTER TABLE reto_participaciones ADD CONSTRAINT reto_participaciones_recompensa_check
+      CHECK (recompensa IN ('entregada', 'pendiente', 'cambiada', 'perdida'));
+    CREATE INDEX IF NOT EXISTS reto_participaciones_usuario_idx ON reto_participaciones (usuario_id, fecha DESC);
+  `);
+}
+
 export async function ensureGamificacion(): Promise<void> {
   await ensureGamificacionColumnas(); // antes que todo: usa usuarios, aportes y medallas ya creadas
   await ensureEnfoquesTables();
@@ -2754,6 +2791,7 @@ export async function ensureGamificacion(): Promise<void> {
   await ensureMedallaNivelesTables();
   await ensureCampanaCuotaBonosTable(); // después de exp_movimientos
   await ensureLideresPosicionesTable();
+  await ensureRetoDelDiaTables();
 }
 
 

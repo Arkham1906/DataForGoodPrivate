@@ -8,11 +8,15 @@ import { useRouter } from "next/navigation";
 import { BASE_PATH } from "@/lib/base-path";
 import { EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
 import type { AccionDePrueba } from "@/lib/gamificacion/pruebas";
+import { EVENTO_RETO } from "@/lib/gamificacion/reto-tipos";
 
 const ACCIONES: { accion: AccionDePrueba; texto: string }[] = [
   { accion: "reiniciar", texto: "Reiniciar misiones de hoy y de la semana" },
   { accion: "sorpresa", texto: "Poner una sorpresa al azar" },
   { accion: "quitarSorpresas", texto: "Borrar sorpresas y sus objetos" },
+  { accion: "retoReiniciar", texto: "Reto del día: borrar el de hoy" },
+  { accion: "retoPaso", texto: "Reto del día: cumplir el siguiente paso" },
+  { accion: "retoVencer", texto: "Reto del día: acabar el reloj" },
 ];
 
 export default function HerramientasDePrueba() {
@@ -34,6 +38,7 @@ export default function HerramientasDePrueba() {
       router.refresh();
       // Lo mismo que un aviso en vivo: las celebraciones pendientes salen sin recargar.
       window.dispatchEvent(new Event(EVENTO_NOTIFICACIONES));
+      window.dispatchEvent(new Event(EVENTO_RETO));
     } catch {
       setMensaje("No se pudo ejecutar la prueba.");
     } finally {

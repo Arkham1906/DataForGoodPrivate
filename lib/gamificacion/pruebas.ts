@@ -4,15 +4,19 @@
 //     lugar en el avatar) y las vuelve a armar con el sorteo normal. No devuelve la EXP ya ganada.
 //   sorpresa: pone una misión sorpresa al azar esta semana (entre las que aún no ganó), con su aviso.
 //   quitarSorpresas: borra todas las sorpresas de la persona y sus objetos, para repetir el flujo desde cero.
+//   retoReiniciar: borra el reto de hoy (el de todos, se vuelve a sortear), lo que hizo la persona en él y el potenciador
+//     que le dio. retoPaso: cumple el siguiente paso del reto en curso sin aportar. retoVencer: acaba el reloj del reto.
 
 import { pool } from "@/lib/db";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { actualizarMisiones } from "./misiones";
+import { avanzarReto } from "./reto-del-dia";
+import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import { GRUPO_DE_LA_SORPRESA } from "./misiones-sorpresa";
 import { TEXTOS } from "./textos";
 
-export type AccionDePrueba = "reiniciar" | "sorpresa" | "quitarSorpresas";
-export const ACCIONES_DE_PRUEBA: readonly AccionDePrueba[] = ["reiniciar", "sorpresa", "quitarSorpresas"];
+export type AccionDePrueba = "reiniciar" | "sorpresa" | "quitarSorpresas" | "retoReiniciar" | "retoPaso" | "retoVencer";
+export const ACCIONES_DE_PRUEBA: readonly AccionDePrueba[] = ["reiniciar", "sorpresa", "quitarSorpresas", "retoReiniciar", "retoPaso", "retoVencer"];
 
 export function pruebasHabilitadas(): boolean {
   return process.env.PRUEBAS_DE_GAMIFICACION === "1";
@@ -40,6 +44,20 @@ async function borrarInstancias(client: Cliente, usuarioId: number, filtro: stri
 
 export async function ejecutarPrueba(usuarioId: number, accion: AccionDePrueba): Promise<string> {
   if (!pruebasHabilitadas()) throw new Error("Las herramientas de prueba están apagadas");
+  if (accion === "retoReiniciar") {
+    const fecha = hoyEnTepic();
+    await pool.query(`DELETE FROM potenciadores WHERE clave_idempotencia LIKE $1`, [`reto:${fecha}:%`]);
+    await pool.query(`DELETE FROM reto_dia WHERE fecha = $1`, [fecha]);
+    return "Reto de hoy borrado: se vuelve a sortear al abrir Inicio.";
+  }
+  if (accion === "retoPaso") {
+    await avanzarReto(usuarioId, "forzar");
+    return "Siguiente paso del reto cumplido (si había uno en curso).";
+  }
+  if (accion === "retoVencer") {
+    const { rowCount } = await pool.query(`UPDATE reto_participaciones SET vence_en = NOW() - interval '1 second' WHERE usuario_id = $1 AND estado = 'en_curso'`, [usuarioId]);
+    return rowCount ? "Reloj del reto agotado." : "No hay un reto en curso.";
+  }
   if (accion === "quitarSorpresas") {
     await borrarInstancias(pool, usuarioId, `m.grupo = $2`, [GRUPO_DE_LA_SORPRESA]);
     return "Sorpresas y objetos de sorpresa borrados.";

@@ -67,7 +67,7 @@ export default function CelebracionDeObjeto({
       <div className="flex flex-col gap-3 px-6 pb-4 pt-6">
         <p className="inline-flex items-center gap-1.5 pr-16 text-[12.5px] font-bold text-success-800">
           <Icono trazo={TRAZOS.palomita} className="h-4 w-4" grosor={2.2} />
-          {I.completada(datos.mision)}
+          {datos.instanciaId.startsWith("r") ? I.retoTerminado : I.completada(datos.mision)}
         </p>
         <h2 id="celebracion-titulo" className="text-[22px] font-extrabold leading-tight text-system-900">
           {alternativa ? I.tituloLleno(objeto) : I.tituloAmbos}

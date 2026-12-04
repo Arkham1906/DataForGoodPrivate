@@ -12,6 +12,7 @@
 // lista campañas, pero el título sigue, con el aviso debajo (2026-11-04, a pedido del usuario; igual que en /campanas).
 // La sección solo trae campañas de sus temáticas o de su ubicación, sin las "populares" de otras temáticas. Sin
 // temáticas sale además el recuadro campanas/AvisoSinTematicas, con el mismo texto que en /campanas.
+// Reto del día (2026-12-04): su tarjeta va debajo del rango (TarjetaDelReto); sin reto para la persona no se pinta.
 // Solo lectura: cada bloque enlaza a la pantalla donde se actúa. Se actualiza solo con ActualizacionEnVivo.
 // Desde el 2026-11-12 (decisión del responsable) Inicio es la entrada a Mi progreso: «Ver tu trayectoria» del resumen
 // de rango. Recibe del Resumen eliminado de /progreso el calendario de la racha (en «Hoy») y las medallas cerca de
@@ -35,6 +36,8 @@ import AvisoSinTematicas from "@/components/campanas/AvisoSinTematicas";
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
 import RangoCompacto from "@/components/gamificacion/RangoCompacto";
 import { TEXTOS } from "@/lib/gamificacion/textos";
+import { retoDeHoy } from "@/lib/gamificacion/reto-del-dia";
+import TarjetaDelReto from "@/components/gamificacion/reto/TarjetaDelReto";
 
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -50,9 +53,10 @@ export default async function InicioPage() {
   const usuario = await exigirUsuario();
   const mostrarBienvenida = !usuario.bienvenida_vista && (await marcarBienvenidaVista(usuario.id));
   const zona = await zonaDetectadaDe(Number(usuario.id)).catch(() => null);
-  const [resumen, progreso] = await Promise.all([
+  const [resumen, progreso, reto] = await Promise.all([
     obtenerResumenDeInicio(usuario, zona),
     obtenerResumenDeProgreso(usuario.id),
+    retoDeHoy(Number(usuario.id)),
   ]);
   const miProgreso = rutaDePantalla("resumen") ?? "/progreso";
   const conParaTi = usuario.intereses.length > 0 || Boolean(usuario.state?.trim()) || zona !== null;
@@ -106,6 +110,8 @@ export default async function InicioPage() {
           </ButtonLink>
         </Card>
       )}
+
+      <TarjetaDelReto inicial={reto} />
 
       <section aria-labelledby="inicio-resumen">
         <h2 id="inicio-resumen" className="sr-only">

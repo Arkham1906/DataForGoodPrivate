@@ -24,6 +24,15 @@ const plural = (cuenta: number, uno: string, varios: string) => (cuenta === 1 ? 
 /** +0.5 → «50 %». */
 const pct = (bonificacion: number) => `${n(Math.round(bonificacion * 100))} %`;
 
+/** Cómo se dice el tipo de dato de un paso del Reto del día («una foto»). */
+const TIPOS_DE_PASO: Record<string, string> = {
+  foto: "una foto",
+  video: "un video",
+  audio: "un audio",
+  texto: "un texto",
+  documento: "un documento",
+};
+
 /** Medallas: unidad de cada medida (campo `mide` del catálogo), en singular y plural. */
 const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
   aportes_aceptados: ["aporte aceptado", "aportes aceptados"],
@@ -901,6 +910,8 @@ export const TEXTOS = {
   inventario: {
     nombre: (objeto: "protector" | "potenciador") => `1 ${objeto}`,
     completada: (mision: string) => `Misión completada: ${mision}`,
+    /** El premio del Reto del día que no cupo usa la misma ventana (2026-12-04). */
+    retoTerminado: "Reto del día terminado",
     tituloLleno: (objeto: "protector" | "potenciador") => (objeto === "protector" ? "Ya tienes 3 protectores" : "Ya tienes 4 potenciadores"),
     tituloAmbos: "Tu inventario está lleno",
     tienes: (objeto: "protector" | "potenciador", protectores: number, activo: boolean, enEspera: number) =>
@@ -1113,7 +1124,7 @@ export const TEXTOS = {
     continuar: "Continuar",
     listo: "Listo",
     /** Botón que pasa al siguiente paso de la cola. */
-    siguiente: { avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} logros`) },
+    siguiente: { avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} logros`) },
 
     rangoEyebrow: (numero: number, total: number) => `Nuevo rango · ${n(numero)} de ${n(total)}`,
     rangosEyebrow: (cuantos: number, numero: number, total: number) => `Subiste ${n(cuantos)} rangos · ${n(numero)} de ${n(total)}`,
@@ -1176,6 +1187,67 @@ export const TEXTOS = {
     dia: (nombre: string, conAporte: boolean, hoy: boolean) =>
       `${hoy ? "Hoy" : nombre[0].toUpperCase() + nombre.slice(1)}, ${conAporte ? "con aporte" : "sin aporte"}`,
     diaProtegido: (nombre: string) => `${nombre[0].toUpperCase() + nombre.slice(1)}, cubierto con protector`,
+  },
+
+  /**
+   * Reto del día (2026-12-04; lienzo «6. Reto del día» aprobado el mismo día; patch 13). Tono: cercano, de tú, sin culpa si
+   * se acaba el tiempo. Cada pantalla lleva a lo más un signo de exclamación (RNF-GAM-15).
+   */
+  reto: {
+    nombre: "Reto del día",
+    ayuda: (pasos: number, minutos: number) =>
+      `Cumple ${n(pasos)} pasos en ${n(minutos)} minutos y gana un potenciador. El reloj empieza cuando tú lo digas.`,
+    /** Un paso: «Aporta una foto en Calles de mi colonia». */
+    paso: (tipo: string, campana: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"} en ${campana}`,
+    pasoCorto: (tipo: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"}`,
+    aportar: (tipo: string) => `Aportar ${TIPOS_DE_PASO[tipo] ?? "un dato"}`,
+    pasoCumplido: "Listo",
+    tiempo: (segundos: number) => {
+      const m = Math.floor(segundos / 60);
+      const sg = segundos % 60;
+      return m > 0 ? `${n(m)} min ${n(sg)} s` : `${n(sg)} s`;
+    },
+    reloj: (segundos: number) => `${String(Math.floor(segundos / 60)).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`,
+    ventana: {
+      titulo: "Hoy hay un reto",
+      empezar: "Empezar",
+      mastarde: "Más tarde",
+      pasosTitulo: (pasos: number) => `Tus ${n(pasos)} pasos`,
+    },
+    chip: {
+      etiqueta: "Reto del día",
+      paso: (cumplidos: number, total: number) => `paso ${n(Math.min(cumplidos + 1, total))} de ${n(total)}`,
+      abrir: "Ver los pasos del reto",
+      panelTitulo: "Tu reto de hoy",
+      restante: (reloj: string) => `Te quedan ${reloj}`,
+    },
+    terminado: {
+      titulo: "¡Terminaste el reto!",
+      texto: (tiempo: string) => `Lo lograste en ${tiempo}.`,
+      /** Qué pasó con el potenciador. Pendiente: no cupo y en la siguiente ventana eliges qué hacer. */
+      premio: {
+        entregada: "Ganaste un potenciador. Ya es tuyo.",
+        cambiada: "Cambiaste el potenciador por un protector. Ya es tuyo.",
+        pendiente: "Ya tienes el máximo de potenciadores. En la siguiente ventana eliges qué hacer con este.",
+        perdida: "Ya tenías el máximo de potenciadores, así que esta vez no se sumó otro. Mañana vuelve a haber reto.",
+      },
+      cerrar: "Entendido",
+    },
+    vencido: {
+      titulo: "Se acabó el tiempo",
+      texto: (cumplidos: number, total: number) => `Cumpliste ${n(cumplidos)} de ${n(total)} pasos. Esos aportes cuentan igual para ti.`,
+      manana: "Mañana hay otro reto.",
+      cerrar: "Entendido",
+    },
+    tarjeta: {
+      disponible: (pasos: number, minutos: number) => `${n(pasos)} pasos en ${n(minutos)} minutos`,
+      disponibleTexto: "Un potenciador te espera al terminar.",
+      enCurso: (cumplidos: number, total: number) => `${n(cumplidos)} de ${n(total)} pasos`,
+      terminado: (tiempo: string) => `Lo terminaste en ${tiempo}`,
+      vencido: "Se acabó el tiempo. Mañana hay otro.",
+      continuar: "Seguir con el reto",
+      empezar: "Empezar el reto",
+    },
   },
 } as const;
 

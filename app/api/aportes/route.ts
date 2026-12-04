@@ -10,6 +10,7 @@ import { columnaDeRespuestas, guardarRespuestas } from "@/lib/campanas/tabla-che
 import { getSessionUser } from "@/lib/session";
 import { SIN_ROL_DE_APORTADOR, puedeAportar } from "@/lib/usuarios/rol-asignable";
 import { estaBaneadoDeCampana } from "@/lib/campanas/baneos";
+import { avanzarReto } from "@/lib/gamificacion/reto-del-dia";
 import { respuestasValidas, seccionesDelTipo, seccionesDesdeFila } from "@/lib/campanas/checklist";
 import { idDeEnlaceVigente } from "@/lib/campanas/enlaces";
 import { actualizarRacha } from "@/lib/gamificacion/racha";
@@ -318,6 +319,8 @@ export async function POST(request: Request) {
     // La racha cambia al enviar; si crece, la pantalla la celebra (2026-11-16, claude/pantallas-v12/celebracion-propuesta.md).
     const racha = await actualizarRacha(user.id);
     await actualizarMisiones(user.id, [], { presente: true });
+    // Reto del día (2026-12-04): el aporte cumple el paso que le toque si la persona lo tiene en curso.
+    await avanzarReto(Number(user.id), { id: insertado.fila.id, campanaId: campaignId, tipo });
     return NextResponse.json({ message: "Aporte enviado", data: mapAporte(insertado.fila), racha }, { status: 201 });
   } catch (error) {
     console.error("Error creando aporte", error);

@@ -12,9 +12,8 @@
 // «inicio» (la semana de bienvenida). Al terminar la semana ya no se pueden completar, aunque se acepte después un
 // aporte enviado dentro de ella (CA-GAM-95).
 //
-// Recompensas y dificultad (2026-11-19; SRS v1.4: RF-GAM-44, 122, tabla 4.6, decisión del 19 nov): al asignar una misión
-// se guarda en mision_instancias.recompensa lo que dará; en las difíciles es el objeto sorteado (potenciador o protector),
-// así la tarjeta lo muestra desde el inicio. La EXP se concede al completarla. Un objeto queda registrado como pendiente
+// Recompensas (2026-11-19; SRS v1.4: RF-GAM-122, tabla 4.6): al asignar una misión se guarda en
+// mision_instancias.recompensa lo que dará. (Las difíciles con sorteo se retiraron el 2026-12-04.) La EXP se concede al completarla. Un objeto queda registrado como pendiente
 // de entregar (recompensa_entregada_en NULL) y, al terminar, entregarObjetosDeMisiones() lo mete al inventario o lo deja
 // para la ventana «ya tienes el máximo» (lib/gamificacion/inventario.ts, 2026-11-19). `presente` dice si la persona
 // provocó el cambio (enviar, guardar, inscribirse) o llegó sin ella (aceptaron su aporte): decide si un potenciador se
@@ -25,7 +24,7 @@ import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { notificar } from "@/lib/notificaciones/notificaciones";
-import { DIFICILES_DEL_CATALOGO, SELECCION_DE_MISIONES } from "./catalogos";
+import { SELECCION_DE_MISIONES } from "./catalogos";
 import { evaluarProgresoDe } from "./evaluacion";
 import { entregarObjetosDeMisiones } from "./inventario";
 import { APARICION_DE_LA_SORPRESA, GRUPO_DE_LA_SORPRESA, elegirSorpresa, esMisionSorpresa, misionSorpresaDe } from "./misiones-sorpresa";
@@ -39,13 +38,10 @@ import {
   elegirMisiones,
   periodoEn,
   recompensaDesde,
-  semillaDelObjeto,
-  sortearObjeto,
   textoDeRecompensa,
   tipoDeRecompensa,
   type CondicionDeMision,
   type CuandoCuenta,
-  type Dificultad,
   type ContextoDeSeleccion,
   type DatosParaMisiones,
   type MedidaDeMision,
@@ -67,17 +63,11 @@ type FilaDeMision = {
   condicion: CondicionDeMision;
   recompensa: unknown;
   activa: boolean;
-  dificultad: Dificultad;
 };
 
-/**
- * Lo que da una instancia: lo guardado al asignarla o, en las asignadas antes del 19 nov, lo del catálogo. Una difícil
- * asignada antes del cambio no tiene su objeto guardado: se sortea con la misma semilla que al asignar, así la tarjeta
- * y la entrega coinciden (corrección del 2026-11-20: antes no daba nada).
- */
-function recompensaDeInstancia(deInstancia: unknown, delCatalogo: unknown, semilla: string): RecompensaDeMision {
-  const recompensa = recompensaDesde(deInstancia ?? delCatalogo);
-  return recompensa?.tipo === "sorteo" ? { tipo: sortearObjeto(semilla, DIFICILES_DEL_CATALOGO.pesosDelSorteo) } : recompensa;
+/** Lo que da una instancia: lo guardado al asignarla o, en las asignadas antes del 19 nov, lo del catálogo. */
+function recompensaDeInstancia(deInstancia: unknown, delCatalogo: unknown): RecompensaDeMision {
+  return recompensaDesde(deInstancia ?? delCatalogo);
 }
 
 async function contextoDeSeleccion(client: Pick<PoolClient, "query">, intereses: string[]): Promise<ContextoDeSeleccion> {
@@ -166,7 +156,7 @@ export async function actualizarMisiones(
     const ancla = Math.floor(anclaR.rows[0].ancla);
     const intereses = anclaR.rows[0].intereses;
     const { rows: misiones } = await client.query<FilaDeMision>(
-      `SELECT id, clave, nombre, periodicidad, grupo, condicion, recompensa, activa, dificultad FROM misiones`,
+      `SELECT id, clave, nombre, periodicidad, grupo, condicion, recompensa, activa FROM misiones`,
     );
     const misionPorId = new Map(misiones.map((m) => [m.id, m]));
 
@@ -234,15 +224,10 @@ export async function actualizarMisiones(
                   .filter((f) => Math.round(f.fin) === inicio && misionPorId.get(f.mision_id)?.periodicidad === periodicidad)
                   .map((f) => misionPorId.get(f.mision_id)?.clave ?? ""),
               ),
-              maximoDificiles: DIFICILES_DEL_CATALOGO.maximoPorPeriodo,
             });
       for (const mision of elegidas) {
-        // Lo que dará se fija al asignarla: el objeto de una difícil se sortea aquí, una sola vez (misma semilla).
-        const delCatalogo = recompensaDesde(mision.recompensa);
-        const recompensa: RecompensaDeMision =
-          delCatalogo?.tipo === "sorteo"
-            ? { tipo: sortearObjeto(semillaDelObjeto(usuarioId, mision.clave, inicio), DIFICILES_DEL_CATALOGO.pesosDelSorteo) }
-            : delCatalogo;
+        // Lo que dará se fija al asignarla.
+        const recompensa: RecompensaDeMision = recompensaDesde(mision.recompensa);
         await client.query(
           `INSERT INTO mision_instancias (usuario_id, mision_id, periodo_inicio, periodo_fin, objetivo, recompensa)
             VALUES ($1, $2, to_timestamp($3 / 1000.0), to_timestamp($4 / 1000.0), $5, $6::jsonb)
@@ -318,11 +303,7 @@ export async function actualizarMisiones(
         continue;
       }
 
-      const recompensa = recompensaDeInstancia(
-        instancia.recompensa,
-        mision.recompensa,
-        semillaDelObjeto(usuarioId, mision.clave, instancia.inicio),
-      );
+      const recompensa = recompensaDeInstancia(instancia.recompensa, mision.recompensa);
       const exp = recompensa?.tipo === "exp" ? recompensa.cantidad : 0;
       // La sorpresa da su objeto aquí mismo, en la transacción: no hay inventario ni «máximo» que decidir.
       const sorpresa = recompensa?.tipo === "sorpresa" ? misionSorpresaDe(mision.clave) : undefined;
@@ -521,14 +502,14 @@ export function textoDeTiempoRestante(ms: number): string {
   return `${horas} h ${String(minutos % 60).padStart(2, "0")} min`;
 }
 
-function grupoDe(filas: FilaVigente[], periodicidad: Periodicidad, usuarioId: number | string): GrupoDeMisiones {
+function grupoDe(filas: FilaVigente[], periodicidad: Periodicidad): GrupoDeMisiones {
   const delGrupo = filas.filter((f) => f.periodicidad === periodicidad);
   const primera = delGrupo[0];
   return {
     periodo: primera ? `${FECHA_Y_HORA.format(primera.inicio)} → ${FECHA_Y_HORA.format(primera.fin)}` : null,
     seRenuevanEn: primera ? textoDeTiempoRestante(primera.fin - Date.now()) : null,
     misiones: delGrupo.map((f) => {
-      const recompensa = recompensaDeInstancia(f.recompensa_instancia, f.recompensa, semillaDelObjeto(usuarioId, f.clave, f.inicio));
+      const recompensa = recompensaDeInstancia(f.recompensa_instancia, f.recompensa);
       const daObjeto = recompensa?.tipo === "potenciador" || recompensa?.tipo === "protector";
       const sorpresa = f.grupo === GRUPO_DE_LA_SORPRESA ? misionSorpresaDe(f.clave) : undefined;
       const objetoDeLaSorpresa = sorpresa ? OBJETOS_DE_SORPRESA.find((o) => o.clave === sorpresa.objeto) : undefined;
@@ -627,9 +608,9 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
 
     return {
       total: totalR.rows[0]?.misiones_completadas ?? 0,
-      inicio: grupoDe(vigentesR.rows, "inicio", usuarioId),
-      diarias: grupoDe(vigentesR.rows, "diaria", usuarioId),
-      semanales: grupoDe(vigentesR.rows, "semanal", usuarioId),
+      inicio: grupoDe(vigentesR.rows, "inicio"),
+      diarias: grupoDe(vigentesR.rows, "diaria"),
+      semanales: grupoDe(vigentesR.rows, "semanal"),
       historial: historialR.rows.map((h) => ({
         id: h.id,
         nombre: h.nombre,
@@ -637,7 +618,7 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
         periodo: `${FECHA.format(h.inicio)} – ${FECHA.format(h.fin)}`,
         completadaEn: FECHA_Y_HORA.format(h.completada),
         recompensa: textoDeRecompensa(
-          recompensaDeInstancia(h.recompensa_instancia, h.recompensa, semillaDelObjeto(usuarioId, h.clave, h.inicio)),
+          recompensaDeInstancia(h.recompensa_instancia, h.recompensa),
         ),
         clave: esMisionSorpresa(h.clave) ? GRUPO_DE_LA_SORPRESA : h.clave,
         sorpresa: esMisionSorpresa(h.clave)

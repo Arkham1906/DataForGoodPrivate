@@ -1,6 +1,5 @@
 {
   "seleccion": { "diaria": 3, "semanal": 3 },
-  "dificiles": { "maximoPorPeriodo": 1, "pesosDelSorteo": { "potenciador": 1, "protector": 1 } },
   "misiones": [
     {"clave": "i_primer_aporte", "nombre": "Envía tu primer aporte", "periodicidad": "inicio", "grupo": "bienvenida", "activa": true, "condicion": {"mide": "aportes", "objetivo": 1}, "recompensa": {"tipo": "exp", "cantidad": 10}},
     {"clave": "i_guarda_campana", "nombre": "Guarda una campaña que te interese", "periodicidad": "inicio", "grupo": "bienvenida", "activa": true, "condicion": {"mide": "campanas_guardadas", "objetivo": 1}, "recompensa": {"tipo": "exp", "cantidad": 5}},

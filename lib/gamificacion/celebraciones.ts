@@ -27,6 +27,7 @@ import { textoDeTiempoRestante } from "./misiones";
 import { leerManifiesto } from "./avatar-capas";
 import { GRUPO_DE_LA_SORPRESA, misionSorpresaDe } from "./misiones-sorpresa";
 import { OBJETOS_DE_SORPRESA } from "./objetos-avatar-servidor";
+import { celebracionesDelReto, marcarRetoVisto } from "./reto-del-dia";
 
 /** Las recompensas guardadas que la celebración sabe mostrar; cualquier otra se ignora. */
 function recompensasDe(guardadas: unknown): RecompensaDeRango[] {
@@ -247,17 +248,18 @@ async function sorpresasNuevas(usuarioId: number | string): Promise<SorpresaNuev
 export async function obtenerCelebracionesPendientes(usuarioId: number | string): Promise<CelebracionesPendientes> {
   try {
     const objetos = await entregarObjetosDeMisiones(usuarioId, { presente: true });
-    const [rango, medallas, ganados, sorpresas, nuevas] = await Promise.all([
+    const [rango, medallas, ganados, sorpresas, nuevas, reto] = await Promise.all([
       rangoPendiente(usuarioId),
       medallasPendientes(usuarioId),
       objetosGanados(usuarioId),
       sorpresasGanadas(usuarioId),
       sorpresasNuevas(usuarioId),
+      celebracionesDelReto(Number(usuarioId)),
     ]);
-    return { rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos };
+    return { rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto };
   } catch (error) {
     console.error(`Error leyendo las celebraciones pendientes del usuario ${usuarioId}`, error);
-    return { rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [] };
+    return { rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], reto: [] };
   }
 }
 
@@ -284,6 +286,7 @@ export async function marcarCelebracionesVistas(usuarioId: number | string, vist
       [usuarioId, vistas.objetos],
     );
   }
+  if (vistas.reto.length > 0) await marcarRetoVisto(Number(usuarioId), vistas.reto);
   if (vistas.apariciones.length > 0) {
     await pool.query(
       `UPDATE mision_instancias SET aparicion_celebrada_en = NOW()
