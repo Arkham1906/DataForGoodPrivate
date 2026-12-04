@@ -5,6 +5,7 @@
 // 2026-11-19 (SRS v1.4: RF-GAM-43, 122; lienzo «Misiones: Envía/Logra, dificultad y recompensa», aprobado): la recompensa
 // va con su ícono (EXP, protector o potenciador), las difíciles llevan la etiqueta «Difícil» con ícono, y una línea dice
 // cuándo cuenta la misión. 2026-11-20: protector y potenciador con su glifo aprobado (escudo naranja, frasco azul).
+// 2026-12-03: tarjeta en una línea y sin la línea «Válidas: …» (lienzo «4. Misiones», pedido del Dr.).
 
 import type { ReactNode } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
@@ -91,26 +92,38 @@ function Mision({ mision }: { mision: MisionVigente }) {
   // Paleta «azul a verde» según el avance (2026-11-23): segmentos en color plano, barra continua en degradado.
   const fraccion = completada ? 1 : progreso / Math.max(1, objetivo);
   const color = colorDeAvance(fraccion);
+  const recompensa =
+    !completada && mision.recompensa && mision.tipoDeRecompensa
+      ? { tipo: mision.tipoDeRecompensa, texto: T.recompensa(mision.recompensa), clase: CLASE_DE_RECOMPENSA[mision.tipoDeRecompensa] }
+      : hecha;
+  // Tarjeta limpia (2026-12-03, lienzo «Misiones · propuesta», pedido del Dr.): ícono, nombre y recompensa en una línea;
+  // debajo la barra, «2/3» y un ícono de cómo cuenta (avión: al enviar; palomita: al aceptarse) con su texto para lector
+  // de pantalla y al pasar el cursor. El estado del objeto (recibido, cambiado, perdido) solo con la misión completada.
   return (
-    <li className="grid grid-cols-[44px_1fr] items-start gap-3.5 border-t border-system-100 py-4 first:border-t-0">
-      <IconoDeMision clave={mision.clave} completada={completada} respaldo={ICONOS[mision.mide]} />
-      <div className="flex min-w-0 flex-col gap-2">
-        <p className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1">
-          <span className="inline-flex flex-wrap items-center gap-2">
-            <strong className="text-sm text-system-900">{mision.nombre}</strong>
-            {mision.dificil && (
-              <span className="inline-flex items-center gap-1 rounded-pill bg-brand-950 py-0.5 pl-1.5 pr-2.5 text-[11.5px] font-bold text-white">
-                <Trazo d={MONTANA} className="h-3.5 w-3.5" />
-                {T.dificil}
-              </span>
-            )}
-            {mision.dificil && !completada && <Ayuda concepto="dificil" />}
+    <li className="grid grid-cols-[44px_1fr_auto] items-center gap-x-3.5 gap-y-2 border-t border-system-100 py-3.5 first:border-t-0">
+      <span className="row-span-2 self-start">
+        <IconoDeMision clave={mision.clave} completada={completada} respaldo={ICONOS[mision.mide]} />
+      </span>
+      <p className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+        <strong className="text-sm text-system-900">{mision.nombre}</strong>
+        {mision.dificil && (
+          <span className="inline-flex items-center gap-1 rounded-pill bg-brand-950 py-0.5 pl-1.5 pr-2.5 text-[11.5px] font-bold text-white">
+            <Trazo d={MONTANA} className="h-3.5 w-3.5" />
+            {T.dificil}
           </span>
-          <span className={`whitespace-nowrap text-[13px] font-bold ${completada ? "text-success-800" : "text-system-900"}`}>
-            {completada ? "Completada" : `${progreso} de ${objetivo}`}
-          </span>
-        </p>
-        <div aria-hidden="true">
+        )}
+        {mision.dificil && !completada && <Ayuda concepto="dificil" />}
+      </p>
+      {recompensa ? (
+        <span className={`inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap rounded-pill border py-1 pl-2 pr-2.5 text-[12.5px] font-bold ${recompensa.clase}`}>
+          <IconoDeRecompensa tipo={recompensa.tipo} />
+          {recompensa.texto}
+        </span>
+      ) : (
+        <span />
+      )}
+      <div className="col-span-2 col-start-2 flex items-center gap-2.5">
+        <div aria-hidden="true" className="min-w-0 flex-1">
           {objetivo <= MAXIMO_DE_TRAMOS ? (
             <div className="flex gap-1">
               {Array.from({ length: objetivo }, (_, i) => (
@@ -125,29 +138,21 @@ function Mision({ mision }: { mision: MisionVigente }) {
             <ProgressBar pct={completada ? 100 : (progreso / objetivo) * 100} color={fondoDeAvance(fraccion)} />
           )}
         </div>
-        {(mision.recompensa || (!completada && mision.cuenta !== "accion")) && (
-          <p className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            {mision.recompensa && mision.tipoDeRecompensa && !completada && (
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-pill border py-1 pl-2 pr-2.5 text-[12.5px] font-bold ${CLASE_DE_RECOMPENSA[mision.tipoDeRecompensa]}`}
-              >
-                <IconoDeRecompensa tipo={mision.tipoDeRecompensa} />
-                {T.recompensa(mision.recompensa)}
-              </span>
-            )}
-            {completada && hecha && (
-              <span className={`inline-flex items-center gap-1.5 rounded-pill border py-1 pl-2 pr-2.5 text-[12.5px] font-bold ${hecha.clase}`}>
-                <IconoDeRecompensa tipo={hecha.tipo} />
-                {hecha.texto}
-              </span>
-            )}
-            {!completada && mision.cuenta !== "accion" && (
-              <span className="inline-flex items-start gap-1.5 text-[12.5px] font-semibold text-system-600">
-                <Trazo d={ICONO_DE_CUENTA[mision.cuenta]} className="mt-px h-3.5 w-3.5 shrink-0" />
-                {T.cuenta[mision.cuenta]}
-              </span>
-            )}
-          </p>
+        {completada ? (
+          <span className="whitespace-nowrap text-[12.5px] font-bold text-success-800">{T.completada}</span>
+        ) : (
+          <span className="whitespace-nowrap font-mono text-[12.5px] font-extrabold text-system-700">
+            <span className="sr-only">{T.avance(progreso, objetivo)}</span>
+            <span aria-hidden="true">
+              {progreso}/{objetivo}
+            </span>
+          </span>
+        )}
+        {!completada && mision.cuenta !== "accion" && (
+          <span className="inline-flex shrink-0 text-system-600" title={T.cuenta[mision.cuenta]}>
+            <Trazo d={ICONO_DE_CUENTA[mision.cuenta]} className="h-4 w-4" />
+            <span className="sr-only">{T.cuenta[mision.cuenta]}</span>
+          </span>
         )}
       </div>
     </li>
@@ -172,13 +177,11 @@ export default function GrupoDeMisiones({
   return (
     <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 id={id} className="flex items-center gap-1 text-xl font-extrabold text-system-900">
-            {titulo}
-            {ayuda}
-          </h2>
-          {grupo.periodo && <p className="mt-0.5 text-[13px] text-system-700">{T.vigencia(grupo.periodo)}</p>}
-        </div>
+        {/* «Válidas: …» se quitó (2026-12-03): «Se renuevan en…» ya dice cuándo terminan. */}
+        <h2 id={id} className="flex items-center gap-1 text-xl font-extrabold text-system-900">
+          {titulo}
+          {ayuda}
+        </h2>
         {grupo.seRenuevanEn && (
           <Tag tone="info">
             {etiquetaDelPlazo} {grupo.seRenuevanEn}

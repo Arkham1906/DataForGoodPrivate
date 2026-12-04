@@ -1,12 +1,13 @@
 // Pantalla /progreso/misiones, pestaña Misiones de «Mi progreso» (2026-11-04; diseño v10, SRS v1.3: RF-GAM-40 a 45, 75).
-// De arriba abajo: total de misiones y lo que pide el rango siguiente, misiones de la primera semana (solo durante la
-// semana de bienvenida, 2026-11-18, RF-GAM-103), misiones diarias y semanales vigentes, historial y «Cómo cuentan». El título y las pestañas están en ../layout.tsx.
+// De arriba abajo: franja con el total de misiones, lo que pide el rango y «Cómo cuentan» (2026-12-03), misiones de la
+// primera semana (solo durante la semana de bienvenida, 2026-11-18, RF-GAM-103), diarias y semanales vigentes e historial. El título y las pestañas están en ../layout.tsx.
 // Server Component. Acceso: sesión de usuario. Datos: obtenerMisiones() (lib/gamificacion/misiones.ts) y
 // obtenerResumenDeProgreso(). Solo muestra: el avance se calcula al enviar, aceptar o guardar.
 
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
 import Ayuda from "@/components/gamificacion/Ayuda";
+import AyudaEmergente from "@/components/ui/AyudaEmergente";
 import GrupoDeMisiones from "@/components/gamificacion/GrupoDeMisiones";
 import HistorialDeMisiones from "@/components/gamificacion/HistorialDeMisiones";
 import { exigirUsuario } from "@/lib/session";
@@ -40,24 +41,29 @@ export default async function MisionesPage() {
 
   return (
     <div className="space-y-5">
-      <section aria-labelledby="misiones-titulo" className="flex flex-wrap items-end justify-between gap-6 rounded-lg bg-brand-950 p-6 text-white max-md:p-4">
-        <div className="min-w-0 flex-[1_1_320px]">
-          <h2 id="misiones-titulo" className="text-[26px] font-extrabold leading-tight">
-            {T.titulo}
-          </h2>
-          <p className="mt-2 text-sm text-brand-200">{T.intro}</p>
-        </div>
-        <div className="flex min-w-0 flex-[0_1_300px] flex-col gap-2 rounded-lg bg-brand-900 px-5 py-4">
-          <p className="flex items-baseline gap-2.5">
-            <span className="font-mono text-[26px] font-extrabold leading-none">{new Intl.NumberFormat("es-MX").format(datos.total)}</span>
-            <span className="text-[13px] text-brand-200">{T.completadas(datos.total)}</span>
-          </p>
-          {meta && actual && (
-            <p className="text-[13px] font-semibold text-success-100">
-              {T.metaDelRango(actual.numero, meta.meta, meta.cumplido ? 0 : meta.faltan)}
-            </p>
-          )}
-        </div>
+      {/* Franja con el dato (2026-12-03, lienzo «4. Misiones», pedido del Dr.): sustituye al encabezado oscuro; «Cómo
+          cuentan» pasa de recuadro azul cielo a una ayuda emergente. */}
+      <section
+        aria-labelledby="misiones-titulo"
+        className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-system-200 bg-white px-5 py-3.5 shadow-sm max-md:px-4"
+      >
+        <h2 id="misiones-titulo" className="flex items-baseline gap-2">
+          <span className="font-mono text-[28px] font-extrabold leading-none text-brand-950">{new Intl.NumberFormat("es-MX").format(datos.total)}</span>
+          <span className="text-sm font-bold text-system-900">{T.completadas(datos.total)}</span>
+        </h2>
+        {meta && actual && (
+          <p className="min-w-[220px] flex-1 text-[13.5px] text-system-700">{T.metaDelRango(actual.numero, meta.meta, meta.cumplido ? 0 : meta.faltan)}</p>
+        )}
+        <span className="ml-auto inline-flex items-center gap-1 text-[13px] font-bold text-brand-700">
+          {T.comoCuentanTitulo}
+          <AyudaEmergente etiqueta={T.comoCuentanEtiqueta}>
+            <ul className="list-disc space-y-1.5 pl-4 text-left">
+              {comoCuentan.map((texto) => (
+                <li key={texto}>{texto}</li>
+              ))}
+            </ul>
+          </AyudaEmergente>
+        </span>
       </section>
 
       {deInicio && (
@@ -79,19 +85,7 @@ export default async function MisionesPage() {
         />
       </div>
 
-      <div className="grid items-start gap-5 lg:grid-cols-[2fr_1fr]">
-        <HistorialDeMisiones historial={datos.historial} />
-        <aside aria-labelledby="misiones-como" className="rounded-lg bg-brand-100 p-5">
-          <h2 id="misiones-como" className="text-lg font-extrabold text-system-900">
-            {T.comoCuentanTitulo}
-          </h2>
-          <ul className="mt-2.5 list-disc space-y-2 pl-4 text-[13px] text-brand-800">
-            {comoCuentan.map((texto) => (
-              <li key={texto}>{texto}</li>
-            ))}
-          </ul>
-        </aside>
-      </div>
+      <HistorialDeMisiones historial={datos.historial} />
     </div>
   );
 }

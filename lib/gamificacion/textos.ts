@@ -830,6 +830,13 @@ export const TEXTOS = {
     /** Fechas en que vale el grupo de misiones. */
     vigencia: (fechas: string) => `Válidas: ${fechas}`,
     comoCuentanTitulo: "Cómo cuentan",
+    /** Botón de la franja que abre «Cómo cuentan» (2026-12-03: sustituye al recuadro azul cielo). */
+    comoCuentanEtiqueta: "Cómo cuentan las misiones",
+    completada: "Completada",
+    /** Para lector de pantalla junto a «2/3». */
+    avance: (progreso: number, objetivo: number) => `${n(progreso)} de ${n(objetivo)}`,
+    historialTitulo: "Misiones completadas",
+    completadaEl: (fecha: string) => `completada el ${fecha}`,
     cuenta: {
       envio: "Cuenta al enviar",
       aceptacion: "Cuenta cuando lo aceptan",
