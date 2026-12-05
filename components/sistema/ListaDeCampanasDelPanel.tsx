@@ -25,7 +25,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
   const cierre = c.venceEn ? `Cierra el ${formatearFechaCampana(c.venceEn, false)}` : "Sin fecha de cierre";
 
   return (
-    <li>
+    <li className="grid min-w-0">
       <Link href={`/sistema/campanas/${c.id}`} className={CLASE_TARJETA}>
         <div className="flex min-w-0 items-center justify-start gap-3 md:pr-8 xl:pr-14">
           {c.hasBanner ? (
@@ -88,7 +88,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
 
 export default function ListaDeCampanasDelPanel({ filas }: { filas: FilaDeCampana[] }) {
   return (
-    <ul aria-label="Campañas" className="hidden flex-col gap-3 md:flex">
+    <ul aria-label="Campañas" className="hidden auto-rows-fr grid-cols-1 gap-3 md:grid">
       {filas.map((c) => (
         <TarjetaDeCampana key={c.id} c={c} />
       ))}

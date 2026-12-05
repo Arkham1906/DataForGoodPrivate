@@ -4,8 +4,8 @@
 //   - Supervisión: campañas en revisión sin supervisor o a su cargo (las de /supervisar), decisiones de datos abiertos
 //     de esas campañas, las tomadas por otro supervisor sin dictamen tras 3 días y, si no hay ningún supervisor, asignar uno.
 //   - Moderación: reportes pendientes (un renglón, con el más antiguo) y cada apelación por resolver.
-//   - Aportes sin revisar: campañas con aportes que esperan revisión hace más de DIAS_DE_ESPERA_DE_UN_APORTE días
-//     (los revisa el creador o su revisor; el SuperUsuario los ve en la bandeja).
+//   (Hasta el 2026-12-01 también "Aportes sin revisar": campañas con aportes de más de 7 días en revisión. Se quitó a
+//   pedido del usuario: el SuperUsuario no revisa aportes; los revisa el creador o su revisor.)
 //   - Temáticas y subtemáticas propuestas, cada una.
 // También es la fuente de "Requiere atención" de /sistema (2026-11-24): lib/sistema/resumen.ts los agrupa por `tipo`.
 
@@ -19,7 +19,6 @@ import { claveDeTematica } from "@/lib/tematicas/analizar";
 import {
   DIAS_PARA_PRONTO,
   DIAS_PARA_URGENTE,
-  DIAS_DE_ESPERA_DE_UN_APORTE,
   diasDesde,
   haceCuanto,
   ordenarPendientes,
@@ -146,30 +145,6 @@ async function deModeracion(): Promise<Pendiente[]> {
   return lista;
 }
 
-async function deAportesSinRevisar(): Promise<Pendiente[]> {
-  const { rows } = await pool.query<{ id: number; name: string; esperando: number; desde: Date }>(
-    `SELECT c.id, c.name, COUNT(*)::int AS esperando, MIN(a.submitted_at) AS desde
-       FROM aportes a JOIN campanas c ON c.id = a.campaign_id
-      WHERE a.status IN ('pendiente', 'espera_final') AND a.submitted_at < NOW() - make_interval(days => $1)
-      GROUP BY c.id, c.name`,
-    [DIAS_DE_ESPERA_DE_UN_APORTE],
-  );
-  return rows.map((r) => {
-    const dias = diasDesde(r.desde);
-    return {
-      clave: `aportes-${r.id}`,
-      tipo: "aportes",
-      cantidad: r.esperando,
-      seccion: "aportes",
-      texto: `${nombre(r.name)}: ${plural(r.esperando, "aporte espera", "aportes esperan")} revisión`,
-      href: `/aportes?campana=${r.id}&etapa=pendientes`,
-      urgencia: "pronto",
-      detalle: `El más antiguo, desde ${haceCuanto(dias)}; los revisa el creador o su revisor`,
-      desde: iso(r.desde),
-    };
-  });
-}
-
 async function deCatalogo(): Promise<Pendiente[]> {
   // Organizaciones que escribieron las personas (2026-11-29): también esperan su revisión.
   const { rows } = await pool.query<{ tipo: "tematica" | "subtematica" | "organizacion"; id: number; nombre: string; de: string | null; desde: Date | null }>(
@@ -221,6 +196,6 @@ async function deTickets(): Promise<Pendiente[]> {
 
 /** Los pendientes del SuperUsuario, de lo más urgente a lo menos. Puede lanzar: quien la llama decide qué mostrar. */
 export async function pendientesDelPanel(): Promise<Pendiente[]> {
-  const grupos = await Promise.all([deTickets(), deSupervision(), deModeracion(), deAportesSinRevisar(), deCatalogo()]);
+  const grupos = await Promise.all([deTickets(), deSupervision(), deModeracion(), deCatalogo()]);
   return ordenarPendientes(grupos.flat());
 }

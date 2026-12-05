@@ -65,11 +65,14 @@ export function columnaDeTipos(c = "campanas"): string {
 }
 
 /**
- * Condición "la campaña `c` pide todos los tipos del parámetro", un arreglo (2026-11-03; antes uno solo).
- * Puede pedir más. `campana_tipos` no repite un tipo por campaña; con el arreglo vacío se cumple siempre.
+ * Condición para los tipos de una campaña. Con `todos` exige cada tipo y un arreglo vacío siempre coincide.
+ * Con `alguno` basta con que exista un tipo del arreglo.
  */
-export function condicionDeTipos(c: string, parametro: string): string {
-  return `(SELECT COUNT(*) FROM campana_tipos ct WHERE ct.campana_id = ${c}.id AND ct.tipo = ANY(${parametro}::text[])) = cardinality(${parametro}::text[])`;
+export function condicionDeTipos(c: string, parametro: string, modo: "todos" | "alguno" = "todos"): string {
+  const coincidencias = `FROM campana_tipos ct WHERE ct.campana_id = ${c}.id AND ct.tipo = ANY(${parametro}::text[])`;
+  return modo === "alguno"
+    ? `EXISTS (SELECT 1 ${coincidencias})`
+    : `(SELECT COUNT(*) ${coincidencias}) = cardinality(${parametro}::text[])`;
 }
 
 /**

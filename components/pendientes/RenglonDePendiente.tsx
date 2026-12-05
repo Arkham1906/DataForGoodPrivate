@@ -48,9 +48,13 @@ function marcarVisto(clave: string) {
   window.dispatchEvent(new Event(EVENTO_VISTOS));
 }
 
-export default function RenglonDePendiente({ p, usuarioId }: { p: Pendiente; usuarioId?: number }) {
+/**
+ * `vistosDe`: de quién son los renglones vistos (el id de la cuenta en /pendientes, "root" en /sistema/pendientes desde
+ * el 2026-12-01). Sin él, el renglón no se marca como visto.
+ */
+export default function RenglonDePendiente({ p, vistosDe }: { p: Pendiente; vistosDe?: number | string }) {
   // El instante distingue una tarea nueva de otra anterior de la misma campaña.
-  const clave = usuarioId == null ? "" : `dataforgood:pendiente-visto:${usuarioId}:${p.clave}:${p.desde ?? ""}`;
+  const clave = vistosDe == null ? "" : `dataforgood:pendiente-visto:${vistosDe}:${p.clave}:${p.desde ?? ""}`;
   const visto = useSyncExternalStore(suscribir, () => fueVisto(clave), () => false);
 
   return (

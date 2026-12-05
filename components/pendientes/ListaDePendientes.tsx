@@ -14,7 +14,7 @@ import RenglonDePendiente from "@/components/pendientes/RenglonDePendiente";
 export type GrupoDePendientes = { clave: string; titulo: string; secciones: string[] };
 type SeccionConPendientes = Seccion & { lista: Pendiente[] };
 
-function TarjetaDeSeccion({ s, nivel = "h2", usuarioId }: { s: SeccionConPendientes; nivel?: "h2" | "h3"; usuarioId?: number }) {
+function TarjetaDeSeccion({ s, nivel = "h2", vistosDe }: { s: SeccionConPendientes; nivel?: "h2" | "h3"; vistosDe?: number | string }) {
   const Encabezado = nivel;
   return (
     <section aria-labelledby={`pendientes-${s.clave}`} className="space-y-2">
@@ -29,7 +29,7 @@ function TarjetaDeSeccion({ s, nivel = "h2", usuarioId }: { s: SeccionConPendien
       </header>
       <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white">
         {s.lista.map((p) => (
-          <RenglonDePendiente key={p.clave} p={p} usuarioId={usuarioId} />
+          <RenglonDePendiente key={p.clave} p={p} vistosDe={vistosDe} />
         ))}
       </ul>
     </section>
@@ -40,16 +40,16 @@ export default function ListaDePendientes({
   pendientes,
   secciones,
   grupos,
-  usuarioId,
+  vistosDe,
   sugerencia,
   sinPendientes,
 }: {
   pendientes: Pendiente[];
   secciones: Seccion[];
-  /** Agrupación por rol en /pendientes; el panel conserva sus secciones directas. */
+  /** Agrupación por rol: en /pendientes por los roles de la persona y en /sistema/pendientes uno, el del SuperUsuario. */
   grupos?: GrupoDePendientes[];
-  /** Habilita el estado visto por persona en la zona de usuario. */
-  usuarioId?: number;
+  /** De quién son los renglones vistos: el id de la cuenta (zona de usuario) o "root" (panel). */
+  vistosDe?: number | string;
   /** Algo que no es pendiente pero conviene ver (zona de usuario): va al final, aparte. */
   sugerencia?: Pendiente | null;
   /** Texto de "Todo al día". */
@@ -96,12 +96,12 @@ export default function ListaDePendientes({
                   </span>
                 </div>
                 {seccionesDelGrupo.length > 0
-                  ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" usuarioId={usuarioId} />)
+                  ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" vistosDe={vistosDe} />)
                   : <p className="text-[13px] text-system-600">Sin pendientes en este rol.</p>}
               </section>
             );
           })
-        : conPendientes.map((s) => <TarjetaDeSeccion key={s.clave} s={s} usuarioId={usuarioId} />)}
+        : conPendientes.map((s) => <TarjetaDeSeccion key={s.clave} s={s} vistosDe={vistosDe} />)}
 
       {sugerencia ? (
         <section aria-labelledby="pendientes-sugerencia" className="space-y-2">

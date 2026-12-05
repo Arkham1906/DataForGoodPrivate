@@ -18,13 +18,13 @@ import { BASE_PATH } from "@/lib/base-path";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { NOMBRE_DE_TIPO, type TipoDeDato } from "@/lib/campanas/sistema-opciones";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
-import { FILTROS_VACIOS, avisoSinResultados, conFiltro, etiquetasPorTematica, filtrarCampanas, opcionesDeTematica } from "@/lib/campanas/filtro-local";
+import { FILTROS_VACIOS, avisoSinResultados, etiquetasPorTematica, filtrarCampanas } from "@/lib/campanas/filtro-local";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import PestanasDeModeracion from "@/components/moderacion/PestanasDeModeracion";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
-import { DESCRIPCION_DE_PESTANA } from "@/lib/supervision/descripcion-de-pestanas";
+import { DESCRIPCION_DE_PESTANA, VISTAS_DE_SUPERVISION, pestanaDeSupervision, type PestanaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
 import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
 import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
@@ -59,58 +59,13 @@ type CampaignApiItem = {
   locationState?: string;
 };
 
-const tematicaDe = (campaign: CampaignApiItem) => tematicaDeCampana(campaign);
-
-type TabKey = "pending" | "supervised" | "finished" | "flagged";
-
-const gruposDeSupervision: { categoria: TabKey; etiqueta: string; opciones: { valor: string; etiqueta: string }[] }[] = [
-  {
-    categoria: "pending", etiqueta: "Por supervisar",
-    opciones: [
-      { valor: "pending", etiqueta: "Mostrar: por supervisar" },
-      { valor: "disponible", etiqueta: "Disponibles para tomar" },
-      { valor: "asignada", etiqueta: "Asignadas a mí" },
-    ],
-  },
-  {
-    categoria: "supervised", etiqueta: "Supervisadas",
-    opciones: [
-      { valor: "supervised", etiqueta: "Todas las supervisadas" },
-      { valor: "activa", etiqueta: "Activas" },
-      { valor: "aceptada", etiqueta: "Aceptadas" },
-    ],
-  },
-  {
-    categoria: "flagged", etiqueta: "Con incidencia",
-    opciones: [
-      { valor: "flagged", etiqueta: "Todas con incidencia" },
-      { valor: "reportada", etiqueta: "Reportadas" },
-      { valor: "rechazada", etiqueta: "Rechazadas" },
-    ],
-  },
-  {
-    categoria: "finished", etiqueta: "Finalizadas",
-    opciones: [
-      { valor: "finished", etiqueta: "Todas las finalizadas" },
-      { valor: "pendiente", etiqueta: "Datos abiertos por decidir" },
-      { valor: "publicada", etiqueta: "Datos publicados" },
-      { valor: "no_publicada", etiqueta: "Datos no publicados" },
-    ],
-  },
-];
-
-function categoriaDe(vista: string): TabKey {
-  return gruposDeSupervision.find((grupo) => grupo.opciones.some((opcion) => opcion.valor === vista))?.categoria ?? "pending";
+function limitarFiltroDeTematica(filtros: ValoresDeFiltros, tematicas: string[]): ValoresDeFiltros {
+  if (!filtros.tematica || tematicas.includes(filtros.tematica)) return filtros;
+  return { ...filtros, tematica: "", etiqueta: "" };
 }
 
-function coincideConVista(c: CampaignApiItem, categoria: TabKey, vista: string) {
-  if (vista === categoria) return true;
-  switch (categoria) {
-    case "pending": return vista === (c.supervisorId ? "asignada" : "disponible");
-    case "supervised": return vista === c.status;
-    case "flagged": return vista === "reportada" ? c.latestSupervisionAction === "reportada" : c.status === "rechazada";
-    case "finished": return vista === (c.datosAbiertos?.estado ?? "pendiente");
-  }
+function permiteVigencia(pestana: PestanaDeSupervision) {
+  return pestana === "pending" || pestana === "supervised";
 }
 
 function coincideConVigencia(fin: string | null | undefined, vigencia: string | undefined, hoy: number) {
@@ -127,9 +82,8 @@ export default function ListaDeSupervision() {
   const [supervisedCampaigns, setSupervisedCampaigns] = useState<CampaignApiItem[]>([]);
   const [finishedCampaigns, setFinishedCampaigns] = useState<CampaignApiItem[]>([]);
   const [flaggedCampaigns, setFlaggedCampaigns] = useState<CampaignApiItem[]>([]);
-  const [filtros, setFiltros] = useState<ValoresDeFiltros>({ ...FILTROS_VACIOS, vigencia: "" });
-  const [vista, setVista] = useState("pending");
-  const activeTab = categoriaDe(vista);
+  const [filtros, setFiltros] = useState<ValoresDeFiltros>(FILTROS_VACIOS);
+  const activeTab = pestanaDeSupervision(filtros.vista);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Qué temáticas supervisa (2026-11-28): las campañas en revisión que llegan de la API ya vienen filtradas por esto.
@@ -147,7 +101,10 @@ export default function ListaDeSupervision() {
           fetch(`${BASE_PATH}/api/supervision/alcance`, { cache: "no-store" }),
         ]);
         const alcancePayload = alcanceResponse.ok ? await alcanceResponse.json().catch(() => null) : null;
-        setAlcance(alcancePayload?.data ?? null);
+        const alcanceActual: AlcanceDeSupervision | null = alcancePayload?.data ?? null;
+        const tematicasAsignadas = alcanceActual?.tematicas ?? [];
+        setAlcance(alcanceActual);
+        setFiltros((actuales) => limitarFiltroDeTematica(actuales, tematicasAsignadas));
 
         if (!campaignsResponse.ok) {
           throw new Error("No se pudieron cargar las campañas");
@@ -161,9 +118,7 @@ export default function ListaDeSupervision() {
         const supervisedPayload = await supervisedResponse.json();
         const sessionPayload = await sessionResponse.json().catch(() => ({ data: null }));
         const userId = sessionPayload?.data?.id ? String(sessionPayload.data.id) : null;
-        const clavesDeLaEspecialidad = new Set<string>(
-          (Array.isArray(alcancePayload?.data?.tematicas) ? alcancePayload.data.tematicas : []).map((tema: string) => claveDeTematica(tema))
-        );
+        const clavesDeLaEspecialidad = new Set(tematicasAsignadas.map(claveDeTematica));
 
         const rows = Array.isArray(campaignsPayload?.data) ? campaignsPayload.data : [];
         const supervisedRows = Array.isArray(supervisedPayload?.data) ? supervisedPayload.data : [];
@@ -175,7 +130,7 @@ export default function ListaDeSupervision() {
         const supervised = supervisedRows as CampaignApiItem[];
         setSupervisedCampaigns(supervised.filter((campaign) => {
           const status = String(campaign.status ?? "");
-          return status === "activa" || status === "aceptada";
+          return status === "activa" || status === "aceptada" || status === "pausada";
         }));
         setFinishedCampaigns(supervised.filter((campaign) => estaTerminada(String(campaign.status ?? ""))));
         setFlaggedCampaigns(supervised.filter((campaign) =>
@@ -191,26 +146,30 @@ export default function ListaDeSupervision() {
     void load();
   }, [recarga]);
 
-  const themeOptions = useMemo(
-    () => opcionesDeTematica([...pendingCampaigns, ...supervisedCampaigns, ...finishedCampaigns, ...flaggedCampaigns].map(tematicaDe)),
-    [pendingCampaigns, supervisedCampaigns, finishedCampaigns, flaggedCampaigns]
-  );
+  const tematicasAsignadas = alcance?.tematicas ?? [];
+  const tematicaDe = useMemo(() => {
+    const nombres = new Map(alcance?.tematicas.map((tema) => [claveDeTematica(tema), tema]));
+    return (campana: CampaignApiItem) => {
+      const tema = tematicaDeCampana(campana);
+      return nombres.get(claveDeTematica(tema)) ?? tema;
+    };
+  }, [alcance]);
 
-  function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
-    setFiltros((actuales) => conFiltro(actuales, clave, valor));
+  function aplicarFiltros(cambios: Partial<ValoresDeFiltros>) {
+    setFiltros((actuales) => {
+      const siguientes = { ...actuales, ...cambios };
+      if (!permiteVigencia(pestanaDeSupervision(siguientes.vista))) siguientes.vigencia = "";
+      return limitarFiltroDeTematica(siguientes, tematicasAsignadas);
+    });
   }
 
-  function cambiarCategoria(valor: string) {
-    setVista(valor);
-    const categoria = categoriaDe(valor);
-    if (categoria === "flagged" || categoria === "finished") {
-      setFiltros((actuales) => ({ ...actuales, vigencia: "" }));
-    }
+  function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
+    aplicarFiltros(clave === "tematica" ? { tematica: valor, etiqueta: "" } : { [clave]: valor });
   }
 
   const etiquetasDelFiltro = useMemo(
     () => etiquetasPorTematica([...pendingCampaigns, ...supervisedCampaigns, ...finishedCampaigns, ...flaggedCampaigns], tematicaDe),
-    [pendingCampaigns, supervisedCampaigns, finishedCampaigns, flaggedCampaigns]
+    [pendingCampaigns, supervisedCampaigns, finishedCampaigns, flaggedCampaigns, tematicaDe]
   );
 
   const categorias = {
@@ -221,9 +180,7 @@ export default function ListaDeSupervision() {
   };
   const { campanas, resumen, vacio } = categorias[activeTab];
   const hoy = filtros.vigencia ? Date.parse(hoyEnTepic()) : 0;
-  const seleccion = campanas.filter((c) =>
-    coincideConVista(c, activeTab, vista) && coincideConVigencia(c.endDate, filtros.vigencia, hoy)
-  );
+  const seleccion = campanas.filter((c) => coincideConVigencia(c.endDate, filtros.vigencia, hoy));
   const visibles = filtrarCampanas(seleccion, filtros, tematicaDe);
 
   const renderCampaignList = () => (
@@ -234,16 +191,17 @@ export default function ListaDeSupervision() {
       uniformListRows
       afterToolbar={(
         <BarraDeFiltros
-          categoria={{ valor: vista, grupos: gruposDeSupervision, onCambiar: cambiarCategoria }}
+          vistas={VISTAS_DE_SUPERVISION}
           conTipo={false}
-          conVigencia={activeTab === "pending" || activeTab === "supervised"}
+          conVigencia={permiteVigencia(activeTab)}
           textoSinTematica="Cualquier temática"
           ordenRedondeado
           ordenFuera
           valores={filtros}
-          tematicas={themeOptions}
+          tematicas={tematicasAsignadas}
           etiquetasPorTematica={etiquetasDelFiltro}
           onCambiar={cambiarFiltro}
+          onAplicarPanel={aplicarFiltros}
           colapsableEnMovil
         />
       )}
@@ -255,7 +213,7 @@ export default function ListaDeSupervision() {
         const etiquetaDeEstado = activeTab === "pending"
           ? campaign.supervisorId ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>
           : activeTab === "supervised"
-            ? <Tag tone={campaign.status === "activa" ? "ok" : "warn"}>{campaign.status === "activa" ? "Activa" : "Aceptada"}</Tag>
+            ? <Tag tone={campaign.status === "activa" ? "ok" : "warn"}>{campaign.status === "activa" ? "Activa" : campaign.status === "pausada" ? "Pausada" : "Aceptada"}</Tag>
             : activeTab === "flagged"
               ? <Tag tone={campaign.latestSupervisionAction === "reportada" ? "warn" : "danger"}>{campaign.latestSupervisionAction === "reportada" ? "Reportada" : "Rechazada"}</Tag>
               : <Tag>Finalizada</Tag>;

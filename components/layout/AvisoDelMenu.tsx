@@ -1,5 +1,5 @@
 // Recuadro azul del menú lateral del panel de sistema (lib/sistema/aviso-del-menu.ts).
-// Muestra los pendientes más urgentes y el enlace a todos. En móvil no se ve.
+// Muestra los pendientes urgentes por sección (desde el 2026-12-01) y el enlace a todos. En móvil no se ve.
 
 import Link from "next/link";
 import type { AvisoDePendientes } from "@/lib/pendientes/tipos";

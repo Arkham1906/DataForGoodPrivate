@@ -120,17 +120,17 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
       {filas.length === 0 ? (
         <p className="py-7 text-[13px] text-system-600">
           {porElTipo
-            ? `${mensajeSinTiposDeDato(sp.tipo)} Prueba con otro tipo o quita ese filtro.`
+            ? `${mensajeSinTiposDeDato(sp.tipo, "campañas", "alguno")} Prueba con otro tipo o quita ese filtro.`
             : "Ninguna campaña coincide con estos filtros. Prueba quitando alguno o buscando por otro término."}
         </p>
       ) : (
         <>
-          <div className="space-y-3 md:hidden">
+          <div className="grid auto-rows-fr grid-cols-1 gap-3 md:hidden">
             {filas.map((c) => {
               const et = ETIQUETA_DE_CAMPANA[c.estado];
               const dias = diasRestantes(c.venceEn);
               return (
-                <article key={c.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
+                <article key={c.id} className="flex min-w-0 flex-col rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
                       <p className="break-words text-[14px] font-bold leading-snug text-system-900">
@@ -179,7 +179,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
                     </div>
                   </dl>
 
-                  <div className="mt-3 grid">
+                  <div className="mt-auto grid pt-3">
                     <EnlaceBoton href={`${BASE}/${c.id}`}>
                       Ver campaña<span className="sr-only"> {c.nombre}</span>
                     </EnlaceBoton>
@@ -189,8 +189,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
             })}
           </div>
 
-          {/* Escritorio (2026-11-26, a pedido del usuario): las tarjetas de /supervisar, con vista de lista o cuadrícula;
-              toda la tarjeta abre la campaña. Antes (2026-11-25) renglones como Mis aportes. */}
+          {/* En escritorio toda la tarjeta abre la campaña. */}
           <ListaDeCampanasDelPanel filas={filas} />
 
           <Paginacion desde={desde} hasta={hasta} total={total} pagina={pagina} paginas={paginas} href={enlaceDePagina} />

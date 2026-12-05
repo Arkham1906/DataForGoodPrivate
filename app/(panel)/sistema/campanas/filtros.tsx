@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useTransition } from "react";
 
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
+import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import { ESTADOS_DEL_LISTADO, ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
 
 const OPCIONES_DE_ESTADO = [
@@ -68,18 +69,22 @@ export default function FiltrosDeCampanas({
   }
 
   return (
-    <BarraDeFiltros
-      ordenRedondeado
-      valores={{ q, vista: estado, tematica, etiqueta, tipo, vigencia, orden }}
-      vistas={OPCIONES_DE_ESTADO}
-      textoSinTematica="Cualquier temática"
-      tematicas={tematicas}
-      etiquetasPorTematica={etiquetasPorTematica}
-      onCambiar={(clave, valor) => aplicar(clave === "tematica" ? { tematica: valor, etiqueta: "" } : { [clave]: valor })}
-      onAplicarPanel={aplicar}
-      conVigencia
-      colapsableEnMovil
-      dosFilas
-    />
+    <>
+      <div className="mb-3 flex justify-end">
+        <OrdenDeCampanas valor={orden} onCambiar={(valor) => aplicar({ orden: valor })} />
+      </div>
+      <BarraDeFiltros
+        ordenFuera
+        valores={{ q, vista: estado, tematica, etiqueta, tipo, vigencia, orden }}
+        vistas={OPCIONES_DE_ESTADO}
+        textoSinTematica="Cualquier temática"
+        tematicas={tematicas}
+        etiquetasPorTematica={etiquetasPorTematica}
+        onCambiar={(clave, valor) => aplicar(clave === "tematica" ? { tematica: valor, etiqueta: "" } : { [clave]: valor })}
+        onAplicarPanel={({ q, vista, tematica, etiqueta, tipo, vigencia }) => aplicar({ q, vista, tematica, etiqueta, tipo, vigencia })}
+        conVigencia
+        colapsableEnMovil
+      />
+    </>
   );
 }

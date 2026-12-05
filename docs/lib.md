@@ -296,9 +296,9 @@ Subtemáticas de una temática (Protección animal → Perros, Gatos...).
 
 | Archivo | Qué hace | Lo usan |
 | --- | --- | --- |
-| `tipos.ts` 🟢 | `Pendiente` (sección, texto, enlace, urgencia, detalle, desde), `SECCIONES_DEL_USUARIO` y `SECCIONES_DEL_PANEL`, umbrales (`DIAS_PARA_PRONTO` 3, `DIAS_PARA_URGENTE` 7 de espera; `DIAS_DE_CIERRE_PRONTO` 7, `DIAS_DE_CIERRE_URGENTE` 2 antes del cierre), `urgenciaPorEspera`, `urgenciaPorCierre`, `haceCuanto`, `cuandoCierra`, `ordenarPendientes` y `avisoConPendientes` (el recuadro del menú: `PENDIENTES_EN_EL_MENU` = 3 y "Ver todos") | `del-usuario.ts`, `del-panel.ts`, `components/pendientes/ListaDePendientes`, `components/layout/AvisoDelMenu` |
+| `tipos.ts` 🟢 | `Pendiente` (sección, texto, enlace, urgencia, detalle, desde), `SECCIONES_DEL_USUARIO` y `SECCIONES_DEL_PANEL`, umbrales (`DIAS_PARA_PRONTO` 3, `DIAS_PARA_URGENTE` 7 de espera; `DIAS_DE_CIERRE_PRONTO` 7, `DIAS_DE_CIERRE_URGENTE` 2 antes del cierre), `urgenciaPorEspera`, `urgenciaPorCierre`, `haceCuanto`, `cuandoCierra` y `ordenarPendientes` (`avisoConPendientes` y `PENDIENTES_EN_EL_MENU`, los 3 más urgentes del recuadro, se borraron el 2026-12-01) | `del-usuario.ts`, `del-panel.ts`, `components/pendientes/ListaDePendientes`, `components/layout/AvisoDelMenu` |
 | `del-usuario.ts` | `pendientesDelUsuario(usuario)` → `{ pendientes, sugerencia }`: supervisión, revisión, tus campañas (también las activas que cierran en 7 días sin meta), aportar (cuota), apelaciones respondidas en 7 días y perfil; cada uno por separado | `/pendientes`, `lib/usuarios/aviso-del-menu.ts` |
-| `del-panel.ts` | `pendientesDelPanel()` (cada uno con `tipo` y, si abarca varios, `cantidad`; también la fuente de "Requiere atención" de `/sistema`): campañas por supervisar (libres o del SuperUsuario; desde `61eeb3b`, también las tomadas por otro supervisor con 3 días sin dictamen y, Urgente, las libres sin supervisor elegible), datos abiertos, sin supervisores, reportes, cada apelación, campañas con aportes que esperan más de 7 días y cada temática o subtemática propuesta | `/sistema/pendientes`, `lib/sistema/aviso-del-menu.ts` |
+| `del-panel.ts` | `pendientesDelPanel()` (cada uno con `tipo` y, si abarca varios, `cantidad`; también la fuente de "Requiere atención" de `/sistema`): campañas por supervisar (libres o del SuperUsuario; desde `61eeb3b`, también las tomadas por otro supervisor con 3 días sin dictamen y, Urgente, las libres sin supervisor elegible), datos abiertos, sin supervisores, reportes, cada apelación y cada temática, subtemática u organización propuesta (las campañas con aportes que esperan más de 7 días se quitaron el 2026-12-01: el SuperUsuario no revisa aportes; con ellas, `DIAS_DE_ESPERA_DE_UN_APORTE`) | `/sistema/pendientes`, `lib/sistema/aviso-del-menu.ts` |
 
 ### `tickets/` (2026-11-24)
 
@@ -315,7 +315,7 @@ Subtemáticas de una temática (Protección animal → Perros, Gatos...).
 | Archivo | Qué hace | Lo usa |
 | --- | --- | --- |
 | `metricas.ts` | Cifras generales del sistema | `/sistema` |
-| `aviso-del-menu.ts` | `avisoDelMenuParaRoot()` → `{ aviso, pendientes }` (2026-11-10; desde el 2026-11-24 sale de `lib/pendientes/del-panel.ts`): recuadro azul del menú del panel (los 3 más urgentes y "Ver todos (N)" a `/sistema/pendientes`) y número del botón "Pendientes" de la barra superior | `app/(panel)/layout.tsx` |
+| `aviso-del-menu.ts` | `avisoDelMenuParaRoot()` → `{ aviso, pendientes }` (2026-11-10; desde el 2026-11-24 sale de `lib/pendientes/del-panel.ts`): recuadro azul del menú del panel (desde el 2026-12-01, `avisoConUrgentesPorSeccion()`: solo los urgentes, un renglón por sección con su número —«Urgente Supervisión: 3»— que lleva a esa sección de `/sistema/pendientes`, y "Ver todos (N)"; antes, los 3 más urgentes) y número del botón "Pendientes" de la barra superior | `app/(panel)/layout.tsx` |
 
 ## Fuera de `lib/`
 
