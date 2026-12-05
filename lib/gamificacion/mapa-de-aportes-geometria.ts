@@ -161,7 +161,7 @@ export function alejada(p: Posicion, factor = 1.14): Posicion {
   return { x: redondear(CENTRO.x + (p.x - CENTRO.x) * factor), y: redondear(CENTRO.y + (p.y - CENTRO.y) * factor) };
 }
 
-export function grupoDe(aporte: AporteEnElMapa): GrupoDePunto | null {
+export function grupoDe(aporte: Pick<AporteEnElMapa, "estado" | "calificacion">): GrupoDePunto | null {
   if (aporte.estado === "pendiente") return "pendiente";
   if (aporte.estado !== "aceptado") return null;
   if (aporte.calificacion === 5) return "excepcional";
@@ -348,19 +348,41 @@ export function geometriaDeIntereses(intereses: readonly string[]): (Posicion & 
   });
 }
 
-export function armarGeometria(datos: DatosDelMapaDeAportes): GeometriaDelMapa {
-  const intereses = new Set(datos.subtematicasDeInteres);
-  // Campañas con algo que dibujar (aceptados o en revisión): primero las de más aportes; a igual cuenta, la más
-  // reciente (ya vienen de la más reciente a la más antigua y el orden de JavaScript es estable).
-  const dibujables = (c: CampanaEnElMapa) => c.aportes.filter((a) => grupoDe(a) !== null).length;
-  const conPuntos = datos.campanas.filter((c) => dibujables(c) > 0).sort((a, b) => dibujables(b) - dibujables(a));
+/**
+ * Qué campañas y temáticas dibuja la vista general (2026-12-05: separado de armarGeometria para que el Resumen sepa,
+ * con la misma regla, a qué temáticas puede enviar al mapa). Campañas con algo que dibujar (aceptados o en revisión):
+ * primero las de más aportes; a igual cuenta, la más reciente (ya vienen de la más reciente a la más antigua y el
+ * orden de JavaScript es estable). Hasta MAX_TEMATICAS temáticas y MAX_CAMPANAS campañas.
+ */
+/** Lo mínimo que necesita la regla del mapa de una campaña: su temática y el estado y la calificación de cada aporte. */
+export type CampanaParaElegir = { id: number; tematica: string; aportes: readonly Pick<AporteEnElMapa, "estado" | "calificacion">[] };
+
+export function elegirParaElMapa<C extends CampanaParaElegir>(
+  campanas: readonly C[],
+  tematicas: readonly string[],
+): { conPuntos: C[]; elegidas: C[]; nombres: string[] } {
+  const dibujables = (c: C) => c.aportes.filter((a) => grupoDe(a) !== null).length;
+  const conPuntos = campanas.filter((c) => dibujables(c) > 0).sort((a, b) => dibujables(b) - dibujables(a));
   const permitidas = new Set<string>();
-  for (const t of datos.tematicas) {
+  for (const t of tematicas) {
     if (permitidas.size >= MAX_TEMATICAS) break;
     if (conPuntos.some((c) => c.tematica === t)) permitidas.add(t);
   }
   const elegidas = conPuntos.filter((c) => permitidas.has(c.tematica)).slice(0, MAX_CAMPANAS);
-  const nombres = datos.tematicas.filter((t) => elegidas.some((c) => c.tematica === t));
+  const nombres = tematicas.filter((t) => elegidas.some((c) => c.tematica === t));
+  return { conPuntos, elegidas, nombres };
+}
+
+/** Orden de las temáticas del mapa: las de más aportes (aceptados, en revisión y rechazados); a igual cuenta, alfabético. */
+export function ordenarTematicas(campanas: readonly Pick<CampanaParaElegir, "tematica" | "aportes">[]): string[] {
+  const aportesPorTematica = new Map<string, number>();
+  for (const c of campanas) aportesPorTematica.set(c.tematica, (aportesPorTematica.get(c.tematica) ?? 0) + c.aportes.length);
+  return [...aportesPorTematica.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es")).map(([t]) => t);
+}
+
+export function armarGeometria(datos: DatosDelMapaDeAportes): GeometriaDelMapa {
+  const intereses = new Set(datos.subtematicasDeInteres);
+  const { conPuntos, elegidas, nombres } = elegirParaElMapa(datos.campanas, datos.tematicas);
 
   // --- Vista general ---
   const porTematica = new Map(nombres.map((t) => [t, elegidas.filter((c) => c.tematica === t)]));

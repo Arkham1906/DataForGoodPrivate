@@ -984,11 +984,15 @@ function Migas({ geo, sel, elegir }: { geo: GeometriaDelMapa; sel: Seleccion; el
   );
 }
 
-export default function MapaDeAportes({ datos }: { datos: DatosDelMapaDeAportes }) {
+export default function MapaDeAportes({ datos, tematicaInicial }: { datos: DatosDelMapaDeAportes; tematicaInicial?: string }) {
   const [filtro, setFiltro] = useState<Filtro>("todos");
-  const [sel, setSel] = useState<Seleccion>(NADA);
   const panel = useRef<HTMLElement>(null);
   const geo = useMemo(() => armarGeometria(datos), [datos]);
+  // Con `tematicaInicial` (el enlace de «Tu impacto» en el Resumen) el mapa abre acercado a esa temática, pero solo si el
+  // mapa la dibuja; si no, abre en la vista general. Salir del acercamiento vuelve a la vista general de siempre.
+  const [sel, setSel] = useState<Seleccion>(() =>
+    tematicaInicial && geo.tematicas.some((t) => t.nombre === tematicaInicial) ? { ...NADA, tematica: tematicaInicial } : NADA,
+  );
   useMapaEnVivo();
 
   // Si el botón pulsado desaparece al cambiar la vista (la temática que viaja al centro, una fila del panel), el foco

@@ -10,6 +10,7 @@
 import { pool } from "@/lib/db";
 import { calificacionDesde } from "@/lib/aportes/calificacion";
 import { etiquetasDeCampanas } from "@/lib/etiquetas/catalogo";
+import { ordenarTematicas } from "./mapa-de-aportes-geometria";
 import type {
   AporteEnElMapa,
   CampanaEnElMapa,
@@ -138,11 +139,7 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
       // La campaña con el aporte más reciente primero: es la que el mapa conserva si hay que recortar.
       .sort((a, b) => b.aportes[0].enviadoEn.localeCompare(a.aportes[0].enviadoEn) || a.id - b.id);
 
-    const aportesPorTematica = new Map<string, number>();
-    for (const c of campanas) aportesPorTematica.set(c.tematica, (aportesPorTematica.get(c.tematica) ?? 0) + c.aportes.length);
-    const tematicas = [...aportesPorTematica.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "es"))
-      .map(([t]) => t);
+    const tematicas = ordenarTematicas(campanas);
 
     const crudos = interesesR.rows[0]?.intereses;
     const intereses = Array.isArray(crudos) ? crudos.filter((i): i is string => typeof i === "string" && i.trim() !== "") : [];

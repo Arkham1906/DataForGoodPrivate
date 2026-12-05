@@ -1116,6 +1116,43 @@ export const TEXTOS = {
       hoy: "Hoy",
     },
 
+    /**
+     * «Tu impacto» (2026-12-05; el Dr. pidió información nueva en el Resumen; sección, no pestaña). Solo datos verdaderos y
+     * propios: sin ceros, sin «te falta» y sin comparar con otras personas (RF-GAM-91 y 93). Las descargas son del conjunto
+     * completo y el texto lo dice. Sin signos de exclamación (RNF-GAM-15).
+     */
+    impacto: {
+      titulo: "Tu impacto",
+      subtitulo: "Lo que han logrado tus aportes",
+      datos: { etiqueta: "Datos abiertos", detalle: (conjuntos: number) => `${plural(conjuntos, "conjunto", "conjuntos")} con aportes tuyos` },
+      descargas: {
+        etiqueta: "Descargas",
+        detalle: (conjuntos: number) => `${plural(conjuntos, "del conjunto donde participaste", "de los conjuntos donde participaste")}`,
+      },
+      metas: { etiqueta: "Metas cumplidas", detalle: (campanas: number) => `${plural(campanas, "campaña donde aportaste", "campañas donde aportaste")}` },
+      verConjuntos: "Ver los conjuntos en Datos abiertos →",
+      /** Hay aportes aceptados, pero ninguno está en un conjunto publicado ni en una campaña que llegó a su meta. */
+      sinResultados:
+        "Todavía no hay conjuntos publicados con aportes tuyos. Cuando una campaña en la que aportaste cierre y se publiquen sus datos, aquí verás cuántas veces se descargan.",
+      /** Sin aportes aceptados. */
+      nuevo: "Tu impacto aparece con tu primer aporte aceptado. Elige una campaña y manda el primero.",
+      nuevoSubtitulo: "Lo que lograrán tus aportes",
+      explorar: "Explorar campañas",
+      dondeAportas: "Dónde has aportado",
+      verPor: "Ver por",
+      tematicas: "Temáticas",
+      tipos: "Tipos de dato",
+      sinTematica: "Sin temática",
+      aportes: "aportes",
+      /** Lo que lee el lector de pantalla de la dona; la leyenda lleva cada cifra. */
+      donaAria: (aceptados: number, por: string) => `${n(aceptados)} ${plural(aceptados, "aporte aceptado", "aportes aceptados")}, por ${por}`,
+      otrasTematicas: (cuantas: number) => `Otras ${n(cuantas)} temáticas`,
+      otrosTipos: (cuantos: number) => `Otros ${n(cuantos)} tipos`,
+      verEnElMapa: (tematica: string) => `${tematica}: verla en tu mapa de aportes`,
+      verMapa: "Ver tu mapa de aportes →",
+      verTematicas: (cuantas: number) => `Ver las ${n(cuantas)} temáticas →`,
+    },
+
     error: (que: string) => `Todavía no podemos mostrar ${que}. Intenta de nuevo en unos minutos.`,
   },
 
