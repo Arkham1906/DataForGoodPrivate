@@ -40,6 +40,7 @@ const ICONOS = {
   datos: <path d="M4 6c0 1.7 3.6 3 8 3s8-1.3 8-3-3.6-3-8-3-8 1.3-8 3Zm0 0v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />,
   descargas: <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />,
   metas: <path d="M5 21V4M5 4h11l-2 4 2 4H5" />,
+  destacados: <path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z" />,
 };
 
 function TarjetaDeCifra({
@@ -204,7 +205,20 @@ export default function TuImpacto({ datos }: { datos: DatosDeImpacto }) {
   if (datos.metasCumplidas > 0) {
     cifras.push({ clave: "metas", etiqueta: T.metas.etiqueta, cifra: datos.metasCumplidas, detalle: T.metas.detalle(datos.metasCumplidas), icono: ICONOS.metas });
   }
-  const columnas = cifras.length >= 3 ? "sm:grid-cols-3" : cifras.length === 2 ? "sm:grid-cols-2" : "";
+  // Aportes tuyos destacados hoy (RF-GAM-110 rehecho, 2026-12-06): con una sola campaña, la cifra lleva a ella.
+  if (datos.destacados.aportes > 0) {
+    const { aportes, campanas } = datos.destacados;
+    cifras.push({
+      clave: "destacados",
+      etiqueta: T.destacados.etiqueta,
+      cifra: aportes,
+      detalle: T.destacados.detalle(aportes, campanas.length),
+      icono: ICONOS.destacados,
+      href: campanas.length === 1 ? `/campanas/${campanas[0].id}` : undefined,
+    });
+  }
+  const columnas =
+    cifras.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : cifras.length === 3 ? "sm:grid-cols-3" : cifras.length === 2 ? "sm:grid-cols-2" : "";
 
   return (
     <section aria-labelledby="resumen-impacto" className="flex min-w-0 flex-col gap-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm md:p-6">

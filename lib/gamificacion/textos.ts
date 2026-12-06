@@ -574,6 +574,19 @@ export const TEXTOS = {
     },
   } as Record<string, Partial<Record<"rango" | "logroSube" | "rachaCrece", string>>>,
   /** Filtro por enfoque en Líderes, categoría Rango (decisión del 26 nov). */
+  /** Aportes destacados de cada campaña (RF-GAM-110 rehecho; lienzo «13. Aportes destacados», 2026-12-06). */
+  destacados: {
+    titulo: "Aportes destacados",
+    subtitulo: "Los mejor calificados de esta campaña",
+    estrellas: (calificacion: number) => `${n(calificacion)} de 5 estrellas`,
+    preferencia: {
+      interruptor: "Mostrar mis aportes destacados en las campañas",
+      encendida: (nombre: string) =>
+        `Cuando un aporte tuyo esté entre los mejor calificados, sale en la campaña con tu nombre (${nombre}).`,
+      apagada: "Tus aportes no salen como destacados en ninguna campaña.",
+      error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
+    },
+  },
   lideres: {
     enfoque: "Enfoque",
     todos: "Todos",
@@ -1235,6 +1248,12 @@ export const TEXTOS = {
         detalle: (conjuntos: number) => `${plural(conjuntos, "del conjunto donde participaste", "de los conjuntos donde participaste")}`,
       },
       metas: { etiqueta: "Metas cumplidas", detalle: (campanas: number) => `${plural(campanas, "campaña donde aportaste", "campañas donde aportaste")}` },
+      /** Aportes tuyos que hoy salen como destacados (RF-GAM-110 rehecho, CA-GAM-101; 2026-12-06). */
+      destacados: {
+        etiqueta: "Destacados",
+        detalle: (aportes: number, campanas: number) =>
+          `${plural(aportes, "aporte tuyo destacado", "aportes tuyos destacados")} en ${n(campanas)} ${plural(campanas, "campaña", "campañas")}`,
+      },
       verConjuntos: "Ver los conjuntos en Datos abiertos →",
       /** Hay aportes aceptados, pero ninguno está en un conjunto publicado ni en una campaña que llegó a su meta. */
       sinResultados:

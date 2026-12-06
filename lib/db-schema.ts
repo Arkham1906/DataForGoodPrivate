@@ -1859,6 +1859,8 @@ async function ensureGamificacionColumnas(): Promise<void> {
     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS intereses_actualizados_en TIMESTAMPTZ;
     ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS avisos_gamificacion JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS oculto_en_lideres BOOLEAN NOT NULL DEFAULT false;
+    -- «Mostrar mis aportes destacados en las campañas» (2026-12-06, RF-GAM-110 rehecho): activada por defecto.
+    ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS mostrar_destacados BOOLEAN NOT NULL DEFAULT true;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS calidad VARCHAR(12);
     -- rev: la asignó un revisor; admin_campana: aceptó el creador (Buena fija, RF-GAM-10).
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS calidad_origen VARCHAR(15);

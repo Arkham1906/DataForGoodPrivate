@@ -18,6 +18,8 @@ export type DatosDeImpacto = {
   descargas: number;
   /** Campañas con aportes aceptados tuyos que llegaron a su meta. */
   metasCumplidas: number;
+  /** Aportes tuyos que hoy salen como destacados y en qué campañas (lib/aportes/destacados.ts; 2026-12-06). */
+  destacados: { aportes: number; campanas: { id: string; nombre: string }[] };
   /** Total de aportes aceptados tuyos (el centro de la dona). */
   aceptados: number;
   /** De más a menos aceptados; a igual cuenta, alfabético. */

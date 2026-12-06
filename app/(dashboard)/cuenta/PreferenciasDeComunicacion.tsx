@@ -17,6 +17,7 @@ import { BASE_PATH } from "@/lib/base-path";
 import type { ZonaDetectada } from "@/lib/ubicacion/en-el-navegador";
 import UbicacionEnPreferencias from "./UbicacionEnPreferencias";
 import AparecerEnLideres from "./AparecerEnLideres";
+import MostrarMisDestacados from "./MostrarMisDestacados";
 import {
   OPCIONES_DE_PREFERENCIAS,
   PREFERENCIA_GENERAL,
@@ -30,11 +31,17 @@ export default function PreferenciasDeComunicacion({
   iniciales,
   zona,
   apareceEnLideres,
+  mostrarDestacados,
+  nombreDestacado,
 }: {
   usuarioId: string | number;
   iniciales: Preferencias;
   zona: ZonaDetectada | null;
   apareceEnLideres: boolean;
+  /** «Mostrar mis aportes destacados en las campañas» (lib/aportes/destacados.ts). */
+  mostrarDestacados: boolean;
+  /** Cómo sale su nombre en un destacado («Ana P.»). */
+  nombreDestacado: string;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -115,7 +122,7 @@ export default function PreferenciasDeComunicacion({
               Notificaciones, ubicación y clasificación
             </h2>
             <p className="mt-1 text-[15px] text-system-600">
-              Los avisos llegan a la campana, a Notificaciones y, si los activaste, al teléfono. Las preferencias de notificación se guardan con el botón; la ubicación y la clasificación se guardan al momento.
+              Los avisos llegan a la campana, a Notificaciones y, si los activaste, al teléfono. Las preferencias de notificación se guardan con el botón; la ubicación, la clasificación y los aportes destacados se guardan al momento.
             </p>
           </div>
 
@@ -178,6 +185,7 @@ export default function PreferenciasDeComunicacion({
 
             <UbicacionEnPreferencias zonaInicial={zona} />
             <AparecerEnLideres inicial={apareceEnLideres} />
+            <MostrarMisDestacados inicial={mostrarDestacados} nombre={nombreDestacado} />
           </div>
 
           <div className="flex justify-end border-t border-system-200 px-5 py-4 md:px-8 md:py-5">

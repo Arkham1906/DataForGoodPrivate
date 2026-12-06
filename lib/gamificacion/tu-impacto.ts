@@ -8,6 +8,7 @@
 //   para enlazar a ella acercada. Los anónimos no llevan user_id: no aparecen (RN-GAM-26).
 
 import { pool } from "@/lib/db";
+import { campanasConDestacadosDe } from "@/lib/aportes/destacados";
 import { sqlDatosPublicados } from "@/lib/campanas/datos-abiertos";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import type { CalificacionDeAporte } from "@/lib/aportes/calificacion";
@@ -28,7 +29,7 @@ function porcionesOrdenadas(cuentas: Map<string, number>, enElMapa?: ReadonlySet
 /** Tu impacto. null si falla (se loguea el error): el Resumen sigue sin esta sección. */
 export async function obtenerTuImpacto(usuarioId: number | string): Promise<DatosDeImpacto | null> {
   try {
-    const [aportesR, publicadosR, metasR] = await Promise.all([
+    const [aportesR, publicadosR, metasR, conDestacados] = await Promise.all([
       pool.query<FilaDeAporte>(
         `SELECT a.id, a.campaign_id, a.file_type, a.status, a.calificacion,
                 COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica
@@ -53,6 +54,7 @@ export async function obtenerTuImpacto(usuarioId: number | string): Promise<Dato
             AND (SELECT COUNT(*) FROM aportes t WHERE t.campaign_id = c.id AND t.status = 'aceptado') >= c.goal_contributions`,
         [usuarioId],
       ),
+      campanasConDestacadosDe(Number(usuarioId)).catch(() => []),
     ]);
 
     const filas = aportesR.rows.filter((f) => ESTADOS.has(f.status));
@@ -82,6 +84,10 @@ export async function obtenerTuImpacto(usuarioId: number | string): Promise<Dato
       conjuntos: publicadosR.rows[0]?.conjuntos ?? 0,
       descargas: publicadosR.rows[0]?.descargas ?? 0,
       metasCumplidas: metasR.rows[0]?.metas ?? 0,
+      destacados: {
+        aportes: conDestacados.reduce((suma, c) => suma + c.aportes, 0),
+        campanas: conDestacados.map((c) => ({ id: c.campanaId, nombre: c.nombre })),
+      },
       aceptados: aceptados.length,
       porTematica: porcionesOrdenadas(tematicas, enElMapa),
       porTipo: porcionesOrdenadas(tipos),
