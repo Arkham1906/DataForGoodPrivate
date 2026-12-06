@@ -28,6 +28,10 @@
 // Objetos (2026-11-19): el protector o potenciador de una misión difícil que no cabe en el inventario va al final de la
 // cola, un paso por objeto (CelebracionDeObjeto). No se marca visto: lo quita la decisión. Cerrar la cola con Esc lo deja
 // para la siguiente visita (enCola evita que vuelva a salir en esta).
+// Pantallas de concentración (2026-12-06, lienzo «11. Celebraciones en espera»): en aportar, crear campaña y revisar un
+// aporte (`data-pantalla-de-concentracion`) la cola se guarda y la barra superior muestra el chip «🎉 N celebraciones»
+// (lib/gamificacion/celebraciones-en-espera.ts). Salen al pulsarlo o al salir de la pantalla. La racha se guarda en el
+// navegador hasta que acaba el día: si se cierra la pestaña mientras espera, sale en la siguiente carga.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { BASE_PATH } from "@/lib/base-path";
@@ -48,6 +52,16 @@ import {
   type SorpresaNueva,
 } from "@/lib/gamificacion/celebraciones-tipos";
 import type { CelebracionDelReto as DatosDelReto } from "@/lib/gamificacion/reto-tipos";
+import {
+  ATRIBUTO_DE_CONCENTRACION,
+  esperaPorConcentracion,
+  guardarRacha,
+  olvidarRacha,
+  publicarEspera,
+  rachaGuardada,
+  reiniciarLiberacion,
+  suscribirEspera,
+} from "@/lib/gamificacion/celebraciones-en-espera";
 import CelebracionDeBienvenida from "./CelebracionDeBienvenida";
 import CelebracionDeRacha from "./CelebracionDeRacha";
 import CelebracionDeRango from "./CelebracionDeRango";
@@ -117,6 +131,7 @@ const CLASE_DE_VENTANA: Record<Paso["tipo"], string> = {
 /** ¿Hay que esperar? Una pausa pedida por la pantalla, o una ventana modal que no sea de las celebraciones (`:modal` = abierta con showModal()). */
 function hayQueEsperar(): boolean {
   if (document.querySelector("[data-pausar-celebraciones]")) return true;
+  if (esperaPorConcentracion()) return true;
   return Array.from(document.querySelectorAll("dialog")).some((ventana) => {
     if (ventana.classList.contains("celebracion")) return false;
     try {
@@ -127,12 +142,38 @@ function hayQueEsperar(): boolean {
   });
 }
 
-/** Avisa cuando se abre, se cierra o se quita del DOM cualquier <dialog>, o cuando se pone o quita una pausa. */
+/**
+ * Avisa cuando se abre, se cierra o se quita del DOM cualquier <dialog>, cuando se pone o quita una pausa o una pantalla
+ * de concentración, o cuando el chip pide ver las celebraciones.
+ */
 function suscribirAVentanas(avisar: () => void) {
   const observador = new MutationObserver(avisar);
-  observador.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["open", "data-pausar-celebraciones"] });
-  return () => observador.disconnect();
+  observador.observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["open", "data-pausar-celebraciones", ATRIBUTO_DE_CONCENTRACION],
+  });
+  const dejarDeOir = suscribirEspera(avisar);
+  return () => {
+    observador.disconnect();
+    dejarDeOir();
+  };
 }
+
+/** Cómo se nombra cada paso en la etiqueta del chip. El avatar va con su rango. */
+const NOMBRE_EN_EL_CHIP: Record<Paso["tipo"], string | null> = {
+  bienvenida: "semana de bienvenida",
+  racha: "racha",
+  rango: "rango",
+  avatar: null,
+  medallas: "medallas",
+  ganado: "objetos",
+  sorpresa: "sorpresas",
+  sorpresaNueva: "sorpresas",
+  objeto: "objetos",
+  reto: "Reto del día",
+};
 
 /** El <dialog> de un paso: se abre como modal antes de pintarse (sin parpadeo entre pasos) y enfoca su botón principal. */
 function Ventana({ clave, tipo, alMostrarse, alEscapar, children }: { clave: string; tipo: Paso["tipo"]; alMostrarse: (clave: string) => void; alEscapar: () => void; children: ReactNode }) {
@@ -160,7 +201,7 @@ function Ventana({ clave, tipo, alMostrarse, alEscapar, children }: { clave: str
   );
 }
 
-export default function Celebraciones({ enfoque = null }: { enfoque?: string | null }) {
+export default function Celebraciones({ enfoque = null, usuarioId }: { enfoque?: string | null; usuarioId: string }) {
   const [cola, setCola] = useState<Paso[]>([]);
   const [hechos, setHechos] = useState(0);
   // Ids ya puestos en la cola: un aviso en vivo no repite lo que ya se está mostrando.
@@ -265,9 +306,18 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
     // La cola cambia después de la respuesta, no durante el efecto: es la suscripción a lo pendiente del servidor.
     void cargar();
     const alAviso = () => void cargar();
+    // La racha que quedó esperando en otra visita (se cerró la pestaña en una pantalla de concentración).
+    const guardada = rachaGuardada(usuarioId);
+    if (guardada && !enCola.current.has("racha-guardada")) {
+      enCola.current.add("racha-guardada");
+      agregar([{ clave: "racha-guardada", tipo: "racha", racha: guardada }], true);
+    }
     const alCrecerLaRacha = (evento: Event) => {
       const racha = (evento as CustomEvent<CambioDeRacha>).detail;
-      if (racha) agregar([{ clave: `racha-${Date.now()}`, tipo: "racha", racha }], true);
+      if (racha) {
+        guardarRacha(usuarioId, racha);
+        agregar([{ clave: `racha-${Date.now()}`, tipo: "racha", racha }], true);
+      }
       void cargar();
     };
     window.addEventListener(EVENTO_NOTIFICACIONES, alAviso);
@@ -278,10 +328,12 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
       window.removeEventListener(EVENTO_CELEBRACIONES, alAviso);
       window.removeEventListener(EVENTO_CELEBRAR_RACHA, alCrecerLaRacha);
     };
-  }, [cargar, agregar]);
+  }, [cargar, agregar, usuarioId]);
 
   const terminar = useCallback(() => {
     setHechos(0);
+    // Lo que llegue después, en una pantalla de concentración, vuelve a esperar con el chip.
+    reiniciarLiberacion();
     const volver = origen.current;
     origen.current = null;
     // El foco vuelve a donde estaba, si sigue en la página (tras enviar un aporte ya no está).
@@ -295,6 +347,7 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
     if (!actual) return;
     // El rango no se marca visto mientras falte su paso del avatar: si la página se recarga entre los dos, vuelven a salir.
     if (!(actual.tipo === "rango" && resto[0]?.tipo === "avatar")) marcarVistas([actual]);
+    if (actual.tipo === "racha") olvidarRacha();
     setCola(resto);
     if (resto.length === 0) terminar();
     else setHechos((h) => h + 1);
@@ -302,6 +355,7 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
 
   const alCerrar = useCallback(() => {
     marcarVistas(colaRef.current);
+    if (colaRef.current.some((p) => p.tipo === "racha")) olvidarRacha();
     setCola([]);
     terminar();
   }, [terminar]);
@@ -311,6 +365,17 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
   }, []);
 
   const enEspera = useSyncExternalStore(suscribirAVentanas, hayQueEsperar, () => false);
+
+  // El chip de la barra superior: cuántas esperan por estar en una pantalla de concentración, y cuáles.
+  const porConcentracion = useSyncExternalStore(suscribirAVentanas, esperaPorConcentracion, () => false);
+  useEffect(() => {
+    const guardadas = porConcentracion && cola.length > 0;
+    publicarEspera(
+      guardadas
+        ? { cantidad: cola.length, nombres: [...new Set(cola.flatMap((p) => NOMBRE_EN_EL_CHIP[p.tipo] ?? []))] }
+        : { cantidad: 0, nombres: [] },
+    );
+  }, [cola, porConcentracion]);
 
   const actual = cola[0];
   // En espera, la cola se guarda (no se pierde ni se marca vista).

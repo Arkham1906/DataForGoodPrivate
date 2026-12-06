@@ -41,7 +41,7 @@ export default async function ShellDeUsuario({ usuario, children }: { usuario: S
       <VigilanteDeSesion />
       <ActualizacionEnVivo />
       <DetectorDeUbicacion />
-      {enfoque.opciones ? <VentanaDeEnfoque opciones={enfoque.opciones} /> : <Celebraciones enfoque={enfoque.clave} />}
+      {enfoque.opciones ? <VentanaDeEnfoque opciones={enfoque.opciones} /> : <Celebraciones enfoque={enfoque.clave} usuarioId={String(usuario.id)} />}
       <TopBar usuario={usuario} pendientes={pendientes} />
       <div className="dashboard-shell flex w-full min-w-0 max-w-full overflow-x-clip">
         <SidebarNav usuario={usuario} pendientes={pendientes} potenciadores={potenciadores} bienvenida={bienvenida} />

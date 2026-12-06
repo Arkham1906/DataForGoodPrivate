@@ -257,7 +257,8 @@ export default function AportarPage() {
   return (
     // Mientras se envía y mientras está "Aporte enviado", las celebraciones que llegan en vivo con el mismo envío
     // (rango, medalla) esperan a que se salga de aquí (components/gamificacion/celebraciones/Celebraciones.tsx).
-    <div className="mx-auto max-w-5xl" data-pausar-celebraciones={submitting || aporteEnviado ? "" : undefined}>
+    // Pantalla de concentración (2026-12-06): lo que llegue mientras se llena el aporte espera con el chip de la barra.
+    <div className="mx-auto max-w-5xl" data-pantalla-de-concentracion="" data-pausar-celebraciones={submitting || aporteEnviado ? "" : undefined}>
       <Link
         href={`/campanas/${campaign.id}`}
         className="mb-3 inline-flex items-center gap-1.5 rounded-pill px-1 text-[13px] font-semibold text-system-600 hover:text-brand-700"

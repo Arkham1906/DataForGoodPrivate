@@ -842,6 +842,15 @@ export const TEXTOS = {
   },
 
   /** Guía de la primera semana (2026-12-05; lienzo «9. Semana de bienvenida», tableros D y E). */
+  /** Chip de la barra superior con las celebraciones en espera (2026-12-06, lienzo «11. Celebraciones en espera»). */
+  celebracionesEnEspera: {
+    texto: (cantidad: number) => `${n(cantidad)} ${plural(cantidad, "celebración", "celebraciones")}`,
+    /** «Tus celebraciones te esperan: racha y Reto del día. Púlsalo para verlas.» */
+    etiqueta: (nombres: string[]) => {
+      const lista = nombres.length <= 1 ? nombres.join("") : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
+      return `Tus celebraciones te esperan${lista ? `: ${lista}` : ""}. Púlsalo para verlas.`;
+    },
+  },
   /** Resumen en «Aporte enviado» (RF-GAM-105; lienzo «10. Tarjeta al enviar», versión D, 2026-12-06). */
   resumenDelEnvio: {
     siLoAceptan: "Si lo aceptan",
