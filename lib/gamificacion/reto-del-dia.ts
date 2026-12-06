@@ -469,7 +469,12 @@ export async function celebracionesDelReto(
       recompensa: r.recompensa,
     })));
     const hoy = await retoDeHoy(usuarioId);
-    if (hoy.estado === "disponible") {
+    // Cuentas nuevas (2026-12-05, a pedido del responsable): la ventana espera al primer aporte enviado, para no sumar
+    // otra alerta a la bienvenida. La tarjeta de Inicio sigue disponible.
+    const conAportes =
+      hoy.estado === "disponible" &&
+      (await pool.query(`SELECT 1 FROM aportes WHERE user_id = $1 LIMIT 1`, [usuarioId])).rows.length > 0;
+    if (hoy.estado === "disponible" && conAportes) {
       const participacion = await leerParticipacion(pool, usuarioId, hoy.fecha);
       if (!participacion?.ventana_vista_en) {
         salida.push({

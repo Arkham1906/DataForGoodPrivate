@@ -260,7 +260,10 @@ export async function obtenerCelebracionesPendientes(usuarioId: number | string)
       sorpresasNuevas(usuarioId),
       celebracionesDelReto(Number(usuarioId)),
     ]);
-    return { bienvenida, rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto };
+    // La ventana del reto no comparte cola con la bienvenida ni con un ascenso (2026-12-05): sale en la siguiente carga,
+    // momentos después. Así una cuenta nueva no recibe todo junto al entrar ni al enviar su primer aporte.
+    const retoSinVentana = bienvenida || rango ? reto.filter((r) => r.momento !== "ventana") : reto;
+    return { bienvenida, rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto: retoSinVentana };
   } catch (error) {
     console.error(`Error leyendo las celebraciones pendientes del usuario ${usuarioId}`, error);
     return { bienvenida: null, rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], reto: [] };
