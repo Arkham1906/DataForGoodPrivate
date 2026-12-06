@@ -7,7 +7,8 @@
 // una medalla, también (el último, con los intermedios). Nombres, niveles, umbrales e ilustraciones salen del catálogo.
 
 import { pool } from "@/lib/db";
-import { imagenDeMedalla } from "./recursos";
+import { imagenDeListon, imagenDeMedalla } from "./recursos";
+import { marcoDeNivel } from "./catalogos";
 import { entregarObjetosDeMisiones, leerPotenciadores } from "./inventario";
 import { nombreDelEnfoque } from "./enfoque";
 import { nombreDeRangoConEnfoque } from "./rangos";
@@ -120,6 +121,7 @@ async function medallasPendientes(usuarioId: number | string): Promise<Celebraci
         .filter((nombre): nombre is string => Boolean(nombre)),
       imagenAntes: imagenDeMedalla(ultimo.clave, antes.nivel, antes.nombre, 256, antes.ilustracion),
       imagen: imagenDeMedalla(ultimo.clave, nivel.nivel, nivel.nombre, 256, nivel.ilustracion),
+      liston: imagenDeListon(marcoDeNivel(ultimo.clave, nivel.nivel), 256),
       valor: ultimo.valor,
       siguiente: siguiente ? { nombre: siguiente.nombre, umbral: siguiente.umbral } : null,
     });

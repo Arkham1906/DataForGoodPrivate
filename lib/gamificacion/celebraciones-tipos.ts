@@ -55,6 +55,8 @@ export type CelebracionDeMedalla = {
   /** Ilustración de antes (sin nivel: la del nivel 1, que se dibuja en gris) y la nueva. */
   imagenAntes: string;
   imagen: string;
+  /** Listón del nivel nuevo (color de su marco, 2026-12-05); entra detrás de la medalla después de ella. */
+  liston: string;
   valor: number;
   siguiente: { nombre: string; umbral: number } | null;
 };

@@ -8,6 +8,7 @@
 import { pool } from "@/lib/db";
 import { valoresDeMedallas } from "./evaluacion";
 import { enfoquesElegidos } from "./enfoque";
+import { marcoDeNivel } from "./catalogos";
 import {
   GRUPOS_DE_MEDALLA,
   medallaVisible,
@@ -58,7 +59,9 @@ export async function obtenerPantallaDeMedallas(usuarioId: number | string): Pro
       nivelActual: m.nivel_actual,
       // El valor de hoy: Pulso Firme puede bajar si llega un rechazo tardío; el nivel registrado no baja (RF-GAM-47).
       valor: (m.mide && valores[m.mide]) || 0,
-      niveles: nivelesR.rows.filter((n) => n.medalla_id === m.id).map(({ nivel, nombre, umbral, ilustracion }) => ({ nivel, nombre, umbral, ilustracion })),
+      niveles: nivelesR.rows
+        .filter((n) => n.medalla_id === m.id)
+        .map(({ nivel, nombre, umbral, ilustracion }) => ({ nivel, nombre, umbral, ilustracion, marco: marcoDeNivel(m.clave, nivel) })),
     }));
 
     const medallas: MedallaEnPantalla[] = conAvance

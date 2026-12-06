@@ -3,6 +3,7 @@
 // alguna medalla sube de nivel, y lo registra. Es idempotente: repetirla con el mismo estado no cambia nada, así que
 // se puede llamar de más sin riesgo (RF-GAM-08). Rangos y niveles alcanzados no se retiran (RF-GAM-21, 47).
 
+import { sqlDatosPublicados } from "@/lib/campanas/datos-abiertos";
 import { TEXTOS, deEnfoque } from "@/lib/gamificacion/textos";
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
@@ -64,6 +65,16 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
       )
     : { rows: [] };
 
+  // Biblioteca Abierta: campañas publicadas como datos abiertos (misma condición que /datos y «Tu impacto») con al menos
+  // un aporte aceptado propio que dio EXP (desde el lanzamiento, RF-GAM-67) y no se invalidó.
+  const publicadasR = await client.query<{ n: number }>(
+    `SELECT COUNT(DISTINCT c.id)::int AS n
+       FROM aportes a JOIN campanas c ON c.id = a.campaign_id
+      WHERE a.user_id = $1 AND a.status = 'aceptado' AND a.exp_otorgada > 0 AND a.invalidado_en IS NULL
+        AND ${sqlDatosPublicados("c")}`,
+    [usuarioId],
+  );
+
   const retos = await rachaDeRetos(client, Number(usuarioId));
   const enfoque = ENFOQUE_ACTIVO ? await valoresDeEnfoque(client, usuarioId) : VALORES_SIN_ENFOQUE;
   const porTipo = await valoresPorTipoDeAporte(client, usuarioId);
@@ -82,6 +93,7 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
     rachas_recuperadas: recuperadasR.rows[0]?.n ?? 0,
     aportes_en_potenciador: potenciadorR.rows[0]?.n ?? 0,
     retos_seguidos: retos.maxima,
+    campanas_publicadas: publicadasR.rows[0]?.n ?? 0,
     aceptados_consecutivos: mayorSecuenciaSinRechazo(decisionesR.rows.map((d) => d.status)),
     ...porTipo,
     ...enfoque,

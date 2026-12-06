@@ -20,10 +20,22 @@ function estado(m: CelebracionDeMedalla): string {
   return m.nivel >= m.totalNiveles ? M.nivelMaximo(m.nombreDelNivel) : M.nivelDe(m.nombreDelNivel, m.nivel, m.totalNiveles);
 }
 
-/** La ilustración de antes y la nueva, una encima de la otra. */
+/**
+ * La ilustración de antes y la nueva, una encima de la otra, y detrás el listón del nivel nuevo, que entra después de
+ * la medalla (2026-12-05, lienzo «8. Medallas y listón»). El listón mide 640 × 780: asoma un 22 % por debajo de la caja.
+ */
 function Ilustraciones({ m, lado, entrada, inicio = 0 }: { m: CelebracionDeMedalla; lado: number; entrada: "aparece" | "surge"; inicio?: number }) {
   return (
     <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={m.liston}
+        alt=""
+        width={lado}
+        height={Math.round((lado * 780) / 640)}
+        className="cel-linea absolute left-0 top-0 w-full max-w-none"
+        style={retraso((entrada === "surge" ? 900 : 620) + inicio)}
+      />
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={m.imagenAntes}
@@ -51,7 +63,7 @@ function Una({ m }: { m: CelebracionDeMedalla }) {
     <>
       <div className="flex flex-col items-center gap-2.5 bg-brand-950 px-6 pb-6 pt-7 text-center text-white">
         {fuego ? (
-          <span aria-hidden="true" className="relative block h-[200px] w-[200px]">
+          <span aria-hidden="true" className="relative mb-3.5 block h-[200px] w-[200px]">
             <span className="cel-solo-mov cel-halo absolute left-[26px] top-[46px] h-[148px] w-[148px] rounded-full border-2 border-[var(--fuego-400)]" style={retraso(680)} />
             <Brasas desde={60} arriba={30} inicio={700} />
             {/* La llama, más grande que la medalla, asoma por arriba y por los lados: la medalla surge de ella. */}
@@ -63,7 +75,7 @@ function Una({ m }: { m: CelebracionDeMedalla }) {
             </span>
           </span>
         ) : (
-          <span aria-hidden="true" className="relative flex h-[168px] w-[168px] items-center justify-center">
+          <span aria-hidden="true" className="relative mb-6 flex h-[168px] w-[168px] items-center justify-center">
             <span className="cel-solo-mov cel-halo absolute inset-2 rounded-full border-2 border-success-400" />
             <span className="relative block h-[152px] w-[152px]">
               <Ilustraciones m={m} lado={152} entrada="aparece" />
@@ -119,7 +131,7 @@ function Varias({ medallas }: { medallas: CelebracionDeMedalla[] }) {
       <ul className="grid grid-cols-2 gap-3 px-6 pb-1.5 pt-3.5">
         {medallas.map((m, i) => (
           <li key={m.clave} className="cel-linea flex flex-col items-center gap-2 rounded-[14px] border border-system-200 px-3 py-4 text-center" style={retraso(160 + i * 80)}>
-            <span aria-hidden="true" className="relative block h-28 w-28">
+            <span aria-hidden="true" className="relative mb-6 block h-28 w-28">
               <Ilustraciones m={m} lado={112} entrada="aparece" inicio={i * 80} />
             </span>
             <strong className="text-[15px] text-system-900">{m.nombre}</strong>

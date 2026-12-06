@@ -10,7 +10,8 @@
 import { useEffect, useRef } from "react";
 import { claseDeVentana } from "@/components/ui/ventana-emergente";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
-import { imagenDeMedalla } from "@/lib/gamificacion/recursos";
+import { imagenDeListon, imagenDeMedalla } from "@/lib/gamificacion/recursos";
+import MedallaConListon from "./MedallaConListon";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { MedallaEnPantalla } from "@/lib/gamificacion/medallas";
 
@@ -48,6 +49,11 @@ export const TONO_DE_ESTADO = {
 export function imagenVisible(m: MedallaEnPantalla, lado: 128 | 256 | 640 = 256): string {
   const n = m.niveles[Math.max(0, m.nivel - 1)];
   return imagenDeMedalla(m.clave, n.nivel, n.nombre, lado, n.ilustracion);
+}
+
+/** Listón del nivel visible (el del marco de esa ilustración); sin nivel, el del nivel 1, en gris. */
+export function listonVisible(m: MedallaEnPantalla, lado: 128 | 256 | 640 = 256): string {
+  return imagenDeListon(m.niveles[Math.max(0, m.nivel - 1)].marco ?? "bronce", lado);
 }
 
 export default function FichaDeMedalla({
@@ -110,14 +116,16 @@ export default function FichaDeMedalla({
               </button>
             </div>
             <div className="mt-3 flex items-center gap-4 md:gap-5">
-              {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
-              <img
-                src={imagenVisible(m)}
-                alt=""
-                width={128}
-                height={128}
-                className={`h-24 w-24 shrink-0 md:h-32 md:w-32 ${m.nivel === 0 ? "opacity-45 grayscale" : ""}`}
-              />
+              <MedallaConListon liston={listonVisible(m)} gris={m.nivel === 0} className="w-24 md:w-32">
+                {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
+                <img
+                  src={imagenVisible(m)}
+                  alt=""
+                  width={128}
+                  height={128}
+                  className={`h-full w-full ${m.nivel === 0 ? "opacity-45 grayscale" : ""}`}
+                />
+              </MedallaConListon>
               <div className="flex min-w-0 flex-col items-start gap-1.5">
                 <span className={`rounded-[8px] px-2.5 py-0.5 text-[12.5px] font-bold ${TONO_DE_ESTADO[estado.tono]}`}>{estado.texto}</span>
                 <h2 id="ficha-medalla-titulo" className="text-[22px] leading-tight font-extrabold md:text-[26px]">

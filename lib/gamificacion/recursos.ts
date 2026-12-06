@@ -1,5 +1,6 @@
 // Rutas de los recursos gráficos de gamificación (tabla 4.5). Los archivos están en public/gamificacion/v1.
 import { BASE_PATH } from "@/lib/base-path";
+import { MARCOS_DE_MEDALLA, type MarcoDeMedalla } from "./medallas";
 
 const BASE = `${BASE_PATH}/gamificacion/v1`;
 
@@ -28,6 +29,15 @@ export function imagenDeMedalla(
   ilustracion?: string | null,
 ): string {
   return `${BASE}/medallas/${clave}/${ilustracion || `${nivel}-${slug(nombreDelNivel)}`}@${lado}.webp`;
+}
+
+/**
+ * Listón que va detrás de una medalla, según el material del marco de su nivel (2026-12-05, a pedido del Dr.):
+ * /gamificacion/v1/medallas/listones/3-oro@256.webp. Lienzo 640 × 780: la medalla ocupa el cuadrado de arriba y las
+ * colas asoman por abajo (ver MedallaConListon).
+ */
+export function imagenDeListon(marco: MarcoDeMedalla, lado: LadoDeMedalla = 256): string {
+  return `${BASE}/medallas/listones/${MARCOS_DE_MEDALLA.indexOf(marco) + 1}-${marco}@${lado}.webp`;
 }
 
 export type LadoDeObjeto = 96 | 192 | 640;
