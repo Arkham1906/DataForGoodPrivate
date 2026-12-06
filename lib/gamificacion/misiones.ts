@@ -560,22 +560,30 @@ type FilaVigente = {
   clave : string;
 };
 
+const SQL_DE_VIGENTES = `SELECT i.id::text AS id, m.clave, m.nombre, m.periodicidad, m.condicion, m.recompensa,
+        i.recompensa AS recompensa_instancia, i.recompensa_resultado, m.grupo, i.progreso, i.objetivo,
+        (i.completada_en IS NOT NULL) AS completada,
+        (EXTRACT(EPOCH FROM i.periodo_inicio) * 1000)::float8 AS inicio,
+        (EXTRACT(EPOCH FROM i.periodo_fin) * 1000)::float8 AS fin
+  FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
+  WHERE i.usuario_id = $1 AND i.periodo_inicio <= NOW() AND i.periodo_fin > NOW()
+  ORDER BY m.id`;
+
+/**
+ * Las misiones vigentes, de los tres grupos, sin crear las que falten ni leer el historial: «Aporte enviado»
+ * (RF-GAM-105) las lee antes y después del envío para saber cuáles completó.
+ */
+export async function misionesVigentesDe(usuarioId: number | string): Promise<MisionVigente[]> {
+  const { rows } = await pool.query<FilaVigente>(SQL_DE_VIGENTES, [usuarioId]);
+  return (["inicio", "diaria", "semanal"] as const).flatMap((p) => grupoDe(rows, p).misiones);
+}
+
 /** null si falla (se loguea el error). */
 export async function obtenerMisiones(usuarioId: number | string): Promise<DatosDeMisiones | null> {
   try {
     await asegurarMisionesVigentes(usuarioId);
     const [vigentesR, historialR, totalR] = await Promise.all([
-      pool.query<FilaVigente>(
-        `SELECT i.id::text AS id, m.clave, m.nombre, m.periodicidad, m.condicion, m.recompensa,
-                i.recompensa AS recompensa_instancia, i.recompensa_resultado, m.grupo, i.progreso, i.objetivo,
-                (i.completada_en IS NOT NULL) AS completada,
-                (EXTRACT(EPOCH FROM i.periodo_inicio) * 1000)::float8 AS inicio,
-                (EXTRACT(EPOCH FROM i.periodo_fin) * 1000)::float8 AS fin
-          FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
-          WHERE i.usuario_id = $1 AND i.periodo_inicio <= NOW() AND i.periodo_fin > NOW()
-          ORDER BY m.id`,
-        [usuarioId],
-      ),
+      pool.query<FilaVigente>(SQL_DE_VIGENTES, [usuarioId]),
       pool.query<{
         id: string;
         nombre: string;

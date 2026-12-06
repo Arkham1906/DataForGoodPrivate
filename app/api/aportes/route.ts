@@ -15,7 +15,8 @@ import { respuestasValidas, seccionesDelTipo, seccionesDesdeFila } from "@/lib/c
 import { idDeEnlaceVigente } from "@/lib/campanas/enlaces";
 import { actualizarRacha } from "@/lib/gamificacion/racha";
 import { obtenerPotenciadores } from "@/lib/gamificacion/inventario";
-import { actualizarMisiones } from "@/lib/gamificacion/misiones";
+import { actualizarMisiones, misionesVigentesDe } from "@/lib/gamificacion/misiones";
+import { armarResumenDelEnvio } from "@/lib/gamificacion/resumen-del-envio";
 import {
   LARGO_MAXIMO_DESCRIPCION,
   MENSAJE_CUERPO_GRANDE,
@@ -316,12 +317,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Ya alcanzaste tu cuota en esta campaña" }, { status: 400 });
     }
 
+    // Las misiones de antes del envío, para que «Aporte enviado» diga cuáles completó (RF-GAM-105). Si falla, sale sin ellas.
+    const misionesAntes = await misionesVigentesDe(user.id).catch(() => null);
     // La racha cambia al enviar; si crece, la pantalla la celebra (2026-11-16, claude/pantallas-v12/celebracion-propuesta.md).
     const racha = await actualizarRacha(user.id);
     await actualizarMisiones(user.id, [], { presente: true });
     // Reto del día (2026-12-04): el aporte cumple el paso que le toque si la persona lo tiene en curso.
-    await avanzarReto(Number(user.id), { id: insertado.fila.id, campanaId: campaignId, tipo });
-    return NextResponse.json({ message: "Aporte enviado", data: mapAporte(insertado.fila), racha }, { status: 201 });
+    const reto = await avanzarReto(Number(user.id), { id: insertado.fila.id, campanaId: campaignId, tipo });
+    // Resumen del envío para «Aporte enviado» (RF-GAM-105, 2026-12-06); null si algo falla.
+    const resumen = await armarResumenDelEnvio({
+      usuarioId: Number(user.id),
+      aporteId: insertado.fila.id,
+      tipo,
+      racha,
+      misionesAntes,
+      misionesDespues: await misionesVigentesDe(user.id).catch(() => null),
+      reto,
+    });
+    return NextResponse.json({ message: "Aporte enviado", data: mapAporte(insertado.fila), racha, resumen }, { status: 201 });
   } catch (error) {
     console.error("Error creando aporte", error);
     return NextResponse.json({ error: "No se pudo enviar el aporte" }, { status: 500 });

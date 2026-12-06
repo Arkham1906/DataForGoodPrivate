@@ -20,6 +20,7 @@ import { idsDeCampanasConBaneo } from "@/lib/campanas/baneos";
 import { entregarPotenciadorDelReto } from "./inventario";
 import { evaluarTrasConfirmar, marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
 import type {
+  AvanceDelReto,
   CelebracionDelReto,
   MomentoDelReto,
   RecompensaDelReto,
@@ -343,13 +344,14 @@ export async function dejarElRetoParaDespues(usuarioId: number): Promise<void> {
  * Un aporte recién enviado cuenta para el primer paso sin cumplir que sea de su campaña y de su tipo. Con el último paso
  * la persona termina: se guarda lo que tardó y se entrega el potenciador. `forzar` (solo herramientas de prueba) cumple el
  * siguiente paso sin importar la campaña. Nunca lanza: el reto no puede estorbar a un aporte ya guardado.
+ * Devuelve el paso que cumplió el aporte (para «Aporte enviado», RF-GAM-105); null si no cumplió ninguno.
  */
 export async function avanzarReto(
   usuarioId: number,
   aporte:
     | { id: string | number; campanaId: string | number; tipo: string }
     | "forzar",
-): Promise<void> {
+): Promise<AvanceDelReto | null> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
@@ -365,13 +367,17 @@ export async function avanzarReto(
       [usuarioId],
     );
     const fila = rows[0];
-    if (!fila) return void (await client.query("ROLLBACK"));
+    if (!fila) {
+      await client.query("ROLLBACK");
+      return null;
+    }
     if (fila.vencido) {
       await client.query(
         `UPDATE reto_participaciones SET estado = 'vencido' WHERE id = $1`,
         [fila.id],
       );
-      return void (await client.query("COMMIT"));
+      await client.query("COMMIT");
+      return null;
     }
     const indice =
       aporte === "forzar"
@@ -382,7 +388,10 @@ export async function avanzarReto(
               p.campanaId === String(aporte.campanaId) &&
               p.tipo === aporte.tipo,
           );
-    if (indice < 0) return void (await client.query("ROLLBACK"));
+    if (indice < 0) {
+      await client.query("ROLLBACK");
+      return null;
+    }
     const pasos = fila.pasos.map((p, i) =>
       i === indice
         ? {
@@ -392,12 +401,14 @@ export async function avanzarReto(
           }
         : p,
     );
-    if (contarCumplidos(pasos) < pasos.length) {
+    const cumplidos = contarCumplidos(pasos);
+    if (cumplidos < pasos.length) {
       await client.query(
         `UPDATE reto_participaciones SET pasos = $2::jsonb WHERE id = $1`,
         [fila.id, JSON.stringify(pasos)],
       );
-      return void (await client.query("COMMIT"));
+      await client.query("COMMIT");
+      return { cumplidos, total: pasos.length, terminado: false };
     }
     const recompensa = await entregarPotenciadorDelReto(
       client,
@@ -415,12 +426,14 @@ export async function avanzarReto(
     const confirmacion = await reevaluarConfirmacion(client, fila.id);
     await client.query("COMMIT");
     if (confirmacion === "confirmado") await evaluarTrasConfirmar(usuarioId);
+    return { cumplidos, total: pasos.length, terminado: true };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(
       `Error avanzando el reto del día del usuario ${usuarioId}`,
       error,
     );
+    return null;
   } finally {
     client.release();
   }

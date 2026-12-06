@@ -46,6 +46,9 @@ export type RetoDeHoy = {
   recompensa: RecompensaDelReto | null;
 };
 
+/** Lo que un aporte recién enviado hizo en el reto (para «Aporte enviado», RF-GAM-105). */
+export type AvanceDelReto = { cumplidos: number; total: number; terminado: boolean };
+
 /** Momento del reto que va a la cola de celebraciones. «podio»: «Así quedó el podio» del reto de ayer (patch 14); «corona»: lo mismo para el top 3, con la corona (patch 15). */
 export type MomentoDelReto = "ventana" | "terminado" | "vencido" | "podio" | "corona";
 

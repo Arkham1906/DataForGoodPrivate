@@ -842,6 +842,22 @@ export const TEXTOS = {
   },
 
   /** Guía de la primera semana (2026-12-05; lienzo «9. Semana de bienvenida», tableros D y E). */
+  /** Resumen en «Aporte enviado» (RF-GAM-105; lienzo «10. Tarjeta al enviar», versión D, 2026-12-06). */
+  resumenDelEnvio: {
+    siLoAceptan: "Si lo aceptan",
+    exp: (minimo: number, maximo: number) => `${n(minimo)} a ${n(maximo)} EXP`,
+    /** Teléfono: «Si lo aceptan ganas de 30 a 60 EXP (incluye…)». */
+    ganasDe: "Si lo aceptan ganas de",
+    bono: (origen: "potenciador" | "bienvenida" | "ambos", bonificacion: number) =>
+      origen === "ambos"
+        ? `Incluye +${pct(bonificacion)} de tu potenciador y bienvenida`
+        : origen === "potenciador"
+          ? `Incluye +${pct(bonificacion)} de tu potenciador`
+          : `Incluye +${pct(bonificacion)} de bienvenida`,
+    racha: (dia: number, crecio: boolean) => (crecio ? `Día ${n(dia)} de tu racha.` : "Ya contaste hoy en tu racha."),
+    reto: "Completaste el Reto del día.",
+    mision: (nombre: string) => `Completaste «${nombre}».`,
+  },
   guia: {
     porQue: {
       i_guarda_campana: "Las campañas que guardas quedan a mano en Explorar, en Favoritas.",
