@@ -5,8 +5,7 @@
 // (Reportes y Sanciones están dentro, 2026-10-13). La opción activa la marca una pastilla que
 // se desliza entre opciones (components/ui/useIndicadorDeMenu.tsx). Cada opción lleva su ícono, como el
 // menú del SuperUsuario (2026-10-27; mismos íconos de components/sistema/icons.tsx).
-// "Pendientes" estuvo aquí unas horas el 2026-11-24; ese mismo día, a pedido del usuario, pasó a la barra superior
-// (components/layout/BotonDePendientes, en TopBar), donde también se ve en el teléfono.
+// El recuadro de pendientes enlaza a las categorías de /pendientes con actividad.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -23,6 +22,7 @@ import { claseDeOpcionMarcada, useIndicadorDeMenu } from "@/components/ui/useInd
 import type { SessionUser } from "@/lib/session";
 import PotenciadorDelMenu from "@/components/gamificacion/PotenciadorDelMenu";
 import type { ResumenDePotenciadores } from "@/lib/gamificacion/progreso-tipos";
+import type { ResumenDePendientes } from "@/lib/usuarios/aviso-del-menu";
 
 type Opcion = {
   href: string;
@@ -55,8 +55,8 @@ export default function SidebarNav({
   potenciadores,
 }: {
   usuario: SessionUser;
-  pendientes: number;
-  /** Potenciador activo, debajo del total de pendientes; null si no hay datos de progreso. */
+  pendientes: ResumenDePendientes["categorias"];
+  /** Potenciador activo, debajo de los pendientes; null si no hay datos de progreso. */
   potenciadores: ResumenDePotenciadores | null;
 }) {
   const pathname = usePathname();
@@ -111,13 +111,23 @@ export default function SidebarNav({
         })}
       </nav>
 
-      <Link
-        href="/pendientes"
-        aria-current={pathname === "/pendientes" ? "page" : undefined}
-        className="dashboard-sidebar-callout mt-6 block rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-[13px] font-semibold text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-      >
-        {pendientes} {pendientes === 1 ? "pendiente" : "pendientes"}
-      </Link>
+      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-[13px] font-semibold text-brand-800">
+        {pendientes.length > 0 ? (
+          <ul aria-label="Pendientes por categoría" className="space-y-1.5">
+            {pendientes.map(({ clave, titulo, cantidad }) => (
+              <li key={clave}>
+                <Link href={`/pendientes#pendientes-${clave}`} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                  {cantidad} {cantidad === 1 ? "pendiente" : "pendientes"} en {titulo.toLocaleLowerCase("es-MX")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Link href="/pendientes" aria-current={pathname === "/pendientes" ? "page" : undefined} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+            Sin pendientes
+          </Link>
+        )}
+      </div>
       <PotenciadorDelMenu potenciadores={potenciadores} />
     </aside>
   );

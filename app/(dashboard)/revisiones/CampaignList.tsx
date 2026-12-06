@@ -23,7 +23,7 @@ import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
 import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
-import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
+import { NOMBRE_DE_TIPO, esOrdenPorCierre } from "@/lib/campanas/sistema-opciones";
 import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
 type ReviewCampaign = {
@@ -249,7 +249,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                     </div>
                     <div className="mt-2 flex min-h-8 flex-wrap items-start justify-between gap-x-2 border-t border-system-200 pt-2 text-[12px] text-system-600">
                       <span>{etiquetaDeCierre(campaign.daysRemaining)}</span>
-                      <span className="text-right">{fechasDeTarjeta(campaign, filtros.orden === "vence")}</span>
+                      <span className="text-right">{fechasDeTarjeta(campaign, esOrdenPorCierre(filtros.orden))}</span>
                     </div>
                   </div>
                 </div>

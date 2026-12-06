@@ -102,7 +102,7 @@ export function formatBytes(bytes: number): string {
   return `${unit === 0 ? value : value.toFixed(value < 10 ? 1 : 0)} ${units[unit]}`;
 }
 
-export type OpenDataOrder = "recientes" | "cobertura" | "descargas";
+export type OpenDataOrder = "recientes" | "antiguos" | "cobertura" | "menor_cobertura" | "descargas" | "menos_descargas";
 
 export interface OpenDataFilters {
   q?: string;
@@ -162,8 +162,11 @@ function mapDataset(row: Record<string, unknown>): OpenDataset {
 
 const ORDER_SQL: Record<OpenDataOrder, string> = {
   recientes: "c.end_date DESC NULLS LAST",
+  antiguos: "c.end_date ASC NULLS LAST",
   cobertura: "est.approved_contributions DESC",
+  menor_cobertura: "est.approved_contributions ASC",
   descargas: "est.downloads_count DESC",
+  menos_descargas: "est.downloads_count ASC",
 };
 
 // La landing (app/page.tsx) llama estas dos con revalidate = 300, así que se

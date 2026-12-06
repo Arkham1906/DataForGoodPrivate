@@ -22,7 +22,7 @@ import {
   listarEtiquetasPorTematica,
   listarTematicas,
 } from "@/lib/campanas/sistema";
-import { mensajeSinTiposDeDato, tiposDesde } from "@/lib/campanas/sistema-opciones";
+import { mensajeSinTiposDeDato, ordenDeCampanasValido, tiposDesde } from "@/lib/campanas/sistema-opciones";
 import FiltrosDeCampanas from "./filtros";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
@@ -47,6 +47,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
   const sp = await searchParams;
   // Un ?estado=borrador escrito a mano se ignora: el listado no muestra borradores.
   const estado = ESTADOS_DEL_LISTADO.find((e) => e === esEstado(sp.estado));
+  const orden = ordenDeCampanasValido(sp.orden);
   const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
 
   const [conteos, { filas, total }, tematicas, etiquetasPorTematica] = await Promise.all([
@@ -58,7 +59,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
       etiqueta: sp.etiqueta,
       tipos: tiposDesde(sp.tipo),
       vigencia: sp.vigencia,
-      orden: sp.orden,
+      orden,
       pagina,
     }),
     listarTematicas(),
@@ -68,7 +69,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
   // Sin resultados con un tipo de dato elegido: si sin ese filtro sí hay, el aviso dice que es por el tipo (2026-11-24).
   const porElTipo =
     total === 0 && tiposDesde(sp.tipo).length > 0
-      ? (await buscarCampanas({ q: sp.q, estado, tematica: sp.tematica, etiqueta: sp.etiqueta, vigencia: sp.vigencia, orden: sp.orden, pagina: 1 })).total > 0
+      ? (await buscarCampanas({ q: sp.q, estado, tematica: sp.tematica, etiqueta: sp.etiqueta, vigencia: sp.vigencia, orden, pagina: 1 })).total > 0
       : false;
 
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
@@ -111,7 +112,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
           etiqueta={sp.etiqueta ?? ""}
           tipo={sp.tipo ?? ""}
           vigencia={sp.vigencia ?? ""}
-          orden={sp.orden ?? ""}
+          orden={orden}
           tematicas={tematicas}
           etiquetasPorTematica={etiquetasPorTematica}
         />

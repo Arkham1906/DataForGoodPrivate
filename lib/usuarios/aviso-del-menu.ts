@@ -1,16 +1,29 @@
-// Total de pendientes para el menú lateral y la barra superior de la zona de usuario.
+// Conteos de pendientes para el menú lateral y la barra superior de la zona de usuario.
 // Usa la misma fuente que /pendientes y se actualiza con cada router.refresh.
 
 import type { SessionUser } from "@/lib/session";
 import { pendientesDelUsuario } from "@/lib/pendientes/del-usuario";
+import { SECCIONES_DEL_USUARIO } from "@/lib/pendientes/tipos";
 
-/** Nunca lanza: si falla la consulta, muestra 0. */
-export async function contarPendientesParaUsuario(usuario: SessionUser): Promise<number> {
+export type ResumenDePendientes = {
+  total: number;
+  categorias: { clave: string; titulo: string; cantidad: number }[];
+};
+
+/** Cuenta los mismos renglones que aparecen en cada categoría de /pendientes. */
+export async function contarPendientesParaUsuario(usuario: SessionUser): Promise<ResumenDePendientes> {
   try {
     const { pendientes } = await pendientesDelUsuario(usuario, { incluirSugerencia: false });
-    return pendientes.length;
+    const cantidades = new Map<string, number>();
+    for (const { seccion } of pendientes) {
+      cantidades.set(seccion, (cantidades.get(seccion) ?? 0) + 1);
+    }
+    const categorias = SECCIONES_DEL_USUARIO
+      .map(({ clave, titulo }) => ({ clave, titulo, cantidad: cantidades.get(clave) ?? 0 }))
+      .filter(({ cantidad }) => cantidad > 0);
+    return { total: pendientes.length, categorias };
   } catch (error) {
     console.error("No se pudieron contar los pendientes del usuario", error);
-    return 0;
+    return { total: 0, categorias: [] };
   }
 }

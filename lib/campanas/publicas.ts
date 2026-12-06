@@ -6,6 +6,7 @@ import { etiquetasDeCampanas } from "@/lib/etiquetas/catalogo";
 import { tematicasVisibles } from "@/lib/tematicas/catalogo";
 import { slugDeTematica } from "@/lib/tematicas/ruta";
 import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
+import { busquedaDeLaUrl } from "@/lib/filtros-en-la-url";
 
 /**
  * Campañas de la vitrina pública /explorar: solo las activas. Del 2026-10-24 al 2026-11-03 también salían
@@ -43,9 +44,10 @@ export type CampanaPublica = {
 };
 
 export type OrdenDeCampanas =
-  | "participacion"
   | "recientes"
+  | "antiguas"
   | "cierre"
+  | "cierre_tardio"
   | "mayor_avance"
   | "menor_avance"
   | "menos_aportes"
@@ -54,25 +56,30 @@ export type OrdenDeCampanas =
 /** Estados que salen en /explorar. */
 const ESTADOS_VISIBLES = "status = 'activa'";
 
+function condicionDeUbicacion(alias: string, parametro: string): string {
+  return `(${alias}.location_state = ${parametro} OR ${alias}.todo_el_pais)`;
+}
+
 const ORDER_SQL: Record<OrdenDeCampanas, string> = {
-  participacion: "est.participants DESC, est.current_contributions DESC",
   recientes: "created_at DESC",
+  antiguas: "campanas.created_at ASC NULLS LAST, campanas.id ASC",
   cierre: "end_date ASC NULLS LAST",
+  cierre_tardio: "end_date DESC NULLS LAST",
   mayor_avance: "CASE WHEN goal_contributions > 0 THEN est.approved_contributions::float / goal_contributions ELSE 0 END DESC, created_at DESC",
   menor_avance: "CASE WHEN goal_contributions > 0 THEN est.approved_contributions::float / goal_contributions ELSE 0 END ASC, created_at DESC",
-  menos_aportes: "est.current_contributions ASC, created_at DESC",
-  // "Más populares" de /explorar por temática (2026-11-13): los aportes aprobados, que son los que se ven en la tarjeta.
+  menos_aportes: "est.approved_contributions ASC, est.current_contributions ASC, created_at DESC",
   mas_aportes: "est.approved_contributions DESC, est.current_contributions DESC, created_at DESC",
 };
 
 export type FiltrosDeCampanas = {
   q?: string;
+  /** Búsqueda parcial exclusivamente por nombre, sin distinguir acentos ni mayúsculas. */
+  nombre?: string;
   tematica?: string;
   /** Subtemática (nombre); solo tiene sentido junto con `tematica`. */
   etiqueta?: string;
   locationState?: string;
-  /** Tipo de dato que pide la campaña (foto, video, audio, documento o texto; 2026-10-28). */
-  /** Tipos de dato: salen las campañas que los piden todos (2026-11-03). */
+  /** Tipos de dato: salen las campañas que piden al menos uno de los elegidos. */
   tipos?: string[];
   orden?: OrdenDeCampanas;
   /** Cuántas como máximo (2026-11-12: las más recientes de la landing); sin él, todas. */
@@ -106,7 +113,10 @@ export function mapCampana(row: Record<string, unknown>): CampanaPublica {
 
 // Igual que en open-data.ts: si la BD no responde (o la tabla aún no existe)
 // se devuelve vacío en vez de tumbar la página.
-export async function buscarCampanasParaExplorar(filtros: FiltrosDeCampanas): Promise<CampanaPublica[]> {
+export async function buscarCampanasParaExplorar(
+  filtros: FiltrosDeCampanas,
+  { propagarError = false } = {},
+): Promise<CampanaPublica[]> {
   try {
     // Una programada cuya hora de inicio ya llegó sale sin esperar a la tarea de cada minuto.
     await activateScheduledCampaigns();
@@ -120,6 +130,13 @@ export async function buscarCampanasParaExplorar(filtros: FiltrosDeCampanas): Pr
       const p = `$${valores.length}`;
       // "Organización" es la que se muestra: la que puso o, sin ella, el nombre de quien la creó.
       condiciones.push(`(name ILIKE ${p} OR description ILIKE ${p} OR COALESCE(NULLIF(organizer, ''), creator_name) ILIKE ${p} OR location_city ILIKE ${p})`);
+    }
+    const nombre = busquedaDeLaUrl(filtros.nombre);
+    if (nombre) {
+      valores.push(nombre);
+      // Aplica en SQL la misma normalización que al texto del buscador.
+      const sinAcentos = `regexp_replace(normalize(lower(name), NFD), U&'[\\0300-\\036f]', '', 'g')`;
+      condiciones.push(`strpos(regexp_replace(${sinAcentos}, '[[:space:]]+', ' ', 'g'), $${valores.length}) > 0`);
     }
     if (filtros.tematica) {
       valores.push(filtros.tematica);
@@ -135,11 +152,11 @@ export async function buscarCampanasParaExplorar(filtros: FiltrosDeCampanas): Pr
     if (filtros.locationState) {
       valores.push(filtros.locationState);
       // Una campaña para todo el país también vale en ese estado.
-      condiciones.push(`(location_state = $${valores.length} OR todo_el_pais)`);
+      condiciones.push(condicionDeUbicacion("campanas", `$${valores.length}`));
     }
     if (filtros.tipos?.length) {
       valores.push(filtros.tipos);
-      condiciones.push(condicionDeTipos("campanas", `$${valores.length}`));
+      condiciones.push(condicionDeTipos("campanas", `$${valores.length}`, "alguno"));
     }
     let limite = "";
     if (filtros.limite !== undefined && Number.isInteger(filtros.limite) && filtros.limite > 0) {
@@ -153,7 +170,7 @@ export async function buscarCampanasParaExplorar(filtros: FiltrosDeCampanas): Pr
        FROM campanas
        JOIN campana_estadisticas est ON est.campana_id = campanas.id
        WHERE ${condiciones.join(" AND ")}
-       ORDER BY ${ORDER_SQL[filtros.orden ?? "participacion"]}
+       ORDER BY ${ORDER_SQL[filtros.orden ?? "recientes"]}
        ${limite}`,
       valores
     );
@@ -161,18 +178,19 @@ export async function buscarCampanasParaExplorar(filtros: FiltrosDeCampanas): Pr
     const etiquetas = await etiquetasDeCampanas(campanas.map((c) => Number(c.id)));
     for (const c of campanas) c.etiquetas = (etiquetas.get(Number(c.id)) ?? []).map((e) => e.nombre);
     return campanas;
-  } catch {
+  } catch (error) {
+    if (propagarError) throw error;
     return [];
   }
 }
 
 /** Qué campañas salen en cada sección de /explorar por temática. */
-export type OrdenDeSecciones = "mas_aportes" | "recientes";
+export type OrdenDeSecciones = "mas_guardadas" | "menos_aportes" | "recientes" | "antiguas";
 
 /**
  * Las `porTematica` campañas activas de cada temática (2026-11-13, a pedido del usuario: /explorar en secciones
- * por temática, como la página "discover" de GoFundMe). "mas_aportes": las que más aportes aprobados tienen;
- * "recientes": las más nuevas. Una sola consulta (ROW_NUMBER por temática). El orden de las temáticas lo pone
+ * por temática, como la página "discover" de GoFundMe). Se ordenan por favoritos, menos aportes aprobados o fecha
+ * de creación. Una sola consulta (ROW_NUMBER por temática). El orden de las temáticas lo pone
  * quien llama (obtenerTematicasParaExplorar: de la que más campañas tiene a la que menos). Vacío si falla.
  */
 export async function buscarCampanasPorTematica(orden: OrdenDeSecciones, porTematica = 3): Promise<Map<string, CampanaPublica[]>> {
@@ -180,11 +198,15 @@ export async function buscarCampanasPorTematica(orden: OrdenDeSecciones, porTema
   try {
     await activateScheduledCampaigns();
     await finalizeExpiredCampaigns();
+    const ordenSql = orden === "mas_guardadas"
+      ? `(SELECT COUNT(*) FROM campanas_guardadas g WHERE g.campana_id = campanas.id) DESC,
+         campanas.created_at DESC, campanas.id DESC`
+      : ORDER_SQL[orden];
     const result = await pool.query(
       `SELECT * FROM (
          SELECT id, name, description, banner_path, banner_scale, banner_position_x, banner_position_y, tematica, organizer, creator_name, location_city, location_state, todo_el_pais, ${columnaDeTipos()},
                 est.approved_contributions, goal_contributions, est.participants, start_date, end_date, status,
-                ROW_NUMBER() OVER (PARTITION BY tematica ORDER BY ${ORDER_SQL[orden]}) AS lugar
+                ROW_NUMBER() OVER (PARTITION BY tematica ORDER BY ${ordenSql}) AS lugar
          FROM campanas
          JOIN campana_estadisticas est ON est.campana_id = campanas.id
          WHERE ${ESTADOS_VISIBLES} AND tematica IS NOT NULL AND tematica <> ''
@@ -205,11 +227,14 @@ export async function buscarCampanasPorTematica(orden: OrdenDeSecciones, porTema
   return porTema;
 }
 
-/** Activas, sin filtros: va en el texto de arriba y distingue "no hay campañas" de "sin resultados". */
-export async function contarCampanasParaExplorar(): Promise<number> {
+/** Campañas activas, opcionalmente de una temática y disponibles en un estado. */
+export async function contarCampanasParaExplorar({ tematica, locationState }: Pick<FiltrosDeCampanas, "tematica" | "locationState"> = {}): Promise<number> {
   try {
     const result = await pool.query(
-      `SELECT COUNT(*)::int AS activas FROM campanas WHERE ${ESTADOS_VISIBLES}`
+      `SELECT COUNT(*)::int AS activas FROM campanas
+       WHERE ${ESTADOS_VISIBLES} AND ($1::text IS NULL OR tematica = $1)
+         AND ($2::text IS NULL OR ${condicionDeUbicacion("campanas", "$2")})`,
+      [tematica ?? null, locationState ?? null],
     );
     return Number(result.rows[0]?.activas ?? 0);
   } catch {
@@ -238,26 +263,29 @@ export function obtenerTematicasParaExplorar() {
 
 /**
  * Etiquetas aprobadas de las campañas visibles de una temática. `total`: cuántas campañas tiene cada una con los
- * tipos de dato elegidos (todos a la vez); `totalSinTipo`: cuántas sin ese filtro (2026-11-25: antes el número no
+ * tipos de dato elegidos (al menos uno); `totalSinTipo`: cuántas sin ese filtro (2026-11-25: antes el número no
  * veía el tipo y una subtemática con 3 podía dar 0 al elegirla). Salen siempre todas, también en 0, y en el mismo
  * orden (el de `totalSinTipo`), como los tipos de obtenerTiposParaExplorar.
  */
 export async function obtenerEtiquetasParaExplorar(
   tematica: string,
   tipos: string[] = [],
+  locationState?: string,
 ): Promise<{ valor: string; total: number; totalSinTipo: number }[]> {
   try {
+    const porUbicacion = `($3::text IS NULL OR ${condicionDeUbicacion("c", "$3")})`;
     const result = await pool.query(
       `SELECT e.nombre AS valor,
-              (COUNT(*) FILTER (WHERE ${condicionDeTipos("c", "$2")}))::int AS total,
-              COUNT(*)::int AS "totalSinTipo"
+              (COUNT(*) FILTER (WHERE ${porUbicacion}
+                AND (cardinality($2::text[]) = 0 OR ${condicionDeTipos("c", "$2", "alguno")})))::int AS total,
+              (COUNT(*) FILTER (WHERE ${porUbicacion}))::int AS "totalSinTipo"
        FROM campanas c
        JOIN campana_etiquetas ce ON ce.campana_id = c.id
        JOIN etiquetas e ON e.id = ce.etiqueta_id AND e.aprobada
        WHERE c.${ESTADOS_VISIBLES} AND c.tematica = $1
        GROUP BY e.nombre
-       ORDER BY "totalSinTipo" DESC, valor ASC`,
-      [tematica, tipos]
+       ORDER BY COUNT(*) DESC, valor ASC`,
+      [tematica, tipos, locationState ?? null]
     );
     return result.rows;
   } catch {
@@ -275,12 +303,12 @@ export function obtenerEstadosParaExplorar() {
  */
 export async function obtenerTiposParaExplorar(
   elegidos: string[] = [],
-  /** Solo las campañas de esta temática y, si viene, de esta subtemática (2026-11-23: /explorar/tematica/[slug]). */
-  ambito: { tematica?: string; etiqueta?: string } = {},
+  ambito: Pick<FiltrosDeCampanas, "tematica" | "etiqueta" | "locationState"> = {},
 ): Promise<{ valor: string; total: number }[]> {
   try {
-    const valores: unknown[] = [elegidos];
-    const condiciones = [ESTADOS_VISIBLES, condicionDeTipos("campanas", "$1")];
+    const tipos = Object.keys(NOMBRE_DE_TIPO);
+    const valores: unknown[] = [elegidos, tipos];
+    const condiciones = [ESTADOS_VISIBLES];
     if (ambito.tematica) {
       valores.push(ambito.tematica);
       condiciones.push(`campanas.tematica = $${valores.length}`);
@@ -292,17 +320,22 @@ export async function obtenerTiposParaExplorar(
                  WHERE ce.campana_id = campanas.id AND e.aprobada AND e.nombre = $${valores.length})`
       );
     }
+    if (ambito.locationState) {
+      valores.push(ambito.locationState);
+      condiciones.push(condicionDeUbicacion("campanas", `$${valores.length}`));
+    }
     const result = await pool.query(
-      `SELECT t.tipo AS valor, COUNT(*)::int AS total
-       FROM campanas JOIN campana_tipos t ON t.campana_id = campanas.id
+      `SELECT candidato.tipo AS valor,
+              (COUNT(*) FILTER (WHERE ${condicionDeTipos("campanas", "array_append($1::text[], candidato.tipo)", "alguno")}))::int AS total
+       FROM campanas CROSS JOIN unnest($2::text[]) AS candidato(tipo)
        WHERE ${condiciones.join(" AND ")}
-       GROUP BY t.tipo`,
+       GROUP BY candidato.tipo`,
       valores
     );
     // Con tipos elegidos, cada número dice cuántas quedan al sumar ese tipo. Salen siempre todos los tipos y
     // en el mismo orden, también en 0: la lista no cambia al filtrar (2026-11-03, a pedido del usuario).
     const totales = new Map<string, number>(result.rows.map((r) => [r.valor, r.total]));
-    return Object.keys(NOMBRE_DE_TIPO).map((valor) => ({ valor, total: totales.get(valor) ?? 0 }));
+    return tipos.map((valor) => ({ valor, total: totales.get(valor) ?? 0 }));
   } catch {
     return [];
   }

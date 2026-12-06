@@ -9,7 +9,7 @@ type CampanaCandidata = {
   tag?: string;
 };
 
-export function tematicaDeCampana(campana: CampanaCandidata): string {
+export function tematicaDeCampana(campana: Pick<CampanaCandidata, "tematica" | "tag">): string {
   return String(campana.tematica ?? "").trim() || String(campana.tag ?? "").trim();
 }
 

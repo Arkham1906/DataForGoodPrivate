@@ -19,7 +19,7 @@ import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampan
 import ProgressBar from "@/components/ui/ProgressBar";
 import { BASE_PATH } from "@/lib/base-path";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
-import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
+import { NOMBRE_DE_TIPO, ordenDeCampanasValido } from "@/lib/campanas/sistema-opciones";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { DESCRIPCION_DE_PESTANA, VALOR_DE_PESTANA, VISTAS_DE_SUPERVISION, pestanaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
 
@@ -58,7 +58,7 @@ export default function PestanasDeSupervision({
     tematica: consulta.get("tematica") ?? "",
     etiqueta: consulta.get("etiqueta") ?? "",
     tipo: consulta.get("tipo") ?? "",
-    orden: consulta.get("orden") ?? "",
+    orden: ordenDeCampanasValido(consulta.get("orden")),
   }), [consulta]);
 
   const tematicas = useMemo(

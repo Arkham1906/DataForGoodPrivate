@@ -1,6 +1,6 @@
 // Pantalla /explorar (pública): vitrina de campañas activas (sin las pausadas desde el 2026-11-03).
-// Una vista por temática (con la estructura de la página "discover" de GoFundMe): una sección por temática con sus 3 campañas con más
-//     aportes aprobados ("Más populares", por defecto) o las 3 más nuevas (?orden=recientes), y "Ver todas", que
+// Una vista por temática (con la estructura de la página "discover" de GoFundMe): una sección por temática con 3 campañas.
+//     «Más populares» muestra las más guardadas en Favoritos. También se pueden ordenar por aportes o antigüedad. "Ver todas"
 //     abre /explorar/tematica/[slug]. Componente landing/CampanasPorTematica.
 // Arriba, "Explora por temática" en mosaicos (landing/TematicasEnMosaico): cada
 // mosaico abre la pantalla de su temática (antes filtraba la lista).
@@ -24,6 +24,7 @@ import {
   type OrdenDeSecciones,
 } from "@/lib/campanas/publicas";
 import { rutaDeTematica } from "@/lib/tematicas/ruta";
+import BuscadorDeCampanas from "@/components/landing/BuscadorDeCampanas";
 
 export const metadata: Metadata = {
   title: "Explorar campañas",
@@ -34,8 +35,10 @@ const nf = new Intl.NumberFormat("es-MX");
 
 /** Qué campañas salen en cada temática de la vista por temática; la primera es la de entrada (sin ?orden). */
 const ORDENES_DE_SECCIONES: { valor: OrdenDeSecciones; etiqueta: string; explicacion: string }[] = [
-  { valor: "mas_aportes", etiqueta: "Más populares", explicacion: "Las 3 campañas con más aportes aprobados de cada temática." },
+  { valor: "mas_guardadas", etiqueta: "Más populares", explicacion: "Las 3 campañas más guardadas en Favoritos de cada temática." },
+  { valor: "menos_aportes", etiqueta: "Menos aportes", explicacion: "Las 3 campañas con menos aportes aprobados de cada temática." },
   { valor: "recientes", etiqueta: "Más recientes", explicacion: "Las 3 campañas más nuevas de cada temática." },
+  { valor: "antiguas", etiqueta: "Más antiguas", explicacion: "Las 3 campañas más antiguas de cada temática." },
 ];
 /** Campañas por temática en la vista por temática. */
 const CAMPANAS_POR_TEMATICA = 3;
@@ -48,12 +51,12 @@ export default async function ExplorarCampanasPage({
   searchParams: Promise<Busqueda>;
 }) {
   const sp = await searchParams;
-  const ordenDeSecciones: OrdenDeSecciones = sp.orden === "recientes" ? "recientes" : "mas_aportes";
+  const ordenDeSecciones = ORDENES_DE_SECCIONES.find((o) => o.valor === sp.orden) ?? ORDENES_DE_SECCIONES[0];
 
   const [total, tematicas, porTema] = await Promise.all([
     contarCampanasParaExplorar(),
     obtenerTematicasParaExplorar(),
-    buscarCampanasPorTematica(ordenDeSecciones, CAMPANAS_POR_TEMATICA),
+    buscarCampanasPorTematica(ordenDeSecciones.valor, CAMPANAS_POR_TEMATICA),
   ]);
   // Las temáticas en el orden de los mosaicos (de la que más campañas tiene a la que menos).
   const secciones: SeccionDeTematica[] = tematicas
@@ -72,40 +75,39 @@ export default async function ExplorarCampanasPage({
           </EncabezadoPublico>
         </div>
 
-        <div style={retraso(240)} className="landing-entrada mx-auto mt-10 max-w-[1180px] px-6">
-          <TematicasEnMosaico
-            tematicas={tematicas}
-            hrefDe={(valor) => rutaDeTematica(valor)}
-          />
-        </div>
-
-        <div className="mx-auto mt-12 max-w-[1180px] px-6 pb-24">
-          <div style={retraso(320)} className="landing-entrada mb-8">
-            <nav className="flex gap-1.5" aria-label="Qué campañas ver de cada temática">
-              {ORDENES_DE_SECCIONES.map((o) => (
-                <Link
-                  key={o.valor}
-                  href={o.valor === "mas_aportes" ? "/explorar" : `/explorar?orden=${o.valor}`}
-                  aria-current={ordenDeSecciones === o.valor ? "page" : undefined}
-                  className={claseDeOrden(ordenDeSecciones === o.valor)}
-                >
-                  {o.etiqueta}
-                </Link>
-              ))}
-            </nav>
-            <p className="mt-2 text-[13px] text-system-600">
-              {ORDENES_DE_SECCIONES.find((o) => o.valor === ordenDeSecciones)?.explicacion}
-            </p>
+        <BuscadorDeCampanas>
+          <div style={retraso(240)} className="landing-entrada mx-auto mt-10 max-w-[1180px] px-6">
+            <TematicasEnMosaico tematicas={tematicas} hrefDe={(valor) => rutaDeTematica(valor)} />
           </div>
 
-          {secciones.length === 0 ? (
-            <p className="rounded-[18px] bg-system-100 p-4 text-sm text-system-600">
-              Por ahora no hay campañas activas. Vuelve pronto o crea la tuya.
-            </p>
-          ) : (
-            <CampanasPorTematica secciones={secciones} />
-          )}
-        </div>
+          <div className="mx-auto mt-12 max-w-[1180px] px-6 pb-24">
+            <div style={retraso(320)} className="landing-entrada mb-8">
+              <nav className="flex flex-wrap gap-1.5" aria-label="Qué campañas ver de cada temática">
+                {ORDENES_DE_SECCIONES.map((o) => (
+                  <Link
+                    key={o.valor}
+                    href={o.valor === ORDENES_DE_SECCIONES[0].valor ? "/explorar" : `/explorar?orden=${o.valor}`}
+                    aria-current={ordenDeSecciones.valor === o.valor ? "page" : undefined}
+                    className={claseDeOrden(ordenDeSecciones.valor === o.valor)}
+                  >
+                    {o.etiqueta}
+                  </Link>
+                ))}
+              </nav>
+              <p className="mt-2 text-[13px] text-system-600">
+                {ordenDeSecciones.explicacion}
+              </p>
+            </div>
+
+            {secciones.length === 0 ? (
+              <p className="rounded-[18px] bg-system-100 p-4 text-sm text-system-600">
+                Por ahora no hay campañas activas. Vuelve pronto o crea la tuya.
+              </p>
+            ) : (
+              <CampanasPorTematica secciones={secciones} />
+            )}
+          </div>
+        </BuscadorDeCampanas>
       </main>
 
       <ActualizacionEnVivo />

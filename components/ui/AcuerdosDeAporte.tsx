@@ -184,7 +184,7 @@ export function agregarAcuerdos(datos: FormData, acuerdos: Acuerdos) {
 }
 
 /** Envía la inscripción con los dos acuerdos; la comparten el bloque y la ventana. */
-function useInscripcion(campanaId: string, onInscrito: () => void) {
+function useInscripcion(campanaId: string, onInscrito: (interesSugerido: string | null) => void) {
   const [acuerdos, setAcuerdos] = useState(SIN_ACUERDOS);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -203,7 +203,7 @@ function useInscripcion(campanaId: string, onInscrito: () => void) {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error ?? "No se pudo completar la inscripción");
-      onInscrito();
+      onInscrito(payload.data?.interesSugerido ?? null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo completar la inscripción");
       setEnviando(false);
@@ -229,6 +229,7 @@ function BotonDeInscripcion({
 }) {
   return (
     <Button
+      type="button"
       variant="primary"
       className={`${className} ${acuerdosCompletos(acuerdos) ? "" : "!border-error-700 !bg-error-700 !text-white disabled:!opacity-100"}`}
       disabled={!acuerdosCompletos(acuerdos) || enviando}
@@ -262,7 +263,7 @@ export function InscripcionACampana({
   proposito,
 }: {
   campanaId: string;
-  onInscrito: () => void;
+  onInscrito: (interesSugerido: string | null) => void;
   proposito?: string | null;
 }) {
   const { acuerdos, setAcuerdos, enviando, error, inscribirme } = useInscripcion(campanaId, onInscrito);
@@ -300,7 +301,7 @@ export function VentanaDeInscripcion({
   abierta: boolean;
   onCerrar: () => void;
   campanaId: string;
-  onInscrito: () => void;
+  onInscrito: (interesSugerido: string | null) => void;
   proposito?: string | null;
 }) {
   const dialogo = useRef<HTMLDialogElement>(null);

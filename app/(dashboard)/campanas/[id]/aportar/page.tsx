@@ -34,6 +34,7 @@ import { AvisoNoEncontrado } from "@/components/ui/AvisoNoEncontrado";
 import IndicadorDeCarga from "@/components/ui/IndicadorDeCarga";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { InscripcionACampana } from "@/components/ui/AcuerdosDeAporte";
+import VentanaDeInteres from "@/components/campanas/VentanaDeInteres";
 import { textoDelProposito } from "@/lib/campanas/proposito";
 import { hayAcuerdosPrevios, borrarAcuerdosPrevios } from "@/lib/aportes/acuerdos-previos";
 import { CAMPO_CONFIRMA_CONTENIDO, CAMPO_ACEPTA_USO } from "@/lib/aportes/consentimiento";
@@ -69,6 +70,7 @@ export default function AportarPage() {
   const [texto, setTexto] = useState("");
   const [caracteristicas, setCaracteristicas] = useState<string[]>([]);
   const [inscrito, setInscrito] = useState(false);
+  const [interesSugerido, setInteresSugerido] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [aporteEnviado, setAporteEnviado] = useState(false);
@@ -99,10 +101,9 @@ export default function AportarPage() {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ [CAMPO_CONFIRMA_CONTENIDO]: "si", [CAMPO_ACEPTA_USO]: "si" }),
           });
-          if (!inscripcion.ok) {
-            const fallo = await inscripcion.json().catch(() => ({}));
-            throw new Error(fallo.error ?? "No se pudo registrar la aceptación de los acuerdos. Recarga para reintentar.");
-          }
+          const resultado = await inscripcion.json().catch(() => ({}));
+          if (!inscripcion.ok) throw new Error(resultado.error ?? "No se pudo registrar la aceptación de los acuerdos. Recarga para reintentar.");
+          if (resultado.data?.interesSugerido) setInteresSugerido(resultado.data.interesSugerido);
           yaInscrito = true;
         }
         if (yaInscrito) borrarAcuerdosPrevios(cargada.id, "cuenta");
@@ -311,7 +312,10 @@ export default function AportarPage() {
               <Paso numero={pasoInscripcion} titulo="Inscríbete en la campaña" listo={false}>
                 <InscripcionACampana
                   campanaId={campaign.id}
-                  onInscrito={() => setInscrito(true)}
+                  onInscrito={(interes) => {
+                    setInscrito(true);
+                    setInteresSugerido(interes);
+                  }}
                   proposito={textoDelProposito(campaign.proposito, campaign.propositoOtro)}
                 />
               </Paso>
@@ -405,6 +409,9 @@ export default function AportarPage() {
             </p>
           </aside>
         </form>
+      )}
+      {interesSugerido && (
+        <VentanaDeInteres campanaId={campaign.id} tematica={interesSugerido} onTerminar={() => setInteresSugerido(null)} />
       )}
       <VentanaDeConfirmacion
         abierto={aporteEnviado}

@@ -65,14 +65,22 @@ export const VIGENCIAS = [
 ];
 
 export const ORDENES_DE_CAMPANA = [
-  { valor: "participantes", etiqueta: "Más participantes" },
+  { valor: "antiguas", etiqueta: "Más antiguas" },
   { valor: "aportes", etiqueta: "Más aportes" },
-  { valor: "avance", etiqueta: "Mayor avance" },
-  // 2026-11-04, a pedido del usuario: las que más necesitan aportes.
-  { valor: "menor_avance", etiqueta: "Menor avance" },
   { valor: "menos_aportes", etiqueta: "Menos aportes" },
-  { valor: "vence", etiqueta: "Vence antes" },
+  { valor: "avance", etiqueta: "Mayor avance" },
+  { valor: "menor_avance", etiqueta: "Menor avance" },
+  { valor: "vence", etiqueta: "Cierran pronto" },
+  { valor: "vence_despues", etiqueta: "Cierran más tarde" },
 ];
+
+export function ordenDeCampanasValido(orden: string | null | undefined): string {
+  return ORDENES_DE_CAMPANA.find((opcion) => opcion.valor === orden)?.valor ?? "";
+}
+
+export function esOrdenPorCierre(orden: string): boolean {
+  return orden === "vence" || orden === "vence_despues";
+}
 
 /**
  * Estados del listado: sin borradores, que son privados de su creador hasta

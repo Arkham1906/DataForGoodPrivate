@@ -7,7 +7,7 @@
 // "Mostrar" (todas, favoritas, tu localidad o cerca de ti), búsqueda, temática (las de tus intereses primero),
 // subtemática, tipo de dato y orden; sin vigencia.
 // "Campañas para ti" usa la misma barra con filtros independientes y orden inicial por fecha.
-// Tres pestañas independientes: favoritas, para ti y todas, con ocho tarjetas por página.
+// Tres pestañas independientes: todas, favoritas y para ti, con ocho tarjetas por página.
 // La sección pide todas las recomendadas (?paraTi=true&todas=true) y muestra todas las coincidencias.
 // "Campañas favoritas" (antes "Guardadas"): pestaña sin filtros, con estado vacío si no hay favoritas.
 // Aviso de temáticas (2026-11-02, a pedido del usuario): si la persona no tiene temáticas de interés (las
@@ -34,7 +34,7 @@ import AvisoSinTematicas from "@/components/campanas/AvisoSinTematicas";
 import type { Campaign } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 import { FILTROS_VACIOS, conFiltro, filtrarCampanas, type FiltrosLocales } from "@/lib/campanas/filtro-local";
-import { mensajeSinTiposDeDato } from "@/lib/campanas/sistema-opciones";
+import { esOrdenPorCierre, mensajeSinTiposDeDato } from "@/lib/campanas/sistema-opciones";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import BotonCrearCampana from "@/components/campanas/BotonCrearCampana";
@@ -340,9 +340,9 @@ export default function CampanasPage() {
 
       <div role="tablist" aria-label="Secciones de campañas" className="mb-6 flex gap-5 overflow-x-auto border-b border-system-200">
         {([
+          ["todas", "Todas las campañas", filtered.length],
           ["favoritas", "Campañas favoritas", favoritas.length],
           ["paraTi", "Campañas para ti", paraTiVisibles.length],
-          ["todas", "Todas las campañas", filtered.length],
         ] as const).map(([clave, titulo, cantidad]) => (
           <button key={clave} id={`pestana-${clave}`} type="button" role="tab" aria-selected={pestanaActiva === clave} aria-controls={`panel-${clave}`} disabled={(cargando || Boolean(error)) && clave !== "todas"} onClick={() => setPestanaActiva(clave)} className={`shrink-0 border-b-2 px-1 pb-3 text-[14px] font-semibold disabled:opacity-50 ${pestanaActiva === clave ? "border-brand-600 text-brand-700" : "border-transparent text-system-600 hover:text-system-900"}`}>
             {titulo} <span className="ml-1 text-[12px]">({cantidad})</span>
@@ -440,7 +440,7 @@ export default function CampanasPage() {
             return campaign ? (
               <CampaignCard
                 campaign={campaign}
-                mostrarCierre={filtrosParaTi.orden === "vence"}
+                mostrarCierre={esOrdenPorCierre(filtrosParaTi.orden)}
                 compact={!vistaCuadricula}
                 mobileCompact={vistaCuadricula}
                 hrefAlAbrir={`/campanas/${campaign.id}`}
@@ -521,7 +521,7 @@ export default function CampanasPage() {
       ) : (
         <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-3"}>
           {todasPaginadas.map((campaign) => (
-            <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} mostrarCierre={busqueda.orden === "vence"} hrefAlAbrir={`/campanas/${campaign.id}`} />
+            <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} mostrarCierre={esOrdenPorCierre(busqueda.orden)} hrefAlAbrir={`/campanas/${campaign.id}`} />
           ))}
         </div>
       )}

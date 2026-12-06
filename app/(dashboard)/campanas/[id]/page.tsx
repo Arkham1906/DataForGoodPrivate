@@ -34,6 +34,7 @@ import BotonDeIcono, { IconoReportar, IconoCompartir, IconoEstrella } from "@/co
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { AvisoNoEncontrado } from "@/components/ui/AvisoNoEncontrado";
 import { VentanaDeInscripcion } from "@/components/ui/AcuerdosDeAporte";
+import VentanaDeInteres from "@/components/campanas/VentanaDeInteres";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { repartoSugerido } from "@/lib/campanas/reparto-sugerido";
 import { resumenDeCuotaPorTipo } from "@/lib/campanas/cuota-por-tipo";
@@ -59,6 +60,7 @@ export default function CampaignDetailPage() {
   const [motivoDeBaneo, setMotivoDeBaneo] = useState<string | null>(null);
   const [yaReportada, setYaReportada] = useState(false);
   const [inscrito, setInscrito] = useState(false);
+  const [interesSugerido, setInteresSugerido] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // 404: no existe o no la puede ver (lib/campanas/visibilidad.ts).
   const [noEncontrada, setNoEncontrada] = useState(false);
@@ -411,18 +413,9 @@ export default function CampaignDetailPage() {
                 ) : campaign.status === "activa" && !inscrito ? (
                   // Sin inscribirse, "Realizar un aporte" abre la ventana de los acuerdos; al aceptarlos va al
                   // formulario (2026-11-10, a pedido del usuario; antes las casillas iban aquí mismo).
-                  <>
-                    <Button variant="primary" className="w-full" onClick={() => setAceptandoAcuerdos(true)} aria-haspopup="dialog">
-                      Realizar un aporte
-                    </Button>
-                    <VentanaDeInscripcion
-                      abierta={aceptandoAcuerdos}
-                      onCerrar={() => setAceptandoAcuerdos(false)}
-                      campanaId={campaign.id}
-                      onInscrito={() => router.push(`/campanas/${campaign.id}/aportar`)}
-                      proposito={textoDelProposito(campaign.proposito, campaign.propositoOtro)}
-                    />
-                  </>
+                  <Button variant="primary" className="w-full" onClick={() => setAceptandoAcuerdos(true)} aria-haspopup="dialog">
+                    Realizar un aporte
+                  </Button>
                 ) : campaign.status === "activa" ? (
                   <Link href={`/campanas/${campaign.id}/aportar`} className={buttonClasses("primary", "md", "w-full")}>
                     Realizar un aporte
@@ -437,6 +430,26 @@ export default function CampaignDetailPage() {
           </section>
         </div>
       </div>
+      {aceptandoAcuerdos && (
+        <VentanaDeInscripcion
+          abierta
+          onCerrar={() => setAceptandoAcuerdos(false)}
+          campanaId={campaign.id}
+          onInscrito={(interes) => {
+            setAceptandoAcuerdos(false);
+            setInscrito(true);
+            if (interes) setInteresSugerido(interes);
+            else router.push(`/campanas/${campaign.id}/aportar`);
+          }}
+          proposito={textoDelProposito(campaign.proposito, campaign.propositoOtro)}
+        />
+      )}
+      {interesSugerido && (
+        <VentanaDeInteres campanaId={campaign.id} tematica={interesSugerido} onTerminar={() => {
+          setInteresSugerido(null);
+          router.push(`/campanas/${campaign.id}/aportar`);
+        }} />
+      )}
     </div>
   );
 }

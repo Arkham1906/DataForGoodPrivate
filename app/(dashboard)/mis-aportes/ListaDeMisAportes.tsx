@@ -3,7 +3,7 @@
 // Listado global de los aportes del usuario común, sin agruparlos por campaña. Lo monta ./page.tsx, que le pasa en
 // `resumen` el bloque «Cómo calificaron tus aportes» (2026-11-12), armado en el servidor. Desde el 2026-11-28 (a pedido
 // del usuario) los aportes van separados por estado en pestañas (ui/PestanasDeEstado; PESTANAS_DE_ESTADO): se ve una
-// a la vez, con su número; la elegida queda en la URL (?estado=) y, sin ella, abre la primera que tiene aportes. Las
+// a la vez, con su número; la elegida queda en la URL (?estado=) y, sin ella, abre «Todos los aportes». Las
 // pestañas reemplazan el filtro "Estado"; los demás filtros y el orden se aplican dentro de cada una.
 
 import { ListadoDeAportes, SelectorDeVistaAportes, useVistaDeAportes } from "@/components/aportes/ListadoDeAportes";
@@ -13,10 +13,10 @@ import Button from "@/components/ui/Button";
 import PestanasDeEstado, { guardarPestanaEnLaUrl, idDePestana } from "@/components/ui/PestanasDeEstado";
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
 import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
-import ButtonLink from "@/components/ui/ButtonLink";
 import { EsqueletoDeFiltros, EsqueletoDeFilas, EsqueletoDeTarjetas } from "@/components/ui/Esqueletos";
 import { BASE_PATH } from "@/lib/base-path";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
+import { coincideConLaBusqueda, normalizarParaBuscar } from "@/lib/filtros-en-la-url";
 import type { Contribution, DataType } from "@/types";
 
 const TIPOS: { value: DataType; label: string }[] = [
@@ -24,7 +24,7 @@ const TIPOS: { value: DataType; label: string }[] = [
   { value: "audio", label: "Audio" }, { value: "documento", label: "Archivo" },
 ];
 
-type EstadoDePestana = "rechazado" | "pendiente" | "aceptado";
+type EstadoDePestana = "todos" | "rechazado" | "pendiente" | "aceptado";
 
 /** Pestañas, en el orden que pidió el usuario. "En revisión" junta pendiente y espera_final. */
 const PESTANAS_DE_ESTADO: {
@@ -35,6 +35,13 @@ const PESTANAS_DE_ESTADO: {
   descripcion: string;
   vacia: string;
 }[] = [
+  {
+    estado: "todos",
+    clave: "todos",
+    titulo: "Todos los aportes",
+    descripcion: "Abre un aporte para ver su estado y sus detalles.",
+    vacia: "Todavía no has enviado aportes.",
+  },
   {
     estado: "rechazado",
     clave: "rechazados",
@@ -67,17 +74,23 @@ const ORDENES = [
 ];
 
 type CamposDeFiltrosProps = {
+  busqueda: string; onBusqueda: (value: string) => void;
   tipo: string; campanaId: string; tematica: string;
   campanas: [string, string][]; tematicas: string[];
   onTipo: (value: string) => void; onCampana: (value: string) => void; onTematica: (value: string) => void;
 };
 
 function CamposDeFiltros({
+  busqueda, onBusqueda,
   tipo, campanaId, tematica, campanas, tematicas,
   onTipo, onCampana, onTematica,
 }: CamposDeFiltrosProps) {
   const clase = "min-h-[38px] w-full rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
   return <>
+    <label className="min-w-0 flex-[1.4]">
+      <span className="sr-only">Buscar aportes</span>
+      <input type="search" value={busqueda} onChange={(evento) => onBusqueda(evento.target.value)} placeholder="Buscar por campaña o descripción" className={clase} />
+    </label>
     <label className="min-w-0 flex-1"><span className="sr-only">Tipo de dato</span><select aria-label="Tipo de dato" value={tipo} onChange={(event) => onTipo(event.target.value)} className={clase}><option value="">Tipo de dato: todos</option>{TIPOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
     <label className="min-w-0 flex-1"><span className="sr-only">Campaña participada</span><select aria-label="Campaña participada" value={campanaId} onChange={(event) => onCampana(event.target.value)} className={clase}><option value="">Campaña: todas</option>{campanas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</select></label>
     <label className="min-w-0 flex-1"><span className="sr-only">Temática</span><select aria-label="Temática" value={tematica} onChange={(event) => onTematica(event.target.value)} className={clase}><option value="">Temática: todas</option>{tematicas.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
@@ -91,6 +104,7 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
   const [tipo, setTipo] = useState("");
   const [campanaId, setCampanaId] = useState("");
   const [tematica, setTematica] = useState("");
+  const [busqueda, setBusqueda] = useState("");
   const parametros = useSearchParams();
   const [pestanaElegida, setPestanaElegida] = useState<EstadoDePestana | null>(
     () => PESTANAS_DE_ESTADO.find((p) => p.clave === parametros.get("estado"))?.estado ?? null,
@@ -121,18 +135,19 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
 
   const tematicas = Array.from(new Set(items.map((item) => item.campaignTematica).filter((tema): tema is string => Boolean(tema)))).sort((a, b) => a.localeCompare(b, "es"));
   const campanas = Array.from(new Map(items.map((item) => [item.campaignId, item.campaignName])).entries()).sort((a, b) => a[1].localeCompare(b[1], "es"));
-  const filtrados = items.filter((item) => {
-    return (!tipo || item.fileType === tipo) && (!campanaId || item.campaignId === campanaId) && (!tematica || item.campaignTematica === tematica);
-  }).sort((a, b) => orden === "antiguos" ? new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime() : new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
-  const hayFiltros = Boolean(tipo || campanaId || tematica || orden !== "recientes");
+  const consulta = normalizarParaBuscar(busqueda);
+  const filtrados = items.filter((item) =>
+    (!tipo || item.fileType === tipo) &&
+    (!campanaId || item.campaignId === campanaId) &&
+    (!tematica || item.campaignTematica === tematica) &&
+    coincideConLaBusqueda(consulta, item.campaignName, item.description, item.campaignTematica, item.id),
+  ).sort((a, b) => orden === "antiguos" ? new Date(a.submittedAt).getTime() - new Date(b.submittedAt).getTime() : new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime());
+  const hayFiltrosDeLista = Boolean(consulta || tipo || campanaId || tematica);
+  const hayFiltros = hayFiltrosDeLista || orden !== "recientes";
   const porPestana = Object.fromEntries(
-    PESTANAS_DE_ESTADO.map((p) => [p.estado, filtrados.filter((item) => pestanaDe(item.status) === p.estado)]),
+    PESTANAS_DE_ESTADO.map((p) => [p.estado, p.estado === "todos" ? filtrados : filtrados.filter((item) => pestanaDe(item.status) === p.estado)]),
   ) as Record<EstadoDePestana, Contribution[]>;
-  // Sin ?estado=, la primera pestaña que tiene aportes (sin filtros, para que no salte al filtrar).
-  const pestana =
-    pestanaElegida ??
-    PESTANAS_DE_ESTADO.find((p) => items.some((item) => pestanaDe(item.status) === p.estado))?.estado ??
-    PESTANAS_DE_ESTADO[0].estado;
+  const pestana = pestanaElegida ?? "todos";
   const actual = PESTANAS_DE_ESTADO.find((p) => p.estado === pestana)!;
   const aportesDePestana = porPestana[pestana];
   const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportesDePestana.length / ELEMENTOS_POR_PAGINA)));
@@ -144,7 +159,7 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
   }
 
   function limpiarFiltros() {
-    setTipo(""); setCampanaId(""); setTematica(""); setOrden("recientes"); setPagina(1);
+    setBusqueda(""); setTipo(""); setCampanaId(""); setTematica(""); setOrden("recientes"); setPagina(1);
   }
 
   function elegirPestana(clave: string) {
@@ -156,7 +171,8 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
   }
 
   const propsDeFiltros = {
-    tipo, campanaId, tematica, campanas, tematicas,
+    busqueda, tipo, campanaId, tematica, campanas, tematicas,
+    onBusqueda: (valor: string) => { setBusqueda(valor); setPagina(1); },
     onTipo: (valor: string) => { setTipo(valor); setPagina(1); },
     onCampana: (valor: string) => { setCampanaId(valor); setPagina(1); },
     onTematica: (valor: string) => { setTematica(valor); setPagina(1); },
@@ -164,9 +180,9 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
 
 
   return <div>
-    <div className="mb-6 flex items-start justify-between gap-4 max-md:mb-4 max-md:gap-3">
-      <div><h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Mis aportes</h1><p className="mt-1 text-[13px] text-system-600">Todos tus aportes, en pestañas por estado (rechazados, en revisión y aceptados), con filtros por tipo de dato, campaña y temática.</p></div>
-      <ButtonLink href="/campanas" variant="primary" size="sm" className="whitespace-nowrap max-md:px-2.5 max-md:py-1.5 max-md:text-[11.5px]">Explorar campañas</ButtonLink>
+    <div className="mb-6 max-md:mb-4">
+      <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Mis aportes</h1>
+      <p className="mt-1 text-[13px] text-system-600">Todos tus aportes, en pestañas por estado (rechazados, en revisión y aceptados), con filtros por tipo de dato, campaña y temática.</p>
     </div>
 
     {resumen && <div className="mb-6 max-md:mb-4">{resumen}</div>}
@@ -178,7 +194,7 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
       // cambiado por el texto "Cargando tus aportes…"). Sin texto, tampoco para el lector de pantalla (decisión del
       // usuario el mismo día, a diferencia de los demás esqueletos): es solo decorativo.
       <div aria-hidden="true">
-        <EsqueletoDeFiltros cantidad={3} />
+        <EsqueletoDeFiltros cantidad={4} />
         {vistaCuadricula ? <EsqueletoDeTarjetas cantidad={8} columnas={4} /> : <EsqueletoDeFilas cantidad={8} />}
       </div>
     ) :items.length === 0 ? <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">Todavía no has enviado aportes. Explora una campaña para empezar a participar.</p> : <>
@@ -207,7 +223,7 @@ export default function ListaDeMisAportes({ resumen }: { resumen?: ReactNode }) 
         </div>
         {aportesDePestana.length > 0 ? <><ListadoDeAportes items={aportesPaginados} /><PaginacionDeCampanas pagina={paginaActual} total={aportesDePestana.length} alCambiar={setPagina} nombre="mis aportes" /></> : (
           <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">
-            {tipo || campanaId || tematica ? "Ninguno de este estado coincide con los filtros." : actual.vacia}
+            {hayFiltrosDeLista ? "Ningún aporte coincide con los filtros." : actual.vacia}
           </p>
         )}
       </div>

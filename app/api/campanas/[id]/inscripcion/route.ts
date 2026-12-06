@@ -4,7 +4,7 @@
 
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
-import { inscribir } from "@/lib/campanas/inscripciones";
+import { agregarInteresDeLaInscripcion, inscribir, sugerirInteresDeLaCampana } from "@/lib/campanas/inscripciones";
 import { SIN_ROL_DE_APORTADOR, puedeAportar } from "@/lib/usuarios/rol-asignable";
 
 // POST { aceptaUso: "si", confirmaContenido: "si" }: campaña activa o pausada, sin ser su creador ni estar baneado.
@@ -29,9 +29,38 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     });
     if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: resultado.status });
 
-    return NextResponse.json({ message: "Te inscribiste a la campaña", data: { inscrito: true } });
+    const interesSugerido = await sugerirInteresDeLaCampana(resultado.tematica, user.intereses).catch((error) => {
+      console.error("Error al consultar la temática de la inscripción", error);
+      return null;
+    });
+    return NextResponse.json({ message: "Te inscribiste a la campaña", data: { inscrito: true, interesSugerido } });
   } catch (error) {
     console.error("Error inscribiendo a una campaña", error);
     return NextResponse.json({ error: "No se pudo completar la inscripción" }, { status: 500 });
+  }
+}
+
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  try {
+    const user = await getSessionUser();
+    if (!user) return NextResponse.json({ error: "Debes iniciar sesión" }, { status: 401 });
+
+    const { id } = await context.params;
+    const campanaId = Number(id);
+    if (!Number.isInteger(campanaId) || campanaId <= 0) {
+      return NextResponse.json({ error: "El id de la campaña es inválido" }, { status: 400 });
+    }
+
+    const body = await request.json().catch(() => null);
+    if (typeof body?.tematica !== "string" || !body.tematica.trim()) {
+      return NextResponse.json({ error: "Indica la temática que quieres agregar" }, { status: 400 });
+    }
+
+    const resultado = await agregarInteresDeLaInscripcion(campanaId, user.id, body.tematica);
+    if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: resultado.status });
+    return NextResponse.json({ data: { agregada: true } });
+  } catch (error) {
+    console.error("Error agregando la temática de la campaña a intereses", error);
+    return NextResponse.json({ error: "No se pudo agregar la temática a tus intereses." }, { status: 500 });
   }
 }

@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import PublicHeader from "@/components/layout/PublicHeader";
 import PublicFooter from "@/components/layout/PublicFooter";
 import EncabezadoPublico from "@/components/layout/EncabezadoPublico";
-import FranjaDeCampo from "@/components/landing/FranjaDeCampo";
+import FranjaDeBusqueda from "@/components/landing/FranjaDeBusqueda";
 import TarjetaDeConjunto from "@/components/landing/TarjetaDeConjunto";
 import { ETIQUETA_DE_FILTRO, FILA_DE_FILTROS, claseDeContador, claseDeFiltro, claseDeOrden } from "@/components/landing/estilos";
 import ActualizacionEnVivo from "@/components/layout/ActualizacionEnVivo";
@@ -39,8 +39,11 @@ const nf = new Intl.NumberFormat("es-MX");
 
 const ORDENES: { valor: OpenDataOrder; etiqueta: string }[] = [
   { valor: "recientes", etiqueta: "Recién cerrados" },
+  { valor: "antiguos", etiqueta: "Cerrados hace más tiempo" },
   { valor: "cobertura", etiqueta: "Mayor cobertura" },
+  { valor: "menor_cobertura", etiqueta: "Menor cobertura" },
   { valor: "descargas", etiqueta: "Más descargados" },
+  { valor: "menos_descargas", etiqueta: "Menos descargados" },
 ];
 const ORDENES_VALIDOS = new Set(ORDENES.map((o) => o.valor));
 
@@ -103,23 +106,21 @@ export default async function CatalogoDeDatosPage({
           </EncabezadoPublico>
         </div>
 
-        <FranjaDeCampo style={retraso(240)} className="landing-entrada mt-10">
-          <div className="relative mx-auto max-w-[680px] px-6 py-9">
-            <form className="rounded-[18px] bg-white p-2 shadow-sm" action={`${BASE_PATH}/datos`} method="get">
-              {orden !== "recientes" && <input type="hidden" name="orden" value={orden} />}
-              {tematica && <input type="hidden" name="tematica" value={tematica} />}
-              {locationState && <input type="hidden" name="estado" value={locationState} />}
-              {tipo && <input type="hidden" name="tipo" value={tipo} />}
-              <Input
-                type="search"
-                name="q"
-                defaultValue={q ?? ""}
-                aria-label="Buscar conjuntos de datos"
-                placeholder="Buscar por tema, organización o municipio"
-              />
-            </form>
-          </div>
-        </FranjaDeCampo>
+        <FranjaDeBusqueda>
+          <form role="search" action={`${BASE_PATH}/datos`} method="get">
+            {orden !== "recientes" && <input type="hidden" name="orden" value={orden} />}
+            {tematica && <input type="hidden" name="tematica" value={tematica} />}
+            {locationState && <input type="hidden" name="estado" value={locationState} />}
+            {tipo && <input type="hidden" name="tipo" value={tipo} />}
+            <Input
+              type="search"
+              name="q"
+              defaultValue={q ?? ""}
+              aria-label="Buscar conjuntos de datos"
+              placeholder="Buscar por tema, organización o municipio"
+            />
+          </form>
+        </FranjaDeBusqueda>
 
         <div className="mx-auto mt-10 grid max-w-[1180px] grid-cols-1 gap-8 px-6 pb-24 md:grid-cols-[220px_1fr]">
           <aside style={retraso(320)} className="landing-entrada flex flex-col gap-6">

@@ -10,8 +10,58 @@ import { registrarAuditoria } from "@/lib/auditoria";
 import { errorDeConsentimiento } from "@/lib/aportes/consentimiento";
 import { estaBaneadoDeCampana } from "@/lib/campanas/baneos";
 import { actualizarMisiones } from "@/lib/gamificacion/misiones";
+import { claveDeTematica, MAXIMO_DE_INTERESES } from "@/lib/tematicas/analizar";
+import { resolverIntereses } from "@/lib/tematicas/catalogo";
+import { tematicaDeCampana } from "@/lib/supervision/por-supervisar";
 
-export type ResultadoDeInscripcion = { ok: true } | { ok: false; status: 400 | 403 | 404; error: string };
+export type ResultadoDeInscripcion = { ok: true; tematica: string } | { ok: false; status: 400 | 403 | 404; error: string };
+
+function incluyeInteres(intereses: string[], tematica: string): boolean {
+  const clave = claveDeTematica(tematica);
+  return intereses.some((nombre) => claveDeTematica(nombre) === clave);
+}
+
+async function interesDelCatalogo(tematica: string): Promise<string | null> {
+  const resultado = await resolverIntereses([tematica]);
+  return resultado.ok ? resultado.intereses[0] ?? null : null;
+}
+
+export async function sugerirInteresDeLaCampana(tematica: string, intereses: string[]): Promise<string | null> {
+  if (!tematica || intereses.length >= MAXIMO_DE_INTERESES || incluyeInteres(intereses, tematica)) return null;
+  return interesDelCatalogo(tematica);
+}
+
+/** Agrega únicamente la temática de la campaña en la que la persona ya aceptó los acuerdos. */
+export async function agregarInteresDeLaInscripcion(campanaId: number, usuarioId: number, tematicaElegida: string) {
+  const { rows } = await pool.query<{ tematica: string; tag?: string; intereses: string[] }>(
+    `SELECT c.tematica, c.tag, u.intereses
+     FROM campana_inscripciones i JOIN campanas c ON c.id = i.campana_id
+     JOIN usuarios u ON u.id = i.usuario_id
+     WHERE i.campana_id = $1 AND i.usuario_id = $2`,
+    [campanaId, usuarioId],
+  );
+  const inscrita = rows[0];
+  if (!inscrita) return { ok: false, status: 403, error: "Primero acepta los acuerdos de la campaña." } as const;
+
+  const tematica = tematicaDeCampana(inscrita);
+  if (claveDeTematica(tematica) !== claveDeTematica(tematicaElegida)) {
+    return { ok: false, status: 409, error: "La temática de la campaña cambió." } as const;
+  }
+  if (incluyeInteres(inscrita.intereses, tematica)) return { ok: true } as const;
+  const nombre = await interesDelCatalogo(tematica);
+  if (!nombre) return { ok: false, status: 409, error: "Esta temática ya no está disponible para agregarla." } as const;
+
+  const guardada = await pool.query(
+    `UPDATE usuarios SET intereses = intereses || to_jsonb($2::text), updated_at = NOW()
+     WHERE id = $1 AND NOT (intereses ? $2) AND jsonb_array_length(intereses) < $3`,
+    [usuarioId, nombre, MAXIMO_DE_INTERESES],
+  );
+  if (guardada.rowCount) return { ok: true } as const;
+
+  const perfil = await pool.query<{ intereses: string[] }>(`SELECT intereses FROM usuarios WHERE id = $1`, [usuarioId]);
+  if (incluyeInteres(perfil.rows[0]?.intereses ?? [], nombre)) return { ok: true } as const;
+  return { ok: false, status: 409, error: `Puedes guardar hasta ${MAXIMO_DE_INTERESES} intereses.` } as const;
+}
 
 /** Hora en que la persona aceptó los acuerdos de la campaña, o null si no está inscrita. */
 export async function inscripcionDe(campanaId: number | string, usuarioId: number | string): Promise<Date | null> {
@@ -31,8 +81,8 @@ export async function inscribir(entrada: {
   const error = errorDeConsentimiento(entrada.acuerdos);
   if (error) return { ok: false, status: 400, error };
 
-  const { rows } = await pool.query<{ creator_id: number; status: string }>(
-    `SELECT creator_id, status FROM campanas WHERE id = $1`,
+  const { rows } = await pool.query<{ creator_id: number; status: string; tematica: string; tag?: string }>(
+    `SELECT creator_id, status, tematica, tag FROM campanas WHERE id = $1`,
     [entrada.campanaId],
   );
   const campana = rows[0];
@@ -59,5 +109,5 @@ export async function inscribir(entrada: {
     });
     await actualizarMisiones(entrada.usuarioId, [], { presente: true });
   }
-  return { ok: true };
+  return { ok: true, tematica: tematicaDeCampana(campana) };
 }

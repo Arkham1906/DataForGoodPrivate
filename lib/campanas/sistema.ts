@@ -106,12 +106,13 @@ export type FiltrosDeCampanas = {
 };
 
 const ORDEN_SQL: Record<string, string> = {
-  participantes: "participantes DESC, id DESC",
+  antiguas: "created_at ASC NULLS LAST, id ASC",
   aportes: "aportes DESC, id DESC",
   avance: "CASE WHEN goal_contributions > 0 THEN aprobados::float / goal_contributions ELSE 0 END DESC, id DESC",
   menor_avance: "CASE WHEN goal_contributions > 0 THEN aprobados::float / goal_contributions ELSE 0 END ASC, id DESC",
   menos_aportes: "aportes ASC, id DESC",
   vence: "end_date ASC NULLS LAST, id DESC",
+  vence_despues: "end_date DESC NULLS LAST, id DESC",
 };
 
 /** Filtrado, orden y paginación en SQL. */
@@ -153,7 +154,7 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
   }
 
   const where = `WHERE ${condiciones.join(" AND ")}`;
-  const orden = ORDEN_SQL[f.orden ?? ""] ?? "created_at DESC, id DESC";
+  const orden = f.orden && Object.hasOwn(ORDEN_SQL, f.orden) ? ORDEN_SQL[f.orden] : "created_at DESC, id DESC";
   const pagina = Math.max(1, f.pagina ?? 1);
 
   const result = await pool.query(

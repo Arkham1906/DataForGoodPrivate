@@ -21,7 +21,6 @@ type CampanaFiltrable = {
   dataTypes?: string[];
   /** Subtemáticas (2026-10-27). */
   etiquetas?: { nombre: string }[];
-  participants?: number;
   currentContributions?: number;
   approvedContributions?: number;
   goalContributions?: number;
@@ -43,18 +42,20 @@ function avance(c: CampanaFiltrable) {
   return meta > 0 ? Number(c.approvedContributions ?? 0) / meta : 0;
 }
 
+function compararCierre(a: CampanaFiltrable, b: CampanaFiltrable, direccion: 1 | -1) {
+  // Las que no tienen fecha de cierre van al final en ambos sentidos.
+  if (!a.endDate || !b.endDate) return a.endDate ? -1 : b.endDate ? 1 : 0;
+  return direccion * a.endDate.localeCompare(b.endDate);
+}
+
 // Mismos órdenes que ORDEN_SQL de ./sistema.ts; el desempate es el id más alto.
 const COMPARADORES: Record<string, (a: CampanaFiltrable, b: CampanaFiltrable) => number> = {
-  participantes: (a, b) => Number(b.participants ?? 0) - Number(a.participants ?? 0),
   aportes: (a, b) => Number(b.currentContributions ?? 0) - Number(a.currentContributions ?? 0),
   avance: (a, b) => avance(b) - avance(a),
   menor_avance: (a, b) => avance(a) - avance(b),
   menos_aportes: (a, b) => Number(a.currentContributions ?? 0) - Number(b.currentContributions ?? 0),
-  // Las que no tienen fecha de cierre van al final.
-  vence: (a, b) => {
-    if (!a.endDate || !b.endDate) return a.endDate ? -1 : b.endDate ? 1 : 0;
-    return a.endDate < b.endDate ? -1 : a.endDate > b.endDate ? 1 : 0;
-  },
+  vence: (a, b) => compararCierre(a, b, 1),
+  vence_despues: (a, b) => compararCierre(a, b, -1),
 };
 
 /**
@@ -85,9 +86,10 @@ export function filtrarCampanas<T extends CampanaFiltrable>(
     );
   });
 
+  if (filtros.orden === "antiguas") return resultado.reverse();
+  if (!Object.hasOwn(COMPARADORES, filtros.orden)) return resultado;
   const comparar = COMPARADORES[filtros.orden];
-  if (!comparar) return resultado;
-  return [...resultado].sort((a, b) => comparar(a, b) || Number(b.id) - Number(a.id));
+  return resultado.sort((a, b) => comparar(a, b) || Number(b.id) - Number(a.id));
 }
 
 /**

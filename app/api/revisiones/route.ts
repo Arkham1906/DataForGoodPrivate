@@ -22,13 +22,12 @@ export async function GET() {
               -- esperan al creador; los aportes propios también quedan fuera del conteo.
               (SELECT COUNT(*)::int FROM aportes a
                WHERE a.campaign_id = c.id AND a.status = 'pendiente'
-                 AND a.user_id IS DISTINCT FROM cr.usuario_id) AS por_revisar,
-              cr.aceptado_en
+                 AND a.user_id IS DISTINCT FROM cr.usuario_id) AS por_revisar
        FROM campana_revisores cr
        JOIN campanas c ON c.id = cr.campana_id
        LEFT JOIN campana_estadisticas est ON est.campana_id = c.id
        WHERE cr.usuario_id = $1 AND cr.estado = 'aceptado'
-       ORDER BY cr.aceptado_en DESC`,
+       ORDER BY c.created_at DESC NULLS LAST, c.id DESC`,
       [user.id]
     );
 

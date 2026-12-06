@@ -1,6 +1,6 @@
 // Esqueleto mientras el servidor arma /mis-aportes (Next lo muestra solo; ver ui/Esqueletos). 2026-11-13, a pedido
 // del usuario: desde que la página pasó a servidor (calificaciones y mapa de aportes de Andrey) no se veía nada
-// mientras cargaba. Imita la pantalla: encabezado con "Explorar campañas", «Cómo calificaron tus aportes», «Tu mapa
+// mientras cargaba. Imita la pantalla: encabezado, «Cómo calificaron tus aportes», «Tu mapa
 // de aportes», los filtros y la lista. Después, mientras la lista (cliente) trae los aportes, ListaDeMisAportes
 // muestra su propio esqueleto de filtros y aportes. Los dos van sin el texto "Cargando…" (ni oculto).
 
@@ -21,7 +21,7 @@ export default function Loading() {
   return (
     // Sin texto, tampoco para el lector de pantalla (decisión del usuario, 2026-11-13): solo el esqueleto, decorativo.
     <div aria-hidden="true">
-      <EsqueletoDeEncabezado conBoton />
+      <EsqueletoDeEncabezado />
       <div className="mb-6 flex flex-col gap-5 max-md:mb-4 max-md:gap-4">
         <Recuadro alto="h-24" />
         <Recuadro alto="h-64 max-md:h-40" />

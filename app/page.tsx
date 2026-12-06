@@ -13,7 +13,7 @@ import ButtonLink from "@/components/ui/ButtonLink";
 import ContadorAnimado from "@/components/ui/ContadorAnimado";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { BASE_PATH } from "@/lib/base-path";
-import FranjaDeCampo from "@/components/landing/FranjaDeCampo";
+import BuscadorDeCampanas from "@/components/landing/BuscadorDeCampanas";
 import TarjetaDeConjunto from "@/components/landing/TarjetaDeConjunto";
 import PalabraRotativa from "@/components/landing/PalabraRotativa";
 import CampanasDestacadas, { type CampanaDePortada } from "@/components/landing/CampanasDestacadas";
@@ -268,38 +268,36 @@ export default async function LandingPage() {
             </div>
           </div>
 
-          <FranjaDeCampo style={retraso(360)} className="landing-entrada mt-12 min-h-[260px] md:min-h-[300px]">
-            {campanasDestacadas.length > 0 && (
-              <section aria-labelledby="campanas-mas-participacion" className={`${ANCHO} relative py-6 text-left md:py-8`}>
-                <h2 id="campanas-mas-participacion" className="text-xl font-semibold tracking-tight text-system-900 md:text-2xl">
-                  Campañas con más participación
-                </h2>
-                <ol className="-mx-2 mt-2 flex snap-x snap-proximity gap-3 overflow-x-auto p-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
-                  {campanasDestacadas.map((c) => (
-                    <li key={c.id} className="w-[78%] max-w-64 shrink-0 snap-center sm:w-56 lg:w-auto lg:min-w-0">
-                      <Link href={`/campanas/${c.id}`} className="landing-tarjeta flex h-full flex-col rounded-[18px] bg-white p-3 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-                        <div className="h-24 overflow-hidden rounded-lg bg-system-100">
-                          {/* eslint-disable-next-line @next/next/no-img-element -- el banner conserva el encuadre elegido para la campaña. */}
-                          <img
-                            src={`${BASE_PATH}/api/campanas/${c.id}/banner?v=${encodeURIComponent(c.bannerVersion ?? "")}`}
-                            alt=""
-                            className="h-full w-full object-cover"
-                            style={{ objectPosition: `${c.bannerPositionX}% ${c.bannerPositionY}%`, transform: `scale(${c.bannerScale})` }}
-                          />
-                        </div>
-                        <h3 className="mt-3 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-system-900">{c.name}</h3>
-                        <p className="mt-1 text-[12px] text-system-600">{c.cierre ? `Cierra el ${c.cierre}` : "Sin fecha de cierre"}</p>
-                        <div className="mt-auto pt-3">
-                          <p className="mb-1 text-[12px] text-system-600">Meta de aportes</p>
-                          <ProgressBar pct={c.pct} tone="ok" conPorcentaje />
-                        </div>
-                      </Link>
-                    </li>
-                  ))}
-                </ol>
-              </section>
-            )}
-          </FranjaDeCampo>
+          <BuscadorDeCampanas destacadas={campanasDestacadas.length > 0 && (
+            <section aria-labelledby="campanas-mas-participacion" className={`${ANCHO} relative py-6 text-left md:py-8`}>
+              <h2 id="campanas-mas-participacion" className="text-xl font-semibold tracking-tight text-system-900 md:text-2xl">
+                Campañas con más participación
+              </h2>
+              <ol className="-mx-2 mt-2 flex snap-x snap-proximity gap-3 overflow-x-auto p-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
+                {campanasDestacadas.map((c) => (
+                  <li key={c.id} className="w-[78%] max-w-64 shrink-0 snap-center sm:w-56 lg:w-auto lg:min-w-0">
+                    <Link href={`/campanas/${c.id}`} className="landing-tarjeta flex h-full flex-col rounded-[18px] bg-white p-3 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                      <div className="h-24 overflow-hidden rounded-lg bg-system-100">
+                        {/* eslint-disable-next-line @next/next/no-img-element -- el banner conserva el encuadre elegido para la campaña. */}
+                        <img
+                          src={`${BASE_PATH}/api/campanas/${c.id}/banner?v=${encodeURIComponent(c.bannerVersion ?? "")}`}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          style={{ objectPosition: `${c.bannerPositionX}% ${c.bannerPositionY}%`, transform: `scale(${c.bannerScale})` }}
+                        />
+                      </div>
+                      <h3 className="mt-3 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-system-900">{c.name}</h3>
+                      <p className="mt-1 text-[12px] text-system-600">{c.cierre ? `Cierra el ${c.cierre}` : "Sin fecha de cierre"}</p>
+                      <div className="mt-auto pt-3">
+                        <p className="mb-1 text-[12px] text-system-600">Meta de aportes</p>
+                        <ProgressBar pct={c.pct} tone="ok" conPorcentaje />
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )} />
         </section>
 
         <section aria-label="La plataforma en cifras" className={`${ANCHO} py-12`}>

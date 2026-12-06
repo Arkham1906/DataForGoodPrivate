@@ -4,7 +4,7 @@
 // tiene, las celebraciones lo reciben para sus textos (RF-GAM-119). La usan el layout de (dashboard) y las pantallas
 // públicas que, si hay sesión, deben verse igual que el resto de la app (hoy ninguna: /leaderboard pasó a /progreso/leaderboard el 2026-11-09).
 // Server Component: no valida la sesión, recibe el usuario ya validado por quien lo llama.
-// Calcula aquí el total de pendientes y el potenciador activo (lib/gamificacion/inventario.ts): se actualizan con cada router.refresh de
+// Calcula los conteos de pendientes y el potenciador activo (lib/gamificacion/inventario.ts): se actualizan con cada router.refresh de
 // ActualizacionEnVivo.
 
 import type { ReactNode } from "react";
@@ -23,7 +23,7 @@ import VentanaDeEnfoque from "@/components/gamificacion/enfoque/VentanaDeEnfoque
 import ChipDelReto from "@/components/gamificacion/reto/ChipDelReto";
 
 export default async function ShellDeUsuario({ usuario, children }: { usuario: SessionUser; children: ReactNode }) {
-  // El mismo total alimenta el menú lateral y el botón de la barra superior.
+  // Ambos controles de pendientes se alimentan de la misma consulta.
   const [pendientes, potenciadores, enfoque] = await Promise.all([
     contarPendientesParaUsuario(usuario),
     obtenerPotenciadores(usuario.id),
@@ -35,9 +35,9 @@ export default async function ShellDeUsuario({ usuario, children }: { usuario: S
       <ActualizacionEnVivo />
       <DetectorDeUbicacion />
       {enfoque.opciones ? <VentanaDeEnfoque opciones={enfoque.opciones} /> : <Celebraciones enfoque={enfoque.clave} />}
-      <TopBar usuario={usuario} pendientes={pendientes} />
+      <TopBar usuario={usuario} pendientes={pendientes.total} />
       <div className="dashboard-shell flex w-full min-w-0 max-w-full overflow-x-clip">
-        <SidebarNav usuario={usuario} pendientes={pendientes} potenciadores={potenciadores} />
+        <SidebarNav usuario={usuario} pendientes={pendientes.categorias} potenciadores={potenciadores} />
         <main id="contenido" className="w-full min-w-0 max-w-full flex-1 overflow-x-clip">
           <div className="dashboard-content mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
             {children}

@@ -1,10 +1,9 @@
 "use client";
 
 // Pantalla /mis-campanas: campañas que creaste. Desde el 2026-11-28 (a pedido del usuario, "lo mismo que en Mis
-// aportes") van separadas por estado en pestañas (ui/PestanasDeEstado; PESTANAS_DE_CAMPANA): salen las siete siempre,
-// también vacías; la elegida va en ?estado= y, sin ella, abre la primera que tiene campañas. Reemplazan los estados del select
-// "Mostrar", que queda con "Próximas a finalizar" solo en Activas y Pausadas; búsqueda, temática, subtemática y orden
-// se aplican dentro de la pestaña.
+// aportes") van separadas por estado en pestañas (ui/PestanasDeEstado; PESTANAS_DE_CAMPANA), también vacías.
+// La elegida va en ?estado= y, sin ella, abre «Todas las campañas». Las pestañas reemplazan los estados del select
+// "Mostrar" filtra por fecha de cierre prevista. Búsqueda, temática, subtemática, tipo de dato y orden están en todas las pestañas.
 // Componente cliente. Datos: GET /api/campanas?mine=true.
 // Acciones secundarias en "Más", con PATCH /api/campanas/[id] { status }: "Pausar" (activa → pausada),
 // "Reanudar" (pausada → activa; no si la pausó la supervisión, que se muestra con su motivo)
@@ -36,7 +35,7 @@ import CompartirCampana from "@/app/(dashboard)/campanas/[id]/compartir";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import { resumenDeIncentivos } from "@/lib/campanas/especial-reglas";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
-import { fechaDDMMAAAA, inicioEnElFuturo, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
+import { fechaDDMMAAAA, hoyEnTepic, inicioEnElFuturo, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
 import { textoDeDatosAbiertos } from "@/lib/campanas/datos-abiertos";
 import { MAX_CAMPANAS_EN_REVISION } from "@/lib/campanas/cola-de-revision";
@@ -90,10 +89,9 @@ const labels: Record<CampaignStatus, string> = {
   rechazada: "Rechazada",
 };
 
-/** "Próximas a finalizar" (activas o pausadas con 0 a 5 días): solo en las pestañas de esos estados. */
 const FILTROS_DENTRO_DE_LA_PESTANA = [
   { valor: "todas", etiqueta: "Mostrar: todas" },
-  { valor: "proximas", etiqueta: "Próximas a finalizar" },
+  { valor: "proximas", etiqueta: "Cierre en los próximos 5 días" },
 ];
 
 /**
@@ -102,13 +100,14 @@ const FILTROS_DENTRO_DE_LA_PESTANA = [
  * rechazada, gris oscuro finalizada y un aro gris (sin relleno) el borrador, que aún no es nada.
  */
 const PESTANAS_DE_CAMPANA: {
-  estado: CampaignStatus;
+  estado: CampaignStatus | "todas";
   clave: string;
   titulo: string;
   descripcion: string;
   vacia: string;
-  punto: string;
+  punto?: string;
 }[] = [
+  { estado: "todas", clave: "todas", titulo: "Todas las campañas", descripcion: "Abre una campaña para consultar sus detalles.", vacia: "Todavía no has creado campañas." },
   { estado: "activa", clave: "activas", titulo: "Activas", descripcion: "Reciben aportes ahora.", vacia: "No tienes campañas activas.", punto: "bg-success-500" },
   { estado: "pausada", clave: "pausadas", titulo: "Pausadas", descripcion: "No reciben aportes hasta que se reanuden.", vacia: "No tienes campañas pausadas.", punto: "bg-warning-500" },
   { estado: "aceptada", clave: "aceptadas", titulo: "Aceptadas", descripcion: "La supervisión las aceptó: empiezan en su fecha de inicio o cuando las actives.", vacia: "No tienes campañas aceptadas.", punto: "bg-brand-700" },
@@ -153,15 +152,6 @@ function IconoDeAccion({ tipo }: { tipo: TipoDeIconoDeAccion }) {
         </>
       )}
     </svg>
-  );
-}
-
-function estaProximaAFinalizar(campaign: Campaign): boolean {
-  return (
-    (campaign.status === "activa" || campaign.status === "pausada") &&
-    campaign.daysRemaining !== null &&
-    campaign.daysRemaining >= 0 &&
-    campaign.daysRemaining <= 5
   );
 }
 
@@ -258,21 +248,17 @@ export default function MisCampanasPage() {
   }, [recarga]);
 
   const tematicas = [...new Set(campaigns.map(tematicaDe).filter(Boolean))].sort((a, b) => a.localeCompare(b, "es"));
-  // Las siete siempre (2026-11-28, a pedido del usuario: también las vacías). Sin ?estado=, la primera que tiene campañas.
   const pestanas = PESTANAS_DE_CAMPANA;
-  const actual =
-    pestanas.find((p) => p.clave === pestanaElegida) ??
-    pestanas.find((p) => campaigns.some((c) => c.status === p.estado)) ??
-    pestanas[0];
-  const conProximas = actual.estado === "activa" || actual.estado === "pausada";
-  const delEstado = (estado: CampaignStatus) => {
-    const lista = campaigns.filter((c) => c.status === estado);
-    return conProximas && filtros.vista === "proximas" && (estado === "activa" || estado === "pausada")
-      ? lista.filter(estaProximaAFinalizar)
-      : lista;
-  };
-  const porEstado = delEstado(actual.estado);
-  const visibles = filtrarCampanas(porEstado, filtros, tematicaDe);
+  const actual = pestanas.find((p) => p.clave === pestanaElegida) ?? pestanas[0];
+  const conCierreProximo = filtros.vista === "proximas";
+  const hoy = conCierreProximo ? Date.parse(hoyEnTepic()) : 0;
+  const porFecha = conCierreProximo ? campaigns.filter((campana) => {
+    const dias = (Date.parse(campana.endDate ?? "") - hoy) / 86_400_000;
+    return dias >= 0 && dias <= 5;
+  }) : campaigns;
+  const delEstado = (estado: CampaignStatus | "todas", lista = porFecha) =>
+    estado === "todas" ? lista : lista.filter((c) => c.status === estado);
+  const visibles = filtrarCampanas(delEstado(actual.estado), filtros, tematicaDe, "alguno");
   if (filtros.orden === "avance" || filtros.orden === "menor_avance") {
     // Las campañas sin barra de avance van al final, manteniendo el orden de cada grupo.
     visibles.sort((a, b) => Number(sinAportesTodavia(a.status)) - Number(sinAportesTodavia(b.status)));
@@ -459,7 +445,7 @@ export default function MisCampanasPage() {
             pestanas={pestanas.map((p) => ({
               clave: p.clave,
               titulo: p.titulo,
-              cantidad: filtrarCampanas(delEstado(p.estado), filtros, tematicaDe).length,
+              cantidad: filtrarCampanas(delEstado(p.estado), filtros, tematicaDe, "alguno").length,
             }))}
           />
           <div className="mb-2 flex items-center justify-end gap-2">
@@ -468,8 +454,7 @@ export default function MisCampanasPage() {
           </div>
           <BarraDeFiltros
             valores={filtros}
-            conTipo={false}
-            vistas={conProximas ? FILTROS_DENTRO_DE_LA_PESTANA : undefined}
+            vistas={FILTROS_DENTRO_DE_LA_PESTANA}
             tematicas={tematicas}
             textoSinTematica="Cualquier temática"
             etiquetasPorTematica={etiquetasPorTematica(campaigns, tematicaDe)}
@@ -497,8 +482,8 @@ export default function MisCampanasPage() {
         {visibles.length === 0 ? (
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">
           {avisoSinResultados(
-            porEstado.length,
-            conProximas && filtros.vista === "proximas" ? `No tienes campañas ${actual.titulo.toLowerCase()} próximas a finalizar.` : actual.vacia,
+            delEstado(actual.estado, campaigns).length,
+            actual.vacia,
           )}
         </p>
         ) : (
