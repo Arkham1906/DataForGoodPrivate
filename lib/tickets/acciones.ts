@@ -12,7 +12,7 @@ export async function resolverTicketDelPanel(ticketId: string, aprobar: boolean,
   if (!(await hasRootSession())) return { ok: false, error: "Tu sesión de SuperUsuario terminó. Vuelve a entrar." };
   const resultado = await resolverTicket(Number(ticketId), Boolean(aprobar), String(respuesta ?? ""));
   if (resultado.ok) {
-    revalidatePath("/tickets");
+    revalidatePath("/reportes-y-apelaciones");
     revalidatePath("/sanciones", "layout");
     revalidatePath("/sistema", "layout");
     revalidatePath("/supervisar", "layout");

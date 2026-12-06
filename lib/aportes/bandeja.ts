@@ -60,7 +60,30 @@ export type FiltrosDeAportes = {
   etapa?: FiltroDeEtapa;
   campanaId?: string;
   pagina?: number;
+  /** Tipo de dato del aporte (2026-12-06): foto, video, audio, documento o texto. */
+  tipo?: string;
+  /** Temática de la campaña (2026-12-06), tal como está en campanas.tematica. */
+  tematica?: string;
+  /** Con cuenta o sin cuenta (2026-12-06). */
+  origen?: string;
+  /** Enviado desde / hasta ese día, en hora de Tepic (2026-12-06). "AAAA-MM-DD"; las dos fechas cuentan. */
+  desde?: string;
+  hasta?: string;
 };
+
+/** Quién mandó el aporte (2026-12-06): con cuenta o sin cuenta. */
+export const ORIGENES_DE_APORTE = [
+  { valor: "cuenta", etiqueta: "Con cuenta" },
+  { valor: "anonimo", etiqueta: "Sin cuenta (anónimos)" },
+] as const;
+
+/** "AAAA-MM-DD" si es una fecha que existe; si no, undefined. */
+export function fechaDelFiltro(v?: string): string | undefined {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return undefined;
+  const [anio, mes, dia] = v.split("-").map(Number);
+  const d = new Date(Date.UTC(anio, mes - 1, dia));
+  return d.getUTCFullYear() === anio && d.getUTCMonth() === mes - 1 && d.getUTCDate() === dia ? v : undefined;
+}
 
 const LARGO_DEL_RESUMEN = 90;
 
@@ -74,7 +97,10 @@ async function exigirRoot(): Promise<void> {
   if (!(await hasRootSession())) throw new Error("No autorizado");
 }
 
-/** WHERE de búsqueda y campaña (sin la etapa, para que los conteos de las fichas la ignoren). */
+/**
+ * WHERE de búsqueda, campaña, tipo, temática, origen y fechas (sin la etapa, para que los conteos de las pestañas la
+ * ignoren).
+ */
 function filtrosBase(f: FiltrosDeAportes): { condiciones: string[]; valores: unknown[] } {
   const condiciones: string[] = [];
   const valores: unknown[] = [];
@@ -88,6 +114,31 @@ function filtrosBase(f: FiltrosDeAportes): { condiciones: string[]; valores: unk
     const p = `$${valores.length}`;
     // A un anónimo no se le busca por nombre: su fila dice "Anónimo".
     condiciones.push(`((a.anonimo_id IS NULL AND a.participant_name ILIKE ${p}) OR c.name ILIKE ${p})`);
+  }
+  const tipo = esTipo(f.tipo);
+  if (tipo) {
+    valores.push(tipo);
+    condiciones.push(`a.file_type = $${valores.length}`);
+  }
+  const tematica = f.tematica?.trim();
+  if (tematica) {
+    valores.push(tematica.slice(0, 120));
+    condiciones.push(`c.tematica = $${valores.length}`);
+  }
+  if (f.origen === "cuenta") condiciones.push(`a.user_id IS NOT NULL`);
+  if (f.origen === "anonimo") condiciones.push(`a.user_id IS NULL`);
+  // Si el rango viene al revés, se acomoda: "del 10 al 3" es "del 3 al 10".
+  let desde = fechaDelFiltro(f.desde);
+  let hasta = fechaDelFiltro(f.hasta);
+  if (desde && hasta && desde > hasta) [desde, hasta] = [hasta, desde];
+  const diaDeEnvio = `(a.submitted_at AT TIME ZONE 'America/Mazatlan')::date`;
+  if (desde) {
+    valores.push(desde);
+    condiciones.push(`${diaDeEnvio} >= $${valores.length}::date`);
+  }
+  if (hasta) {
+    valores.push(hasta);
+    condiciones.push(`${diaDeEnvio} <= $${valores.length}::date`);
   }
   return { condiciones, valores };
 }
@@ -310,6 +361,22 @@ export async function listarCampanasConAportes(): Promise<{ id: string; nombre: 
        ORDER BY c.name`,
     );
     return rows.map((r) => ({ id: String(r.id), nombre: r.name }));
+  } catch {
+    return [];
+  }
+}
+
+/** Temáticas de las campañas que han recibido al menos un aporte, para el filtro (2026-12-06). */
+export async function listarTematicasConAportes(): Promise<string[]> {
+  await exigirRoot();
+  try {
+    const { rows } = await pool.query<{ tematica: string }>(
+      `SELECT DISTINCT c.tematica FROM campanas c
+       WHERE c.tematica IS NOT NULL AND c.tematica <> ''
+         AND EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = c.id)
+       ORDER BY c.tematica`,
+    );
+    return rows.map((r) => r.tematica);
   } catch {
     return [];
   }

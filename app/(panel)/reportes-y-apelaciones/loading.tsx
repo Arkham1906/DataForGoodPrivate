@@ -1,8 +1,8 @@
 // Esqueleto mientras el servidor arma la página (Next lo muestra solo; ver ui/Esqueletos).
-// Tickets de supervisores (2026-11-24).
+// Reportes y apelaciones (2026-12-05; antes /tickets, 2026-11-24).
 
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 
 export default function Loading() {
-  return <PantallaEsqueleto tipo="tabla" etiqueta="Cargando tickets…" />;
+  return <PantallaEsqueleto tipo="tabla" etiqueta="Cargando reportes y apelaciones…" />;
 }

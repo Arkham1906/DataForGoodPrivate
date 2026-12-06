@@ -1,6 +1,9 @@
 // Pantalla /aportes (SCR-WEB-14): bandeja de aportes de toda la plataforma vista por el SuperUsuario.
 // Acceso: sesión raíz (layout de (panel) + exigirSesionRoot()). Server Component.
 // Datos: lib/aportes/bandeja.ts. Filtros en la URL (?q=, ?campana=, ?etapa=, ?pagina=).
+// Más filtros (2026-12-06, a pedido del usuario: "filtrar por fecha, tipo de dato, etc."): ?tipo= (tipo de dato),
+// ?tematica= (de la campaña), ?origen=cuenta|anonimo y ?desde= / ?hasta= (día de envío en hora de Tepic, AAAA-MM-DD).
+// Todos cuentan también en el número de cada pestaña de estado.
 // Por estado (2026-11-29, a pedido del usuario): pestañas Todos · En revisión · Aprobados · Rechazados con su número
 // (pestanas.tsx, contarPorEtapa); escriben ?etapa= y reemplazan el select "Estado" de la barra.
 // Solo consulta: origen, etapa y miniaturas de cada aporte, sin la descripción completa.
@@ -15,11 +18,14 @@ import {
   PESTANAS_APORTES,
   POR_PAGINA,
   buscarAportesPorParticipante,
+  ORIGENES_DE_APORTE,
   campanaTieneRevisor,
   contarPorEtapa,
   esFiltroDeEtapa,
   listarCampanasConAportes,
+  listarTematicasConAportes,
 } from "@/lib/aportes/bandeja";
+import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import ListaDeAportes from "./lista";
@@ -28,7 +34,17 @@ import PestanasDeEtapa from "./pestanas";
 export const metadata: Metadata = { title: "Bandeja de aportes" };
 export const dynamic = "force-dynamic";
 
-type Busqueda = { q?: string; campana?: string; etapa?: string; pagina?: string };
+type Busqueda = {
+  q?: string;
+  campana?: string;
+  etapa?: string;
+  pagina?: string;
+  tipo?: string;
+  tematica?: string;
+  origen?: string;
+  desde?: string;
+  hasta?: string;
+};
 
 const BASE = "/aportes";
 
@@ -37,13 +53,22 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
   const sp = await searchParams;
   const etapa = esFiltroDeEtapa(sp.etapa);
   const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
-  const filtros = { q: sp.q, campanaId: sp.campana, etapa, pagina };
+  // Todos los filtros menos la etapa: con ellos sale el número de cada pestaña.
+  const sinEtapa = {
+    q: sp.q,
+    campanaId: sp.campana,
+    tipo: sp.tipo,
+    tematica: sp.tematica,
+    origen: sp.origen,
+    desde: sp.desde,
+    hasta: sp.hasta,
+  };
 
-  const [{ grupos, totalDeGrupos: total }, campanas, cuantos] = await Promise.all([
-    buscarAportesPorParticipante(filtros),
+  const [{ grupos, totalDeGrupos: total }, campanas, tematicas, cuantos] = await Promise.all([
+    buscarAportesPorParticipante({ ...sinEtapa, etapa, pagina }),
     listarCampanasConAportes(),
-    // Con la búsqueda y la campaña, sin la etapa: el número de cada pestaña.
-    contarPorEtapa({ q: sp.q, campanaId: sp.campana }),
+    listarTematicasConAportes(),
+    contarPorEtapa(sinEtapa),
   ]);
   const pestanas = [
     { clave: "todos", titulo: "Todos", cantidad: cuantos.todos },
@@ -92,7 +117,26 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
         busqueda={{ etiqueta: "Buscar aportes", placeholder: "Buscar por participante o campaña" }}
         listas={[
           { clave: "campana", etiqueta: "Filtrar por campaña", todas: "Campaña: todas", opciones: campanas.map((c) => ({ valor: c.id, etiqueta: c.nombre })) },
+          {
+            clave: "tipo",
+            etiqueta: "Filtrar por tipo de dato",
+            todas: "Tipo de dato: todos",
+            opciones: Object.entries(NOMBRE_DE_TIPO).map(([valor, etiqueta]) => ({ valor, etiqueta })),
+          },
+          {
+            clave: "tematica",
+            etiqueta: "Filtrar por temática de la campaña",
+            todas: "Temática: todas",
+            opciones: tematicas.map((t) => ({ valor: t, etiqueta: t })),
+          },
+          {
+            clave: "origen",
+            etiqueta: "Filtrar por participante con o sin cuenta",
+            todas: "Participantes: todos",
+            opciones: ORIGENES_DE_APORTE.map((o) => ({ valor: o.valor, etiqueta: o.etiqueta })),
+          },
         ]}
+        fechas={{ etiqueta: "Enviado" }}
       />
 
       {conRevisor === true ? (

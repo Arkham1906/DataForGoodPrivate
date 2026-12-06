@@ -13,17 +13,15 @@ import { condicionDePeriodo, parametrosDelPeriodo, serieDeTiempo, type SerieDeTi
  * de tickets y apelaciones por resolver. Desde el 2026-11-28 (a pedido del usuario y del PM): Especialidades salió del
  * menú lateral, y Sanciones (donde el SuperUsuario aplica y restaura; antes solo consulta en /usuarios/sanciones),
  * Tickets y Apelaciones son pestañas de aquí (el mismo día fueron una opción del menú con sub-pestañas). Las rutas
- * de Tickets, Apelaciones y Especialidades no cambiaron. */
+ * de Tickets, Apelaciones y Especialidades no cambiaron. Desde el 2026-12-05 (a pedido del usuario) Supervisores y
+ * Especialidades son opciones del menú lateral (components/sistema/Sidebar), no pestañas. */
 export const PESTANAS_USUARIOS: Pestana[] = [
   { href: "/usuarios/dashboard", etiqueta: "Tablero" },
   { href: "/usuarios", etiqueta: "Directorio" },
-  // Con sus propias pestañas Supervisores · Dictámenes (2026-11-29, PESTANAS_SUPERVISORES).
-  { href: "/usuarios/supervisores", etiqueta: "Supervisores", tambienEn: ["/usuarios/supervisores/dictamenes"] },
-  // Junto a Supervisores (2026-11-28, a pedido del usuario): su grupo de temáticas decide qué supervisa cada uno.
-  { href: "/sistema/especialidades", etiqueta: "Especialidades" },
+  // Supervisores y Especialidades salieron de aquí el 2026-12-05 (a pedido del usuario): son opciones del menú lateral.
   // Tickets, Apelaciones y Sanciones, en ese orden (2026-11-28, a pedido del usuario).
-  { href: "/tickets", etiqueta: "Tickets" },
-  { href: "/apelaciones", etiqueta: "Apelaciones" },
+  // Reportes de supervisores y Apelaciones juntos, como conversación (2026-12-05, a pedido del usuario).
+  { href: "/reportes-y-apelaciones", etiqueta: "Reportes y apelaciones" },
   { href: "/sanciones", etiqueta: "Sanciones" },
 ];
 

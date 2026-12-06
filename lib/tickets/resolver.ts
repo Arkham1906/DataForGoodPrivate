@@ -32,7 +32,7 @@ type Ticket = {
   datos: PedidoDeSancion | PedidoDeDatos;
 };
 
-const YA_RESUELTO: Resultado = { ok: false, error: "Ese ticket ya se resolvió." };
+const YA_RESUELTO: Resultado = { ok: false, error: "Ese reporte ya se resolvió." };
 
 async function nombreDe(usuarioId: number | null): Promise<string> {
   if (!usuarioId) return "Supervisor";
@@ -48,7 +48,7 @@ async function avisarAlSupervisor(t: Ticket, aprobado: boolean, que: string, res
   await notificar({
     usuarioId: t.supervisor_id,
     tipo: aprobado ? "ticket_aprobado" : "ticket_rechazado",
-    titulo: aprobado ? "El SuperUsuario aprobó tu ticket" : "El SuperUsuario no aprobó tu ticket",
+    titulo: aprobado ? "El SuperUsuario aprobó tu reporte" : "El SuperUsuario no aprobó tu reporte",
     mensaje: aprobado
       ? `Se aplicó: ${que}.`
       : `No se aplicó: ${que}. Respuesta: ${respuesta?.replace(/[.\s]+$/, "")}.`,
@@ -61,7 +61,7 @@ async function avisarAlSupervisor(t: Ticket, aprobado: boolean, que: string, res
 async function aprobarSancion(t: Ticket): Promise<Resultado> {
   const pedido = t.datos as PedidoDeSancion;
   const usuarioId = Number(t.usuario_id);
-  if (!usuarioId) return { ok: false, error: "La cuenta ya no existe: rechaza el ticket." };
+  if (!usuarioId) return { ok: false, error: "La cuenta ya no existe: rechaza el reporte." };
   const firma = `Supervisor: ${await nombreDe(t.supervisor_id)} (aprobó el SuperUsuario)`.slice(0, 120);
   let sancion: SancionAplicada;
   let reportes: number[] = [];
@@ -81,7 +81,7 @@ async function aprobarSancion(t: Ticket): Promise<Resultado> {
     });
     if (!r.ok) {
       await client.query("ROLLBACK");
-      return { ok: false, error: `No se pudo aplicar: ${r.error} Puedes rechazar el ticket.` };
+      return { ok: false, error: `No se pudo aplicar: ${r.error} Puedes rechazar el reporte.` };
     }
     sancion = r.sancion;
     const resueltos = await client.query<{ id: number }>(
@@ -110,7 +110,7 @@ async function aprobarSancion(t: Ticket): Promise<Resultado> {
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     console.error("Error aprobando el ticket de sanción", error);
-    return { ok: false, error: "No se pudo aprobar el ticket." };
+    return { ok: false, error: "No se pudo aprobar el reporte." };
   } finally {
     client.release();
   }
@@ -156,7 +156,7 @@ async function aprobarDatos(t: Ticket): Promise<Resultado> {
   );
   if (!r.ok) {
     await pool.query(`UPDATE tickets SET estado = 'pendiente', resuelto_en = NULL WHERE id = $1`, [t.id]);
-    return { ok: false, error: `No se pudo aplicar: ${r.error}. Puedes rechazar el ticket.` };
+    return { ok: false, error: `No se pudo aplicar: ${r.error}. Puedes rechazar el reporte.` };
   }
   await registrarAuditoria({
     actor: { tipo: "superusuario" },
@@ -169,7 +169,7 @@ async function aprobarDatos(t: Ticket): Promise<Resultado> {
 }
 
 export async function resolverTicket(ticketId: number, aprobar: boolean, respuestaEntrada: string): Promise<Resultado> {
-  if (!Number.isInteger(ticketId) || ticketId <= 0) return { ok: false, error: "Ticket inválido." };
+  if (!Number.isInteger(ticketId) || ticketId <= 0) return { ok: false, error: "Reporte inválido." };
   const { rows } = await pool.query<Ticket>(
     `SELECT id, tipo, supervisor_id, usuario_id, campana_id, datos FROM tickets WHERE id = $1 AND estado = 'pendiente'`,
     [ticketId],

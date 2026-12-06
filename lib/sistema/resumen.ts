@@ -211,9 +211,9 @@ export async function obtenerResumenDelSistema(periodo: Periodo): Promise<Resume
   };
   agregar("tickets", (n) => ({
     clave: "tickets",
-    texto: `${plural(n, "ticket de supervisor espera", "tickets de supervisores esperan")} tu decisión`,
+    texto: `${plural(n, "reporte de supervisor espera", "reportes de supervisores esperan")} tu decisión`,
     detalle: "Sanciones o decisiones de datos abiertos que pidió la supervisión: no se aplican hasta que las apruebes.",
-    href: "/tickets",
+    href: "/reportes-y-apelaciones",
     tono: "urgente",
   }));
   agregar("supervisar", (n) => ({
@@ -234,7 +234,7 @@ export async function obtenerResumenDelSistema(periodo: Periodo): Promise<Resume
     clave: "apelaciones",
     texto: `${plural(n, "apelación espera", "apelaciones esperan")} tu respuesta`,
     detalle: "Personas que apelaron una sanción o un baneo en una campaña. Solo tú las resuelves.",
-    href: "/apelaciones",
+    href: "/reportes-y-apelaciones?tipo=apelacion",
     tono: "urgente",
   }));
   agregar("datos", (n) => ({

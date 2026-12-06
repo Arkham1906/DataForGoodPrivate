@@ -89,13 +89,13 @@ export default async function PantallaDeSanciones({
         descripcion={
           zona === "supervision"
             ? "Usuarios sancionados por amonestaciones o rechazos de tus campañas, y las amonestaciones que resolviste."
-            : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Aquí tienes la decisión final: sancionas o restauras el acceso; lo que piden los supervisores está en Tickets y lo que apelan las personas, en Apelaciones."
+            : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Aquí tienes la decisión final: sancionas o restauras el acceso; lo que piden los supervisores y lo que apelan las personas está en Reportes y apelaciones."
         }
         subtitulo={`${sanciones.length} ${sanciones.length === 1 ? "sanción" : "sanciones"} · ${vigentes} ${vigentes === 1 ? "vigente" : "vigentes"}`}
       />
       {ticketEnviado && (
         <Aviso tono="info" className="mb-6 max-w-xl">
-          Enviaste la sanción al SuperUsuario como ticket. Se aplica solo si la aprueba; te avisaremos de su respuesta.
+          Enviaste la sanción al SuperUsuario como reporte. Se aplica solo si la aprueba; te avisaremos de su respuesta.
         </Aviso>
       )}
       {zona === "supervision" && <TicketsDelSupervisor tickets={tickets} />}

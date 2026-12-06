@@ -95,7 +95,7 @@ export default function FormularioDeSancion({
         <OpcionesDeSancion valor={sancion} onCambiar={setSancion} avisos={avisos} baneada={baneada} />
         {conTicket ? (
           <p className="mt-2 rounded border border-warning-300 bg-warning-50 px-3 py-2 text-[12.5px] text-warning-800">
-            Esta sanción va como ticket al SuperUsuario: se aplica solo si la aprueba.
+            Esta sanción va como reporte al SuperUsuario: se aplica solo si la aprueba.
           </p>
         ) : null}
       </Field>

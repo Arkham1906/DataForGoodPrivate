@@ -9,9 +9,13 @@
 // su derecha y debajo las listas en columnas iguales (2 en md; en lg tantas como listas, de 2 a 4). En el teléfono no
 // cambia nada. "fila" es el acomodo de antes, en una fila que se acomoda sola: lo usan las pantallas del supervisor con
 // cuenta (/supervision/reportes y /supervision/sanciones, por components/moderacion).
+// Rango de fechas (2026-12-06, a pedido del usuario para la bandeja /aportes): con `fechas`, dos campos "Desde" y
+// "Hasta" (ui/CampoDeFecha, DD/MM/AAAA) que escriben ?desde=AAAA-MM-DD y ?hasta=AAAA-MM-DD; se aplican al completar
+// la fecha. Cada uno ocupa una columna más de la barra.
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState, useTransition } from "react";
+import CampoDeFecha from "@/components/ui/CampoDeFecha";
 import PanelDeFiltrosMovil from "@/components/ui/PanelDeFiltrosMovil";
 
 export type OpcionDeFiltro = { valor: string; etiqueta: string };
@@ -23,6 +27,8 @@ type Props = {
   /** Búsqueda de texto; `clave` es el parámetro de la URL (por defecto "q"). */
   busqueda?: { clave?: string; etiqueta: string; placeholder: string };
   listas?: ListaDeFiltro[];
+  /** Rango de fechas: ?desde= y ?hasta= (AAAA-MM-DD). `etiqueta` dice de qué fecha se trata ("Enviado"). */
+  fechas?: { etiqueta: string };
   tituloPanelMovil?: string;
   className?: string;
   /** "dos-filas" por defecto (panel del SuperUsuario); "fila" en la zona del supervisor con cuenta. */
@@ -30,7 +36,17 @@ type Props = {
 };
 
 /** Columnas de las listas en lg, según cuántas hay (clases completas para que Tailwind las vea). */
-const COLUMNAS_EN_LG: Record<number, string> = { 1: "lg:grid-cols-2", 2: "lg:grid-cols-2", 3: "lg:grid-cols-3", 4: "lg:grid-cols-4" };
+const COLUMNAS_EN_LG: Record<number, string> = {
+  1: "lg:grid-cols-2",
+  2: "lg:grid-cols-2",
+  3: "lg:grid-cols-3",
+  4: "lg:grid-cols-4",
+  5: "lg:grid-cols-3",
+  6: "lg:grid-cols-3",
+};
+
+const CLAVES_DE_FECHA = ["desde", "hasta"] as const;
+const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 const CLASE_CONTROL =
   "min-h-[38px] rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
@@ -44,7 +60,7 @@ export default function FiltrosEnLaUrl(props: Props) {
   );
 }
 
-function Barra({ busqueda, listas = [], tituloPanelMovil, className = "mb-5", acomodo = "dos-filas" }: Props) {
+function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "mb-5", acomodo = "dos-filas" }: Props) {
   const dosFilas = acomodo === "dos-filas";
   const router = useRouter();
   const pathname = usePathname();
@@ -106,7 +122,8 @@ function Barra({ busqueda, listas = [], tituloPanelMovil, className = "mb-5", ac
     });
   }
 
-  const claves = [...(busqueda ? [claveQ] : []), ...listas.map((l) => l.clave)];
+  const clavesDeFecha: string[] = fechas ? [...CLAVES_DE_FECHA] : [];
+  const claves = [...(busqueda ? [claveQ] : []), ...listas.map((l) => l.clave), ...clavesDeFecha];
   const hayFiltros = claves.some((c) => searchParams.get(c));
 
   function valorDeLista(lista: ListaDeFiltro) {
@@ -138,6 +155,34 @@ function Barra({ busqueda, listas = [], tituloPanelMovil, className = "mb-5", ac
     });
   }
 
+  function valorDeFecha(clave: string) {
+    const valor = searchParams.get(clave) ?? "";
+    return FECHA.test(valor) ? valor : "";
+  }
+
+  function camposDeFecha(enPanel: boolean) {
+    if (!fechas) return null;
+    return CLAVES_DE_FECHA.map((clave) => {
+      const nombre = clave === "desde" ? "Desde" : "Hasta";
+      return (
+        <div key={clave} className={`flex min-w-0 items-center gap-2 ${tituloPanelMovil ? "flex-1" : ""}`}>
+          <span className="shrink-0 text-[12.5px] font-semibold text-system-600" aria-hidden="true">
+            {nombre}
+          </span>
+          <CampoDeFecha
+            aria-label={`${fechas.etiqueta} ${nombre.toLowerCase()}`}
+            value={enPanel ? borrador[clave] ?? "" : valorDeFecha(clave)}
+            onChange={(valor) => {
+              if (enPanel) setBorrador((actual) => ({ ...actual, [clave]: valor }));
+              else aplicar({ [clave]: valor });
+            }}
+            className="min-h-[38px] py-2!"
+          />
+        </div>
+      );
+    });
+  }
+
   function alQuitarFiltros() {
     cancelarEspera();
     setTexto("");
@@ -148,7 +193,7 @@ function Barra({ busqueda, listas = [], tituloPanelMovil, className = "mb-5", ac
 
   // En dos filas, desde md la barra es una cuadrícula: la búsqueda (con "Quitar filtros") ocupa la primera fila entera.
   const rejilla = dosFilas
-    ? `md:grid md:grid-cols-2 md:items-stretch ${COLUMNAS_EN_LG[Math.min(Math.max(listas.length, 1), 4)]}`
+    ? `md:grid md:grid-cols-2 md:items-stretch ${COLUMNAS_EN_LG[Math.min(Math.max(listas.length + clavesDeFecha.length, 1), 6)]}`
     : "";
 
   return (
@@ -181,12 +226,21 @@ function Barra({ busqueda, listas = [], tituloPanelMovil, className = "mb-5", ac
 
       {tituloPanelMovil ? (
         <>
-          <div className="hidden md:contents">{selectores(false)}</div>
+          <div className="hidden md:contents">
+            {selectores(false)}
+            {camposDeFecha(false)}
+          </div>
           <PanelDeFiltrosMovil
             titulo={tituloPanelMovil}
             abierto={abierto}
             alternar={() => {
-              if (!abierto) setBorrador(Object.fromEntries(listas.map((l) => [l.clave, valorDeLista(l)])));
+              if (!abierto)
+                setBorrador(
+                  Object.fromEntries([
+                    ...listas.map((l) => [l.clave, valorDeLista(l)]),
+                    ...clavesDeFecha.map((c) => [c, valorDeFecha(c)]),
+                  ]),
+                );
               setAbierto(!abierto);
             }}
             aplicar={() => {
@@ -196,9 +250,15 @@ function Barra({ busqueda, listas = [], tituloPanelMovil, className = "mb-5", ac
             }}
           >
             {selectores(true)}
+            {camposDeFecha(true)}
           </PanelDeFiltrosMovil>
         </>
-      ) : selectores(false)}
+      ) : (
+        <>
+          {selectores(false)}
+          {camposDeFecha(false)}
+        </>
+      )}
 
       {/* Sin búsqueda, o en el teléfono, "Quitar filtros" va al final, como antes. */}
       {hayFiltros && (

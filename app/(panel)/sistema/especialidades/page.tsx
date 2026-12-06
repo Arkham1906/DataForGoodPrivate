@@ -4,13 +4,13 @@
 // las cambia en los perfiles; borrar las quita de ellos. Las base no se tocan.
 // Server Component. Acceso: sesión raíz. Datos: lib/usuarios/especialidades.ts. Búsqueda con ?q=.
 // Acciones: lib/usuarios/acciones-especialidades.ts. Dibujo: components/sistema/catalogo.
-// Desde el 2026-11-28 es una pestaña de Usuarios (salió del menú lateral; la ruta no cambió) y cada especialidad lleva
+// Del 2026-11-28 al 2026-12-05 fue una pestaña de Usuarios; desde el 2026-12-05 vuelve a ser opción del menú lateral
+// (a pedido del usuario; la ruta no cambió). Cada especialidad lleva
 // su grupo de temáticas ("Temáticas"), que decide qué campañas supervisa quien la tiene (lib/supervision/alcance-tematico.ts).
 
 import type { Metadata } from "next";
 
 import PantallaDeCatalogo from "@/components/sistema/catalogo/PantallaDeCatalogo";
-import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { LARGO_MAXIMO_DE_ESPECIALIDAD } from "@/lib/perfil-opciones";
 import { especialidadesDelPanel } from "@/lib/usuarios/especialidades";
@@ -36,7 +36,6 @@ export default async function EspecialidadesPage({ searchParams }: { searchParam
 
   return (
     <PantallaDeCatalogo
-      cabecera={<PestanasDeUsuarios />}
       tematicas={{ porElemento: grupos, catalogo, asignar: asignarTematicasAEspecialidad }}
       titulo="Especialidades"
       subtitulo="Lo que las personas eligen o escriben en «¿En qué te especializas?» al registrarse y en su cuenta. Las que escriben se sugieren a todos desde que se guardan. Puedes crear especialidades y editar o borrar las que no son base: al editar una, cambia también en los perfiles que la tienen; al borrarla, esos perfiles quedan sin especialidad. Con «Temáticas» eliges el grupo de cada especialidad: un supervisor solo recibe campañas nuevas de las temáticas marcadas. Sin grupo, no recibe campañas nuevas."

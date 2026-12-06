@@ -13,18 +13,24 @@ export function Seccion({ titulo, cuando, children }: { titulo: string; cuando: 
       <TituloDeSeccion>
         {titulo} <span className="font-normal text-system-500">· {cuando}</span>
       </TituloDeSeccion>
-      <div className="flex flex-col gap-6">{children}</div>
+      <div className="flex flex-col gap-4">{children}</div>
     </section>
   );
 }
 
-/** Un bloque dentro de una sección. */
-export function Bloque({ titulo, nota, children }: { titulo: string; nota?: ReactNode; children: ReactNode }) {
+/**
+ * Un bloque dentro de una sección, en su propia tarjeta (2026-12-05, a pedido del usuario: "no se llega a notar bien qué
+ * es cada cosa"). Todo lo que muestra un tablero va dentro de un Bloque; sin `titulo`, solo la tarjeta (p. ej. la
+ * gráfica de una sección cuyo título ya la nombra).
+ */
+export function Bloque({ titulo, nota, children }: { titulo?: string; nota?: ReactNode; children: ReactNode }) {
   return (
-    <div>
-      <h3 className="mb-2.5 text-[13.5px] font-semibold text-system-800">{titulo}</h3>
+    <div className="min-w-0 rounded-lg border border-system-200 bg-white p-4 shadow-sm md:p-5">
+      {titulo ? (
+        <h3 className="mb-3 border-b border-system-100 pb-2.5 text-[13.5px] font-semibold text-system-800">{titulo}</h3>
+      ) : null}
       {children}
-      {nota ? <p className="mt-2.5 text-[12.5px] text-system-500">{nota}</p> : null}
+      {nota ? <p className="mt-3 text-[12.5px] text-system-500">{nota}</p> : null}
     </div>
   );
 }

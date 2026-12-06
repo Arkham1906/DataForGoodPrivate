@@ -89,16 +89,18 @@ export default async function DashboardDeCampanasPage({
 
       {/* 2. Crecimiento */}
       <Seccion titulo={`Campañas creadas ${x.creadas ? NOMBRE_DE_UNIDAD[x.creadas.unidad] : ""}`} cuando={enElPeriodo}>
-        {x.creadas ? (
-          <GraficaDeTiempo
-            serie={x.creadas}
-            series={[{ nombre: "Creadas", color: "brand" }]}
-            descripcion={`Campañas creadas ${NOMBRE_DE_UNIDAD[x.creadas.unidad]}, ${enElPeriodo}`}
-            vacio="No se crearon campañas en este periodo."
-          />
-        ) : (
-          <Vacio>Sin datos para la gráfica.</Vacio>
-        )}
+        <Bloque>
+          {x.creadas ? (
+            <GraficaDeTiempo
+              serie={x.creadas}
+              series={[{ nombre: "Creadas", color: "brand" }]}
+              descripcion={`Campañas creadas ${NOMBRE_DE_UNIDAD[x.creadas.unidad]}, ${enElPeriodo}`}
+              vacio="No se crearon campañas en este periodo."
+            />
+          ) : (
+            <Vacio>Sin datos para la gráfica.</Vacio>
+          )}
+        </Bloque>
       </Seccion>
 
       {/* 3. Estado */}
@@ -192,7 +194,9 @@ export default async function DashboardDeCampanasPage({
       {/* 5. Cómo son las activas */}
       <Seccion titulo={`Cómo son las ${contar(activas, "activa", "activas")}`} cuando="hoy">
         {activas === 0 ? (
-          <Vacio>No hay campañas activas.</Vacio>
+          <Bloque>
+            <Vacio>No hay campañas activas.</Vacio>
+          </Bloque>
         ) : (
           <>
             <Bloque titulo="Por temática">
@@ -291,28 +295,32 @@ export default async function DashboardDeCampanasPage({
 
       {/* 7. Participación */}
       <Seccion titulo="Participación" cuando={enElPeriodo}>
-        <ListaClaveValor
-          filas={[
-            { clave: "Aportes recibidos", valor: formatearNumero(x.aportesEnPeriodo) },
-            {
-              clave: "Participantes únicos (con cuenta, correo o dispositivo sin cuenta)",
-              valor: formatearNumero(x.participantesEnPeriodo),
-            },
-            {
-              clave: "Inscripciones a campañas",
-              valor: `${formatearNumero(x.participacion.inscripciones)} · ${contar(x.participacion.personasInscritas, "persona", "personas")}`,
-            },
-            { clave: "Veces que se guardó una campaña", valor: formatearNumero(x.participacion.guardadas) },
-          ]}
-        />
+        <Bloque>
+          <ListaClaveValor
+            filas={[
+              { clave: "Aportes recibidos", valor: formatearNumero(x.aportesEnPeriodo) },
+              {
+                clave: "Participantes únicos (con cuenta, correo o dispositivo sin cuenta)",
+                valor: formatearNumero(x.participantesEnPeriodo),
+              },
+              {
+                clave: "Inscripciones a campañas",
+                valor: `${formatearNumero(x.participacion.inscripciones)} · ${contar(x.participacion.personasInscritas, "persona", "personas")}`,
+              },
+              { clave: "Veces que se guardó una campaña", valor: formatearNumero(x.participacion.guardadas) },
+            ]}
+          />
+        </Bloque>
       </Seccion>
 
       {/* 8. Lo más específico */}
       <Seccion titulo="Campañas activas con mayor participación" cuando="hoy">
         {d.masParticipacion.length === 0 ? (
-          <Vacio>No hay campañas activas.</Vacio>
+          <Bloque>
+            <Vacio>No hay campañas activas.</Vacio>
+          </Bloque>
         ) : (
-          <div>
+          <Bloque nota="Las cinco activas con más participantes, con su avance de meta.">
             <div className="space-y-3 md:hidden">
               {d.masParticipacion.map((c) => {
                 const pct = porcentajeDeMeta(c.aprobados, c.meta);
@@ -391,16 +399,17 @@ export default async function DashboardDeCampanasPage({
                 );
               })}
             </ListaDeRenglones>
-            <p className="mt-2.5 text-[12.5px] text-system-500">Las cinco activas con más participantes, con su avance de meta.</p>
-          </div>
+          </Bloque>
         )}
       </Seccion>
 
       <Seccion titulo="Creadores con más campañas" cuando="hoy">
         {x.creadores.length === 0 ? (
-          <Vacio>Todavía nadie ha creado campañas.</Vacio>
+          <Bloque>
+            <Vacio>Todavía nadie ha creado campañas.</Vacio>
+          </Bloque>
         ) : (
-          <div>
+          <Bloque nota="Los cinco con más campañas, sin contar borradores.">
             <ListaDeRenglones etiqueta="Creadores con más campañas">
               {x.creadores.map((c) => (
                 <Renglon
@@ -411,8 +420,7 @@ export default async function DashboardDeCampanasPage({
                 />
               ))}
             </ListaDeRenglones>
-            <p className="mt-2.5 text-[12.5px] text-system-500">Los cinco con más campañas, sin contar borradores.</p>
-          </div>
+          </Bloque>
         )}
       </Seccion>
     </div>

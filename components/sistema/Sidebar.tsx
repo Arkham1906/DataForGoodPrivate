@@ -11,11 +11,13 @@ import AvisoDelMenu, { type AvisoDelMenu as AvisoDelMenuTipo } from "@/component
 
 import {
   IconoAportes,
+  IconoBirrete,
   IconoCampanas,
   IconoEdificio,
   IconoEscudo,
   IconoEtiqueta,
   IconoInicio,
+  IconoRevisar,
   IconoUsuarios,
 } from "./icons";
 
@@ -38,10 +40,15 @@ const MENU: Entrada[] = [
     href: "/usuarios?movil=menu",
     etiqueta: "Usuarios",
     Icono: IconoUsuarios,
-    // Especialidades es una pestaña de Usuarios desde el 2026-11-28 (a pedido del usuario): marca esta opción.
     // Sanciones (con Tickets y Apelaciones) volvió a Usuarios el 2026-11-28 por orden del PM.
-    seccion: ["/usuarios", "/supervisores", "/sistema/especialidades", "/sanciones", "/tickets", "/apelaciones"],
+    // Supervisores y Especialidades dejaron de ser pestañas de Usuarios el 2026-12-05 (a pedido del usuario): son
+    // opciones propias, aquí abajo.
+    seccion: ["/usuarios", "/sanciones", "/reportes-y-apelaciones", "/tickets", "/apelaciones"],
   },
+  // Con sus pestañas Supervisores · Dictámenes; marca también la actividad de cada uno (/usuarios/supervisores/[id]).
+  { href: "/usuarios/supervisores", etiqueta: "Supervisores", Icono: IconoRevisar, seccion: ["/usuarios/supervisores"] },
+  // Junto a Supervisores: el grupo de temáticas de cada especialidad decide qué supervisa cada uno (2026-11-28).
+  { href: "/sistema/especialidades", etiqueta: "Especialidades", Icono: IconoBirrete, seccion: ["/sistema/especialidades"] },
   {
     // Bajo /sistema: /campanas es la pantalla del usuario común.
     href: "/sistema/campanas",
@@ -91,16 +98,23 @@ export default function Sidebar({
   const pendientes: Record<string, { numero: number; texto: string }> = {
     "/supervisar/dashboard": { numero: reportesPendientes, texto: "reportes pendientes" },
     // Tickets y apelaciones por resolver, en Usuarios, donde está Sanciones (2026-11-28).
-    "/usuarios?movil=menu": { numero: ticketsPendientes + apelacionesPendientes, texto: "tickets y apelaciones por resolver" },
+    "/usuarios?movil=menu": { numero: ticketsPendientes + apelacionesPendientes, texto: "reportes de supervisores y apelaciones por resolver" },
     // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
     "/sistema/tematicas": { numero: tematicasPendientes, texto: "temáticas o subtemáticas por revisar" },
     "/sistema/organizaciones": { numero: organizacionesPendientes, texto: "organizaciones por revisar" },
   };
   const pathname = usePathname();
-  const activo =
-    MENU.find(({ seccion, exacto }) =>
-      seccion.some((base) => pathname === base || (!exacto && pathname.startsWith(`${base}/`))),
-    )?.href ?? null;
+  // Gana la ruta más larga que coincide: /usuarios/supervisores/3 es Supervisores, no Usuarios (2026-12-05).
+  let activo: string | null = null;
+  let largo = -1;
+  for (const { href, seccion, exacto } of MENU) {
+    for (const base of seccion) {
+      if ((pathname === base || (!exacto && pathname.startsWith(`${base}/`))) && base.length > largo) {
+        activo = href;
+        largo = base.length;
+      }
+    }
+  }
   // La opción activa la marca una pastilla que se desliza (components/ui/useIndicadorDeMenu.tsx).
   const { navRef, visual, indicador, alElegir } = useIndicadorDeMenu(activo);
 

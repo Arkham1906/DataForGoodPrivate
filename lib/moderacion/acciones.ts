@@ -134,7 +134,7 @@ export async function aplicarSancion(
       ...(datos.reportes ? { reportes: datos.reportes } : {}),
     });
     revalidarModeracion();
-    revalidatePath("/tickets");
+    revalidatePath("/reportes-y-apelaciones");
     redirect(`${rutasDeModeracion(zona).sanciones}?ticket=enviado`);
   }
 
@@ -167,7 +167,7 @@ export async function aplicarSancion(
       );
       if (resueltos.rowCount === 0) {
         await client.query("ROLLBACK");
-        return { ok: false, error: "Esos reportes ya se resolvieron o esperan un ticket del SuperUsuario." };
+        return { ok: false, error: "Esos reportes ya se resolvieron o esperan la decisión del SuperUsuario." };
       }
       reportesResueltos = resueltos.rows.map((row) => row.id);
     }
@@ -295,7 +295,7 @@ export async function descartarReportes(zona: ZonaDeModeracion, claveTexto: stri
     );
     if (rows.length === 0) {
       await client.query("ROLLBACK");
-      return { ok: false, error: "Ya no hay reportes pendientes aquí (o esperan un ticket del SuperUsuario)." };
+      return { ok: false, error: "Ya no hay reportes pendientes aquí (o esperan la decisión del SuperUsuario)." };
     }
 
     for (const reporte of rows) {

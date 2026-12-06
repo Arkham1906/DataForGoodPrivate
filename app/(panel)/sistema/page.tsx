@@ -408,7 +408,7 @@ export default async function PanelDelSistemaPage() {
               <Reparto filas={m.sancionesPorTipo} anchoEtiqueta={150} anchoValor={30} />
             </Detalle>
             <p className="text-[12.5px] text-system-600">
-              Las sanciones, los tickets y las apelaciones se deciden en Usuarios ›{" "}
+              Las sanciones, los reportes de supervisores y las apelaciones se deciden en Usuarios ›{" "}
               <Link href="/sanciones" className="font-semibold text-brand-600 hover:underline">
                 Sanciones
               </Link>

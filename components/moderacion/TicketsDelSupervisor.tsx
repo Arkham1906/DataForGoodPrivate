@@ -17,7 +17,7 @@ export default function TicketsDelSupervisor({ tickets }: { tickets: TicketParaL
   return (
     <section aria-labelledby="tus-tickets" className="mb-8">
       <h2 id="tus-tickets" className="mb-1 text-[15px] font-bold text-system-900">
-        Tus tickets
+        Tus reportes al SuperUsuario
       </h2>
       <p className="mb-3 text-[12.5px] text-system-600">
         Suspensiones, baneos y decisiones de datos abiertos que enviaste al SuperUsuario. Se aplican solo si los aprueba.

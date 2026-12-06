@@ -83,16 +83,18 @@ export default async function DashboardDeAportesPage({
 
       {/* 2. Llegada */}
       <Seccion titulo={`Aportes recibidos ${d.serie ? NOMBRE_DE_UNIDAD[d.serie.unidad] : ""}`} cuando={enElPeriodo}>
-        {!d.serie ? (
-          <Vacio>Sin datos para la gráfica.</Vacio>
-        ) : (
-          <GraficaDeTiempo
-            serie={d.serie}
-            series={[{ nombre: "Aportes", color: "brand" }]}
-            descripcion={`Aportes recibidos ${NOMBRE_DE_UNIDAD[d.serie.unidad]}, ${enElPeriodo}`}
-            vacio="No llegaron aportes en este periodo."
-          />
-        )}
+        <Bloque>
+          {!d.serie ? (
+            <Vacio>Sin datos para la gráfica.</Vacio>
+          ) : (
+            <GraficaDeTiempo
+              serie={d.serie}
+              series={[{ nombre: "Aportes", color: "brand" }]}
+              descripcion={`Aportes recibidos ${NOMBRE_DE_UNIDAD[d.serie.unidad]}, ${enElPeriodo}`}
+              vacio="No llegaron aportes en este periodo."
+            />
+          )}
+        </Bloque>
         {d.enRango > 0 && (
           <Bloque
             titulo="Cómo llegaron"
@@ -114,7 +116,9 @@ export default async function DashboardDeAportesPage({
       {/* 3. Por estado (2026-11-29, a pedido del usuario) */}
       <Seccion titulo="Por estado" cuando={enElPeriodo}>
         {d.enRango === 0 ? (
-          <Vacio>No llegaron aportes en el periodo.</Vacio>
+          <Bloque>
+            <Vacio>No llegaron aportes en el periodo.</Vacio>
+          </Bloque>
         ) : (
           <>
             <Bloque
@@ -309,7 +313,9 @@ export default async function DashboardDeAportesPage({
       {/* 6. Cuándo llegan */}
       <Seccion titulo="Cuándo llegan" cuando={enElPeriodo}>
         {d.enRango === 0 ? (
-          <Vacio>No llegaron aportes en el periodo.</Vacio>
+          <Bloque>
+            <Vacio>No llegaron aportes en el periodo.</Vacio>
+          </Bloque>
         ) : (
           <>
             <Bloque titulo="Por día de la semana">
@@ -341,30 +347,34 @@ export default async function DashboardDeAportesPage({
 
       {/* 7. Moderación */}
       <Seccion titulo="Moderación" cuando="hoy">
-        <ListaClaveValor
-          filas={[
-            {
-              clave: "Aportes con reportes pendientes",
-              valor:
-                x.moderacion.conReportesPendientes > 0 ? (
-                  <Link href="/supervisar/reportes?tipo=aporte" className={CLASE_ENLACE}>
-                    {formatearNumero(x.moderacion.conReportesPendientes)}
-                    <span className="sr-only">: ver los reportes</span>
-                  </Link>
-                ) : (
-                  "0"
-                ),
-            },
-            { clave: "Marcados como inapropiados", valor: formatearNumero(x.moderacion.inapropiados) },
-            { clave: "Editados y reenviados por quien aportó", valor: formatearNumero(x.moderacion.editados) },
-          ]}
-        />
+        <Bloque>
+          <ListaClaveValor
+            filas={[
+              {
+                clave: "Aportes con reportes pendientes",
+                valor:
+                  x.moderacion.conReportesPendientes > 0 ? (
+                    <Link href="/supervisar/reportes?tipo=aporte" className={CLASE_ENLACE}>
+                      {formatearNumero(x.moderacion.conReportesPendientes)}
+                      <span className="sr-only">: ver los reportes</span>
+                    </Link>
+                  ) : (
+                    "0"
+                  ),
+              },
+              { clave: "Marcados como inapropiados", valor: formatearNumero(x.moderacion.inapropiados) },
+              { clave: "Editados y reenviados por quien aportó", valor: formatearNumero(x.moderacion.editados) },
+            ]}
+          />
+        </Bloque>
       </Seccion>
 
       {/* 8. Personas */}
       <Seccion titulo="Personas que aportaron" cuando={enElPeriodo}>
         {x.personas.total === 0 ? (
-          <Vacio>Nadie aportó en el periodo.</Vacio>
+          <Bloque>
+            <Vacio>Nadie aportó en el periodo.</Vacio>
+          </Bloque>
         ) : (
           <Bloque
             titulo="Quiénes aportaron"

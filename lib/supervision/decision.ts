@@ -526,7 +526,7 @@ async function rechazar(
       origen: "rechazo",
       campana: campana.id,
     });
-    revalidatePath("/tickets");
+    revalidatePath("/reportes-y-apelaciones");
   }
 
   await notificar({

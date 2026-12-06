@@ -128,13 +128,15 @@ export default async function DashboardDeOrganizacionesPage({
           />
         </Bloque>
         {x.revision.laQueMasEspera && (
-          <p className="-mt-3 text-[13px] text-system-700">
-            La propuesta que más espera (hoy) es «{x.revision.laQueMasEspera.nombre}»:{" "}
-            {duracion(x.revision.laQueMasEspera.esperaEnSegundos)}.{" "}
-            <Link href={RUTA_POR_REVISAR} className={CLASE_ENLACE}>
-              Ir a «Por revisar»
-            </Link>
-          </p>
+          <Bloque titulo="La que más espera (hoy)">
+            <p className="text-[13px] text-system-700">
+              La propuesta que más espera (hoy) es «{x.revision.laQueMasEspera.nombre}»:{" "}
+              {duracion(x.revision.laQueMasEspera.esperaEnSegundos)}.{" "}
+              <Link href={RUTA_POR_REVISAR} className={CLASE_ENLACE}>
+                Ir a «Por revisar»
+              </Link>
+            </p>
+          </Bloque>
         )}
       </Seccion>
 
@@ -202,7 +204,7 @@ export default async function DashboardDeOrganizacionesPage({
         titulo={`Aportes a campañas con organización ${d.aportes ? NOMBRE_DE_UNIDAD[d.aportes.unidad] : ""}`}
         cuando={enElPeriodo}
       >
-        <div>
+        <Bloque>
           {d.aportes ? (
             <GraficaDeTiempo
               serie={d.aportes}
@@ -218,7 +220,7 @@ export default async function DashboardDeOrganizacionesPage({
             {porcentaje(d.aportesConOrganizacion, d.aportesTotales)}%) fueron a campañas con organización, de{" "}
             {contar(p.participantes, "participante distinto", "participantes distintos")}.
           </p>
-        </div>
+        </Bloque>
 
         {d.aportesConOrganizacion > 0 && (
           <Bloque titulo="Cómo están hoy">
@@ -239,9 +241,13 @@ export default async function DashboardDeOrganizacionesPage({
       {/* 6. Lo más específico */}
       <Seccion titulo="Organizaciones más activas" cuando={enElPeriodo}>
         {d.masActivas.length === 0 ? (
-          <Vacio>Ninguna organización tiene campañas todavía.</Vacio>
+          <Bloque>
+            <Vacio>Ninguna organización tiene campañas todavía.</Vacio>
+          </Bloque>
         ) : (
-          <div>
+          <Bloque
+            nota={`Las ${d.masActivas.length} con más aportes aprobados ${enElPeriodo}. Miembros, campañas y bases publicadas son los de hoy; participantes y aportes, los del periodo.`}
+          >
             <ListaDeRenglones etiqueta="Organizaciones más activas">
               {d.masActivas.map((o) => (
                 <Renglon
@@ -268,11 +274,7 @@ export default async function DashboardDeOrganizacionesPage({
                 />
               ))}
             </ListaDeRenglones>
-            <p className="mt-2.5 text-[12.5px] text-system-500">
-              Las {d.masActivas.length} con más aportes aprobados {enElPeriodo}. Miembros, campañas y bases publicadas son
-              los de hoy; participantes y aportes, los del periodo.
-            </p>
-          </div>
+          </Bloque>
         )}
       </Seccion>
     </div>

@@ -6,7 +6,6 @@
 import type { Metadata } from "next";
 
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
-import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import Subtabs from "@/components/sistema/subtabs";
 import { PESTANAS_SUPERVISORES } from "@/lib/usuarios/dashboard";
 import { Encabezado, EnlaceBoton, formatearNumero } from "@/components/sistema/ui";
@@ -38,7 +37,6 @@ export default async function SupervisoresPage({
 
   return (
     <div>
-      <PestanasDeUsuarios />
       <Subtabs pestanas={PESTANAS_SUPERVISORES} etiquetaAria="Secciones de supervisores" />
 
       <Encabezado

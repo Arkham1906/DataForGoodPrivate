@@ -62,7 +62,7 @@ export default async function PantallaDeSancionar({
           descripcion={
             moderador.tipo === "root"
               ? "Elige la sanción para esta cuenta: un aviso, una suspensión o un baneo."
-              : "Elige la sanción para esta cuenta: un aviso, una suspensión o un baneo. Las suspensiones y los baneos van al SuperUsuario como ticket y se aplican solo si los aprueba."
+              : "Elige la sanción para esta cuenta: un aviso, una suspensión o un baneo. Las suspensiones y los baneos van al SuperUsuario como reporte y se aplican solo si los aprueba."
           }
           riesgo={u.estado !== "ACTIVA"}
         />

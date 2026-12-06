@@ -93,7 +93,7 @@ export default async function DashboardDeUsuariosPage({
 
       {/* 2. Crecimiento */}
       <Seccion titulo={`Altas ${d.altas ? NOMBRE_DE_UNIDAD[d.altas.unidad] : ""}`} cuando={enElPeriodo}>
-        <div>
+        <Bloque>
           {d.altas ? (
             <GraficaDeTiempo
               serie={d.altas}
@@ -116,7 +116,7 @@ export default async function DashboardDeUsuariosPage({
                 : "."}
             </p>
           )}
-        </div>
+        </Bloque>
       </Seccion>
 
       {/* 3. Estado del padrón */}
@@ -274,10 +274,22 @@ export default async function DashboardDeUsuariosPage({
           periodo, y cuántas tienen esa cantidad de aprobados. Mismos grupos en las dos (GRUPOS_POR_APORTES). */}
       <Seccion titulo="Participación" cuando={enElPeriodo}>
         {([
-          ["Usuarios por aportes enviados", d.porAportes.enviados],
-          ["Usuarios por aportes aprobados", d.porAportes.aprobados],
-        ] as const).map(([titulo, grupos]) => (
-          <Bloque key={titulo} titulo={titulo}>
+          [
+            "Usuarios por aportes enviados",
+            d.porAportes.enviados,
+            "Cuántas cuentas hay en cada grupo según los aportes que enviaron con su cuenta en el periodo.",
+          ],
+          [
+            "Usuarios por aportes aprobados",
+            d.porAportes.aprobados,
+            "Cuántas cuentas hay en cada grupo según cuántos de los aportes que enviaron en el periodo se aprobaron.",
+          ],
+        ] as const).map(([titulo, grupos, explicacion]) => (
+          <Bloque
+            key={titulo}
+            titulo={titulo}
+            nota={`${explicacion} El porcentaje es del total de usuarios registrados; los aportes sin cuenta no cuentan.`}
+          >
             {grupos.length === 0 ? (
               <Vacio>Sin datos.</Vacio>
             ) : (
@@ -290,11 +302,6 @@ export default async function DashboardDeUsuariosPage({
             )}
           </Bloque>
         ))}
-        <p className="-mt-3.5 text-[12.5px] text-system-500">
-          Cuántas cuentas hay en cada grupo según los aportes que enviaron con su cuenta en el periodo, y cuántos de esos se
-          aprobaron; el porcentaje es del total de usuarios registrados. Los aportes sin cuenta no cuentan.
-        </p>
-
         <Bloque titulo="Qué más hicieron">
           <ListaClaveValor
             filas={[
@@ -311,9 +318,11 @@ export default async function DashboardDeUsuariosPage({
       {/* 7. Lo más específico */}
       <Seccion titulo="Usuarios con mayor participación" cuando={enElPeriodo}>
         {d.masActivos.length === 0 ? (
-          <Vacio>Nadie mandó aportes con su cuenta en el periodo.</Vacio>
+          <Bloque>
+            <Vacio>Nadie mandó aportes con su cuenta en el periodo.</Vacio>
+          </Bloque>
         ) : (
-          <div>
+          <Bloque nota="Los diez con más aportes aprobados entre los que mandaron en el periodo, con cuántas campañas.">
             <div className="space-y-3 md:hidden">
               {d.masActivos.map((u) => (
                 <article key={u.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
@@ -368,10 +377,7 @@ export default async function DashboardDeUsuariosPage({
                 />
               ))}
             </ListaDeRenglones>
-            <p className="mt-2.5 text-[12.5px] text-system-500">
-              Los diez con más aportes aprobados entre los que mandaron en el periodo, con cuántas campañas.
-            </p>
-          </div>
+          </Bloque>
         )}
       </Seccion>
     </div>

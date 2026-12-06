@@ -1,6 +1,9 @@
 "use client";
 
 // Pestañas secundarias del panel (p. ej. Dashboard / Directorio / Sanciones).
+// Desde el 2026-12-05 (a pedido del usuario), en escritorio todas se ven como las de Usuarios: la elegida en azul con
+// su línea y las demás sin fondo (antes, con `listaEnMovil`, `unaFilaEnMovil` o `distribuidasEnMovil`, las no elegidas
+// conservaban el cuadro blanco del teléfono). En el teléfono no cambia nada.
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -69,19 +72,19 @@ export default function Subtabs({
                     : `flex items-center rounded-lg border px-5 py-5 text-base font-medium transition-colors md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-[13px] ${
                         activa
                           ? "border-brand-600 bg-brand-600 text-white md:bg-transparent md:font-bold md:text-brand-600"
-                          : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent"
+                          : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent md:bg-transparent md:hover:bg-system-100"
                       }`
                   : unaFilaEnMovil
                     ? `flex min-w-0 items-center justify-center whitespace-nowrap rounded-lg border px-1 py-3 text-center text-[12px] font-medium transition-colors md:-mb-px md:flex-none md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-[13px] ${
                         activa
                           ? "border-brand-600 bg-brand-600 font-bold text-white md:bg-transparent md:text-brand-600"
-                          : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent"
+                          : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent md:bg-transparent md:hover:bg-system-100"
                       }`
                   : distribuidasEnMovil
                     ? `flex items-center justify-center rounded-lg border px-2 py-3 text-center text-[13px] font-medium transition-colors md:-mb-px md:flex-none md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 ${
                         activa
                           ? "border-brand-600 bg-brand-600 font-bold text-white md:bg-transparent md:text-brand-600"
-                          : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent"
+                          : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent md:bg-transparent md:hover:bg-system-100"
                       }`
                   : `-mb-px border-b-2 px-4 py-2.5 text-[13px] font-medium transition-colors ${
                       activa

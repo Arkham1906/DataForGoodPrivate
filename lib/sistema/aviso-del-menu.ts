@@ -20,7 +20,7 @@ const FRASE_DEL_PANEL: AvisoDelMenu = {
 
 /** Nombre corto de cada sección para el recuadro (el largo está en SECCIONES_DEL_PANEL). */
 const NOMBRE_EN_EL_MENU: Record<string, string> = {
-  tickets: "Tickets",
+  tickets: "Reportes de supervisores",
   supervision: "Supervisión",
   moderacion: "Moderación",
   catalogo: "Temáticas y organizaciones",

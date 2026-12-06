@@ -14,7 +14,7 @@ import { enviarApelacion, resolverApelacion, type Resultado } from "./apelacione
 function revalidar() {
   revalidatePath("/mis-apelaciones");
   revalidatePath("/cuenta-bloqueada");
-  revalidatePath("/apelaciones");
+  revalidatePath("/reportes-y-apelaciones");
   revalidatePath("/sanciones", "layout");
   revalidatePath("/sistema");
 }

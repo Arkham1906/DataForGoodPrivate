@@ -1,5 +1,5 @@
-// Pestañas de la sección Usuarios del panel (2026-11-28): Tablero · Directorio · Supervisores · Especialidades ·
-// Tickets · Apelaciones · Sanciones (PESTANAS_USUARIOS de lib/usuarios/dashboard.ts), con el número de tickets y de
+// Pestañas de la sección Usuarios del panel (2026-11-28): Tablero · Directorio · Tickets · Apelaciones · Sanciones
+// (Supervisores y Especialidades pasaron al menú lateral el 2026-12-05) (PESTANAS_USUARIOS de lib/usuarios/dashboard.ts), con el número de tickets y de
 // apelaciones por resolver junto a sus pestañas. Por orden del PM todo lo de sanciones vive aquí, en una sola fila:
 // el mismo día Sanciones fue una opción del menú lateral con Tickets y Apelaciones como sub-pestañas.
 // Server Component: cuenta los pendientes y se los pasa a sistema/subtabs, con las mismas opciones de móvil.
@@ -24,8 +24,7 @@ export default async function PestanasDeUsuarios({
     contarApelacionesPendientes().catch(() => 0),
   ]);
   const numeros: Record<string, { numero: number; textoDelNumero: string }> = {
-    "/tickets": { numero: tickets, textoDelNumero: "tickets por resolver" },
-    "/apelaciones": { numero: apelaciones, textoDelNumero: "apelaciones por resolver" },
+    "/reportes-y-apelaciones": { numero: tickets + apelaciones, textoDelNumero: "reportes de supervisores y apelaciones por resolver" },
   };
   return (
     <Subtabs

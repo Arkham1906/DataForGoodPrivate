@@ -118,14 +118,14 @@ export default function DecisionDeDatosAbiertos({
         {ventana === "publicar_datos" ? (
           <p>
             {conTicket
-              ? `Se enviará al SuperUsuario como ticket: si lo aprueba, sus ${aprobados} aportes aprobados quedarán disponibles para cualquiera en Datos abiertos.`
+              ? `Se enviará al SuperUsuario como reporte: si lo aprueba, sus ${aprobados} aportes aprobados quedarán disponibles para cualquiera en Datos abiertos.`
               : `Sus ${aprobados} aportes aprobados quedarán disponibles para cualquiera en Datos abiertos. Esta decisión no se puede cambiar.`}
           </p>
         ) : (
           <>
             <p className="mb-3">
               {conTicket
-                ? "Se enviará al SuperUsuario como ticket; si lo aprueba, quien organiza la campaña recibirá este motivo."
+                ? "Se enviará al SuperUsuario como reporte; si lo aprueba, quien organiza la campaña recibirá este motivo."
                 : "Quien organiza la campaña recibirá este motivo. Esta decisión no se puede cambiar."}
             </p>
             <label htmlFor={idMotivo} className="mb-2 block text-[15px] font-semibold text-system-900">

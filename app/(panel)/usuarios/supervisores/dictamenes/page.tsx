@@ -12,7 +12,6 @@ import { Suspense } from "react";
 
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import MetricCard from "@/components/sistema/MetricCard";
-import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import Subtabs from "@/components/sistema/subtabs";
 import Tag from "@/components/sistema/Tag";
@@ -85,7 +84,6 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <PestanasDeUsuarios />
       <Subtabs pestanas={PESTANAS_SUPERVISORES} etiquetaAria="Secciones de supervisores" />
 
       <Encabezado

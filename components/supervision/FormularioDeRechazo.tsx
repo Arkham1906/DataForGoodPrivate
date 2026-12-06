@@ -171,7 +171,7 @@ export default function FormularioDeRechazo({
           <span className="block text-[12px] text-system-600">
             La sanción queda en Amonestaciones y Sanciones de la supervisión, con este motivo.
             {conTicket
-              ? " Si suspende o banea (también un aviso que por la escala lo hace), va como ticket al SuperUsuario: el rechazo se aplica ya y la sanción solo si la aprueba."
+              ? " Si suspende o banea (también un aviso que por la escala lo hace), va como reporte al SuperUsuario: el rechazo se aplica ya y la sanción solo si la aprueba."
               : ""}
           </span>
         </span>

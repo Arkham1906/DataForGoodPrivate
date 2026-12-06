@@ -38,7 +38,7 @@ tags:
   - name: Usuarios
   - name: Revisiones y notificaciones
   - name: Progreso
-    description: Gamificación (Andrey). Por ahora solo están aquí las rutas del enfoque y de la clasificación (2026-11-26).
+    description: Gamificación (Andrey). Por ahora están aquí el avatar, el enfoque, la clasificación (2026-11-26) y el Reto del día con sus herramientas de prueba (2026-12-04).
   - name: Datos abiertos
 
 security:
@@ -2258,8 +2258,10 @@ paths:
       summary: Cambiar la apariencia o equipar un objeto
       description: |
         Todos los campos son opcionales. `equipar` pone o quita (`objeto: null`) un objeto en una ranura; solo
-        objetos que la persona tiene y de esa ranura. El peinado se valida contra el cuerpo. Guarda en
-        `usuario_avatar` y responde lo mismo que `GET`.
+        objetos que la persona tiene y de esa ranura. Desde el 2026-12-03 también acepta una lista (una entrada
+        por ranura): todo se valida antes y se guarda de una vez, o no se guarda nada. El peinado se valida contra
+        el cuerpo. Guarda en `usuario_avatar` y responde lo mismo que `GET`. Con un error, 400 `{ error, ranura? }`
+        (`ranura` si fue por un objeto).
       requestBody:
         required: true
         content:
@@ -2271,13 +2273,10 @@ paths:
                 piel: { type: integer, minimum: 1, maximum: 3 }
                 peinado: { type: string }
                 equipar:
-                  type: object
-                  required: [ranura, objeto]
-                  properties:
-                    ranura: { type: string, enum: [cabeza, cuello, espalda, mano, compania] }
-                    objeto: { type: string, nullable: true, description: Clave del objeto, o null para quitarlo }
-                    pose: { type: string, enum: [colgado, mano] }
-            example: { equipar: { ranura: cabeza, objeto: null } }
+                  oneOf:
+                    - { $ref: "#/components/schemas/EquiparObjeto" }
+                    - { type: array, items: { $ref: "#/components/schemas/EquiparObjeto" }, description: Una por ranura (2026-12-03) }
+            example: { equipar: [{ ranura: cabeza, objeto: gorra }, { ranura: cuello, objeto: null }] }
       responses:
         "200":
           description: Avatar guardado
@@ -2289,7 +2288,13 @@ paths:
                   data: { $ref: "#/components/schemas/EstadoDelAvatar" }
         "400":
           description: Cuerpo inválido, o un valor u objeto que no se puede usar
-          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error: { type: string }
+                  ranura: { type: string, description: La ranura del objeto que no se pudo usar }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "500":
           description: No se pudo guardar el avatar
@@ -2348,6 +2353,10 @@ paths:
         (2026-11-29) Icono de un objeto que la persona ya tiene, recortado de su propia capa
         (`lib/gamificacion/avatar-iconos.ts`), para las casillas de la pantalla Avatar. De uno que aún no gana
         responde 404, igual que si no existiera (RNF-GAM-14).
+
+        Desde el 2026-12-03, `clave` también puede ser `peinado-<cuerpo>-<peinado>-t<piel>` (p. ej.
+        `peinado-mujer-coleta-t2`): la cabeza con ese peinado y esa piel, para «Cómo te ves». Los peinados no se
+        ganan: los ve cualquiera con sesión. Se guarda un año (`private, immutable`).
       parameters:
         - { name: clave, in: path, required: true, schema: { type: string } }
         - { name: v, in: query, required: false, schema: { type: string } }
@@ -2389,14 +2398,20 @@ paths:
       description: |
         (2026-12-01) Figura de frente (WebP) de otra cuenta para su perfil de participante (`/participantes/[id]`):
         solo sus etapas alcanzadas y los objetos que tiene equipados, con su compañía. Responde solo si la persona
-        sale en la clasificación (`apareceEnLaClasificacion`); si no, 404 como si no existiera. Sin caché
-        (`private, no-store`).
+        sale en la clasificación (`apareceEnLaClasificacion`); si no, 404 como si no existiera.
+
+        Caché (2026-12-03, Andrey): el servidor guarda la figura en memoria por versión (render, etapa y
+        apariencia). Con `?v=` igual a la versión vigente responde `private, max-age=31536000, immutable`; sin
+        `?v=` o con una vieja, `no-cache` con `ETag`, y con `If-None-Match` igual responde 304 sin armar nada.
       parameters:
         - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: v, in: query, required: false, schema: { type: string }, description: Versión de la figura }
       responses:
         "200":
           description: La figura
           content: { image/webp: { schema: { type: string, format: binary } } }
+        "304":
+          description: No cambió desde el `ETag` que mandó el navegador
         "401": { $ref: "#/components/responses/Unauthorized" }
         "404":
           description: Participante no encontrado, o el avatar aún no tiene imágenes
@@ -2528,6 +2543,118 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "500":
           description: No se pudo guardar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/progreso/reto:
+    get:
+      tags: [Progreso]
+      summary: Reto del día de la persona con sesión
+      description: |
+        (2026-12-04, Andrey; `lib/gamificacion/reto-del-dia.ts`) Un reto por día (hora de Tepic), igual para
+        todos: aportar en 3 campañas activas distintas, de tipos y temáticas distintos si se puede, en 30
+        minutos desde «Empezar» (`lib/datos/reto-del-dia.json`). Al cumplirlo, un potenciador. Los segundos
+        restantes salen del reloj del servidor. Lo piden el chip del reto, la tarjeta de Inicio y la ventana de
+        las celebraciones. Responde el objeto sin envolver en `data` y con `Cache-Control: no-store`. Nunca falla:
+        sin datos, `estado: sin_reto`.
+      responses:
+        "200":
+          description: Cómo va el reto de hoy
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RetoDeHoy" }
+              example:
+                fecha: "2026-12-04"
+                estado: en_curso
+                minutos: 30
+                pasos:
+                  - { campanaId: "301", campana: "Baches de mi colonia", tipo: foto, cumplidoEn: "2026-12-04T18:02:11.000Z" }
+                  - { campanaId: "305", campana: "Ruido en el centro", tipo: audio, cumplidoEn: null }
+                  - { campanaId: "298", campana: "Árboles de la ciudad", tipo: texto, cumplidoEn: null }
+                cumplidos: 1
+                segundosRestantes: 1458
+                segundosTotales: null
+                recompensa: null
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Progreso]
+      summary: Empezar el reto o dejarlo para más tarde
+      description: |
+        `empezar` arma los pasos de la persona (un paso cuya campaña no le sirve —la creó, está baneada, llegó a
+        su cuota, el tipo ya no tiene lugar— se cambia por otro equivalente) y arranca su reloj una sola vez al
+        día; si ya empezó, devuelve cómo va sin reiniciar el tiempo. `mastarde` hace que la ventana no vuelva a
+        salir hoy; el reto sigue disponible en Inicio.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accion]
+              properties:
+                accion: { type: string, enum: [empezar, mastarde] }
+            example: { accion: empezar }
+      responses:
+        "200":
+          description: "Con `empezar`, el reto como en `GET`; con `mastarde`, `{ ok: true }`"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - { $ref: "#/components/schemas/RetoDeHoy" }
+                  - type: object
+                    properties:
+                      ok: { type: boolean }
+        "400":
+          description: Acción no válida
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+
+  /api/progreso/pruebas:
+    post:
+      tags: [Progreso]
+      summary: Herramientas de prueba de las misiones y el reto
+      description: |
+        (2026-12-04, Andrey; `lib/gamificacion/pruebas.ts`) **Solo para probar el módulo; no son del producto.**
+        Apagadas (404) salvo que el servidor tenga `PRUEBAS_DE_GAMIFICACION=1`. Actúan sobre la cuenta con
+        sesión, salvo `retoReiniciar`, que **borra el reto de hoy de todos** (se vuelve a sortear), lo que hizo la
+        persona en él y el potenciador que le dio.
+
+        - `reiniciar`: vuelve a armar sus misiones diarias y semanales (no devuelve la EXP ganada).
+        - `sorpresa` / `quitarSorpresas`: pone una misión sorpresa esta semana / borra todas sus sorpresas y sus objetos.
+        - `retoPaso` / `retoVencer`: cumple el siguiente paso sin aportar / acaba el reloj.
+        - `retoConfirmar` / `retoRechazar`: da por aceptados o rechazados los aportes del reto terminado de hoy.
+        - `retoCerrarPodio`: cierra ya el podio de hoy en vez de esperar a las 12:00 del día siguiente.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [accion]
+              properties:
+                accion:
+                  type: string
+                  enum: [reiniciar, sorpresa, quitarSorpresas, retoReiniciar, retoPaso, retoVencer, retoConfirmar, retoRechazar, retoCerrarPodio]
+            example: { accion: retoPaso }
+      responses:
+        "200":
+          description: Hecho
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  mensaje: { type: string }
+        "400":
+          description: Acción no válida
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Herramientas apagadas (sin `PRUEBAS_DE_GAMIFICACION=1`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo ejecutar la prueba
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   # ---------------------------------------------------------------- Datos abiertos
@@ -2675,6 +2802,39 @@ components:
         puedeCambiarDesde: { type: [string, "null"], format: date-time, description: null si ya puede cambiarlo o si aún no elige }
         esperaParaCambiarDias: { type: integer, example: 7 }
         opciones: { type: array, items: { $ref: "#/components/schemas/OpcionDeEnfoque" } }
+    EquiparObjeto:
+      type: object
+      required: [ranura, objeto]
+      properties:
+        ranura: { type: string, enum: [cabeza, cuello, espalda, mano, compania] }
+        objeto: { type: string, nullable: true, description: Clave del objeto, o null para quitarlo }
+        pose: { type: string, enum: [colgado, mano] }
+    RetoDeHoy:
+      type: object
+      description: "`lib/gamificacion/reto-tipos.ts`"
+      properties:
+        fecha: { type: string, format: date, description: Día de Tepic }
+        estado:
+          type: string
+          enum: [sin_reto, disponible, en_curso, terminado, vencido]
+          description: "sin_reto: hoy no hay campañas para armarlo o ninguna le sirve; disponible: el reloj no corre hasta empezar"
+        minutos: { type: integer, example: 30 }
+        pasos:
+          type: array
+          items:
+            type: object
+            properties:
+              campanaId: { type: string }
+              campana: { type: string }
+              tipo: { $ref: "#/components/schemas/DataType" }
+              cumplidoEn: { type: [string, "null"], format: date-time }
+        cumplidos: { type: integer, minimum: 0, maximum: 3 }
+        segundosRestantes: { type: [integer, "null"], description: Solo en curso }
+        segundosTotales: { type: [integer, "null"], description: Lo que tardó; solo terminado }
+        recompensa:
+          type: [string, "null"]
+          enum: [entregada, pendiente, cambiada, perdida, null]
+          description: "Qué pasó con el potenciador; pendiente: no cupo y la persona decide en la ventana de «ya tienes el máximo»"
     Error:
       type: object
       properties:
