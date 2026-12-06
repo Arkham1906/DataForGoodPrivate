@@ -10,11 +10,19 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { BASE_PATH } from "@/lib/base-path";
-import { ANGULOS, capasDeLaFigura, type Apariencia, type CapasDelManifiesto } from "@/lib/gamificacion/avatar-figura";
+import {
+  ANGULOS,
+  COLOR_DE_PELO_POR_DEFECTO,
+  TIPOS_DE_CAPA_CON_PELO,
+  capasDeLaFigura,
+  type Apariencia,
+  type CapasDelManifiesto,
+} from "@/lib/gamificacion/avatar-figura";
 
 export type VistaDeLaFigura = "frente" | "espalda";
 
-const urlDeCapa = (relativa: string, huella: string) => `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}`;
+const urlDeCapa = (relativa: string, huella: string, color?: string) =>
+  `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}${color ? `&c=${encodeURIComponent(color)}` : ""}`;
 
 type Capa = { clave: string; url: string };
 
@@ -23,7 +31,9 @@ function capasDe(apariencia: Apariencia, etapa: number, vista: VistaDeLaFigura, 
   const figura: Capa[] = [];
   for (const clave of capasDeLaFigura(apariencia, etapa, vista)) {
     const relativa = capas[clave]?.[vista];
-    if (relativa) figura.push({ clave, url: urlDeCapa(relativa, huella) });
+    // Pelo y vello (peinado, pelobajo, bigote, barba) vienen en gris y el servidor los tiñe con este color.
+    const color = TIPOS_DE_CAPA_CON_PELO.has(clave.split("/")[0]) ? (apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO) : undefined;
+    if (relativa) figura.push({ clave, url: urlDeCapa(relativa, huella, color) });
   }
   const deLaMascota = apariencia.compania ? capas[`mascota/${apariencia.compania}`] : undefined;
   const mascota = (contenta && deLaMascota?.contenta) || deLaMascota?.reposo;

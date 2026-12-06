@@ -8,6 +8,10 @@ import { pool } from "@/lib/db";
 import {
   APARIENCIA_POR_DEFECTO,
   ANGULOS,
+  BARBAS,
+  BIGOTES,
+  COLORES_DE_PELO,
+  COLOR_DE_PELO_POR_DEFECTO,
   CUADRO,
   CUERPOS,
   PEINADOS,
@@ -19,8 +23,12 @@ import {
   leerManifiesto,
   rutaDeArchivo,
   type Apariencia,
+  type Barba,
+  type Bigote,
+  type ColorDePelo,
   type Cuerpo,
 } from "./avatar-capas";
+import { capaConPelo, capaTintada } from "./avatar-tinte";
 import type { AvatarDeProgreso } from "./progreso-tipos";
 import { POSES_DE_MANO, RANURAS_DE_OBJETO, type OrigenDeObjeto, type PoseDeMano, type RanuraDeObjeto } from "./objetos-avatar";
 import { TEXTOS } from "./textos";
@@ -52,6 +60,9 @@ type FilaDeAvatar = {
   cuerpo: Cuerpo;
   piel: number;
   peinado: string;
+  color_pelo: string;
+  bigote: string | null;
+  barba: string | null;
   mano_pose: PoseDeMano;
   cabeza: string | null;
   cuello: string | null;
@@ -62,7 +73,7 @@ type FilaDeAvatar = {
 
 async function filaDeAvatar(usuarioId: number | string): Promise<FilaDeAvatar | null> {
   const { rows } = await pool.query<FilaDeAvatar>(
-    `SELECT a.cuerpo, a.piel, a.peinado, a.mano_pose,
+    `SELECT a.cuerpo, a.piel, a.peinado, a.color_pelo, a.bigote, a.barba, a.mano_pose,
             c.clave AS cabeza, cu.clave AS cuello, e.clave AS espalda, m.clave AS mano, co.clave AS compania
        FROM usuario_avatar a
        LEFT JOIN objetos c ON c.id = a.cabeza_id
@@ -85,12 +96,16 @@ export async function aparienciaDeLaCuenta(usuarioId: number | string): Promise<
   if (!fila) return APARIENCIA_POR_DEFECTO;
   const tiene = new Set(objetos.map((o) => o.clave));
   const si = (clave: string | null) => (clave && tiene.has(clave) ? clave : null);
-  const peinado = PEINADOS[fila.cuerpo].includes(fila.peinado) ? fila.peinado : PEINADOS[fila.cuerpo][0];
+  const cuerpo = CUERPOS.includes(fila.cuerpo) ? fila.cuerpo : APARIENCIA_POR_DEFECTO.cuerpo;
+  const peinado = PEINADOS[cuerpo].includes(fila.peinado) ? fila.peinado : PEINADOS[cuerpo][0];
   const mano = si(fila.mano);
   return {
-    cuerpo: fila.cuerpo,
+    cuerpo,
     piel: (TONOS_DE_PIEL as readonly number[]).includes(fila.piel) ? (fila.piel as Apariencia["piel"]) : 1,
     peinado,
+    colorPelo: (COLORES_DE_PELO as readonly string[]).includes(fila.color_pelo) ? (fila.color_pelo as ColorDePelo) : COLOR_DE_PELO_POR_DEFECTO,
+    bigote: (BIGOTES as readonly string[]).includes(fila.bigote ?? "") ? (fila.bigote as Bigote) : null,
+    barba: (BARBAS as readonly string[]).includes(fila.barba ?? "") ? (fila.barba as Barba) : null,
     cabeza: si(fila.cabeza),
     cuello: si(fila.cuello),
     espalda: si(fila.espalda),
@@ -104,6 +119,12 @@ export type CambiosDelAvatar = {
   cuerpo?: unknown;
   piel?: unknown;
   peinado?: unknown;
+  /** Color de pelo (y de vello): uno de COLORES_DE_PELO. */
+  colorPelo?: unknown;
+  /** Un bigote de BIGOTES, o null para ninguno. */
+  bigote?: unknown;
+  /** Una barba de BARBAS, o null para ninguna. */
+  barba?: unknown;
   /**
    * Una ranura, o varias en una lista (2026-12-03): el objeto (su clave) o null para quitarlo; en «mano», también la
    * pose. Todo se valida antes de guardar y se guarda de una vez: o queda todo o no queda nada.
@@ -135,6 +156,22 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
   if (cambios.peinado !== undefined) {
     if (typeof cambios.peinado !== "string" || !PEINADOS[cuerpo].includes(cambios.peinado)) return { error: T.peinado };
     peinado = cambios.peinado;
+  }
+
+  let colorPelo = actual.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO;
+  if (cambios.colorPelo !== undefined) {
+    if (!(COLORES_DE_PELO as readonly unknown[]).includes(cambios.colorPelo)) return { error: T.colorPelo };
+    colorPelo = cambios.colorPelo as ColorDePelo;
+  }
+  let bigote: Bigote | null = actual.bigote ?? null;
+  if (cambios.bigote !== undefined) {
+    if (cambios.bigote !== null && !(BIGOTES as readonly unknown[]).includes(cambios.bigote)) return { error: T.bigote };
+    bigote = cambios.bigote as Bigote | null;
+  }
+  let barba: Barba | null = actual.barba ?? null;
+  if (cambios.barba !== undefined) {
+    if (cambios.barba !== null && !(BARBAS as readonly unknown[]).includes(cambios.barba)) return { error: T.barba };
+    barba = cambios.barba as Barba | null;
   }
 
   const equipo: Record<RanuraDeObjeto, string | null> = {
@@ -170,25 +207,27 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
   }
 
   await pool.query(
-    `INSERT INTO usuario_avatar (usuario_id, cuerpo, piel, peinado, cabeza_id, cuello_id, espalda_id, mano_id, mano_pose,
-                                 compania_id, actualizado_en)
-     VALUES ($1, $2, $3, $4,
+    `INSERT INTO usuario_avatar (usuario_id, cuerpo, piel, peinado, color_pelo, bigote, barba, cabeza_id, cuello_id,
+                                 espalda_id, mano_id, mano_pose, compania_id, actualizado_en)
+     VALUES ($1, $2, $3, $4, $11, $12, $13,
              (SELECT id FROM objetos WHERE clave = $5), (SELECT id FROM objetos WHERE clave = $6),
              (SELECT id FROM objetos WHERE clave = $7), (SELECT id FROM objetos WHERE clave = $8), $9,
              (SELECT id FROM objetos WHERE clave = $10), NOW())
      ON CONFLICT (usuario_id) DO UPDATE SET
        cuerpo = EXCLUDED.cuerpo, piel = EXCLUDED.piel, peinado = EXCLUDED.peinado,
+       color_pelo = EXCLUDED.color_pelo, bigote = EXCLUDED.bigote, barba = EXCLUDED.barba,
        cabeza_id = EXCLUDED.cabeza_id, cuello_id = EXCLUDED.cuello_id, espalda_id = EXCLUDED.espalda_id,
        mano_id = EXCLUDED.mano_id, mano_pose = EXCLUDED.mano_pose, compania_id = EXCLUDED.compania_id,
        actualizado_en = NOW()`,
-    [usuarioId, cuerpo, piel, peinado, equipo.cabeza, equipo.cuello, equipo.espalda, equipo.mano, pose, equipo.compania],
+    [usuarioId, cuerpo, piel, peinado, equipo.cabeza, equipo.cuello, equipo.espalda, equipo.mano, pose, equipo.compania, colorPelo, bigote, barba],
   );
   return null;
 }
 
 /** Versión de la imagen: cambia con el render, la etapa o la apariencia. Va en la URL (?v=) para la caché. */
 export function versionDelAvatar(huella: string, etapa: number, apariencia: Apariencia): string {
-  const partes = [huella, etapa, apariencia.cuerpo, apariencia.piel, apariencia.peinado, apariencia.rostro ?? "",
+  const partes = [huella, etapa, apariencia.cuerpo, apariencia.piel, apariencia.peinado, apariencia.colorPelo ?? "",
+    apariencia.bigote ?? "", apariencia.barba ?? "", apariencia.rostro ?? "",
     apariencia.cabeza ?? "", apariencia.cuello ?? "", apariencia.espalda ?? "",
     apariencia.mano ? `${apariencia.mano.objeto}:${apariencia.mano.pose}` : ""];
   return partes.join(".").replace(/[^a-z0-9.:]/gi, "");
@@ -225,15 +264,11 @@ export async function componerRetrato(etapa: number, apariencia: Apariencia): Pr
     if (!relativa) continue; // una capa que falta no rompe el retrato
     const archivo = rutaDeArchivo(manifiesto, relativa);
     if (!archivo) continue;
-    const recorte = await sharp(await readFile(archivo.ruta))
-      .extract({
-        left: indice * CUADRO.ancho + RETRATO.x,
-        top: RETRATO.y,
-        width: RETRATO.ancho,
-        height: RETRATO.alto,
-      })
-      .png()
-      .toBuffer();
+    const cuadro = { left: indice * CUADRO.ancho + RETRATO.x, top: RETRATO.y, width: RETRATO.ancho, height: RETRATO.alto };
+    // El pelo y el vello salen del render en gris: se tiñen con el color elegido (avatar-tinte.ts).
+    const recorte = capaConPelo(clave)
+      ? await capaTintada(archivo.ruta, apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO, cuadro)
+      : await sharp(await readFile(archivo.ruta)).extract(cuadro).png().toBuffer();
     recortes.push({ input: recorte });
   }
   if (recortes.length === 0) return null;
@@ -290,11 +325,11 @@ export async function componerFiguraDeParticipante(etapa: number, apariencia: Ap
     if (!relativa) continue;
     const archivo = rutaDeArchivo(datos.manifiesto, relativa);
     if (!archivo) continue;
+    const cuadro = { left: indice * CUADRO.ancho, top: 0, width: CUADRO.ancho, height: CUADRO.alto };
     capas.push({
-      input: await sharp(await readFile(archivo.ruta))
-        .extract({ left: indice * CUADRO.ancho, top: 0, width: CUADRO.ancho, height: CUADRO.alto })
-        .png()
-        .toBuffer(),
+      input: capaConPelo(clave)
+        ? await capaTintada(archivo.ruta, apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO, cuadro)
+        : await sharp(await readFile(archivo.ruta)).extract(cuadro).png().toBuffer(),
     });
   }
   if (capas.length === 0) return null;

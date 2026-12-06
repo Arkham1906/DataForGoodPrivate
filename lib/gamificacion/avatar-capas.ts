@@ -2,6 +2,8 @@
 // (claude/scripts/avatar/capas.py) viven en recursos/avatar/, fuera de public/, y solo se entregan por
 // /api/avatar/*. Así una etapa que la persona aún no alcanza nunca sale del servidor (RNF-GAM-14).
 //
+// Pelo, pelo bajo sombrero, bigote y barba salen en gris y se tiñen en el servidor (avatar-tinte.ts).
+//
 // recursos/avatar/capas.json  manifiesto: clave de capa → { frente: "frente/x.webp", espalda: "espalda/x.webp" }
 // recursos/avatar/frente/     hoja de 7 ángulos en fila (-90, -60, -30, 0, 30, 60, 90), 600x800 cada uno
 // recursos/avatar/espalda/    una imagen a 180° (ficha de los objetos de espalda)
@@ -74,7 +76,8 @@ export function rutaDeArchivo(manifiesto: Manifiesto, relativa: string): { clave
 /** Clave del objeto al que pertenece una capa (cosmético o mascota), o null si es de la figura. */
 export function objetoDeLaCapa(clave: string): string | null {
   const [tipo, objeto] = clave.split("/");
-  return ["cabeza", "cuello", "espalda", "mano", "mascota"].includes(tipo) ? (objeto ?? null) : null;
+  // pelobajo/{prenda}/…: el pelo bajo una prenda solo lo ve quien tiene la prenda (2026-12-06).
+  return ["cabeza", "cuello", "espalda", "mano", "mascota", "pelobajo"].includes(tipo) ? (objeto ?? null) : null;
 }
 
 /** ¿La persona puede ver esta capa? Etapa alcanzada (RNF-GAM-14) y, si es de un objeto, que lo tenga. */

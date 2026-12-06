@@ -5,7 +5,20 @@
 
 import { readFile } from "fs/promises";
 import sharp from "sharp";
-import { ANGULOS, CUADRO, CUERPOS, PEINADOS, TONOS_DE_PIEL, leerManifiesto, rutaDeArchivo, type Cuerpo } from "./avatar-capas";
+import {
+  ANGULOS,
+  COLORES_DE_PELO,
+  COLOR_DE_PELO_POR_DEFECTO,
+  CUADRO,
+  CUERPOS,
+  PEINADOS,
+  TONOS_DE_PIEL,
+  leerManifiesto,
+  rutaDeArchivo,
+  type ColorDePelo,
+  type Cuerpo,
+} from "./avatar-capas";
+import { tintarCrudo } from "./avatar-tinte";
 import { objetoDelAvatar } from "./objetos-avatar-servidor";
 
 /** Lado del icono entregado, en píxeles (se pinta a unos 40 a 56 px: sobra para pantallas de 3x). */
@@ -13,18 +26,23 @@ const LADO = 160;
 /** Aire alrededor de la silueta, como parte del lado. */
 const MARGEN = 0.1;
 
+/** Prendas que cubren la coronilla: su capa no depende del peinado (cabeza/{prenda}/{cuerpo}). */
+const CUBREN_EL_PEINADO = new Set(["gorra", "sombrero", "boina"]);
+/** Cuerpo con el que se recorta el icono de un objeto (el antiguo «hombre» es hoy «otro»). */
+const CUERPO_DEL_ICONO: Cuerpo = "otro";
+
 /** Capa que representa a cada ranura: se usa el cuerpo y el peinado base, solo para que exista la imagen. En «mano» va la
  * pose colgada, que sí trae el objeto completo (en la pose «en la mano» la mano de la figura lo tapa en parte). */
 function claveDeCapa(ranura: string, clave: string): { capa: string; vista: "frente" | "espalda" | "reposo" } | null {
   switch (ranura) {
     case "cabeza":
-      return { capa: `cabeza/${clave}/hombre/lienzo`, vista: "frente" };
+      return { capa: CUBREN_EL_PEINADO.has(clave) ? `cabeza/${clave}/${CUERPO_DEL_ICONO}` : `cabeza/${clave}/${CUERPO_DEL_ICONO}/lienzo`, vista: "frente" };
     case "cuello":
-      return { capa: `cuello/${clave}/hombre/abrigo`, vista: "frente" };
+      return { capa: `cuello/${clave}/${CUERPO_DEL_ICONO}/abrigo`, vista: "frente" };
     case "espalda":
-      return { capa: `espalda/${clave}/hombre/abrigo`, vista: "espalda" };
+      return { capa: `espalda/${clave}/${CUERPO_DEL_ICONO}/abrigo`, vista: "espalda" };
     case "mano":
-      return { capa: `mano/${clave}/hombre/colgado-huevo`, vista: "frente" };
+      return { capa: `mano/${clave}/${CUERPO_DEL_ICONO}/colgado-huevo`, vista: "frente" };
     case "compania":
       return { capa: `mascota/${clave}`, vista: "reposo" };
     default:
@@ -98,8 +116,14 @@ async function cuadroDeFrente(relativa: string, manifiesto: Parameters<typeof ru
  * elegida, la cara y el peinado, recortada alrededor del pelo y la cara. Sale de las mismas capas que la figura.
  * Los peinados no se ganan: cualquiera con sesión los ve. null si el peinado no es de ese cuerpo o falta una capa.
  */
-export async function componerIconoDePeinado(cuerpo: Cuerpo, peinado: string, piel: number): Promise<Buffer | null> {
+export async function componerIconoDePeinado(
+  cuerpo: Cuerpo,
+  peinado: string,
+  piel: number,
+  color: ColorDePelo = COLOR_DE_PELO_POR_DEFECTO,
+): Promise<Buffer | null> {
   if (!CUERPOS.includes(cuerpo) || !PEINADOS[cuerpo].includes(peinado) || !(TONOS_DE_PIEL as readonly number[]).includes(piel)) return null;
+  if (!(COLORES_DE_PELO as readonly string[]).includes(color)) return null;
   const datos = await leerManifiesto();
   if (!datos) return null;
   const { capas } = datos.manifiesto;
@@ -108,6 +132,7 @@ export async function componerIconoDePeinado(cuerpo: Cuerpo, peinado: string, pi
   const cuadros = await Promise.all(rutas.map((r) => cuadroDeFrente(r as string, datos.manifiesto)));
   if (cuadros.some((c) => !c)) return null;
   const [piel_, rostro, pelo] = cuadros as Buffer[];
+  tintarCrudo(pelo, color);
 
   // Caja: la del pelo junto con la de la cara, cuadrada y un poco más abajo para que entre la barbilla.
   const cajaPelo = cajaOpaca(pelo, CUADRO.ancho, CUADRO.alto);

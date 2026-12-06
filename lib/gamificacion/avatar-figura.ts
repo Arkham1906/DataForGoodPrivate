@@ -3,12 +3,35 @@
 // (avatar-capas.ts lo reexporta) y los componentes cliente que dibujan la figura (components/gamificacion/FiguraDelAvatar).
 // Las imágenes y el manifiesto sí son de servidor y están en avatar-capas.ts.
 
-export const CUERPOS = ["hombre", "mujer"] as const;
+// «otro» es el antiguo «hombre» (cambio del 6 dic 2026); el orden es el de la pantalla «Cómo te ves».
+export const CUERPOS = ["masculino", "mujer", "otro"] as const;
 export type Cuerpo = (typeof CUERPOS)[number];
+/** Todos los cuerpos usan todos los peinados (cambio del 5 dic 2026). */
+export const LISTA_DE_PEINADOS = ["lienzo", "fleco", "rizado", "melena", "coleta", "chongo", "largo", "rizadolargo", "libro", "modcut"] as const;
 export const PEINADOS: Record<Cuerpo, readonly string[]> = {
-  hombre: ["lienzo", "fleco", "rizado"],
-  mujer: ["melena", "coleta", "chongo"],
+  masculino: LISTA_DE_PEINADOS,
+  mujer: LISTA_DE_PEINADOS,
+  otro: LISTA_DE_PEINADOS,
 };
+/** Colores de pelo. Las capas de pelo y vello salen en gris del render y se tiñen con estos (avatar-tinte.ts). */
+export const COLORES_DE_PELO = ["negro", "castano-oscuro", "castano-claro", "rubio", "pelirrojo", "canoso"] as const;
+export type ColorDePelo = (typeof COLORES_DE_PELO)[number];
+export const COLOR_DE_PELO_POR_DEFECTO: ColorDePelo = "castano-oscuro";
+/** Color de cada opción, para las muestras de la pantalla y como objetivo del teñido. */
+export const MUESTRA_DE_PELO: Record<ColorDePelo, string> = {
+  negro: "#1f1b1a",
+  "castano-oscuro": "#4a3326",
+  "castano-claro": "#8a5a35",
+  rubio: "#d6b25e",
+  pelirrojo: "#b4482a",
+  canoso: "#c9c9c9",
+};
+export const BIGOTES = ["clasico", "manubrio", "morsa"] as const;
+export type Bigote = (typeof BIGOTES)[number];
+export const BARBAS = ["perilla", "corta", "larga"] as const;
+export type Barba = (typeof BARBAS)[number];
+/** Tipos de capa que salen en gris y se tiñen con el color de pelo. */
+export const TIPOS_DE_CAPA_CON_PELO: ReadonlySet<string> = new Set(["peinado", "pelobajo", "bigote", "barba"]);
 export const TONOS_DE_PIEL = [1, 2, 3] as const;
 export const ESTADOS_DEL_ROSTRO = ["abiertos", "cerrados", "feliz"] as const;
 export const RANURAS = ["cabeza", "cuello", "espalda", "mano", "compania"] as const;
@@ -20,6 +43,11 @@ export type Apariencia = {
   cuerpo: Cuerpo;
   piel: (typeof TONOS_DE_PIEL)[number];
   peinado: string;
+  /** Color de pelo (y de vello). Sin él, el de por defecto. */
+  colorPelo?: ColorDePelo;
+  /** null o sin él: sin bigote / sin barba. */
+  bigote?: Bigote | null;
+  barba?: Barba | null;
   rostro?: (typeof ESTADOS_DEL_ROSTRO)[number];
   cabeza?: string | null;
   cuello?: string | null;
@@ -29,7 +57,7 @@ export type Apariencia = {
 };
 
 /** Mientras no exista «Cómo te ves» (datos pendientes), todas las cuentas usan esta apariencia. */
-export const APARIENCIA_POR_DEFECTO: Apariencia = { cuerpo: "hombre", piel: 1, peinado: "lienzo" };
+export const APARIENCIA_POR_DEFECTO: Apariencia = { cuerpo: "otro", piel: 1, peinado: "lienzo", colorPelo: COLOR_DE_PELO_POR_DEFECTO, bigote: null, barba: null };
 
 /** Rango 1-20 → etapa visual 1-6 (1-4, 5-8, 9-12, 13-16, 17-19, 20). No retrocede: se usa el mayor rango alcanzado. */
 export function etapaVisual(rango: number): number {
@@ -43,7 +71,7 @@ function forma(etapa: number): "huevo" | "abrigo" | "capa" {
   return etapa <= 2 ? "huevo" : etapa <= 4 ? "abrigo" : "capa";
 }
 const formaCorta = (etapa: number) => (etapa <= 2 ? "huevo" : "abrigo");
-/** Lo que cubre la coronilla trae el peinado recortado dentro: con esto puesto, la capa del peinado no va. */
+/** Lo que cubre la coronilla: con esto puesto, la capa del peinado no va y entra el pelo bajo la prenda (pelobajo). */
 const CUBRE_EL_PEINADO = new Set(["gorra", "sombrero", "boina"]);
 
 export const ANGULOS = [-90, -60, -30, 0, 30, 60, 90] as const;
@@ -54,14 +82,18 @@ export function capasDeLaFigura(apariencia: Apariencia, etapa: number, vista: "f
   const { cuerpo } = apariencia;
   const f = forma(etapa);
   const claves = [`etapa/${cuerpo}/e${etapa}`, `piel/${cuerpo}/t${apariencia.piel}/e${etapa}`];
-  if (vista === "frente") claves.push(`rostro/${cuerpo}/${apariencia.rostro ?? "abiertos"}`);
-  // De espalda no hay capa del sombrero (solo se renderiza de frente): ahí siempre va el peinado.
-  // Con gorra, el peinado de hombre se omite: su capa de gorra ya trae el pelo recortado dentro. Las capas de gorra de
-  // mujer no traen pelo (2026-11-29), así que ahí el peinado sigue debajo (se ve por los lados). El chongo se omite
-  // con gorra porque su moño sobresale por encima de la cúpula.
-  const cubre = vista === "frente" && apariencia.cabeza && CUBRE_EL_PEINADO.has(apariencia.cabeza);
-  const cubreSinPelo = cubre && (cuerpo === "hombre" || apariencia.peinado === "chongo");
-  if (!cubreSinPelo) {
+  if (vista === "frente") {
+    claves.push(`rostro/${cuerpo}/${apariencia.rostro ?? "abiertos"}`);
+    // El vello no tiene vista de espalda.
+    if (apariencia.bigote) claves.push(`bigote/${apariencia.bigote}/${cuerpo}`);
+    if (apariencia.barba) claves.push(`barba/${apariencia.barba}/${cuerpo}`);
+  }
+  // Gorra, sombrero y boina (2026-12-06): el pelo que queda bajo la prenda es su propia capa (pelobajo) y la capa del
+  // peinado no va, en los 3 cuerpos. De espalda no hay capa de sombrero (solo se renderiza de frente): ahí va el peinado.
+  const cubre = vista === "frente" && !!apariencia.cabeza && CUBRE_EL_PEINADO.has(apariencia.cabeza);
+  if (cubre) {
+    claves.push(`pelobajo/${apariencia.cabeza}/${cuerpo}/${apariencia.peinado}`);
+  } else {
     claves.push(
       vista === "frente"
         ? `peinado/${cuerpo}/${apariencia.peinado}`
@@ -77,7 +109,8 @@ export function capasDeLaFigura(apariencia: Apariencia, etapa: number, vista: "f
       claves.push(`mano/${apariencia.mano.objeto}/${cuerpo}/${pose}`);
     }
     if (apariencia.cuello) claves.push(`cuello/${apariencia.cuello}/${cuerpo}/${formaCorta(etapa)}`);
-    if (apariencia.cabeza) claves.push(`cabeza/${apariencia.cabeza}/${cuerpo}/${apariencia.peinado}`);
+    // La prenda que cubre no depende del peinado; las demás (laurel, lentes, audífonos) se recortan contra él.
+    if (apariencia.cabeza) claves.push(cubre ? `cabeza/${apariencia.cabeza}/${cuerpo}` : `cabeza/${apariencia.cabeza}/${cuerpo}/${apariencia.peinado}`);
   }
   return claves;
 }

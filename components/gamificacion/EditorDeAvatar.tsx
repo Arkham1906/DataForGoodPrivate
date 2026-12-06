@@ -19,11 +19,16 @@ import { BASE_PATH } from "@/lib/base-path";
 import { buttonClasses } from "@/components/ui/Button";
 import {
   ANGULOS,
+  COLOR_DE_PELO_POR_DEFECTO,
+  CUERPOS,
   PEINADOS,
   RANURAS,
   TONOS_DE_PIEL,
   type Apariencia,
+  type Barba,
+  type Bigote,
   type CapasDelManifiesto,
+  type ColorDePelo,
   type Cuerpo,
   type Pose,
   type Ranura,
@@ -58,6 +63,9 @@ type Borrador = {
   cuerpo: Cuerpo;
   piel: (typeof TONOS_DE_PIEL)[number];
   peinado: string;
+  colorPelo: ColorDePelo;
+  bigote: Bigote | null;
+  barba: Barba | null;
   equipo: Record<Ranura, string | null>;
   pose: Pose;
 };
@@ -66,6 +74,9 @@ const aBorrador = (a: Apariencia): Borrador => ({
   cuerpo: a.cuerpo,
   piel: a.piel,
   peinado: a.peinado,
+  colorPelo: a.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO,
+  bigote: a.bigote ?? null,
+  barba: a.barba ?? null,
   equipo: { cabeza: a.cabeza ?? null, cuello: a.cuello ?? null, espalda: a.espalda ?? null, mano: a.mano?.objeto ?? null, compania: a.compania ?? null },
   pose: a.mano?.pose ?? "colgado",
 });
@@ -74,6 +85,9 @@ const aApariencia = (b: Borrador): Apariencia => ({
   cuerpo: b.cuerpo,
   piel: b.piel,
   peinado: b.peinado,
+  colorPelo: b.colorPelo,
+  bigote: b.bigote,
+  barba: b.barba,
   cabeza: b.equipo.cabeza,
   cuello: b.equipo.cuello,
   espalda: b.equipo.espalda,
@@ -81,8 +95,9 @@ const aApariencia = (b: Borrador): Apariencia => ({
   compania: b.equipo.compania,
 });
 
-/** ¿Cambió «Cómo te ves»? (cuerpo, piel o peinado) */
-const cambioElAspecto = (a: Borrador, b: Borrador) => a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado;
+/** ¿Cambió «Cómo te ves»? (cuerpo, piel, peinado, color de pelo, bigote o barba) */
+const cambioElAspecto = (a: Borrador, b: Borrador) =>
+  a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado || a.colorPelo !== b.colorPelo || a.bigote !== b.bigote || a.barba !== b.barba;
 const cambioLaRanura = (a: Borrador, b: Borrador, r: Ranura) => a.equipo[r] !== b.equipo[r] || (r === "mano" && !!b.equipo.mano && a.pose !== b.pose);
 
 /** Color del tono de piel, tomado de la propia figura (promedio de la capa de piel de frente). */
@@ -236,7 +251,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const poner = (ranura: Ranura, clave: string | null) => {
     editar((b) => ({ ...b, equipo: { ...b.equipo, [ranura]: clave } }));
   };
-  const cambiarCuerpo = (cuerpo: Cuerpo) => editar((b) => (b.cuerpo === cuerpo ? b : { ...b, cuerpo, peinado: PEINADOS[cuerpo][0] }));
+  const cambiarCuerpo = (cuerpo: Cuerpo) => editar((b) => (b.cuerpo === cuerpo ? b : { ...b, cuerpo }));
 
   const girar = (paso: number) => setIndice((i) => Math.min(ORDEN_DE_ANGULOS.length - 1, Math.max(0, i + paso)));
   const puedeGirar = lista;
@@ -301,7 +316,14 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     // Solo lo que cambió, en una sola petición: «Cómo te ves» (los tres juntos, porque el peinado se valida contra el
     // cuerpo) y las ranuras que cambiaron.
     const cambios: Record<string, unknown> = {};
-    if (cambioElAspecto(guardado, borrador)) Object.assign(cambios, { cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado });
+    if (cambioElAspecto(guardado, borrador)) Object.assign(cambios, {
+        cuerpo: borrador.cuerpo,
+        piel: borrador.piel,
+        peinado: borrador.peinado,
+        colorPelo: borrador.colorPelo,
+        bigote: borrador.bigote,
+        barba: borrador.barba,
+      });
     const equipar = RANURAS.filter((r) => cambioLaRanura(guardado, borrador, r)).map((ranura) => ({
       ranura,
       objeto: borrador.equipo[ranura],
@@ -559,7 +581,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           {T.cuerpo}
         </h3>
         <ul className="grid max-w-sm grid-cols-2 gap-2">
-          {(["hombre", "mujer"] as const).map((c) => (
+          {CUERPOS.map((c) => (
             <li key={c}>
               <Casilla marcada={borrador.cuerpo === c} etiqueta={T.cuerpos[c]} alPulsar={() => cambiarCuerpo(c)}>
                 <span className="text-[13.5px]">{T.cuerpos[c]}</span>

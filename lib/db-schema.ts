@@ -21,6 +21,7 @@ import { PROPOSITOS } from "@/lib/campanas/proposito";
 import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
 import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
+import { BARBAS, BIGOTES, COLORES_DE_PELO, CUERPOS } from "@/lib/gamificacion/avatar-figura";
 import { erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { OBJETOS_DEL_AVATAR, erroresDeLosArchivosDeObjetos } from "@/lib/gamificacion/objetos-avatar-servidor";
 import { GRUPO_DE_LA_SORPRESA, MISIONES_SORPRESA, erroresDeMisionesSorpresa } from "@/lib/gamificacion/misiones-sorpresa";
@@ -2209,9 +2210,12 @@ export async function ensureObjetosTables(): Promise<void> {
     -- lib/gamificacion/avatar.ts. usuario_objetos.equipado no se usa: lo equipado vive aquí.
     CREATE TABLE IF NOT EXISTS usuario_avatar (
       usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
-      cuerpo VARCHAR(10) NOT NULL DEFAULT 'hombre' CHECK (cuerpo IN ('hombre', 'mujer')),
+      cuerpo VARCHAR(10) NOT NULL DEFAULT 'otro',
       piel SMALLINT NOT NULL DEFAULT 1 CHECK (piel BETWEEN 1 AND 3),
       peinado VARCHAR(20) NOT NULL DEFAULT 'lienzo',
+      color_pelo VARCHAR(20) NOT NULL DEFAULT 'castano-oscuro',
+      bigote VARCHAR(10),
+      barba VARCHAR(10),
       cabeza_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
       cuello_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
       espalda_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
@@ -2220,6 +2224,16 @@ export async function ensureObjetosTables(): Promise<void> {
       compania_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
       actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    -- Cambio del 6 dic 2026: cuerpos masculino / mujer / otro (el antiguo «hombre» pasa a «otro»), color de pelo y vello
+    -- facial. Primero se suelta la regla vieja del cuerpo para poder reescribir; ensureRestricciones() pone las nuevas
+    -- (cuerpo, color_pelo, bigote y barba). Es idempotente: en los arranques siguientes no cambia nada.
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_pelo VARCHAR(20) NOT NULL DEFAULT 'castano-oscuro';
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS bigote VARCHAR(10);
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS barba VARCHAR(10);
+    ALTER TABLE usuario_avatar DROP CONSTRAINT IF EXISTS usuario_avatar_cuerpo_check;
+    UPDATE usuario_avatar SET cuerpo = 'otro' WHERE cuerpo = 'hombre';
+    ALTER TABLE usuario_avatar ALTER COLUMN cuerpo SET DEFAULT 'otro';
   `);
   await sincronizarObjetosDelAvatar();
 }
@@ -2863,6 +2877,11 @@ function restricciones(): ReadonlyArray<[tabla: string, nombre: string, condicio
     ["reportes", "reportes_origen_check", `origen IN ('usuario', 'rechazo', 'supervision')`],
     ["sanciones", "sanciones_tipo_check", `tipo IN (${lista(TIPOS_DE_SANCION)})`],
     ["usuarios", "usuarios_avatar_check", `avatar IN ('masculino', 'femenino', 'otro', 'foto')`],
+    // Apariencia del avatar (2026-12-06, lib/gamificacion/avatar-figura.ts): cuerpo, color de pelo, bigote y barba.
+    ["usuario_avatar", "usuario_avatar_cuerpo_check", `cuerpo IN (${lista(CUERPOS)})`],
+    ["usuario_avatar", "usuario_avatar_color_pelo_check", `color_pelo IN (${lista(COLORES_DE_PELO)})`],
+    ["usuario_avatar", "usuario_avatar_bigote_check", `bigote IS NULL OR bigote IN (${lista(BIGOTES)})`],
+    ["usuario_avatar", "usuario_avatar_barba_check", `barba IS NULL OR barba IN (${lista(BARBAS)})`],
     // racha_recuperada (2026-11-09): un aporte reavivó la racha después de perderla (medalla Fénix, lib/gamificacion/racha.ts).
     // Sin los eventos de la ventana de 72 horas desde el 2026-11-16 (ensureRachaTables los borra).
     ["racha_eventos", "racha_eventos_tipo_check", `tipo IN ('protector_consumido', 'racha_interrumpida', 'racha_recuperada')`],
