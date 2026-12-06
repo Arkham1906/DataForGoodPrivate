@@ -24,7 +24,7 @@ const ids = (valor: unknown): number[] =>
 const retoVisto = (valor: unknown): RetoVisto[] =>
   Array.isArray(valor)
     ? valor
-        .filter((v): v is RetoVisto => !!v && typeof v === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String((v as RetoVisto).fecha)) && ["ventana", "terminado", "vencido", "podio", "corona"].includes(String((v as RetoVisto).momento)))
+        .filter((v): v is RetoVisto => !!v && typeof v === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String((v as RetoVisto).fecha)) && ["ventana", "terminado", "vencido", "podio", "corona", "recompensa"].includes(String((v as RetoVisto).momento)))
         .map((v) => ({ fecha: v.fecha, momento: v.momento }))
         .slice(0, 10)
     : [];

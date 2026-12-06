@@ -59,11 +59,10 @@ const SECCIONES: { titulo: string; botones: Boton[] }[] = [
   {
     titulo: "Reto del día",
     botones: [
-      { accion: "retoReiniciar", texto: "Borrar el de hoy" },
-      { accion: "retoPaso", texto: "Cumplir el siguiente paso" },
+      { accion: "retoReiniciar", texto: "Borrar mi reto de hoy" },
+      { accion: "retoPaso", texto: "Cumplir la misión de ahora" },
       { accion: "retoVencer", texto: "Acabar el reloj" },
-      { accion: "retoConfirmar", texto: "Dar por aceptados" },
-      { accion: "retoRechazar", texto: "Dar uno por rechazado" },
+      { accion: "retoConfirmar", texto: "Dar por confirmado" },
       { accion: "retoCerrarPodio", texto: "Cerrar el podio" },
     ],
   },

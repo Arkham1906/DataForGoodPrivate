@@ -1,46 +1,49 @@
-// Reto del día (2026-12-04; lienzo «6. Reto del día» aprobado el mismo día; patch 13: el núcleo). SOLO SERVIDOR.
-// Documento: claude/reto-del-dia-implementacion.md.
-//
-// Una vez por día (de Tepic) se arma un reto de 3 pasos: aportar en tres campañas activas distintas, de tipos de dato y
-// temáticas distintas cuando se puede. Quien lo empieza tiene 30 minutos (lib/datos/reto-del-dia.json) y, si cumple los
-// tres pasos a tiempo, gana un potenciador. Cada paso lo cumple un aporte enviado con el reloj corriendo; un aporte cuenta
-// para un solo paso. Los aportes anónimos no cuentan (RN-GAM-26): este módulo solo ve aportes de personas con sesión.
-//   - Todos tienen el mismo reto, pero los pasos de cada persona se arman al empezar: si una campaña no le sirve (la creó
-//     ella, está baneada, ya llegó a su cuota, el tipo ya no tiene lugar) se cambia por otra equivalente.
-//   - El reloj es el de la base de datos (RNF-GAM-12): `vence_en` se fija con NOW() y se vence al leer.
-//   - Sin culpa: si se acaba el tiempo solo se dice, no resta nada. La racha del reto y la medalla Retador quedan para el
-//     patch 15.
-//   - Cada paso cuenta al enviar el aporte y el potenciador llega al terminar. Que el reto «cuente» para el podio lo decide la
-//     revisión: con los 3 aportes aceptados queda confirmado (patch 14; reto-podio.ts).
+// Reto del día. SOLO SERVIDOR.
+// v1 (2026-12-04, claude/reto-del-dia-implementacion.md): 3 pasos en 30 minutos.
+// v2 (2026-12-06; lienzo «14. Reto del día v2»; decisiones en claude/decisiones-reto-v2-2026-12-06.md), a pedido del
+// Doctor y del responsable:
+//   - La persona pulsa «Empezar» cuando quiera, los 7 días. Tiene 6 horas (lib/datos/reto-del-dia.json), sin pasar de la
+//     medianoche de Tepic: solo cuenta lo de ese día. Una vez al día.
+//   - Las misiones van saliendo una tras otra («aporta una foto en X»): se ven la de ahora y la siguiente. Salen de sus
+//     subtemáticas (usuario_etiquetas) o temáticas (usuarios.intereses) cuando hay campañas de ellas; si no, de cualquiera.
+//     Nunca más de 2 misiones de una misma campaña en un reto, además de las cuotas de cada campaña. «Cambiar» da otra.
+//   - Un aporte enviado con el reloj corriendo cumple la misión por hacer de su campaña y su tipo. Al completar 3, la
+//     persona elige potenciador o protector (recompensa = 'por_elegir' hasta que elige; inventario.ts).
+//   - Al acabarse el tiempo: 'terminado' si completó al menos una, 'vencido' si ninguna. El podio (reto-podio.ts) cuenta las
+//     misiones cuyo aporte se aceptó.
+// El reloj es el de la base (RNF-GAM-12). Los aportes anónimos no cuentan (RN-GAM-26): solo se llama desde /api/aportes.
 
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
-import { hoyEnTepic } from "@/lib/fecha-de-tepic";
+import { hoyEnTepic, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { idsDeCampanasConBaneo } from "@/lib/campanas/baneos";
-import { entregarPotenciadorDelReto } from "./inventario";
+import { opcionesDeRecompensaDelReto } from "./inventario";
 import { evaluarTrasConfirmar, marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
-import type {
-  AvanceDelReto,
-  CelebracionDelReto,
-  MomentoDelReto,
-  RecompensaDelReto,
-  PasoDelReto,
-  RetoDeHoy,
-  RetoVisto,
-  TipoDePaso,
+import {
+  MISIONES_PARA_RECOMPENSA,
+  MISIONES_POR_CAMPANA,
+  type AvanceDelReto,
+  type CelebracionDelReto,
+  type MomentoDelReto,
+  type RecompensaDelReto,
+  type PasoDelReto,
+  type RetoDeHoy,
+  type RetoVisto,
+  type TipoDePaso,
 } from "./reto-tipos";
 import CONFIGURACION from "@/lib/datos/reto-del-dia.json";
 
 type Consulta = Pick<PoolClient, "query">;
 
 const MINUTOS = Number(CONFIGURACION.minutos);
-const PASOS = Number(CONFIGURACION.pasos);
+const VISIBLES = Number(CONFIGURACION.visibles);
 
 type Candidato = {
   campanaId: string;
   campana: string;
-  tematica: string;
   tipo: TipoDePaso;
+  /** 2: comparte una subtemática con la persona; 1: es de una de sus temáticas; 0: ninguna. */
+  afinidad: number;
 };
 type PasoGuardado = {
   campanaId: string;
@@ -50,20 +53,18 @@ type PasoGuardado = {
   aporteId?: string | null;
 };
 
-/** Campañas activas con un tipo de dato que aún admite aportes, y que sirven a esta persona (0: sin persona). */
-async function candidatos(
-  client: Consulta,
-  usuarioId: number,
-): Promise<Candidato[]> {
-  const baneadas =
-    usuarioId > 0 ? [...(await idsDeCampanasConBaneo(usuarioId))] : [];
-  const { rows } = await client.query<{
-    id: string;
-    name: string;
-    tematica: string;
-    tipo: TipoDePaso;
-  }>(
-    `SELECT c.id::text AS id, c.name, c.tematica, t.tipo
+/** Campañas activas con un tipo de dato que aún admite aportes de esta persona, con su afinidad. */
+async function candidatos(client: Consulta, usuarioId: number): Promise<Candidato[]> {
+  const baneadas = [...(await idsDeCampanasConBaneo(usuarioId))];
+  const { rows } = await client.query<{ id: string; name: string; tipo: TipoDePaso; afinidad: number }>(
+    `SELECT c.id::text AS id, c.name, t.tipo,
+            CASE
+              WHEN EXISTS (SELECT 1 FROM campana_etiquetas ce JOIN usuario_etiquetas ue ON ue.etiqueta_id = ce.etiqueta_id
+                            WHERE ce.campana_id = c.id AND ue.usuario_id = $1) THEN 2
+              WHEN lower(c.tematica) IN (SELECT lower(x) FROM usuarios u, jsonb_array_elements_text(COALESCE(u.intereses, '[]'::jsonb)) x
+                                          WHERE u.id = $1) THEN 1
+              ELSE 0
+            END AS afinidad
        FROM campanas c
        JOIN campana_tipos t ON t.campana_id = c.id
       WHERE c.status = 'activa'
@@ -76,15 +77,10 @@ async function candidatos(
       ORDER BY c.id, t.orden`,
     [usuarioId, baneadas],
   );
-  return rows.map((r) => ({
-    campanaId: r.id,
-    campana: r.name,
-    tematica: r.tematica,
-    tipo: r.tipo,
-  }));
+  return rows.map((r) => ({ campanaId: r.id, campana: r.name, tipo: r.tipo, afinidad: Number(r.afinidad) }));
 }
 
-/** Generador con semilla (mulberry32): el mismo día arma el mismo reto aunque dos servidores lo calculen a la vez. */
+/** Generador con semilla (mulberry32): la misma persona, el mismo día y el mismo turno dan la misma misión. */
 function azar(semilla: string): () => number {
   let h = 1779033703 ^ semilla.length;
   for (let i = 0; i < semilla.length; i++) {
@@ -101,100 +97,57 @@ function azar(semilla: string): () => number {
   };
 }
 
-function mezclar<T>(lista: T[], rnd: () => number): T[] {
-  const copia = [...lista];
-  for (let i = copia.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [copia[i], copia[j]] = [copia[j], copia[i]];
-  }
-  return copia;
-}
-
-/** Elige hasta PASOS candidatos: campañas distintas siempre; tipos y temáticas distintos mientras se pueda. */
-function elegir(
-  lista: Candidato[],
-  rnd: () => number,
-  ya: Candidato[] = [],
-): Candidato[] {
-  const elegidos: Candidato[] = [...ya];
-  const mezclados = mezclar(lista, rnd);
-  const exigencias: Array<(c: Candidato, e: Candidato[]) => boolean> = [
-    (c, e) =>
-      e.every(
-        (x) =>
-          x.campanaId !== c.campanaId &&
-          x.tipo !== c.tipo &&
-          x.tematica !== c.tematica,
-      ),
-    (c, e) => e.every((x) => x.campanaId !== c.campanaId && x.tipo !== c.tipo),
-    (c, e) => e.every((x) => x.campanaId !== c.campanaId),
-  ];
-  for (const cumple of exigencias) {
-    for (const c of mezclados) {
-      if (elegidos.length >= PASOS) break;
-      if (cumple(c, elegidos)) elegidos.push(c);
-    }
-  }
-  return elegidos.slice(0, PASOS);
-}
-
-/** El reto de la fecha: lo arma la primera vez que alguien lo pide. null si hoy no hay con qué armarlo. */
-async function asegurarReto(
-  client: Consulta,
-  fecha: string,
-): Promise<{ pasos: Candidato[]; minutos: number } | null> {
-  const existente = await client.query<{ pasos: Candidato[]; minutos: number }>(
-    `SELECT pasos, minutos FROM reto_dia WHERE fecha = $1`,
-    [fecha],
-  );
-  if (existente.rows[0]) return existente.rows[0];
-  const pasos = elegir(await candidatos(client, 0), azar(`reto:${fecha}`));
-  if (pasos.length < PASOS) return null;
-  await client.query(
-    `INSERT INTO reto_dia (fecha, pasos, minutos) VALUES ($1, $2::jsonb, $3) ON CONFLICT (fecha) DO NOTHING`,
-    [fecha, JSON.stringify(pasos), MINUTOS],
-  );
-  const { rows } = await client.query<{ pasos: Candidato[]; minutos: number }>(
-    `SELECT pasos, minutos FROM reto_dia WHERE fecha = $1`,
-    [fecha],
-  );
-  return rows[0] ?? null;
-}
-
 /**
- * Los pasos de esta persona: los del reto que le sirven y, por cada uno que no, otro equivalente. null si no hay con qué
- * completar los tres (entonces hoy no hay reto para ella).
+ * La siguiente misión: de una campaña con menos de MISIONES_POR_CAMPANA en este reto y, si se puede, de otra campaña que
+ * las por hacer y la última cumplida. Primero las de más afinidad. null si ya no hay ninguna.
  */
-async function pasosParaLaPersona(
-  client: Consulta,
-  usuarioId: number,
-  reto: { pasos: Candidato[] },
-  fecha: string,
-): Promise<PasoGuardado[] | null> {
-  const disponibles = await candidatos(client, usuarioId);
-  const sirve = (p: Candidato) =>
-    disponibles.some((c) => c.campanaId === p.campanaId && c.tipo === p.tipo);
-  const propios = reto.pasos.filter(sirve);
-  let elegidos: Candidato[] = propios.map(
-    (p) =>
-      disponibles.find(
-        (c) => c.campanaId === p.campanaId && c.tipo === p.tipo,
-      ) ?? p,
+function siguienteMision(disponibles: Candidato[], pasos: PasoGuardado[], rnd: () => number, evitar?: PasoGuardado): Candidato | null {
+  const porCampana = new Map<string, number>();
+  for (const p of pasos) porCampana.set(p.campanaId, (porCampana.get(p.campanaId) ?? 0) + 1);
+  // Variedad: que no se repita la campaña de las por hacer ni la última cumplida, mientras se pueda.
+  const repetidas = new Set(pasos.filter((p) => !p.cumplidoEn).map((p) => p.campanaId));
+  const ultima = [...pasos].reverse().find((p) => p.cumplidoEn)?.campanaId;
+  if (ultima) repetidas.add(ultima);
+  const validas = disponibles.filter(
+    (c) =>
+      (porCampana.get(c.campanaId) ?? 0) < MISIONES_POR_CAMPANA &&
+      !(evitar && evitar.campanaId === c.campanaId && evitar.tipo === c.tipo),
   );
-  if (elegidos.length < PASOS) {
-    elegidos = elegir(
-      disponibles,
-      azar(`reto:${fecha}:${usuarioId}`),
-      elegidos,
-    );
+  if (validas.length === 0) return null;
+  const mejorDe = (lista: Candidato[]) => {
+    const mejor = Math.max(...lista.map((c) => c.afinidad));
+    return lista.filter((c) => c.afinidad === mejor);
+  };
+  // Primero variedad con la mejor afinidad posible; si no hay otra campaña, se repite la de más afinidad.
+  const variadas = validas.filter((c) => !repetidas.has(c.campanaId));
+  const lista = variadas.length > 0 ? mejorDe(variadas) : mejorDe(validas);
+  return lista[Math.floor(rnd() * lista.length)];
+}
+
+/** Completa las misiones por hacer hasta VISIBLES. */
+function rellenar(disponibles: Candidato[], pasos: PasoGuardado[], semilla: string, evitar?: PasoGuardado): PasoGuardado[] {
+  const salida = [...pasos];
+  let turno = 0;
+  while (salida.filter((p) => !p.cumplidoEn).length < VISIBLES) {
+    const c = siguienteMision(disponibles, salida, azar(`${semilla}:${salida.length}:${turno++}`), evitar);
+    if (!c) break;
+    salida.push({ campanaId: c.campanaId, campana: c.campana, tipo: c.tipo, cumplidoEn: null });
   }
-  if (elegidos.length < PASOS) return null;
-  return elegidos.map((c) => ({
-    campanaId: c.campanaId,
-    campana: c.campana,
-    tipo: c.tipo,
-    cumplidoEn: null,
-  }));
+  return salida;
+}
+
+/** Las misiones por hacer que ya no le sirven (cuota llena, campaña cerrada) se quitan; luego se rellena. */
+function depurar(disponibles: Candidato[], pasos: PasoGuardado[], semilla: string): PasoGuardado[] {
+  const sirve = (p: PasoGuardado) => disponibles.some((c) => c.campanaId === p.campanaId && c.tipo === p.tipo);
+  return rellenar(disponibles, pasos.filter((p) => p.cumplidoEn || sirve(p)), semilla);
+}
+
+/** La fila de la fecha: la ancla del podio. Siempre existe desde que alguien la pide. */
+async function asegurarDia(client: Consulta, fecha: string): Promise<void> {
+  await client.query(
+    `INSERT INTO reto_dia (fecha, pasos, minutos) VALUES ($1, '[]'::jsonb, $2) ON CONFLICT (fecha) DO NOTHING`,
+    [fecha, MINUTOS],
+  );
 }
 
 type Participacion = {
@@ -202,30 +155,32 @@ type Participacion = {
   estado: "pendiente" | "en_curso" | "terminado" | "vencido";
   pasos: PasoGuardado[];
   segundos_restantes: number | null;
-  segundos_totales: number | null;
   recompensa: RecompensaDelReto | null;
   ventana_vista_en: string | null;
+  hasta: string | null;
 };
 
-const COLUMNAS = `id, estado, pasos, segundos_totales, recompensa, ventana_vista_en,
+const COLUMNAS = `id, estado, pasos, recompensa, ventana_vista_en,
+  to_char(vence_en AT TIME ZONE '${ZONA_DE_CAMPANAS}', 'HH24:MI') AS hasta,
   CASE WHEN estado = 'en_curso' THEN GREATEST(0, CEIL(EXTRACT(EPOCH FROM (vence_en - NOW()))))::int END AS segundos_restantes`;
 
-/** Vence las participaciones cuyo reloj llegó a cero (de cualquier fecha). */
-async function vencerLasAgotadas(
-  client: Consulta,
-  usuarioId: number,
-): Promise<void> {
+/** El fin del tiempo de quien empieza ahora: 6 horas, sin pasar de la medianoche de Tepic. */
+const SQL_VENCE = `LEAST(NOW() + make_interval(hours => ${Number(CONFIGURACION.horas)}),
+  ((NOW() AT TIME ZONE '${ZONA_DE_CAMPANAS}')::date + 1)::timestamp AT TIME ZONE '${ZONA_DE_CAMPANAS}')`;
+
+/** Acaba los retos cuyo tiempo llegó a cero (de cualquier fecha): terminado con al menos una misión, vencido sin ninguna. */
+async function vencerLasAgotadas(client: Consulta, usuarioId: number): Promise<void> {
   await client.query(
-    `UPDATE reto_participaciones SET estado = 'vencido' WHERE usuario_id = $1 AND estado = 'en_curso' AND vence_en <= NOW()`,
+    `UPDATE reto_participaciones
+        SET estado = CASE WHEN EXISTS (SELECT 1 FROM jsonb_array_elements(pasos) e WHERE e->>'cumplidoEn' IS NOT NULL)
+                          THEN 'terminado' ELSE 'vencido' END,
+            terminado_en = vence_en
+      WHERE usuario_id = $1 AND estado = 'en_curso' AND vence_en <= NOW()`,
     [usuarioId],
   );
 }
 
-async function leerParticipacion(
-  client: Consulta,
-  usuarioId: number,
-  fecha: string,
-): Promise<Participacion | null> {
+async function leerParticipacion(client: Consulta, usuarioId: number, fecha: string): Promise<Participacion | null> {
   const { rows } = await client.query<Participacion>(
     `SELECT ${COLUMNAS} FROM reto_participaciones WHERE usuario_id = $1 AND fecha = $2`,
     [usuarioId, fecha],
@@ -233,15 +188,23 @@ async function leerParticipacion(
   return rows[0] ?? null;
 }
 
+/** Las cumplidas primero (en el orden en que se cumplieron) y al final las por hacer. */
 const aPasos = (pasos: PasoGuardado[]): PasoDelReto[] =>
-  pasos.map((p) => ({
+  [...pasos.filter((p) => p.cumplidoEn), ...pasos.filter((p) => !p.cumplidoEn)].map((p) => ({
     campanaId: p.campanaId,
     campana: p.campana,
     tipo: p.tipo,
     cumplidoEn: p.cumplidoEn,
   }));
-const contarCumplidos = (pasos: PasoGuardado[]) =>
-  pasos.filter((p) => p.cumplidoEn).length;
+const contarCumplidos = (pasos: PasoGuardado[]) => pasos.filter((p) => p.cumplidoEn).length;
+
+/** «22:15»: hasta qué hora tendría quien empieza ahora. */
+async function hastaSiEmpiezaAhora(): Promise<string | null> {
+  const { rows } = await pool.query<{ hasta: string }>(
+    `SELECT to_char((${SQL_VENCE}) AT TIME ZONE '${ZONA_DE_CAMPANAS}', 'HH24:MI') AS hasta`,
+  );
+  return rows[0]?.hasta ?? null;
+}
 
 /** El reto de hoy para esta persona, con lo que la pantalla necesita. Nunca lanza: sin datos, «sin reto». */
 export async function retoDeHoy(usuarioId: number): Promise<RetoDeHoy> {
@@ -252,81 +215,112 @@ export async function retoDeHoy(usuarioId: number): Promise<RetoDeHoy> {
     minutos: MINUTOS,
     pasos: [],
     cumplidos: 0,
+    hasta: null,
     segundosRestantes: null,
     segundosTotales: null,
     recompensa: null,
   };
   try {
     await vencerLasAgotadas(pool, usuarioId);
-    const reto = await asegurarReto(pool, fecha);
-    if (!reto) return vacio;
+    await asegurarDia(pool, fecha);
     const participacion = await leerParticipacion(pool, usuarioId, fecha);
     if (participacion && participacion.estado !== "pendiente") {
+      let pasos = participacion.pasos;
+      // En curso: se quitan las misiones que ya no le sirven y se rellena (una campaña pudo cerrarse o llenarse).
+      if (participacion.estado === "en_curso") {
+        const depurados = depurar(await candidatos(pool, usuarioId), pasos, `reto:${fecha}:${usuarioId}`);
+        if (JSON.stringify(depurados) !== JSON.stringify(pasos)) {
+          await pool.query(`UPDATE reto_participaciones SET pasos = $2::jsonb WHERE id = $1 AND estado = 'en_curso'`, [
+            participacion.id,
+            JSON.stringify(depurados),
+          ]);
+          pasos = depurados;
+        }
+      }
       return {
         fecha,
         estado: participacion.estado,
-        minutos: reto.minutos,
-        pasos: aPasos(participacion.pasos),
-        cumplidos: contarCumplidos(participacion.pasos),
+        minutos: MINUTOS,
+        pasos: participacion.estado === "en_curso" ? aPasos(pasos) : aPasos(pasos.filter((p) => p.cumplidoEn)),
+        cumplidos: contarCumplidos(pasos),
+        hasta: participacion.hasta,
         segundosRestantes: participacion.segundos_restantes,
-        segundosTotales: participacion.segundos_totales,
+        segundosTotales: null,
         recompensa: participacion.recompensa,
       };
     }
-    const pasos = await pasosParaLaPersona(pool, usuarioId, reto, fecha);
-    if (!pasos) return vacio;
-    return {
-      ...vacio,
-      estado: "disponible",
-      minutos: reto.minutos,
-      pasos: aPasos(pasos),
-    };
+    if ((await candidatos(pool, usuarioId)).length === 0) return vacio;
+    return { ...vacio, estado: "disponible", hasta: await hastaSiEmpiezaAhora() };
   } catch (error) {
-    console.error(
-      `Error leyendo el reto del día del usuario ${usuarioId}`,
-      error,
-    );
+    console.error(`Error leyendo el reto del día del usuario ${usuarioId}`, error);
     return vacio;
   }
 }
 
-/** «Empezar»: arma los pasos de la persona y arranca su reloj. Si ya empezó, devuelve cómo va (no reinicia el tiempo). */
+/** «Empezar»: arranca su reloj de 6 horas con sus dos primeras misiones. Si ya empezó, devuelve cómo va (no reinicia). */
 export async function empezarReto(usuarioId: number): Promise<RetoDeHoy> {
   const fecha = hoyEnTepic();
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
     await vencerLasAgotadas(client, usuarioId);
-    const reto = await asegurarReto(client, fecha);
-    if (reto) {
-      await client.query(
-        `INSERT INTO reto_participaciones (fecha, usuario_id) VALUES ($1, $2) ON CONFLICT (fecha, usuario_id) DO NOTHING`,
-        [fecha, usuarioId],
-      );
-      const bloqueada = await client.query<{ estado: string }>(
-        `SELECT estado FROM reto_participaciones WHERE fecha = $1 AND usuario_id = $2 FOR UPDATE`,
-        [fecha, usuarioId],
-      );
-      if (bloqueada.rows[0]?.estado === "pendiente") {
-        const pasos = await pasosParaLaPersona(client, usuarioId, reto, fecha);
-        if (pasos) {
-          await client.query(
-            `UPDATE reto_participaciones
-                SET estado = 'en_curso', pasos = $3::jsonb, iniciado_en = NOW(), vence_en = NOW() + make_interval(mins => $4::int),
-                    ventana_vista_en = COALESCE(ventana_vista_en, NOW())
-              WHERE fecha = $1 AND usuario_id = $2`,
-            [fecha, usuarioId, JSON.stringify(pasos), reto.minutos],
-          );
-        }
+    await asegurarDia(client, fecha);
+    await client.query(
+      `INSERT INTO reto_participaciones (fecha, usuario_id) VALUES ($1, $2) ON CONFLICT (fecha, usuario_id) DO NOTHING`,
+      [fecha, usuarioId],
+    );
+    const bloqueada = await client.query<{ estado: string }>(
+      `SELECT estado FROM reto_participaciones WHERE fecha = $1 AND usuario_id = $2 FOR UPDATE`,
+      [fecha, usuarioId],
+    );
+    if (bloqueada.rows[0]?.estado === "pendiente") {
+      const pasos = rellenar(await candidatos(client, usuarioId), [], `reto:${fecha}:${usuarioId}`);
+      if (pasos.length > 0) {
+        await client.query(
+          `UPDATE reto_participaciones
+              SET estado = 'en_curso', pasos = $3::jsonb, iniciado_en = NOW(), vence_en = ${SQL_VENCE},
+                  ventana_vista_en = COALESCE(ventana_vista_en, NOW())
+            WHERE fecha = $1 AND usuario_id = $2`,
+          [fecha, usuarioId, JSON.stringify(pasos)],
+        );
       }
     }
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
-    console.error(
-      `Error empezando el reto del día del usuario ${usuarioId}`,
-      error,
+    console.error(`Error empezando el reto del día del usuario ${usuarioId}`, error);
+  } finally {
+    client.release();
+  }
+  return retoDeHoy(usuarioId);
+}
+
+/** «Cambiar»: la misión de ahora se cambia por otra (no vuelve la misma). */
+export async function cambiarMision(usuarioId: number): Promise<RetoDeHoy> {
+  const fecha = hoyEnTepic();
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await vencerLasAgotadas(client, usuarioId);
+    const { rows } = await client.query<{ id: number; pasos: PasoGuardado[] }>(
+      `SELECT id, pasos FROM reto_participaciones WHERE usuario_id = $1 AND fecha = $2 AND estado = 'en_curso' FOR UPDATE`,
+      [usuarioId, fecha],
     );
+    const fila = rows[0];
+    const indice = fila ? fila.pasos.findIndex((p) => !p.cumplidoEn) : -1;
+    if (fila && indice >= 0) {
+      const quitada = fila.pasos[indice];
+      const resto = fila.pasos.filter((_, i) => i !== indice);
+      const pasos = rellenar(await candidatos(client, usuarioId), resto, `reto:${fecha}:${usuarioId}:cambio:${Date.now()}`, quitada);
+      // Sin otra misión posible se queda la que había.
+      if (pasos.filter((p) => !p.cumplidoEn).length >= fila.pasos.filter((p) => !p.cumplidoEn).length) {
+        await client.query(`UPDATE reto_participaciones SET pasos = $2::jsonb WHERE id = $1`, [fila.id, JSON.stringify(pasos)]);
+      }
+    }
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error(`Error cambiando la misión del reto del usuario ${usuarioId}`, error);
   } finally {
     client.release();
   }
@@ -335,33 +329,25 @@ export async function empezarReto(usuarioId: number): Promise<RetoDeHoy> {
 
 /** «Más tarde»: la ventana no vuelve a salir hoy; el reto sigue disponible en Inicio. */
 export async function dejarElRetoParaDespues(usuarioId: number): Promise<void> {
-  await marcarRetoVisto(usuarioId, [
-    { fecha: hoyEnTepic(), momento: "ventana" },
-  ]);
+  await marcarRetoVisto(usuarioId, [{ fecha: hoyEnTepic(), momento: "ventana" }]);
 }
 
 /**
- * Un aporte recién enviado cuenta para el primer paso sin cumplir que sea de su campaña y de su tipo. Con el último paso
- * la persona termina: se guarda lo que tardó y se entrega el potenciador. `forzar` (solo herramientas de prueba) cumple el
- * siguiente paso sin importar la campaña. Nunca lanza: el reto no puede estorbar a un aporte ya guardado.
- * Devuelve el paso que cumplió el aporte (para «Aporte enviado», RF-GAM-105); null si no cumplió ninguno.
+ * Un aporte recién enviado cumple la misión por hacer de su campaña y su tipo (la de ahora o la siguiente), y sale otra.
+ * Con la tercera, la recompensa queda por elegir. `forzar` (solo herramientas de prueba) cumple la de ahora sin aportar.
+ * Nunca lanza: el reto no puede estorbar a un aporte ya guardado. Devuelve lo que hizo el aporte (para «Aporte enviado»);
+ * null si no cumplió ninguna.
  */
 export async function avanzarReto(
   usuarioId: number,
-  aporte:
-    | { id: string | number; campanaId: string | number; tipo: string }
-    | "forzar",
+  aporte: { id: string | number; campanaId: string | number; tipo: string } | "forzar",
 ): Promise<AvanceDelReto | null> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const { rows } = await client.query<{
-      id: number;
-      fecha: string;
-      pasos: PasoGuardado[];
-      vencido: boolean;
-    }>(
-      `SELECT id, fecha::text AS fecha, pasos, (vence_en <= NOW()) AS vencido
+    await vencerLasAgotadas(client, usuarioId);
+    const { rows } = await client.query<{ id: number; fecha: string; pasos: PasoGuardado[]; recompensa: RecompensaDelReto | null }>(
+      `SELECT id, fecha::text AS fecha, pasos, recompensa
          FROM reto_participaciones WHERE usuario_id = $1 AND estado = 'en_curso'
          ORDER BY fecha DESC LIMIT 1 FOR UPDATE`,
       [usuarioId],
@@ -371,94 +357,42 @@ export async function avanzarReto(
       await client.query("ROLLBACK");
       return null;
     }
-    if (fila.vencido) {
-      await client.query(
-        `UPDATE reto_participaciones SET estado = 'vencido' WHERE id = $1`,
-        [fila.id],
-      );
-      await client.query("COMMIT");
-      return null;
-    }
     const indice =
       aporte === "forzar"
         ? fila.pasos.findIndex((p) => !p.cumplidoEn)
-        : fila.pasos.findIndex(
-            (p) =>
-              !p.cumplidoEn &&
-              p.campanaId === String(aporte.campanaId) &&
-              p.tipo === aporte.tipo,
-          );
+        : fila.pasos.findIndex((p) => !p.cumplidoEn && p.campanaId === String(aporte.campanaId) && p.tipo === aporte.tipo);
     if (indice < 0) {
       await client.query("ROLLBACK");
       return null;
     }
-    const pasos = fila.pasos.map((p, i) =>
-      i === indice
-        ? {
-            ...p,
-            cumplidoEn: new Date().toISOString(),
-            aporteId: aporte === "forzar" ? null : String(aporte.id),
-          }
-        : p,
+    const marcados = fila.pasos.map((p, i) =>
+      i === indice ? { ...p, cumplidoEn: new Date().toISOString(), aporteId: aporte === "forzar" ? null : String(aporte.id) } : p,
     );
+    const pasos = depurar(await candidatos(client, usuarioId), marcados, `reto:${fila.fecha}:${usuarioId}`);
     const cumplidos = contarCumplidos(pasos);
-    if (cumplidos < pasos.length) {
-      await client.query(
-        `UPDATE reto_participaciones SET pasos = $2::jsonb WHERE id = $1`,
-        [fila.id, JSON.stringify(pasos)],
-      );
-      await client.query("COMMIT");
-      return { cumplidos, total: pasos.length, terminado: false };
-    }
-    const recompensa = await entregarPotenciadorDelReto(
-      client,
-      usuarioId,
-      `reto:${fila.fecha}:${usuarioId}`,
-    );
+    const llegoALaRecompensa = cumplidos >= MISIONES_PARA_RECOMPENSA && fila.recompensa === null;
     await client.query(
-      `UPDATE reto_participaciones
-          SET pasos = $2::jsonb, estado = 'terminado', terminado_en = NOW(), recompensa = $3,
-              segundos_totales = GREATEST(0, CEIL(EXTRACT(EPOCH FROM (NOW() - iniciado_en))))::int
-        WHERE id = $1`,
-      [fila.id, JSON.stringify(pasos), recompensa],
+      `UPDATE reto_participaciones SET pasos = $2::jsonb, recompensa = COALESCE(recompensa, $3::varchar) WHERE id = $1`,
+      [fila.id, JSON.stringify(pasos), llegoALaRecompensa ? "por_elegir" : null],
     );
-    // Si quien revisa ya había aceptado los 3 aportes (o rechazado alguno), la confirmación queda al terminar.
+    // Si quien revisa ya había aceptado los aportes, el reto puede quedar confirmado (3 aceptadas).
     const confirmacion = await reevaluarConfirmacion(client, fila.id);
     await client.query("COMMIT");
     if (confirmacion === "confirmado") await evaluarTrasConfirmar(usuarioId);
-    return { cumplidos, total: pasos.length, terminado: true };
+    return { cumplidos, total: cumplidos, terminado: llegoALaRecompensa };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
-    console.error(
-      `Error avanzando el reto del día del usuario ${usuarioId}`,
-      error,
-    );
+    console.error(`Error avanzando el reto del día del usuario ${usuarioId}`, error);
     return null;
   } finally {
     client.release();
   }
 }
 
-/** Lo del reto que va a la cola de celebraciones: los resultados sin ver y, si toca, la ventana de hoy. */
-export async function celebracionesDelReto(
-  usuarioId: number,
-): Promise<CelebracionDelReto[]> {
+/** Lo del reto que va a la cola de celebraciones: el podio, la recompensa por elegir, los resultados y la invitación de hoy. */
+export async function celebracionesDelReto(usuarioId: number): Promise<CelebracionDelReto[]> {
   try {
     await vencerLasAgotadas(pool, usuarioId);
-    const { rows } = await pool.query<{
-      fecha: string;
-      estado: "terminado" | "vencido";
-      pasos: PasoGuardado[];
-      segundos_totales: number | null;
-      recompensa: RecompensaDelReto | null;
-      minutos: number;
-    }>(
-      `SELECT p.fecha::text AS fecha, p.estado, p.pasos, p.segundos_totales, p.recompensa, d.minutos
-         FROM reto_participaciones p JOIN reto_dia d ON d.fecha = p.fecha
-        WHERE p.usuario_id = $1 AND p.estado IN ('terminado', 'vencido') AND p.celebrado_en IS NULL
-        ORDER BY p.fecha DESC LIMIT 2`,
-      [usuarioId],
-    );
     const salida: CelebracionDelReto[] = [];
     // «Así quedó el podio» del reto de ayer va primero: es lo más viejo y antecede al reto de hoy.
     const podio = await ventanaDelPodio(usuarioId);
@@ -468,19 +402,44 @@ export async function celebracionesDelReto(
         fecha: podio.fecha,
         minutos: 0,
         pasos: [],
-        segundosTotales: podio.yo?.segundos ?? null,
+        segundosTotales: null,
         recompensa: null,
         podio,
       });
     }
-    salida.push(...rows.reverse().map((r) => ({
-      momento: r.estado,
-      fecha: r.fecha,
-      minutos: r.minutos,
-      pasos: aPasos(r.pasos),
-      segundosTotales: r.segundos_totales,
-      recompensa: r.recompensa,
-    })));
+    // Completó 3 y aún no elige: la ventana para elegir potenciador o protector. Sale hasta que elija.
+    const porElegir = await pool.query<{ fecha: string }>(
+      `SELECT fecha::text AS fecha FROM reto_participaciones WHERE usuario_id = $1 AND recompensa = 'por_elegir' ORDER BY fecha DESC LIMIT 1`,
+      [usuarioId],
+    );
+    if (porElegir.rows[0]) {
+      salida.push({
+        momento: "recompensa",
+        fecha: porElegir.rows[0].fecha,
+        minutos: MINUTOS,
+        pasos: [],
+        segundosTotales: null,
+        recompensa: "por_elegir",
+        opciones: await opcionesDeRecompensaDelReto(usuarioId),
+      });
+    }
+    const { rows } = await pool.query<{ fecha: string; estado: "terminado" | "vencido"; pasos: PasoGuardado[]; recompensa: RecompensaDelReto | null }>(
+      `SELECT p.fecha::text AS fecha, p.estado, p.pasos, p.recompensa
+         FROM reto_participaciones p
+        WHERE p.usuario_id = $1 AND p.estado IN ('terminado', 'vencido') AND p.celebrado_en IS NULL
+        ORDER BY p.fecha DESC LIMIT 2`,
+      [usuarioId],
+    );
+    salida.push(
+      ...rows.reverse().map((r) => ({
+        momento: r.estado,
+        fecha: r.fecha,
+        minutos: MINUTOS,
+        pasos: aPasos(r.pasos.filter((p) => p.cumplidoEn)),
+        segundosTotales: null,
+        recompensa: r.recompensa,
+      })),
+    );
     const hoy = await retoDeHoy(usuarioId);
     // Cuentas nuevas (2026-12-05, a pedido del responsable): la ventana espera al primer aporte enviado, para no sumar
     // otra alerta a la bienvenida. La tarjeta de Inicio sigue disponible.
@@ -493,41 +452,39 @@ export async function celebracionesDelReto(
         salida.push({
           momento: "ventana",
           fecha: hoy.fecha,
-          minutos: hoy.minutos,
-          pasos: hoy.pasos,
+          minutos: MINUTOS,
+          pasos: [],
           segundosTotales: null,
           recompensa: null,
+          hasta: hoy.hasta,
         });
       }
     }
     return salida;
   } catch (error) {
-    console.error(
-      `Error leyendo las celebraciones del reto del usuario ${usuarioId}`,
-      error,
-    );
+    console.error(`Error leyendo las celebraciones del reto del usuario ${usuarioId}`, error);
     return [];
   }
 }
 
 /** Marca vistos los pasos del reto cerrados. Solo los de la persona y solo los que seguían pendientes. */
-export async function marcarRetoVisto(
-  usuarioId: number,
-  vistos: RetoVisto[],
-): Promise<void> {
+export async function marcarRetoVisto(usuarioId: number, vistos: RetoVisto[]): Promise<void> {
   for (const visto of vistos) {
     if (visto.momento === "podio" || visto.momento === "corona") {
       await marcarPodioVisto(usuarioId, visto.fecha);
+    } else if (visto.momento === "recompensa") {
+      // Se queda hasta que elija (elegirRecompensaDelReto): no hay nada que marcar.
     } else if (visto.momento === "ventana") {
-      // La fila nace aquí si «Más tarde» llega antes que «Empezar»; solo si el reto de esa fecha existe.
+      // La fila nace aquí si «Más tarde» llega antes que «Empezar». Solo la de hoy: no crea días que no existen.
+      if (visto.fecha !== hoyEnTepic()) continue;
+      await asegurarDia(pool, visto.fecha);
       await pool.query(
-        `INSERT INTO reto_participaciones (fecha, usuario_id, ventana_vista_en)
-           SELECT d.fecha, $2, NOW() FROM reto_dia d WHERE d.fecha = $1
+        `INSERT INTO reto_participaciones (fecha, usuario_id, ventana_vista_en) VALUES ($1, $2, NOW())
          ON CONFLICT (fecha, usuario_id) DO UPDATE SET ventana_vista_en = COALESCE(reto_participaciones.ventana_vista_en, NOW())`,
         [visto.fecha, usuarioId],
       );
     } else {
-      const momento: Exclude<MomentoDelReto, "podio" | "corona" | "ventana"> = visto.momento;
+      const momento: Exclude<MomentoDelReto, "podio" | "corona" | "ventana" | "recompensa"> = visto.momento;
       await pool.query(
         `UPDATE reto_participaciones SET celebrado_en = NOW()
           WHERE usuario_id = $1 AND fecha = $2 AND estado = $3 AND celebrado_en IS NULL`,

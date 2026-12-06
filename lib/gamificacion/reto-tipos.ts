@@ -1,18 +1,33 @@
-// Tipos del Reto del día (2026-12-04; lienzo «6. Reto del día» aprobado el mismo día). Documento:
-// claude/reto-del-dia-propuesta.md y claude/reto-del-dia-implementacion.md. Sin imports de servidor: los usan el
-// servidor (reto-del-dia.ts) y los componentes cliente.
+// Tipos del Reto del día. v2 (2026-12-06; lienzo «14. Reto del día v2», decisiones en claude/decisiones-reto-v2-2026-12-06.md):
+// la persona pulsa «Empezar» cuando quiera y tiene 6 horas (cortadas a la medianoche de Tepic) para completar todas las
+// misiones que pueda; van saliendo una tras otra de sus temáticas. Al completar 3 elige potenciador o protector. El podio
+// cuenta las misiones con aporte aceptado. Sin imports de servidor: los usan el servidor (reto-del-dia.ts) y los
+// componentes cliente.
 
 import CONFIGURACION from "@/lib/datos/reto-del-dia.json";
 
 /** Hora (Tepic) del día siguiente a la que se cierra el podio de un reto: lib/datos/reto-del-dia.json. */
 export const HORA_DE_CIERRE = Number(CONFIGURACION.podio.cierreHora);
+/** Horas desde «Empezar» (v2). */
+export const HORAS_DEL_RETO = Number(CONFIGURACION.horas);
+/** Misiones para ganar la recompensa (v2). */
+export const MISIONES_PARA_RECOMPENSA = Number(CONFIGURACION.recompensaCada);
+/** Máximo de misiones de una misma campaña dentro de un reto (v2). */
+export const MISIONES_POR_CAMPANA = Number(CONFIGURACION.porCampana);
+
+/** Lo que se elige al completar 3 misiones (v2). */
+export type ObjetoDelReto = "potenciador" | "protector";
 
 export type TipoDePaso = "texto" | "foto" | "video" | "audio" | "documento";
 
-/** Qué pasó con el potenciador: entregada; pendiente (no cupo: se decide en la ventana «ya tienes el máximo»); cambiada por un protector; perdida. */
+/**
+ * Qué pasó con la recompensa: por_elegir (completó 3 y aún no elige); entregada; pendiente (no cupo: se decide en la
+ * ventana «ya tienes el máximo»); cambiada por el otro objeto; perdida.
+ */
 export type RecompensaDelReto =
-  "entregada" | "pendiente" | "cambiada" | "perdida";
+  "por_elegir" | "entregada" | "pendiente" | "cambiada" | "perdida";
 
+/** Una misión del reto: cumplida (con su hora) o por hacer. Las por hacer van al final: la primera es «ahora». */
 export type PasoDelReto = {
   campanaId: string;
   campana: string;
@@ -23,10 +38,10 @@ export type PasoDelReto = {
 
 /**
  * Dónde está la persona con el reto de hoy:
- *   sin_reto: hoy no hay campañas para armarlo, o ninguna le sirve (cuota, creadora, baneada).
+ *   sin_reto: no hay ninguna campaña donde pueda aportar.
  *   disponible: puede empezar; el reloj no corre hasta que lo haga.
- *   en_curso: el reloj corre.
- *   terminado / vencido: ya tiene resultado.
+ *   en_curso: el reloj corre (6 horas, sin pasar de la medianoche).
+ *   terminado: se acabó su tiempo con al menos una misión; vencido: se acabó sin ninguna.
  */
 export type EstadoDelReto =
   "sin_reto" | "disponible" | "en_curso" | "terminado" | "vencido";
@@ -36,28 +51,32 @@ export type RetoDeHoy = {
   fecha: string;
   estado: EstadoDelReto;
   minutos: number;
+  /** Misiones: las cumplidas y, en curso, la de ahora y la siguiente (al final). */
   pasos: PasoDelReto[];
   cumplidos: number;
+  /** «22:15»: hasta qué hora tendría (disponible) o tiene (en curso) en Tepic. */
+  hasta: string | null;
   /** Con el reloj del servidor (RNF-GAM-12): segundos que quedan; solo en curso. */
   segundosRestantes: number | null;
-  /** Lo que tardó, solo terminado. */
+  /** v1: lo que tardó. v2 no lo usa (null). */
   segundosTotales: number | null;
   /** Qué pasó con el potenciador al terminar: lo recibió, o ya tenía el máximo. */
   recompensa: RecompensaDelReto | null;
 };
 
-/** Lo que un aporte recién enviado hizo en el reto (para «Aporte enviado», RF-GAM-105). */
+/** Lo que un aporte recién enviado hizo en el reto (para «Aporte enviado», RF-GAM-105). `terminado`: con este llegó a la recompensa. */
 export type AvanceDelReto = { cumplidos: number; total: number; terminado: boolean };
 
 /** Momento del reto que va a la cola de celebraciones. «podio»: «Así quedó el podio» del reto de ayer (patch 14); «corona»: lo mismo para el top 3, con la corona (patch 15). */
-export type MomentoDelReto = "ventana" | "terminado" | "vencido" | "podio" | "corona";
+export type MomentoDelReto = "ventana" | "terminado" | "vencido" | "podio" | "corona" | "recompensa";
 
 /** Una persona del podio cerrado: nombre ya listo para mostrar («Carlos P.»), nunca EXP (RF-GAM-91). */
 export type FilaDelPodio = {
   usuarioId: number;
   nombre: string;
   lugar: number;
-  segundos: number;
+  /** Misiones con aporte aceptado (v2). */
+  misiones: number;
   esYo: boolean;
 };
 
@@ -67,7 +86,7 @@ export type ResumenDelPodio = {
   /** Personas que aparecen en la tabla de ese día. */
   de: number;
   lideres: FilaDelPodio[];
-  yo: { lugar: number; segundos: number } | null;
+  yo: { lugar: number; misiones: number } | null;
   /** Racha de retos de quien mira (días seguidos); la ventana la dice desde 2. */
   racha: number;
   /** Solo en «corona»: hasta cuándo dura, según el día en que se abre la ventana. */
@@ -91,6 +110,10 @@ export type LineaDelPodio = {
 
 export type CelebracionDelReto = {
   momento: MomentoDelReto;
+  /** Solo «ventana»: hasta qué hora tendría si empieza ahora («22:15»). */
+  hasta?: string | null;
+  /** Solo «recompensa»: si cada objeto cabe ahora. */
+  opciones?: { objeto: ObjetoDelReto; cabe: boolean }[];
   fecha: string;
   minutos: number;
   pasos: PasoDelReto[];

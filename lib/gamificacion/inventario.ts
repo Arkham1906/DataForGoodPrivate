@@ -174,22 +174,51 @@ async function guardarObjeto(
 }
 
 /**
- * Entrega el potenciador del Reto del día (2026-12-04) dentro de la transacción de quien lo gana, que ya está en la app:
- * entra a la cola o, sin otro activo, se activa al momento. Con el inventario lleno no se entrega: queda "pendiente" y la
- * persona decide en la ventana «ya tienes el máximo» (cambiarlo por un protector o dejarlo pasar). El mismo reto no entrega dos veces: la clave de idempotencia lo impide.
+ * La recompensa del Reto del día v2 (2026-12-06): al completar 3 misiones la persona elige potenciador o protector. Si
+ * cabe se entrega al momento (el potenciador entra a la cola o se activa); si no, queda "pendiente" y la persona decide en
+ * la ventana «ya tienes el máximo» (cambiarlo por el otro o dejarlo pasar). Solo para una participación en "por_elegir".
+ * Devuelve lo que pasó, o null si no había nada por elegir. Nunca lanza.
  */
-export async function entregarPotenciadorDelReto(client: Consulta, usuarioId: number | string, clave: string): Promise<"entregada" | "pendiente"> {
-  await client.query(`SELECT 1 FROM usuario_progreso WHERE usuario_id = $1 FOR UPDATE`, [usuarioId]);
-  await mantenerPotenciadores(client, usuarioId, true);
-  if (!cabe("potenciador", await leerInventario(client, usuarioId))) return "pendiente";
-  await client.query(
-    `INSERT INTO potenciadores (usuario_id, estado, origen, obtenido_en, clave_idempotencia)
-      VALUES ($1, 'espera', 'reto', NOW(), $2)
-      ON CONFLICT (clave_idempotencia) DO NOTHING`,
-    [usuarioId, clave],
-  );
-  await mantenerPotenciadores(client, usuarioId, true);
-  return "entregada";
+export async function elegirRecompensaDelReto(
+  usuarioId: number | string,
+  objeto: ObjetoDeMision,
+): Promise<"entregada" | "pendiente" | null> {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    await client.query(`SELECT 1 FROM usuario_progreso WHERE usuario_id = $1 FOR UPDATE`, [usuarioId]);
+    const { rows } = await client.query<{ id: number }>(
+      `SELECT id FROM reto_participaciones WHERE usuario_id = $1 AND recompensa = 'por_elegir' ORDER BY fecha DESC LIMIT 1 FOR UPDATE`,
+      [usuarioId],
+    );
+    if (!rows[0]) {
+      await client.query("ROLLBACK");
+      return null;
+    }
+    const id = `r${rows[0].id}`;
+    await mantenerPotenciadores(client, usuarioId, true);
+    const resultado = cabe(objeto, await leerInventario(client, usuarioId)) ? "entregada" : "pendiente";
+    if (resultado === "entregada") await guardarObjeto(client, usuarioId, objeto, id, true);
+    await client.query(`UPDATE reto_participaciones SET recompensa = $2::varchar, recompensa_objeto = $3::varchar WHERE id = $1`, [
+      rows[0].id,
+      resultado,
+      objeto,
+    ]);
+    await client.query("COMMIT");
+    return resultado;
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error(`Error entregando la recompensa del reto del usuario ${usuarioId}`, error);
+    return null;
+  } finally {
+    client.release();
+  }
+}
+
+/** Para la ventana de elegir: si cada objeto cabe ahora mismo. */
+export async function opcionesDeRecompensaDelReto(usuarioId: number | string): Promise<{ objeto: ObjetoDeMision; cabe: boolean }[]> {
+  const inventario = await leerInventario(pool, usuarioId);
+  return (["potenciador", "protector"] as const).map((objeto) => ({ objeto, cabe: cabe(objeto, inventario) }));
 }
 
 type Pendiente = { id: string; mision: string; objeto: ObjetoDeMision };
@@ -208,12 +237,16 @@ async function objetosPendientes(client: Consulta, usuarioId: number | string): 
     const recompensa = recompensaDesde(r.recompensa);
     return recompensa?.tipo === "potenciador" || recompensa?.tipo === "protector" ? [{ id: r.id, mision: r.mision, objeto: recompensa.tipo }] : [];
   });
-  // Potenciadores del Reto del día que no cupieron al terminarlo (2026-12-04).
-  const delReto = await client.query<{ id: string }>(
-    `SELECT id::text AS id FROM reto_participaciones WHERE usuario_id = $1 AND estado = 'terminado' AND recompensa = 'pendiente' ORDER BY terminado_en, id`,
+  // Recompensas del Reto del día que no cupieron (2026-12-04; v2: el objeto lo eligió la persona).
+  const delReto = await client.query<{ id: string; objeto: ObjetoDeMision | null }>(
+    `SELECT id::text AS id, recompensa_objeto AS objeto FROM reto_participaciones
+      WHERE usuario_id = $1 AND recompensa = 'pendiente' ORDER BY fecha, id`,
     [usuarioId],
   );
-  return [...deMisiones, ...delReto.rows.map((r): Pendiente => ({ id: `r${r.id}`, mision: TEXTOS.reto.nombre, objeto: "potenciador" }))];
+  return [
+    ...deMisiones,
+    ...delReto.rows.map((r): Pendiente => ({ id: `r${r.id}`, mision: TEXTOS.reto.nombre, objeto: r.objeto ?? "potenciador" })),
+  ];
 }
 
 function marcar(client: Consulta, instanciaId: string, resultado: "entregada" | "cambiada" | "perdida") {

@@ -1,13 +1,13 @@
 // Podio del Reto del día (2026-12-04; lienzo «6. Reto del día» aprobado el mismo día; patch 14). SOLO SERVIDOR.
 // Documento: claude/reto-podio-implementacion.md.
 //
-// Reglas aprobadas:
-//   - Un reto queda CONFIRMADO cuando sus 3 aportes están aceptados (`confirmado_en`). Si se rechaza alguno (`rechazado_en`)
-//     no se confirma. El potenciador no espera: se entregó al terminar (reto-del-dia.ts).
+// v2 (2026-12-06, lienzo «14. Reto del día v2»): el podio ordena por MISIONES con aporte aceptado antes del cierre; empate:
+// mejor promedio de estrellas y luego quien llegó antes a esa cantidad. Un reto queda CONFIRMADO (racha de retos, medalla
+// Retador) cuando tiene 3 misiones con aporte aceptado. Un aporte rechazado solo deja de contar (se avisa).
+// Reglas de la v1 que siguen:
 //   - El podio de un día se cierra UNA sola vez, a las 12:00 (Tepic) del día siguiente (lib/datos/reto-del-dia.json), y ya no
 //     cambia. Entran los retos confirmados antes de esa hora; los que se aceptan después no entran al podio (la racha y la
 //     medalla Retador, en el patch 15, sí los contarán).
-//   - Orden: menos tiempo; si empatan, mejor promedio de estrellas; si siguen empatados, quien terminó antes.
 //   - La tabla muestra «Nombre I.», nunca EXP (RF-GAM-91). Quien se ocultó de líderes no aparece ni ve su ventana (RF-GAM-95).
 //     Cada persona ve su lugar, nunca «cuánto le falta» (RF-GAM-93).
 //   - El cierre es perezoso e idempotente: lo hace la primera lectura posterior a las 12:00 (`cerrarPodiosPendientes`).
@@ -26,6 +26,7 @@ import { rachaDeRetos } from "./reto-racha";
 import { LIDERES_POR_PAGINA, nombreParaMostrar, type Lider } from "./tipos";
 import {
   HORA_DE_CIERRE,
+  MISIONES_PARA_RECOMPENSA,
   type FilaDelPodio,
   type LineaDelPodio,
   type ResumenDelPodio,
@@ -40,54 +41,33 @@ const sqlCierre = (alias: string) =>
 type PasoConAporte = { aporteId?: string | null };
 
 /**
- * Mira los aportes de un reto terminado: con los 3 aceptados lo confirma; con alguno rechazado lo marca. Dentro de la
- * transacción de quien llama. Un reto con pasos sin aporte (herramientas de prueba) no se confirma solo.
+ * Con 3 misiones de aporte aceptado el reto queda confirmado: `confirmado_en` = la hora en que se aceptó el tercero (o la
+ * de cumplirlo, si ya lo estaba). Dentro de la transacción de quien llama. Devuelve "confirmado" solo la vez que lo confirma.
  */
 export async function reevaluarConfirmacion(
   client: Consulta,
   participacionId: number,
-): Promise<"confirmado" | "rechazado" | null> {
-  const { rows } = await client.query<{
-    pasos: PasoConAporte[];
-    terminado_en: string | null;
-  }>(
-    `SELECT pasos, terminado_en FROM reto_participaciones
-      WHERE id = $1 AND estado = 'terminado' AND confirmado_en IS NULL AND rechazado_en IS NULL FOR UPDATE`,
+): Promise<"confirmado" | null> {
+  const { rows } = await client.query<{ pasos: (PasoConAporte & { cumplidoEn?: string | null })[] }>(
+    `SELECT pasos FROM reto_participaciones
+      WHERE id = $1 AND estado IN ('en_curso', 'terminado') AND confirmado_en IS NULL FOR UPDATE`,
     [participacionId],
   );
   const fila = rows[0];
   if (!fila) return null;
-  const ids = fila.pasos
-    .map((p) => p.aporteId)
-    .filter((id): id is string => !!id);
-  if (ids.length === 0 || ids.length < fila.pasos.length) return null;
-  const aportes = await client.query<{
-    status: string;
-    reviewed_at: string | null;
-  }>(`SELECT status, reviewed_at FROM aportes WHERE id = ANY($1::int[])`, [
-    ids.map(Number),
+  const ids = fila.pasos.filter((p) => p.cumplidoEn && p.aporteId).map((p) => Number(p.aporteId));
+  if (ids.length < MISIONES_PARA_RECOMPENSA) return null;
+  const tercero = await client.query<{ hora: string }>(
+    `SELECT reviewed_at AS hora FROM aportes WHERE id = ANY($1::int[]) AND status = 'aceptado'
+      ORDER BY reviewed_at OFFSET $2 LIMIT 1`,
+    [ids, MISIONES_PARA_RECOMPENSA - 1],
+  );
+  if (!tercero.rows[0]) return null;
+  await client.query(`UPDATE reto_participaciones SET confirmado_en = COALESCE($2::timestamptz, NOW()) WHERE id = $1`, [
+    participacionId,
+    tercero.rows[0].hora,
   ]);
-  if (aportes.rows.some((a) => a.status === "rechazado")) {
-    await client.query(
-      `UPDATE reto_participaciones SET rechazado_en = NOW() WHERE id = $1`,
-      [participacionId],
-    );
-    return "rechazado";
-  }
-  if (
-    aportes.rows.length === ids.length &&
-    aportes.rows.every((a) => a.status === "aceptado")
-  ) {
-    // La hora real en que quedó aceptado el último aporte, o la de terminar si ya lo estaban todos.
-    await client.query(
-      `UPDATE reto_participaciones
-          SET confirmado_en = GREATEST(terminado_en, COALESCE((SELECT MAX(reviewed_at) FROM aportes WHERE id = ANY($2::int[])), terminado_en))
-        WHERE id = $1`,
-      [participacionId, ids.map(Number)],
-    );
-    return "confirmado";
-  }
-  return null;
+  return "confirmado";
 }
 
 /** Tras confirmar un reto cambia la racha de retos: se evalúa la medalla Retador. Nunca lanza. */
@@ -107,16 +87,18 @@ export async function revisarRetoDelAporte(
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const { rows } = await client.query<{ id: number }>(
-      `SELECT id FROM reto_participaciones
-        WHERE usuario_id = $1 AND estado = 'terminado' AND confirmado_en IS NULL AND rechazado_en IS NULL
-          AND pasos @> jsonb_build_array(jsonb_build_object('aporteId', $2::text))`,
+    const { rows } = await client.query<{ id: number; rechazado: boolean }>(
+      `SELECT p.id, EXISTS (SELECT 1 FROM aportes a WHERE a.id = $2::int AND a.status = 'rechazado') AS rechazado
+         FROM reto_participaciones p
+        WHERE p.usuario_id = $1 AND p.estado IN ('en_curso', 'terminado')
+          AND p.pasos @> jsonb_build_array(jsonb_build_object('aporteId', $2::text))`,
       [usuarioId, String(aporteId)],
     );
-    const resultados: Array<"confirmado" | "rechazado" | null> = [];
+    const resultados: Array<"confirmado" | null> = [];
     for (const fila of rows) resultados.push(await reevaluarConfirmacion(client, fila.id));
     await client.query("COMMIT");
-    if (resultados.includes("rechazado")) {
+    // v2: un aporte rechazado solo deja de contar para el podio; se avisa una vez por aporte.
+    if (rows.some((f) => f.rechazado)) {
       await notificar({
         usuarioId,
         tipo: "reto_no_confirmado",
@@ -144,17 +126,21 @@ async function cerrarPodio(fecha: string): Promise<void> {
       [fecha],
     );
     if (!marca.rowCount) return void (await client.query("ROLLBACK"));
+    // v2: misiones con aporte aceptado antes del cierre; empate: estrellas, luego quien llegó antes a esa cantidad.
     const dentro = await client.query(
-      `INSERT INTO reto_podio (fecha, usuario_id, orden, segundos, estrellas)
+      `INSERT INTO reto_podio (fecha, usuario_id, orden, segundos, misiones, estrellas)
        SELECT $1::date, x.usuario_id,
-              ROW_NUMBER() OVER (ORDER BY x.segundos, x.estrellas DESC NULLS LAST, x.terminado_en, x.usuario_id),
-              x.segundos, x.estrellas
-         FROM (SELECT p.usuario_id, p.segundos_totales AS segundos, p.terminado_en,
-                      (SELECT ROUND(AVG(a.calificacion), 2)
-                         FROM jsonb_array_elements(p.pasos) e JOIN aportes a ON a.id = NULLIF(e->>'aporteId', '')::int) AS estrellas
-                 FROM reto_participaciones p JOIN reto_dia d ON d.fecha = p.fecha
-                WHERE p.fecha = $1 AND p.estado = 'terminado' AND p.segundos_totales IS NOT NULL
-                  AND p.confirmado_en IS NOT NULL AND p.confirmado_en < ${sqlCierre("d")}) x`,
+              ROW_NUMBER() OVER (ORDER BY x.misiones DESC, x.estrellas DESC NULLS LAST, x.llegada, x.usuario_id),
+              0, x.misiones, x.estrellas
+         FROM (SELECT p.usuario_id, COUNT(*)::int AS misiones, ROUND(AVG(a.calificacion), 2) AS estrellas,
+                      MAX((e->>'cumplidoEn')::timestamptz) AS llegada
+                 FROM reto_participaciones p
+                 JOIN reto_dia d ON d.fecha = p.fecha
+                 CROSS JOIN LATERAL jsonb_array_elements(p.pasos) e
+                 JOIN aportes a ON a.id = NULLIF(e->>'aporteId', '')::int
+                WHERE p.fecha = $1 AND p.estado IN ('en_curso', 'terminado') AND e->>'cumplidoEn' IS NOT NULL
+                  AND a.status = 'aceptado' AND a.reviewed_at < ${sqlCierre("d")}
+                GROUP BY p.usuario_id) x`,
       [fecha],
     );
     await client.query(
@@ -236,16 +222,16 @@ export async function resumenDelPodio(
     id: number;
     nombre: string;
     apellidos: string;
-    segundos: number;
+    misiones: number;
     lugar: number;
     de: number;
   }>(
     `WITH r AS (
-       SELECT p.usuario_id, p.segundos, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar, (COUNT(*) OVER ())::int AS de
+       SELECT p.usuario_id, COALESCE(p.misiones, 0) AS misiones, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar, (COUNT(*) OVER ())::int AS de
          FROM reto_podio p JOIN usuarios u ON u.id = p.usuario_id
         WHERE p.fecha = $1 AND ${SQL_PERSONA_ELEGIBLE}
      )
-     SELECT u.id, u.nombre, u.apellidos, r.segundos, r.lugar, r.de
+     SELECT u.id, u.nombre, u.apellidos, r.misiones, r.lugar, r.de
        FROM r JOIN usuarios u ON u.id = r.usuario_id
       WHERE r.lugar <= 3 OR r.usuario_id = $2
       ORDER BY r.lugar`,
@@ -255,7 +241,7 @@ export async function resumenDelPodio(
     usuarioId: f.id,
     nombre: nombreParaMostrar(f.nombre, f.apellidos),
     lugar: f.lugar,
-    segundos: f.segundos,
+    misiones: f.misiones,
     esYo: f.id === usuarioId,
   }));
   const yo = filas.find((f) => f.esYo);
@@ -263,7 +249,7 @@ export async function resumenDelPodio(
     fecha,
     de: rows[0]?.de ?? 0,
     lideres: filas.filter((f) => f.lugar <= 3),
-    yo: yo ? { lugar: yo.lugar, segundos: yo.segundos } : null,
+    yo: yo ? { lugar: yo.lugar, misiones: yo.misiones } : null,
     racha: (await rachaDeRetos(pool, usuarioId)).actual,
   };
 }
@@ -317,20 +303,27 @@ export async function lineaDelPodio(
   try {
     await cerrarPodiosPendientes();
     const hoy = hoyEnTepic();
+    // v2: del reto más reciente de hoy o de ayer con alguna misión, cuántas tienen el aporte aceptado, pendiente o rechazado.
     const { rows } = await pool.query<{
       fecha: string;
-      confirmado: boolean;
-      rechazado: boolean;
+      aceptadas: number;
+      pendientes: number;
       cerrado: boolean;
       en_podio: boolean;
       dias: number;
     }>(
-      `SELECT p.fecha::text AS fecha, p.confirmado_en IS NOT NULL AS confirmado, p.rechazado_en IS NOT NULL AS rechazado,
+      `SELECT p.fecha::text AS fecha,
+              COUNT(a.id) FILTER (WHERE a.status = 'aceptado')::int AS aceptadas,
+              COUNT(a.id) FILTER (WHERE a.status = 'pendiente')::int AS pendientes,
               EXISTS (SELECT 1 FROM reto_podio_cierres c WHERE c.fecha = p.fecha) AS cerrado,
               EXISTS (SELECT 1 FROM reto_podio rp WHERE rp.fecha = p.fecha AND rp.usuario_id = p.usuario_id) AS en_podio,
               ($2::date - p.fecha)::int AS dias
          FROM reto_participaciones p
-        WHERE p.usuario_id = $1 AND p.estado = 'terminado' AND p.fecha >= $2::date - 1
+         CROSS JOIN LATERAL jsonb_array_elements(p.pasos) e
+         LEFT JOIN aportes a ON a.id = NULLIF(e->>'aporteId', '')::int
+        WHERE p.usuario_id = $1 AND p.estado IN ('en_curso', 'terminado') AND p.fecha >= $2::date - 1
+          AND e->>'cumplidoEn' IS NOT NULL AND NULLIF(e->>'aporteId', '') IS NOT NULL
+        GROUP BY p.fecha, p.usuario_id
         ORDER BY p.fecha DESC LIMIT 1`,
       [usuarioId, hoy],
     );
@@ -338,29 +331,13 @@ export async function lineaDelPodio(
     if (!fila || (await estaOcultoEnLideres(usuarioId))) return null;
     const base = { fecha: fila.fecha, cierraHoy: fila.dias > 0 };
     if (!fila.cerrado) {
-      return {
-        ...base,
-        caso: fila.rechazado
-          ? "rechazado"
-          : fila.confirmado
-            ? "espera_cierre"
-            : "en_revision",
-      };
+      return { ...base, caso: fila.pendientes > 0 ? "en_revision" : fila.aceptadas > 0 ? "espera_cierre" : "rechazado" };
     }
     if (fila.en_podio) {
       const resumen = await resumenDelPodio(fila.fecha, usuarioId);
-      return resumen.yo
-        ? { ...base, caso: "en_podio", lugar: resumen.yo.lugar, de: resumen.de }
-        : null;
+      return resumen.yo ? { ...base, caso: "en_podio", lugar: resumen.yo.lugar, de: resumen.de } : null;
     }
-    return {
-      ...base,
-      caso: fila.rechazado
-        ? "rechazado"
-        : fila.confirmado
-          ? "tarde"
-          : "no_alcanzo",
-    };
+    return { ...base, caso: fila.aceptadas > 0 ? "tarde" : fila.pendientes > 0 ? "no_alcanzo" : "rechazado" };
   } catch (error) {
     console.error(
       `Error leyendo la línea del podio del usuario ${usuarioId}`,
@@ -413,11 +390,11 @@ export async function obtenerClasificacionDelReto(opciones: {
       total: number;
     }>(
       `WITH r AS (
-         SELECT p.usuario_id, p.segundos, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar, (COUNT(*) OVER ())::int AS total
+         SELECT p.usuario_id, COALESCE(p.misiones, 0) AS misiones, (ROW_NUMBER() OVER (ORDER BY p.orden))::int AS lugar, (COUNT(*) OVER ())::int AS total
            FROM reto_podio p JOIN usuarios u ON u.id = p.usuario_id
           WHERE p.fecha = $1 AND ${SQL_PERSONA_ELEGIBLE}
        )
-       SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, r.segundos AS valor, r.lugar, r.total
+       SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, r.misiones AS valor, r.lugar, r.total
          FROM r JOIN usuarios u ON u.id = r.usuario_id
         ORDER BY r.lugar
         LIMIT $2 OFFSET $3`,

@@ -2772,6 +2772,8 @@ async function sincronizarEnfoques(): Promise<void> {
 /** Todo el esquema de la gamificación, en el orden de sus llaves foráneas. Lo llama ensureCoreSchema(). */
 /**
  * Reto del día (2026-12-04; lienzo «6. Reto del día»): una carrera de 3 pasos y 30 minutos que se arma una vez por día.
+ * v2 (2026-12-06, lienzo «14»): 6 horas desde «Empezar» para completar todas las misiones que se pueda; reto_dia queda como
+ * la fecha del reto (sin pasos compartidos) y cada participación guarda sus misiones en `pasos`.
  *   reto_dia: el reto de la fecha (de Tepic) con los pasos que armó el sorteo; sin pasos = hoy no hay reto.
  *   reto_participaciones: la de cada persona. Se crea al ver la ventana o al empezar; sus pasos se arman al empezar (si un
  *     paso no le sirve se cambia por otro igual) y guardan el aporte que lo cumplió. El reloj es el de la base (RNF-GAM-12).
@@ -2804,7 +2806,12 @@ export async function ensureRetoDelDiaTables(): Promise<void> {
     );
     ALTER TABLE reto_participaciones DROP CONSTRAINT IF EXISTS reto_participaciones_recompensa_check;
     ALTER TABLE reto_participaciones ADD CONSTRAINT reto_participaciones_recompensa_check
-      CHECK (recompensa IN ('entregada', 'pendiente', 'cambiada', 'perdida'));
+      CHECK (recompensa IN ('por_elegir', 'entregada', 'pendiente', 'cambiada', 'perdida'));
+    -- v2 (2026-12-06, lienzo «14. Reto del día v2»): al completar 3 misiones la persona elige potenciador o protector
+    -- (recompensa = 'por_elegir' hasta que elige; recompensa_objeto guarda lo que eligió). El podio ordena por misiones con
+    -- aporte aceptado (reto_podio.misiones); segundos queda en 0 para los podios nuevos.
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS recompensa_objeto VARCHAR(12)
+      CHECK (recompensa_objeto IN ('potenciador', 'protector'));
     CREATE INDEX IF NOT EXISTS reto_participaciones_usuario_idx ON reto_participaciones (usuario_id, fecha DESC);
 
     -- Patch 14 (2026-12-04): confirmación por revisión y podio. confirmado_en: la hora en que el tercer aporte quedó aceptado
@@ -2830,6 +2837,7 @@ export async function ensureRetoDelDiaTables(): Promise<void> {
       PRIMARY KEY (fecha, usuario_id),
       UNIQUE (fecha, orden)
     );
+    ALTER TABLE reto_podio ADD COLUMN IF NOT EXISTS misiones INTEGER;
   `);
 }
 

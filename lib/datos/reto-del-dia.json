@@ -1,6 +1,8 @@
 {
-  "minutos": 30,
-  "pasos": 3,
-  "recompensa": { "tipo": "potenciador" },
+  "horas": 6,
+  "minutos": 360,
+  "recompensaCada": 3,
+  "porCampana": 2,
+  "visibles": 2,
   "podio": { "cierreHora": 12 }
 }

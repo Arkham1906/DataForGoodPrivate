@@ -898,7 +898,7 @@ export const TEXTOS = {
           ? `Incluye +${pct(bonificacion)} de tu potenciador`
           : `Incluye +${pct(bonificacion)} de bienvenida`,
     racha: (dia: number, crecio: boolean) => (crecio ? `Día ${n(dia)} de tu racha.` : "Ya contaste hoy en tu racha."),
-    reto: "Completaste el Reto del día.",
+    reto: "Completaste 3 misiones del reto: elige tu recompensa.",
     mision: (nombre: string) => `Completaste «${nombre}».`,
   },
   guia: {
@@ -1365,8 +1365,32 @@ export const TEXTOS = {
    */
   reto: {
     nombre: "Reto del día",
-    ayuda: (pasos: number, minutos: number) =>
-      `Cumple ${n(pasos)} pasos en ${n(minutos)} minutos y gana un potenciador. El reloj empieza cuando tú lo digas.`,
+    /** v2 (2026-12-06, lienzo «14»): «¿Cuántas misiones logras en 6 horas?». */
+    ayuda: (horas: number) => `¿Cuántas misiones logras en ${n(horas)} horas?`,
+    hasta: (hora: string) => `Hoy, hasta las ${hora}.`,
+    /** Una misión: «Envía una foto a «Árboles de Tepic»». */
+    mision: (tipo: string, campana: string) => `Envía ${TIPOS_DE_PASO[tipo] ?? "un dato"} a «${campana}»`,
+    ahora: "Ahora",
+    despues: "Después",
+    cambiar: "Cambiar",
+    cambiarAria: "Cambiar esta misión por otra",
+    misiones: (cuantas: number) => (cuantas === 1 ? "misión completada" : "misiones completadas"),
+    recompensaA: (cuantas: number) => `Recompensa a las ${n(cuantas)}`,
+    recompensaLista: "Recompensa lista",
+    /** «Quedan 3 h 42 min». */
+    quedan: (segundos: number) => {
+      const h = Math.floor(segundos / 3600);
+      const m = Math.floor((segundos % 3600) / 60);
+      return h > 0 ? `Quedan ${n(h)} h ${n(m)} min` : m > 0 ? `Quedan ${n(m)} min` : `Quedan ${n(segundos)} s`;
+    },
+    recompensa: {
+      titulo: (cuantas: number) => `Completaste ${n(cuantas)} misiones del reto`,
+      texto: "Elige tu recompensa y sigue sumando.",
+      potenciador: { titulo: "Potenciador", detalle: "+50 % de EXP, 15 min" },
+      protector: { titulo: "Protector", detalle: "Cuida un día de tu racha" },
+      lleno: "Ya tienes el máximo",
+      elegir: (objeto: "potenciador" | "protector") => `Elegir ${objeto}`,
+    },
     /** Un paso: «Aporta una foto en Calles de mi colonia». */
     paso: (tipo: string, campana: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"} en ${campana}`,
     pasoCorto: (tipo: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"}`,
@@ -1377,23 +1401,27 @@ export const TEXTOS = {
       const sg = segundos % 60;
       return m > 0 ? `${n(m)} min ${n(sg)} s` : `${n(sg)} s`;
     },
-    reloj: (segundos: number) => `${String(Math.floor(segundos / 60)).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`,
+    reloj: (segundos: number) => {
+      const h = Math.floor(segundos / 3600);
+      const mm = String(Math.floor((segundos % 3600) / 60)).padStart(2, "0");
+      const ss = String(segundos % 60).padStart(2, "0");
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    },
     ventana: {
       titulo: "Hoy hay un reto",
       empezar: "Empezar",
       mastarde: "Más tarde",
-      pasosTitulo: (pasos: number) => `Tus ${n(pasos)} pasos`,
     },
     chip: {
       etiqueta: "Reto del día",
-      paso: (cumplidos: number, total: number) => `paso ${n(Math.min(cumplidos + 1, total))} de ${n(total)}`,
-      abrir: "Ver los pasos del reto",
+      paso: (cumplidos: number) => `${n(cumplidos)} ${cumplidos === 1 ? "misión" : "misiones"}`,
+      abrir: "Ver las misiones del reto",
       panelTitulo: "Tu reto de hoy",
       restante: (reloj: string) => `Te quedan ${reloj}`,
     },
     terminado: {
-      titulo: "¡Terminaste el reto!",
-      texto: (tiempo: string) => `Lo lograste en ${tiempo}.`,
+      titulo: (cuantas: number) => `Completaste ${n(cuantas)} ${cuantas === 1 ? "misión" : "misiones"}`,
+      texto: (hora: string) => `El podio sale mañana a las ${hora}.`,
       /** Qué pasó con el potenciador. Pendiente: no cupo y en la siguiente ventana eliges qué hacer. */
       premio: {
         entregada: "Ganaste un potenciador. Ya es tuyo.",
@@ -1404,8 +1432,8 @@ export const TEXTOS = {
       cerrar: "Entendido",
     },
     vencido: {
-      titulo: "Se acabó el tiempo",
-      texto: (cumplidos: number, total: number) => `Cumpliste ${n(cumplidos)} de ${n(total)} pasos. Esos aportes cuentan igual para ti.`,
+      titulo: "Se acabó tu tiempo",
+      texto: "Esta vez no salió ninguna misión.",
       manana: "Mañana hay otro reto.",
       cerrar: "Entendido",
     },
@@ -1438,14 +1466,14 @@ export const TEXTOS = {
         racha: (dias: number) => `Racha de retos: ${n(dias)}.`,
         corona: {
           titulo: (lugar: number) => (lugar === 1 ? "¡Quedaste 1.º en el reto!" : `Quedaste ${n(lugar)}.º en el reto`),
-          sub: (segundos: string, de: number) => (de <= 1 ? `Terminaste en ${segundos} min.` : `Terminaste en ${segundos} min entre ${n(de)} personas.`),
+          sub: (misiones: string, de: number) => (de <= 1 ? `Completaste ${misiones}.` : `Completaste ${misiones} entre ${n(de)} personas.`),
           texto: (hasta: "hoy" | "manana", hora: string) =>
             `Tu corona aparece junto a tu nombre en la tabla de líderes hasta las ${hora} de ${hasta === "hoy" ? "hoy" : "mañana"}.`,
           aria: (lugar: number) => `Corona del lugar ${n(lugar)}`,
         },
       },
       tabla: {
-        ayuda: "Gana quien termina el reto en menos tiempo, con sus tres aportes ya aceptados.",
+        ayuda: "Gana quien completa más misiones con aportes aceptados; si empatan, el mejor promedio de estrellas.",
         resultados: (fecha: string, cierre: string, hora: string) => `Resultados del ${fecha} · cerrado el ${cierre} a las ${hora}`,
         siguiente: (hora: string) => `El siguiente podio se cierra a las ${hora}.`,
         vacio: (hora: string) => `Todavía no se cierra ningún podio del reto. Cada uno se cierra a las ${hora} del día siguiente.`,
@@ -1456,39 +1484,34 @@ export const TEXTOS = {
         periodo: "Periodo",
         ayer: "Ayer",
         seguidos: "Retos seguidos",
-        ayudaSeguidos: "Días seguidos con el reto confirmado, sus tres aportes aceptados. Hay racha desde dos días.",
+        ayudaSeguidos: "Días seguidos con al menos 3 misiones del reto aceptadas. Hay racha desde dos días.",
         tuRacha: (dias: number) => `Tu racha de retos: ${n(dias)} ${dias === 1 ? "día" : "días"}.`,
-        sinRachas: "Todavía nadie tiene una racha viva de retos. Un reto confirmado cada día la empieza.",
+        sinRachas: "Todavía nadie tiene una racha viva de retos. 3 misiones aceptadas cada día la empiezan.",
       },
       linea: {
         en_revision: (cierraHoy: boolean, hora: string) =>
-          `Tu reto está en revisión: si lo aceptan antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"}, entra al podio.`,
+          `Tus misiones del reto están en revisión: las que se acepten antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"} cuentan para el podio.`,
         espera_cierre: (cierraHoy: boolean, hora: string) =>
-          `Tu reto está confirmado. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
-        rechazado: "Uno de tus aportes del reto no se aceptó, así que no entra al podio.",
+          `Tus misiones aceptadas ya cuentan. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
+        rechazado: "Ninguna misión de tu reto se aceptó, así que no entra al podio.",
         en_podio: (lugar: number) => `Ayer quedaste ${n(lugar)}.º en el reto.`,
         /** Top 3: la corona dura hasta que se cierra el siguiente podio. */
         con_corona: (lugar: number, hora: string) => `Ayer quedaste ${n(lugar)}.º. Tu corona dura hasta las ${hora} de mañana.`,
-        tarde: "Tu reto se aceptó después del cierre: cuenta para tu racha y tu medalla, no para el podio.",
-        no_alcanzo: "Tu reto no alcanzó a revisarse antes del cierre, así que no entra al podio de ese día.",
+        tarde: "Tus misiones se aceptaron después del cierre: no cuentan para el podio de ese día.",
+        no_alcanzo: "Tus misiones no alcanzaron a revisarse antes del cierre, así que no entran al podio de ese día.",
         ver: "Ver clasificación",
       },
       aviso: {
         podioTitulo: "Salió el podio del reto",
         podioMensaje: (lugar: number, de: number) => `Quedaste ${n(lugar)}.º entre ${n(de)} ${de === 1 ? "persona" : "personas"} en el reto de ayer.`,
         podioCorona: (lugar: number, hora: string) => `Quedaste ${n(lugar)}.º en el reto de ayer. Tu corona dura hasta las ${hora} de mañana.`,
-        rechazadoTitulo: "Tu reto no se confirmó",
-        rechazadoMensaje: "Uno de los aportes de tu reto no se aceptó, así que no entra al podio ni suma a tu racha de retos.",
+        rechazadoTitulo: "Una misión del reto no se aceptó",
+        rechazadoMensaje: "Ese aporte no cuenta para el podio. Tus demás misiones siguen contando.",
       },
     },
     tarjeta: {
-      disponible: (pasos: number, minutos: number) => `${n(pasos)} pasos en ${n(minutos)} minutos`,
-      disponibleTexto: "Un potenciador te espera al terminar.",
-      enCurso: (cumplidos: number, total: number) => `${n(cumplidos)} de ${n(total)} pasos`,
-      terminado: (tiempo: string) => `Lo terminaste en ${tiempo}`,
-      vencido: "Se acabó el tiempo. Mañana hay otro.",
-      continuar: "Seguir con el reto",
-      empezar: "Empezar el reto",
+      vencido: "Se acabó tu tiempo. Mañana hay otro.",
+      empezar: "Empezar",
     },
   },
 } as const;

@@ -4,9 +4,10 @@
 //     lugar en el avatar) y las vuelve a armar con el sorteo normal. No devuelve la EXP ya ganada.
 //   sorpresa: pone una misión sorpresa al azar esta semana (entre las que aún no ganó), con su aviso.
 //   quitarSorpresas: borra todas las sorpresas de la persona y sus objetos, para repetir el flujo desde cero.
-//   retoReiniciar: borra el reto de hoy (el de todos, se vuelve a sortear), lo que hizo la persona en él y el potenciador
-//     que le dio. retoConfirmar / retoRechazar: dan por aceptados o rechazados los aportes del reto terminado de hoy (patch 14).
-//     retoCerrarPodio: cierra ya el podio de hoy en vez de esperar a las 12:00 del día siguiente. retoPaso: cumple el siguiente paso del reto en curso sin aportar. retoVencer: acaba el reloj del reto.
+//   retoReiniciar: borra el reto de hoy, lo que hizo la persona en él y la recompensa que le dio (v2, 2026-12-06).
+//     retoConfirmar: da por confirmado el reto de hoy (racha de retos y medalla Retador, sin tocar aportes).
+//     retoCerrarPodio: cierra ya el podio de hoy en vez de esperar a las 12:00 del día siguiente. retoPaso: cumple la misión de
+//     ahora sin aportar (no cuenta para el podio). retoVencer: acaba el reloj del reto.
 
 import { pool } from "@/lib/db";
 import { notificar } from "@/lib/notificaciones/notificaciones";
@@ -31,7 +32,7 @@ import type { CambioDeRacha } from "./celebraciones-tipos";
 
 export const ACCIONES_DE_PRUEBA = [
   "reiniciar", "sorpresa", "quitarSorpresas",
-  "retoReiniciar", "retoPaso", "retoVencer", "retoConfirmar", "retoRechazar", "retoCerrarPodio",
+  "retoReiniciar", "retoPaso", "retoVencer", "retoConfirmar", "retoCerrarPodio",
   "rangoSubir", "rangoReiniciar", "avatarEtapa",
   "expSumar",
   "potenciadorGanar", "potenciadorGuardar", "potenciadorTerminar",
@@ -74,21 +75,24 @@ async function borrarInstancias(client: Cliente, usuarioId: number, filtro: stri
 async function pruebaDeMisiones(usuarioId: number, accion: AccionDePrueba): Promise<string> {
   if (accion === "retoReiniciar") {
     const fecha = hoyEnTepic();
-    await pool.query(`DELETE FROM potenciadores WHERE clave_idempotencia LIKE $1`, [`reto:${fecha}:%`]);
-    await pool.query(`DELETE FROM reto_dia WHERE fecha = $1`, [fecha]);
-    return "Reto de hoy borrado: se vuelve a sortear al abrir Inicio.";
+    await pool.query(
+      `DELETE FROM potenciadores WHERE clave_idempotencia IN (SELECT 'reto:r' || id FROM reto_participaciones WHERE usuario_id = $1 AND fecha = $2)`,
+      [usuarioId, fecha],
+    );
+    await pool.query(`DELETE FROM reto_participaciones WHERE usuario_id = $1 AND fecha = $2`, [usuarioId, fecha]);
+    return "Tu reto de hoy se borró: puedes volver a empezarlo.";
   }
   if (accion === "retoPaso") {
     await avanzarReto(usuarioId, "forzar");
-    return "Siguiente paso del reto cumplido (si había uno en curso).";
+    return "Misión de ahora cumplida (si había un reto en curso).";
   }
-  if (accion === "retoConfirmar" || accion === "retoRechazar") {
-    const columna = accion === "retoConfirmar" ? "confirmado_en" : "rechazado_en";
+  if (accion === "retoConfirmar") {
     const { rowCount } = await pool.query(
-      `UPDATE reto_participaciones SET ${columna} = NOW() WHERE usuario_id = $1 AND fecha = $2 AND estado = 'terminado' AND confirmado_en IS NULL AND rechazado_en IS NULL`,
+      `UPDATE reto_participaciones SET confirmado_en = NOW()
+        WHERE usuario_id = $1 AND fecha = $2 AND estado IN ('en_curso', 'terminado') AND confirmado_en IS NULL`,
       [usuarioId, hoyEnTepic()],
     );
-    return rowCount ? (accion === "retoConfirmar" ? "Reto de hoy confirmado (aportes aceptados)." : "Reto de hoy marcado con un aporte rechazado.") : "No hay un reto terminado sin revisar hoy.";
+    return rowCount ? "Reto de hoy confirmado (cuenta para la racha de retos)." : "No hay un reto de hoy sin confirmar.";
   }
   if (accion === "retoCerrarPodio") {
     await cerrarPodioAhora(hoyEnTepic());
