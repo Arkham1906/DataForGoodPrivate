@@ -31,10 +31,10 @@ const SECCIONES: { titulo: string; botones: Boton[] }[] = [
   {
     titulo: "Potenciador y protector",
     botones: [
-      { accion: "potenciadorGanar", texto: "Ganar potenciador" },
+      { accion: "potenciadorGanar", texto: "Ganar potenciador (misión)" },
       { accion: "potenciadorGuardar", texto: "Ganar potenciador guardado" },
       { accion: "potenciadorTerminar", texto: "Terminar el activo" },
-      { accion: "protectorGanar", texto: "Ganar protector" },
+      { accion: "protectorGanar", texto: "Ganar protector (misión)" },
       { accion: "protectorGastar", texto: "Gastar protector", atajo: true },
     ],
   },

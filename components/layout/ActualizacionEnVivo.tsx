@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation";
 import { BASE_PATH } from "@/lib/base-path";
 import { EVENTO_DATOS } from "@/lib/en-vivo-cliente";
 import { AVISOS_QUE_REFRESCAN, EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
+import { EVENTO_CELEBRACIONES } from "@/lib/gamificacion/celebraciones-tipos";
 
 /** Varios cambios seguidos (p. ej. aceptar 10 aportes) se juntan en una sola recarga. */
 const JUNTAR_MS = 300;
@@ -22,7 +23,7 @@ const JUNTAR_MS = 300;
 /** Si /api/eventos falla (servidor reiniciando, red caída), cuánto esperar para volver a intentar. */
 const REINTENTO_MS = 2_000;
 
-type Respuesta = { tipos: string[]; ultimoId: number; version: number };
+type Respuesta = { tipos: string[]; ultimoId: number; version: number; celebracion?: number };
 
 export default function ActualizacionEnVivo() {
   const router = useRouter();
@@ -54,7 +55,7 @@ export default function ActualizacionEnVivo() {
       let ultimo: Respuesta | null = null;
       while (!cancelar.signal.aborted) {
         try {
-          const consulta: string = ultimo ? `?desde=${ultimo.ultimoId}&version=${ultimo.version}` : "";
+          const consulta: string = ultimo ? `?desde=${ultimo.ultimoId}&version=${ultimo.version}&celebracion=${ultimo.celebracion ?? 0}` : "";
           const response = await fetch(`${BASE_PATH}/api/eventos${consulta}`, { cache: "no-store", signal: cancelar.signal });
           if (!response.ok) throw new Error(String(response.status));
           const nuevo: Respuesta = await response.json();
@@ -65,6 +66,8 @@ export default function ActualizacionEnVivo() {
               else programarRecarga();
             }
             if (nuevo.version !== ultimo.version) programarRecarga();
+            // Señal de celebración (2026-12-05): la base dejó algo por celebrar; las celebraciones lo piden ya.
+            if ((nuevo.celebracion ?? 0) !== (ultimo.celebracion ?? 0)) window.dispatchEvent(new Event(EVENTO_CELEBRACIONES));
           }
           ultimo = nuevo;
         } catch {

@@ -35,6 +35,7 @@ import { ETAPAS_VISUALES, etapaVisual, proximoCambioDeEtapa } from "@/lib/gamifi
 import { EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
+  EVENTO_CELEBRACIONES,
   EVENTO_CELEBRAR_RACHA,
   type CambioDeRacha,
   type CelebracionDeBienvenida as DatosDeBienvenida,
@@ -270,9 +271,11 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
       void cargar();
     };
     window.addEventListener(EVENTO_NOTIFICACIONES, alAviso);
+    window.addEventListener(EVENTO_CELEBRACIONES, alAviso);
     window.addEventListener(EVENTO_CELEBRAR_RACHA, alCrecerLaRacha);
     return () => {
       window.removeEventListener(EVENTO_NOTIFICACIONES, alAviso);
+      window.removeEventListener(EVENTO_CELEBRACIONES, alAviso);
       window.removeEventListener(EVENTO_CELEBRAR_RACHA, alCrecerLaRacha);
     };
   }, [cargar, agregar]);

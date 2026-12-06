@@ -13,12 +13,17 @@
 import { EventEmitter } from "node:events";
 import type { TipoDeNotificacion } from "@/lib/notificaciones/tipos";
 
-export type AvisoEnVivo = { tipo: TipoDeNotificacion };
+export type AvisoEnVivo = { tipo: TipoDeNotificacion | "celebracion" };
 
 // En globalThis: instrumentation, route handlers y server actions pueden cargar este módulo en
 // paquetes distintos, y todos deben compartir el mismo emisor y la misma versión.
-const global = globalThis as typeof globalThis & { __enVivo?: { emisor: EventEmitter; version: number } };
+const global = globalThis as typeof globalThis & {
+  __enVivo?: { emisor: EventEmitter; version: number; celebraciones?: Map<string, number> };
+};
 const estado = (global.__enVivo ??= { emisor: new EventEmitter(), version: 0 });
+// Señal de celebración por persona (2026-12-05): número que sube cada vez que la base deja algo por celebrar.
+estado.celebraciones ??= new Map();
+const celebraciones = estado.celebraciones;
 // Una escucha por pestaña abierta: sin tope, para no llenar el log de advertencias.
 estado.emisor.setMaxListeners(0);
 
@@ -40,6 +45,23 @@ export function escucharAvisos(usuarioId: number | string, alRecibir: (aviso: Av
 export function versionDeCambios(): number {
   if (estado.version === 0) estado.version = Date.now();
   return estado.version;
+}
+
+/**
+ * Señal de celebración (2026-12-05): la base avisa (NOTIFY dfg_celebrar, triggers en lib/en-vivo-postgres.ts) cuando
+ * deja una celebración pendiente para una persona: un ascenso, un nivel de medalla, un objeto entregado, una sorpresa o
+ * el fin del reto. GET /api/eventos la entrega como `celebracion` y el navegador pide sus celebraciones. No crea
+ * notificaciones: las celebraciones sin aviso propio (el reto terminado) también salen al momento.
+ */
+export function publicarCelebracion(usuarioId: number | string): void {
+  const clave = String(usuarioId);
+  celebraciones.set(clave, Math.max(Date.now(), (celebraciones.get(clave) ?? 0) + 1));
+  estado.emisor.emit(`usuario:${clave}`, { tipo: "celebracion" });
+}
+
+/** El número de la señal de celebración de una persona (0 si nunca hubo). */
+export function versionDeCelebraciones(usuarioId: number | string): number {
+  return celebraciones.get(String(usuarioId)) ?? 0;
 }
 
 /** Lo llama lib/en-vivo-postgres.ts con cada NOTIFY de la base (`tabla` = la que cambió). */

@@ -26,6 +26,7 @@ import CamposDelAporte, { camposDelAporteCompletos } from "@/components/aportes/
 import type { Campaign } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 import { EVENTO_CELEBRAR_RACHA } from "@/lib/gamificacion/celebraciones-tipos";
+import { EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { respuestasValidas, seccionesParaElAporte } from "@/lib/campanas/checklist";
 import ChecklistsDelAporte from "@/components/aportes/ChecklistsDelAporte";
@@ -216,6 +217,9 @@ export default function AportarPage() {
     const racha = rachaPorCelebrar.current;
     rachaPorCelebrar.current = null;
     if (racha) window.dispatchEvent(new CustomEvent(EVENTO_CELEBRAR_RACHA, { detail: racha }));
+    // Sin racha nueva (ya habías aportado hoy) nadie pedía las celebraciones: lo que dejó el envío sin aviso propio,
+    // como «Terminaste el reto» con su potenciador, esperaba a la siguiente carga (2026-12-05). Se piden siempre.
+    else window.dispatchEvent(new Event(EVENTO_NOTIFICACIONES));
     if (campaign) router.push(`/campanas/${campaign.id}`);
   }
 

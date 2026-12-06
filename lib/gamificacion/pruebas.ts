@@ -17,7 +17,7 @@ import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import { GRUPO_DE_LA_SORPRESA } from "./misiones-sorpresa";
 import { TEXTOS } from "./textos";
 import { evaluarProgresoDe } from "./evaluacion";
-import { mantenerPotenciadores } from "./inventario";
+import { entregarObjetosDeMisiones, mantenerPotenciadores } from "./inventario";
 import { actualizarRacha } from "./racha";
 import { borrarPerfilDeGamificacion } from "./baja-de-cuenta";
 import { etapaVisual, proximoCambioDeEtapa } from "./avatar-figura";
@@ -187,6 +187,30 @@ async function subirRangosHasta(usuarioId: number, destino: number): Promise<str
   return `Atajo: subiste al rango ${final.numero} (${final.nombre}).`;
 }
 
+/**
+ * Como si completaras una misión difícil (2026-12-05): una instancia ya cerrada de una semanal difícil con el objeto como
+ * recompensa, y la entrega real de objetos. Así salen su celebración y, con el inventario lleno, la ventana para decidir.
+ * Queda en el historial de misiones como completada. Hoy las difíciles están dadas de baja (3 dic): se usa una aunque esté
+ * inactiva, solo como origen del objeto.
+ */
+async function ganarObjetoDeMision(usuarioId: number, objeto: "potenciador" | "protector"): Promise<string> {
+  const { rows } = await pool.query<{ id: number; objetivo: number }>(
+    `SELECT id, COALESCE((condicion->>'objetivo')::int, 1) AS objetivo FROM misiones
+      WHERE periodicidad = 'semanal' AND recompensa->>'tipo' = 'sorteo' ORDER BY activa DESC, id LIMIT 1`,
+  );
+  const mision = rows[0];
+  if (!mision) return "No hay una misión difícil en el catálogo.";
+  await pool.query(
+    `INSERT INTO mision_instancias (usuario_id, mision_id, periodo_inicio, periodo_fin, objetivo, progreso, completada_en, recompensa)
+     VALUES ($1, $2, NOW() - interval '2 minutes', NOW() - interval '1 minute', $3, $3, NOW(), $4::jsonb)`,
+    [usuarioId, mision.id, mision.objetivo, JSON.stringify({ tipo: objeto })],
+  );
+  const porDecidir = await entregarObjetosDeMisiones(usuarioId, { presente: true });
+  return porDecidir.length > 0
+    ? `Ganaste un ${objeto}, pero no cabe: sale la ventana para decidir.`
+    : `Ganaste un ${objeto} con una misión difícil de prueba.`;
+}
+
 async function insertarPotenciador(usuarioId: number, estado: "espera" | "guardado"): Promise<void> {
   await pool.query(
     `INSERT INTO potenciadores (usuario_id, estado, origen, obtenido_en, clave_idempotencia)
@@ -239,10 +263,10 @@ async function pruebaDelPanel(usuarioId: number, accion: AccionDePrueba, opcione
       return { mensaje: "+100 EXP (ajuste). Si ya cumplías lo demás, subes de rango." };
     }
     case "potenciadorGanar":
+      return { mensaje: await ganarObjetoDeMision(usuarioId, "potenciador") };
     case "potenciadorGuardar": {
-      await insertarPotenciador(usuarioId, accion === "potenciadorGanar" ? "espera" : "guardado");
-      if (accion === "potenciadorGanar") await mantenerPotenciadores(pool, usuarioId, true);
-      return { mensaje: accion === "potenciadorGanar" ? "Potenciador ganado: se activa o queda en espera." : "Potenciador guardado: se activa al volver a cargar con la app abierta." };
+      await insertarPotenciador(usuarioId, "guardado");
+      return { mensaje: "Potenciador guardado (sin misión): se activa al volver a cargar con la app abierta." };
     }
     case "potenciadorTerminar": {
       const { rowCount } = await pool.query(
@@ -252,13 +276,8 @@ async function pruebaDelPanel(usuarioId: number, accion: AccionDePrueba, opcione
       await mantenerPotenciadores(pool, usuarioId, true);
       return { mensaje: rowCount ? "Potenciador activo terminado; si había otro en espera, se activa." : "No hay un potenciador activo." };
     }
-    case "protectorGanar": {
-      const { rows } = await pool.query<{ protectores: number }>(
-        `UPDATE usuario_progreso SET protectores = LEAST(3, protectores + 1) WHERE usuario_id = $1 RETURNING protectores`,
-        [usuarioId],
-      );
-      return { mensaje: `Protectores: ${rows[0]?.protectores ?? 0} de 3.` };
-    }
+    case "protectorGanar":
+      return { mensaje: await ganarObjetoDeMision(usuarioId, "protector") };
     case "protectorGastar": {
       // Atajo: gasta uno como si ayer no hubieras aportado, con su aviso; la racha no cambia.
       const { rows } = await pool.query<{ protectores: number; racha: number }>(

@@ -178,6 +178,9 @@ export type CambioDeRacha = {
   semana: DiaDeLaCelebracion[];
 };
 
+/** Evento de ventana de la señal de celebración en vivo (2026-12-05, components/layout/ActualizacionEnVivo.tsx). */
+export const EVENTO_CELEBRACIONES = "dataforgood:celebraciones";
+
 /** Evento de ventana con el que la pantalla de aportar avisa a las celebraciones de un CambioDeRacha. */
 export const EVENTO_CELEBRAR_RACHA = "dataforgood:celebrar-racha";
 
