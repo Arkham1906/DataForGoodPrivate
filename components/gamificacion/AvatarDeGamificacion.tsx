@@ -2,9 +2,10 @@
 // NO es la foto de perfil (components/ui/Avatar): esa es otra cosa y se cambia en /cuenta. La forma base
 // depende del mayor rango alcanzado (la etapa) y no retrocede; los cosméticos se gestionan aparte (RF-GAM-52).
 //
-// Hoy dibuja una ilustración de marcador: el diseño final de las 20 etapas es un recurso gráfico pendiente
-// (SRS tabla 4.5). Cuando exista, este es el único archivo que cambia para dibujar la etapa o los cosméticos;
-// quien lo usa (TarjetaDeAvatar, /inicio, /progreso) solo le pasa la etapa. Sin estado: sirve en servidor y cliente.
+// Dibuja el retrato de la cuenta (cabeza y hombros de la figura con lo que lleva puesto; /api/avatar/retrato) cuando
+// quien lo usa se lo pasa, y si no, una ilustración de marcador. Etapas visuales: 6 (decisión del 28 nov).
+// `forma="circulo"` (2026-12-03): llena un contenedor redondo, como el nodo «tu rango» del sendero de Rangos; el
+// recuadro claro de siempre dentro de un círculo parecía un fallo. Sin estado: sirve en servidor y cliente.
 
 import { BASE_PATH } from "@/lib/base-path";
 
@@ -12,6 +13,8 @@ const TAMANOS = {
   md: "h-16 w-16",
   lg: "h-24 w-24",
   xl: "h-32 w-32",
+  /** Ocupa todo su contenedor (el contenedor decide el tamaño). */
+  llenar: "h-full w-full",
 };
 
 export type TamanoDeAvatarDeGamificacion = keyof typeof TAMANOS;
@@ -20,6 +23,7 @@ export default function AvatarDeGamificacion({
   etapa,
   retrato = null,
   tamano = "lg",
+  forma = "cuadro",
   etiqueta,
   className = "",
 }: {
@@ -28,6 +32,8 @@ export default function AvatarDeGamificacion({
   /** Retrato del avatar (AvatarDeProgreso.retrato, sin BASE_PATH). Sin él, se dibuja el marcador. */
   retrato?: string | null;
   tamano?: TamanoDeAvatarDeGamificacion;
+  /** «cuadro»: recuadro con esquinas redondeadas (Inicio). «circulo»: redondo, el retrato llena todo el círculo. */
+  forma?: "cuadro" | "circulo";
   /** Texto para lectores de pantalla. Sin él, el avatar es decorativo (quien lo rodea ya dice qué es). */
   etiqueta?: string;
   className?: string;
@@ -37,7 +43,7 @@ export default function AvatarDeGamificacion({
     <span
       {...accesibilidad}
       data-etapa={etapa}
-      className={`flex shrink-0 items-end justify-center overflow-hidden rounded-lg bg-brand-100 ${TAMANOS[tamano]} ${className}`}
+      className={`flex shrink-0 items-end justify-center overflow-hidden bg-brand-100 ${forma === "circulo" ? "rounded-full" : "rounded-lg"} ${TAMANOS[tamano]} ${className}`}
     >
       {retrato ? (
         // eslint-disable-next-line @next/next/no-img-element -- retrato privado del servidor (WebP 128 px), escalado con CSS

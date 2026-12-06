@@ -49,7 +49,6 @@ export function TarjetaDelRangoActual({
         <div className="min-w-0">
           <Tag tone="ok">Tu rango</Tag>
           <h2 id="tu-rango-titulo" className="mt-2 text-[26px] font-extrabold leading-tight max-md:text-xl">
-            <span className="block text-[15px] font-semibold text-system-700 max-md:text-[13px]">Rango {ficha.numero}</span>
             {ficha.nombre}
           </h2>
           {ficha.descripcion && <p className="mt-1.5 text-sm text-system-700">{ficha.descripcion}</p>}

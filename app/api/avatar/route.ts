@@ -1,7 +1,8 @@
 // /api/avatar — el avatar de la cuenta propia (2026-11-29): «Cómo te ves» y lo que lleva puesto.
 //   GET: etapa, apariencia, opciones (cuerpos, tonos, peinados por cuerpo), objetos que tiene y URL del retrato.
-//   PUT: { cuerpo?, piel?, peinado?, equipar?: { ranura, objeto: clave | null, pose? } }; responde lo mismo que GET.
-// Solo la persona ve y cambia su avatar (decisión del 25 nov). Lógica en lib/gamificacion/avatar.ts.
+//   PUT: { cuerpo?, piel?, peinado?, equipar?: { ranura, objeto: clave | null, pose? } | [ese objeto, uno por ranura] };
+//        todo se valida antes y se guarda de una vez. Responde lo mismo que GET; si no, 400 con { error, ranura? }.
+// Solo la persona cambia su avatar. Lo ven también quienes abren su perfil de participante (decisión de reunión, dic. 2026). Lógica en lib/gamificacion/avatar.ts.
 
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
@@ -58,8 +59,8 @@ export async function PUT(request: Request) {
     return NextResponse.json({ error: "La solicitud no es válida" }, { status: 400 });
   }
   try {
-    const error = await guardarAvatar(usuario.id, cambios);
-    if (error) return NextResponse.json({ error }, { status: 400 });
+    const rechazo = await guardarAvatar(usuario.id, cambios);
+    if (rechazo) return NextResponse.json(rechazo, { status: 400 });
     return NextResponse.json({ data: await estado(usuario.id) });
   } catch (error) {
     console.error("Error guardando el avatar", error);

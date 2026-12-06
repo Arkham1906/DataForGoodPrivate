@@ -1,8 +1,9 @@
 // Inventario de protectores y potenciadores (2026-11-19; SRS v1.4: RF-GAM-30, 32 a 36, 44, 50, 75, con las decisiones
 // del responsable del 19 nov). Documento: claude/inventario-5a-implementacion.md.
 //
-// Los objetos llegan de las misiones difíciles: mision_instancias.recompensa guarda el que salió en el sorteo y, al
-// completarse la misión, queda pendiente (recompensa_entregada_en NULL). entregarObjetosDeMisiones() los mete al
+// Los objetos llegan de una misión con recompensa de objeto (mision_instancias.recompensa; las difíciles con sorteo se
+// retiraron el 2026-12-04) o del Reto del día (potenciador). Al completarse la misión, queda pendiente
+// (recompensa_entregada_en NULL). entregarObjetosDeMisiones() los mete al
 // inventario si caben:
 //   - Protector: usuario_progreso.protectores, máximo 3 (RF-GAM-30).
 //   - Potenciador: tabla potenciadores, máximo 1 activo y 3 en espera (RF-GAM-35). Si la persona lo ganó con algo que
@@ -21,8 +22,7 @@ import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { MAXIMO_DE_POTENCIADORES_EN_ESPERA, MAXIMO_DE_PROTECTORES, type ResumenDePotenciadores } from "./progreso-tipos";
-import { DIFICILES_DEL_CATALOGO } from "./catalogos";
-import { OBJETOS_DE_MISION, recompensaDesde, semillaDelObjeto, sortearObjeto, type ObjetoDeMision } from "./misiones-reglas";
+import { OBJETOS_DE_MISION, recompensaDesde, type ObjetoDeMision } from "./misiones-reglas";
 import type { ObjetoPorDecidir } from "./celebraciones-tipos";
 import { TEXTOS } from "./textos";
 
@@ -146,6 +146,9 @@ function cabe(objeto: ObjetoDeMision, inventario: Inventario): boolean {
   return Number(inventario.potenciadorActivo) + inventario.potenciadoresEnEspera < MAXIMO_DE_POTENCIADORES;
 }
 
+/** El id de un pendiente del Reto del día lleva una «r» delante del id de su participación (2026-12-04). */
+const esDelReto = (id: string) => id.startsWith("r");
+
 /** Mete el objeto al inventario. Supone que cabe (cabe()). La clave de idempotencia evita un segundo potenciador. */
 async function guardarObjeto(
   client: Consulta,
@@ -160,41 +163,39 @@ async function guardarObjeto(
   }
   // Sin la persona en la app se guarda; con ella entra a la cola y, si no hay otro activo, se activa al momento con su
   // duración de la tabla (RF-GAM-33, 34).
+  const delReto = esDelReto(instanciaId);
   await client.query(
     `INSERT INTO potenciadores (usuario_id, estado, origen, obtenido_en, clave_idempotencia)
-      VALUES ($1, $2::varchar, 'mision', NOW(), $3)
+      VALUES ($1, $2::varchar, $4::varchar, NOW(), $3)
       ON CONFLICT (clave_idempotencia) DO NOTHING`,
-    [usuarioId, presente ? "espera" : "guardado", `mision:${instanciaId}`],
+    [usuarioId, presente ? "espera" : "guardado", `${delReto ? "reto" : "mision"}:${instanciaId}`, delReto ? "reto" : "mision"],
   );
   if (presente) await mantenerPotenciadores(client, usuarioId, true);
 }
 
-type Pendiente = { id: string; mision: string; objeto: ObjetoDeMision };
-
 /**
- * Difíciles asignadas antes del 19 nov y completadas sin objeto guardado: se sortea con la misma semilla que al asignar
- * y se guarda, para que se entreguen como las demás (corrección del 2026-11-20).
+ * Entrega el potenciador del Reto del día (2026-12-04) dentro de la transacción de quien lo gana, que ya está en la app:
+ * entra a la cola o, sin otro activo, se activa al momento. Con el inventario lleno no se entrega: queda "pendiente" y la
+ * persona decide en la ventana «ya tienes el máximo» (cambiarlo por un protector o dejarlo pasar). El mismo reto no entrega dos veces: la clave de idempotencia lo impide.
  */
-async function repararObjetosSinSortear(client: Consulta, usuarioId: number | string): Promise<void> {
-  const { rows } = await client.query<{ id: string; clave: string; inicio: number }>(
-    `SELECT i.id::text AS id, m.clave, (EXTRACT(EPOCH FROM i.periodo_inicio) * 1000)::float8 AS inicio
-      FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
-      WHERE i.usuario_id = $1 AND i.completada_en IS NOT NULL AND i.recompensa IS NULL
-        AND i.recompensa_entregada_en IS NULL AND i.recompensa_resultado IS NULL AND m.recompensa->>'tipo' = 'sorteo'`,
-    [usuarioId],
+export async function entregarPotenciadorDelReto(client: Consulta, usuarioId: number | string, clave: string): Promise<"entregada" | "pendiente"> {
+  await client.query(`SELECT 1 FROM usuario_progreso WHERE usuario_id = $1 FOR UPDATE`, [usuarioId]);
+  await mantenerPotenciadores(client, usuarioId, true);
+  if (!cabe("potenciador", await leerInventario(client, usuarioId))) return "pendiente";
+  await client.query(
+    `INSERT INTO potenciadores (usuario_id, estado, origen, obtenido_en, clave_idempotencia)
+      VALUES ($1, 'espera', 'reto', NOW(), $2)
+      ON CONFLICT (clave_idempotencia) DO NOTHING`,
+    [usuarioId, clave],
   );
-  for (const fila of rows) {
-    const objeto = sortearObjeto(semillaDelObjeto(usuarioId, fila.clave, fila.inicio), DIFICILES_DEL_CATALOGO.pesosDelSorteo);
-    await client.query(`UPDATE mision_instancias SET recompensa = $2::jsonb WHERE id = $1 AND recompensa IS NULL`, [
-      fila.id,
-      JSON.stringify({ tipo: objeto }),
-    ]);
-  }
+  await mantenerPotenciadores(client, usuarioId, true);
+  return "entregada";
 }
+
+type Pendiente = { id: string; mision: string; objeto: ObjetoDeMision };
 
 /** Misiones completadas cuyo objeto aún no se entrega ni se decidió. */
 async function objetosPendientes(client: Consulta, usuarioId: number | string): Promise<Pendiente[]> {
-  await repararObjetosSinSortear(client, usuarioId);
   const { rows } = await client.query<{ id: string; mision: string; recompensa: unknown }>(
     `SELECT i.id::text AS id, m.nombre AS mision, i.recompensa
       FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
@@ -203,13 +204,22 @@ async function objetosPendientes(client: Consulta, usuarioId: number | string): 
       ORDER BY i.completada_en, i.id`,
     [usuarioId, [...OBJETOS_DE_MISION]],
   );
-  return rows.flatMap((r) => {
+  const deMisiones = rows.flatMap((r): Pendiente[] => {
     const recompensa = recompensaDesde(r.recompensa);
     return recompensa?.tipo === "potenciador" || recompensa?.tipo === "protector" ? [{ id: r.id, mision: r.mision, objeto: recompensa.tipo }] : [];
   });
+  // Potenciadores del Reto del día que no cupieron al terminarlo (2026-12-04).
+  const delReto = await client.query<{ id: string }>(
+    `SELECT id::text AS id FROM reto_participaciones WHERE usuario_id = $1 AND estado = 'terminado' AND recompensa = 'pendiente' ORDER BY terminado_en, id`,
+    [usuarioId],
+  );
+  return [...deMisiones, ...delReto.rows.map((r): Pendiente => ({ id: `r${r.id}`, mision: TEXTOS.reto.nombre, objeto: "potenciador" }))];
 }
 
 function marcar(client: Consulta, instanciaId: string, resultado: "entregada" | "cambiada" | "perdida") {
+  if (esDelReto(instanciaId)) {
+    return client.query(`UPDATE reto_participaciones SET recompensa = $2::varchar WHERE id = $1`, [instanciaId.slice(1), resultado]);
+  }
   return client.query(
     `UPDATE mision_instancias
         SET recompensa_resultado = $2::varchar, recompensa_entregada_en = CASE WHEN $2::varchar = 'perdida' THEN NULL ELSE NOW() END

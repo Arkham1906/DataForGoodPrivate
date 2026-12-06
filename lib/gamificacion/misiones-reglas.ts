@@ -4,10 +4,9 @@
 // Misiones de inicio (2026-11-18; SRS v1.4: RF-GAM-103, RN-GAM-41): periodicidad «inicio», un solo periodo por cuenta,
 // los 7 días de la semana de bienvenida desde el primer inicio de sesión. No se sortean: salen todas las activas.
 //
-// «Envía…» y «Logra…», dificultad y recompensas (2026-11-19; SRS v1.4: RF-GAM-43, 44, 122, RN-GAM-40, tabla 4.6, con la
-// decisión del responsable del 19 nov): cuándo cuenta una misión se deduce de su condición (cuandoCuenta). Las difíciles
-// tienen recompensa «sorteo»: al asignarse la misión sale un potenciador o un protector, 50/50 según los pesos de
-// misiones.json, y como máximo una difícil por periodo.
+// «Envía…» y «Logra…» y recompensas (2026-11-19; SRS v1.4: RF-GAM-43, 122, RN-GAM-40, tabla 4.6): cuándo cuenta una
+// misión se deduce de su condición (cuandoCuenta). Las misiones difíciles y su sorteo de objetos se retiraron el
+// 2026-12-04 (RF-GAM-44, RN-GAM-47): ya no hay dificultad ni «sorteo».
 //
 // Periodos: las diarias van de 00:00 a 24:00 y las semanales de lunes a domingo, en hora de Tepic, como la racha
 // (decisión del responsable; cierra DA-GAM-17). Antes eran bloques de 24 horas y 7 días desde el primer inicio de sesión.
@@ -48,16 +47,16 @@ export type CondicionDeMision = {
   soloDeInteres?: boolean;
 };
 
-export type Dificultad = "normal" | "dificil";
-
 export const OBJETOS_DE_MISION = ["potenciador", "protector"] as const;
 export type ObjetoDeMision = (typeof OBJETOS_DE_MISION)[number];
 
-/**
- * EXP o un objeto. «sorteo» solo vive en el catálogo: al asignar la misión se cambia por el objeto que salió
- * (sortearObjeto) y eso se guarda en la instancia. Una misión sin recompensa se completa y cuenta para los rangos.
- */
-export type RecompensaDeMision = { tipo: "exp"; cantidad: number } | { tipo: ObjetoDeMision } | { tipo: "sorteo" } | null;
+/** EXP o un objeto. Una misión sin recompensa se completa y cuenta para los rangos. */
+export type RecompensaDeMision =
+  | { tipo: "exp"; cantidad: number }
+  | { tipo: ObjetoDeMision }
+  /** Misión sorpresa (2026-12-04): da un objeto del avatar, que fija lib/gamificacion/misiones-sorpresa.ts. Sin EXP. */
+  | { tipo: "sorpresa" }
+  | null;
 
 /** Cuándo avanza una misión: al enviar («Envía…»), al aceptarse el aporte («Logra…») o al hacer la acción (RN-GAM-40). */
 export type CuandoCuenta = "envio" | "aceptacion" | "accion";
@@ -216,47 +215,28 @@ export function avanceDeMision(condicion: CondicionDeMision, datos: DatosParaMis
 export function recompensaDesde(valor: unknown): RecompensaDeMision {
   const r = valor as { tipo?: string; cantidad?: number } | null;
   if (r?.tipo === "exp" && typeof r.cantidad === "number") return { tipo: "exp", cantidad: r.cantidad };
-  if (r?.tipo === "potenciador" || r?.tipo === "protector" || r?.tipo === "sorteo") return { tipo: r.tipo };
+  if (r?.tipo === "potenciador" || r?.tipo === "protector" || r?.tipo === "sorpresa") return { tipo: r.tipo };
   return null;
 }
 
-/** «15 EXP», «1 protector», «1 potenciador o 1 protector»; null sin recompensa. */
+/** «15 EXP», «1 protector»; null sin recompensa. */
 export function textoDeRecompensa(recompensa: RecompensaDeMision): string | null {
-  if (!recompensa) return null;
+  // La sorpresa no se nombra antes de ganarla: la tarjeta da una pista, no un texto de recompensa.
+  if (!recompensa || recompensa.tipo === "sorpresa") return null;
   if (recompensa.tipo === "exp") return `${recompensa.cantidad} EXP`;
-  if (recompensa.tipo === "sorteo") return "1 potenciador o 1 protector";
   return `1 ${recompensa.tipo}`;
 }
 
 /** Tipo para el ícono de la tarjeta; null sin recompensa. */
 export function tipoDeRecompensa(recompensa: RecompensaDeMision): "exp" | ObjetoDeMision | null {
-  return recompensa && recompensa.tipo !== "sorteo" ? recompensa.tipo : null;
-}
-
-/** Semilla del sorteo de una instancia: persona, misión y periodo. La misma al asignarla y al completarla. */
-export function semillaDelObjeto(usuarioId: number | string, clave: string, inicioDelPeriodo: number): string {
-  return `${usuarioId}:${clave}:${Math.round(inicioDelPeriodo)}`;
-}
-
-/**
- * Objeto de una misión difícil. Repetible con la misma semilla (persona, misión y periodo): un reintento no lo cambia.
- * Con los pesos de misiones.json (1 y 1) es 50/50.
- */
-export function sortearObjeto(semilla: string, pesos: Record<ObjetoDeMision, number>): ObjetoDeMision {
-  const total = OBJETOS_DE_MISION.reduce((suma, o) => suma + pesos[o], 0);
-  let punto = (hash(semilla) / 0x1_0000_0000) * total;
-  for (const objeto of OBJETOS_DE_MISION) {
-    punto -= pesos[objeto];
-    if (punto < 0) return objeto;
-  }
-  return OBJETOS_DE_MISION[OBJETOS_DE_MISION.length - 1];
+  return recompensa && recompensa.tipo !== "sorpresa" ? recompensa.tipo : null;
 }
 
 // ---------------------------------------------------------------------------------------------------
 // Selección aleatoria de cada periodo.
 // ---------------------------------------------------------------------------------------------------
 
-export type MisionParaElegir = { clave: string; grupo: string | null; condicion: CondicionDeMision; dificultad?: Dificultad };
+export type MisionParaElegir = { clave: string; grupo: string | null; condicion: CondicionDeMision };
 
 /** Lo que hay en la app ahora, para no pedir algo imposible. */
 export type ContextoDeSeleccion = {
@@ -286,13 +266,13 @@ function hash(texto: string): number {
 /**
  * Elige las misiones de un periodo. Es aleatorio para cada persona y periodo, pero repetible: la semilla decide, así un
  * reintento no cambia el resultado. Evita lo del periodo anterior y prefiere un grupo distinto para cada misión; si no
- * alcanza, completa con lo que quede. Nunca pasa de `maximoDificiles` misiones difíciles (RF-GAM-44, CA-GAM-112).
+ * alcanza, completa con lo que quede.
  */
 export function elegirMisiones<T extends MisionParaElegir>(
   misiones: T[],
-  entrada: { semilla: string; cuantas: number; contexto: ContextoDeSeleccion; anteriores: ReadonlySet<string>; maximoDificiles?: number },
+  entrada: { semilla: string; cuantas: number; contexto: ContextoDeSeleccion; anteriores: ReadonlySet<string> },
 ): T[] {
-  const { semilla, cuantas, contexto, anteriores, maximoDificiles = Infinity } = entrada;
+  const { semilla, cuantas, contexto, anteriores } = entrada;
   const barajadas = misiones
     .filter((m) => misionPosible(m.condicion, contexto))
     .map((mision) => ({ mision, orden: hash(`${semilla}:${mision.clave}`) }))
@@ -301,16 +281,15 @@ export function elegirMisiones<T extends MisionParaElegir>(
 
   const elegidas: T[] = [];
   const grupos = new Set<string>();
-  const cabe = (m: T) => m.dificultad !== "dificil" || elegidas.filter((e) => e.dificultad === "dificil").length < maximoDificiles;
   for (const m of barajadas) {
     if (elegidas.length === cuantas) break;
-    if ((m.grupo && grupos.has(m.grupo)) || !cabe(m)) continue;
+    if (m.grupo && grupos.has(m.grupo)) continue;
     elegidas.push(m);
     if (m.grupo) grupos.add(m.grupo);
   }
   for (const m of barajadas) {
     if (elegidas.length === cuantas) break;
-    if (!elegidas.includes(m) && cabe(m)) elegidas.push(m);
+    if (!elegidas.includes(m)) elegidas.push(m);
   }
   return elegidas;
 }

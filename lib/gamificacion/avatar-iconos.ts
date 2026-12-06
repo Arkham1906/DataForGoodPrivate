@@ -5,8 +5,8 @@
 
 import { readFile } from "fs/promises";
 import sharp from "sharp";
-import { ANGULOS, CUADRO, leerManifiesto, rutaDeArchivo } from "./avatar-capas";
-import { objetoDelAvatar } from "./objetos-avatar";
+import { ANGULOS, CUADRO, CUERPOS, PEINADOS, TONOS_DE_PIEL, leerManifiesto, rutaDeArchivo, type Cuerpo } from "./avatar-capas";
+import { objetoDelAvatar } from "./objetos-avatar-servidor";
 
 /** Lado del icono entregado, en píxeles (se pinta a unos 40 a 56 px: sobra para pantallas de 3x). */
 const LADO = 160;
@@ -78,6 +78,57 @@ export async function componerIcono(clave: string): Promise<Buffer | null> {
     .toBuffer();
   return sharp({ create: { width: LADO, height: LADO, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } } })
     .composite([{ input: recorte, gravity: "centre" }])
+    .webp({ quality: 90, alphaQuality: 100 })
+    .toBuffer();
+}
+
+/** Cuadro de 0° de una capa de frente, en RGBA crudo (600x800). */
+async function cuadroDeFrente(relativa: string, manifiesto: Parameters<typeof rutaDeArchivo>[0]): Promise<Buffer | null> {
+  const archivo = rutaDeArchivo(manifiesto, relativa);
+  if (!archivo) return null;
+  return sharp(await readFile(archivo.ruta))
+    .extract({ left: ANGULOS.indexOf(0) * CUADRO.ancho, top: 0, width: CUADRO.ancho, height: CUADRO.alto })
+    .ensureAlpha()
+    .raw()
+    .toBuffer();
+}
+
+/**
+ * Icono de un peinado para «Cómo te ves» (2026-12-03; lienzo aprobado el 29 nov): la cabeza de frente con la piel
+ * elegida, la cara y el peinado, recortada alrededor del pelo y la cara. Sale de las mismas capas que la figura.
+ * Los peinados no se ganan: cualquiera con sesión los ve. null si el peinado no es de ese cuerpo o falta una capa.
+ */
+export async function componerIconoDePeinado(cuerpo: Cuerpo, peinado: string, piel: number): Promise<Buffer | null> {
+  if (!CUERPOS.includes(cuerpo) || !PEINADOS[cuerpo].includes(peinado) || !(TONOS_DE_PIEL as readonly number[]).includes(piel)) return null;
+  const datos = await leerManifiesto();
+  if (!datos) return null;
+  const { capas } = datos.manifiesto;
+  const rutas = [capas[`piel/${cuerpo}/t${piel}/e1`]?.frente, capas[`rostro/${cuerpo}/abiertos`]?.frente, capas[`peinado/${cuerpo}/${peinado}`]?.frente];
+  if (rutas.some((r) => !r)) return null;
+  const cuadros = await Promise.all(rutas.map((r) => cuadroDeFrente(r as string, datos.manifiesto)));
+  if (cuadros.some((c) => !c)) return null;
+  const [piel_, rostro, pelo] = cuadros as Buffer[];
+
+  // Caja: la del pelo junto con la de la cara, cuadrada y un poco más abajo para que entre la barbilla.
+  const cajaPelo = cajaOpaca(pelo, CUADRO.ancho, CUADRO.alto);
+  const cajaCara = cajaOpaca(rostro, CUADRO.ancho, CUADRO.alto);
+  if (!cajaPelo || !cajaCara) return null;
+  const x0 = Math.min(cajaPelo.left, cajaCara.left);
+  const y0 = Math.min(cajaPelo.top, cajaCara.top);
+  const x1 = Math.max(cajaPelo.left + cajaPelo.width, cajaCara.left + cajaCara.width);
+  const y1 = Math.max(cajaPelo.top + cajaPelo.height, cajaCara.top + cajaCara.height);
+  const lado = Math.round(Math.max(x1 - x0, y1 - y0) * 1.18);
+  const left = Math.max(0, Math.min(CUADRO.ancho - lado, Math.round((x0 + x1) / 2 - lado / 2)));
+  const top = Math.max(0, Math.min(CUADRO.alto - lado, Math.round((y0 + y1) / 2 - lado / 2 + lado * 0.07)));
+
+  const crudo = { raw: { width: CUADRO.ancho, height: CUADRO.alto, channels: 4 as const } };
+  const figura = await sharp(piel_, crudo)
+    .composite([{ input: rostro, ...crudo }, { input: pelo, ...crudo }])
+    .png()
+    .toBuffer();
+  return sharp(figura)
+    .extract({ left, top, width: lado, height: lado })
+    .resize(LADO, LADO)
     .webp({ quality: 90, alphaQuality: 100 })
     .toBuffer();
 }

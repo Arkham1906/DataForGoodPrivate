@@ -1,0 +1,65 @@
+{
+  "_comentario": "Objetos del avatar de origen «sorpresa» (exclusivos de la misión sorpresa, pendiente). Separados de objetos-avatar.json el 2026-12-03: este archivo solo lo importa el servidor (lib/gamificacion/objetos-avatar-servidor.ts), así sus nombres no viajan al navegador hasta que la persona los gana (RF-GAM-78, RNF-GAM-14). Nunca lo importes desde un componente de cliente.",
+  "objetos": [
+    {
+      "clave": "lentes",
+      "nombre": "Lentes",
+      "ranura": "cabeza",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "audifonos",
+      "nombre": "Audífonos",
+      "ranura": "cabeza",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "boina",
+      "nombre": "Boina",
+      "ranura": "cabeza",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "antena",
+      "nombre": "Mochila con antena",
+      "ranura": "espalda",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "cantimplora",
+      "nombre": "Cantimplora",
+      "ranura": "espalda",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "carpeta",
+      "nombre": "Carpeta",
+      "ranura": "mano",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "lupa",
+      "nombre": "Lupa",
+      "ranura": "mano",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "dron",
+      "nombre": "Dron",
+      "ranura": "compania",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "colibri",
+      "nombre": "Colibrí",
+      "ranura": "compania",
+      "origen": "sorpresa"
+    },
+    {
+      "clave": "ajolote",
+      "nombre": "Ajolote",
+      "ranura": "compania",
+      "origen": "sorpresa"
+    }
+  ]
+}

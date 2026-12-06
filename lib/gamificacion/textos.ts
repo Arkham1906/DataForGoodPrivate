@@ -14,15 +14,26 @@
 // (ayudas.rango) y que un nivel de medalla no se pierde (ayudas.medallas).
 
 import { ENFOQUE_ACTIVO } from "./enfoque-activo";
+import { HORA_DE_CIERRE } from "./reto-tipos";
 
 const nf = new Intl.NumberFormat("es-MX");
 const n = (valor: number) => nf.format(valor);
+const MESES_DEL_PODIO = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 /** Multiplicadores y factores con al menos un decimal, como en el SRS: ×1.0, ×1.25, ×2.0. */
 const nfDecimal = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 2 });
 const d = (valor: number) => nfDecimal.format(valor);
 const plural = (cuenta: number, uno: string, varios: string) => (cuenta === 1 ? uno : varios);
 /** +0.5 → «50 %». */
 const pct = (bonificacion: number) => `${n(Math.round(bonificacion * 100))} %`;
+
+/** Cómo se dice el tipo de dato de un paso del Reto del día («una foto»). */
+const TIPOS_DE_PASO: Record<string, string> = {
+  foto: "una foto",
+  video: "un video",
+  audio: "un audio",
+  texto: "un texto",
+  documento: "un documento",
+};
 
 /** Medallas: unidad de cada medida (campo `mide` del catálogo), en singular y plural. */
 const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
@@ -74,6 +85,15 @@ const META_DE_LOGRO: Record<string, (meta: number) => string> = {
   logros_de_enfoque: () => "Llega al primer nivel de los tres logros de enfoque",
 };
 
+/** «una foto», «un audio»: el tipo de dato con su artículo, para «con una foto o un video». */
+const UN_TIPO: Record<string, string> = {
+  foto: "una foto",
+  video: "un video",
+  audio: "un audio",
+  texto: "un texto",
+  documento: "un documento",
+};
+
 export const TEXTOS = {
   /** Íconos de información (AyudaEmergente): la etiqueta la lee el lector de pantalla; el texto aparece al abrirlo. */
   ayudas: {
@@ -104,20 +124,16 @@ export const TEXTOS = {
     },
     protector: {
       etiqueta: "Qué es un protector",
-      texto: "Cuida tu racha un día que no envíes aportes. Se usa solo. Puedes tener hasta 3 y los ganas en algunas misiones semanales difíciles.",
+      texto: "Cuida tu racha un día que no envíes aportes. Se usa solo. Puedes tener hasta 3.",
     },
     potenciador: {
       etiqueta: "Qué es un potenciador",
       texto:
-        "Durante 15 minutos, los aportes que envíes ganan 50 % más EXP cuando los acepten. Se activa solo cuando estás en la plataforma. Los ganas en algunas misiones semanales difíciles.",
+        "Durante 15 minutos, los aportes que envíes ganan 50 % más EXP cuando los acepten. Se activa solo cuando estás en la plataforma.",
     },
     estrellas: {
       etiqueta: "Qué significan las estrellas",
       texto: "Quien revisa tu aporte le pone de 1 a 5 estrellas al aceptarlo. Más estrellas, más EXP. Una vez puestas, no cambian.",
-    },
-    dificil: {
-      etiqueta: "Qué es una misión difícil",
-      texto: "Algunas semanas sale una misión más difícil. En lugar de EXP te da un protector o un potenciador; la tarjeta te dice cuál.",
     },
     medallas: {
       etiqueta: "Cómo funcionan los logros",
@@ -159,6 +175,29 @@ export const TEXTOS = {
   /** Bloque de progreso de Inicio cuando no hay datos. */
   inicio: {
     sinProgreso: "Tu rango, tus misiones y tu racha están en Mi progreso.",
+    /** Tarjeta de rango de Inicio (2026-12-03, propuesta C del lienzo «TarjetaRango»). */
+    tarjeta: {
+      ultimoRango: (total: number) => `Rango ${n(total)} de ${n(total)} · el último`,
+      llevas: (cumplidos: number, total: number) => `Ya llevas ${n(cumplidos)} de ${n(total)}.`,
+      empieza: "Empieza aquí.",
+      /** Se pega a textoQueFalta sin su punto final: «Te falta 1 aporte Sobresaliente para subir al rango 7.». */
+      subesAl: (numero: number) => `para subir al rango ${n(numero)}.`,
+      completaste: (total: number) => `Completaste los ${n(total)} rangos. Tus logros siguen subiendo de nivel.`,
+      siguiente: (nombre: string) => `Siguiente: ${nombre}`,
+      verLogros: "Ver tus logros",
+      barra: (cumplidos: number, total: number) =>
+        `${n(cumplidos)} de ${n(total)} requisitos cumplidos.`,
+      racha: {
+        dias: (dias: number) => `Racha de ${n(dias)} ${plural(dias, "día", "días")}`,
+        sinRacha: "Sin racha",
+        primerAporte: "Tu primer aporte la enciende",
+        unAporte: "Un aporte hoy la enciende",
+        seApaga: (horas: number) => `Aporta hoy: se apaga en ${n(horas)} h`,
+        conProtector: (horas: number) => `Aporta hoy: quedan ${n(horas)} h`,
+        yaAportaste: "Ya aportaste hoy",
+        enPausa: "En pausa hoy",
+      },
+    },
   },
 
   /** Racha: tarjeta de los últimos 7 días y calendario. */
@@ -234,11 +273,17 @@ export const TEXTOS = {
       girarDerecha: "Girar a la derecha",
       angulo: (grados: number) => `${n(grados)}°`,
       anguloActual: (grados: number) => `Vista a ${n(grados)} grados`,
-      /** Dos partes: el número va en negritas. Se lee «Tu avatar cambia otra vez en el rango 13.». */
-      cambiaOtraVez: { antes: "Tu avatar cambia otra vez en el", rango: (rango: number) => `rango ${n(rango)}` },
-      ultimaEtapa: "Tu avatar ya está en su última etapa.",
       soloTu: "Tu avatar se muestra en tu perfil de participante cuando apareces en la clasificación.",
       pestanas: { etiqueta: "Qué quieres cambiar", objetos: "Objetos", comoTeVes: "Cómo te ves" },
+      /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). */
+      franja: {
+        etiqueta: (total: number) => `de ${n(total)} objetos`,
+        contexto: (etapa: number, totalDeEtapas: number, proximo: number | null) =>
+          `Etapa ${n(etapa)} de ${n(totalDeEtapas)} · ${proximo ? `la próxima llega en el rango ${n(proximo)}` : "ya es la última"}`,
+        comoFunciona: "Cómo se ganan",
+        etiquetaDeLaAyuda: "Cómo se ganan los objetos",
+        ayuda: ["Los ganas al subir de rango o en una misión sorpresa. Un objeto por lugar.", "Los objetos de sorpresa no se ven hasta que los ganas."] as readonly string[],
+      },
       introObjetos: "Un objeto por lugar. Los ganas al subir de rango o en una misión sorpresa.",
       introComoTeVes: "Elige cómo se ve tu figura. Puedes cambiarlo cuando quieras.",
       ranuras: { cabeza: "Cabeza", cuello: "Cuello", espalda: "Espalda", mano: "Mano", compania: "Compañía" },
@@ -257,8 +302,16 @@ export const TEXTOS = {
       poses: { colgado: "Colgado", mano: "En la mano" },
       verDeEspalda: "Ver de espalda",
       verDeEspaldaDe: (nombre: string) => `Ver de espalda: ${nombre}`,
-      vistaDeEspalda: "Vista de espalda",
-      volverAlFrente: "Volver al frente",
+      /** Ficha de un objeto de espalda (2026-12-03; lienzo aprobado el 29 nov). */
+      ficha: {
+        origen: (origen: string) => `Espalda · ${origen}`,
+        sorpresa: "Misión sorpresa",
+        deFrente: "De frente",
+        deEspalda: "De espalda",
+        ponermela: "Ponérmela",
+        quitarmela: "Quitármela",
+        cerrar: "Cerrar",
+      },
       cuerpo: "Cuerpo",
       cuerpos: { hombre: "Hombre", mujer: "Mujer" } as Record<string, string>,
       piel: "Tono de piel",
@@ -301,6 +354,8 @@ export const TEXTOS = {
       if (actual === 1) return "Envía tu primer aporte para subir al rango 2. Cada rango que subes te muestra más del camino.";
       return `Vas avanzando. Del rango ${n(actual + 1)} ya ves todo y del ${n(actual + 2)}, una pista.`;
     },
+    /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). El contexto es `intro`. */
+    franja: { etiqueta: (total: number) => `de ${n(total)} rangos`, comoFunciona: "Cómo se sube", etiquetaDeLaAyuda: "Cómo se sube de rango" },
     notaUltimo: "Llegaste al último rango.",
     notaAvistado: (numero: number) => `Verás su nombre cuando llegues al rango ${n(numero)}.`,
     tablaTitulo: "Lo que pide cada rango",
@@ -570,21 +625,9 @@ export const TEXTOS = {
   /** Pestaña Historial de EXP de Mi progreso (2026-11-14; lienzo aprobado el mismo día). */
   historialDeExp: {
     titulo: "Historial de EXP",
-    intro: "Toda la EXP que has ganado y de dónde vino. Solo tú la ves.",
     total: "EXP acumulada",
-    /** Lo que pide completar el rango actual (presentación del 2026-11-22). */
-    siguiente: (rango: number, meta: number, faltan: number) =>
-      faltan > 0
-        ? `Completar tu rango ${n(rango)} pide ${n(meta)} EXP: ${plural(faltan, "te falta", "te faltan")} ${n(faltan)}.`
-        : `Ya tienes la EXP para completar tu rango ${n(rango)}.`,
-    desgloseEtiqueta: "De dónde viene tu EXP",
-    desglose: {
-      aportes: "Aportes aceptados",
-      misiones: "Misiones",
-      bonos: "Bonos por meta de campaña",
-      descuentos: "Descuentos por reporte",
-      ajustes: "Ajustes",
-    },
+    /** Nombres cortos para la línea de la franja: «Aportes +118 · Misiones +25 · Bonos 0». */
+    desgloseCorto: { aportes: "Aportes", misiones: "Misiones", bonos: "Bonos", descuentos: "Descuentos", ajustes: "Ajustes" },
     movimientos: "Movimientos",
     filtrosEtiqueta: "Filtrar movimientos",
     filtros: { todos: "Todos", aporte: "Aportes", mision: "Misiones", bono: "Bonos", descuento: "Descuentos" },
@@ -676,6 +719,7 @@ export const TEXTOS = {
     cargandoPagina: "Cargando tu historial de EXP…",
 
     comoTitulo: "Cómo se calcula",
+    comoEtiqueta: "Cómo se calcula tu EXP",
     comoFormula: "Tu EXP = EXP del tipo de aporte × extra por estrellas × extra del potenciador",
     comoRedondeo: ", sin decimales.",
     comoBase: (base: number) => `${n(base)} EXP`,
@@ -695,10 +739,13 @@ export const TEXTOS = {
    */
   medallas: {
     titulo: "Logros",
-    intro: "Cada logro sube de nivel con lo que vas haciendo en la plataforma.",
     introNueva: "Tu primer aporte aceptado ya avanza varios a la vez.",
-    conNivel: "logros conseguidos",
-    niveles: "niveles conseguidos",
+    /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). */
+    franja: {
+      etiqueta: (total: number) => `de ${n(total)} logros`,
+      niveles: (conseguidos: number, total: number) => `${n(conseguidos)} de ${n(total)} niveles conseguidos`,
+      comoFunciona: "Cómo suben de nivel",
+    },
     deTotal: (total: number) => ` de ${n(total)}`,
     cerca: "Más cerca de subir",
     /** «Faltan 2 aportes aceptados para Brote»; sin unidad conocida, «Faltan 2 para Brote». */
@@ -790,11 +837,17 @@ export const TEXTOS = {
     /** Fechas en que vale el grupo de misiones. */
     vigencia: (fechas: string) => `Válidas: ${fechas}`,
     comoCuentanTitulo: "Cómo cuentan",
+    /** Botón de la franja que abre «Cómo cuentan» (2026-12-03: sustituye al recuadro azul cielo). */
+    comoCuentanEtiqueta: "Cómo cuentan las misiones",
+    completada: "Completada",
+    /** Para lector de pantalla junto a «2/3». */
+    avance: (progreso: number, objetivo: number) => `${n(progreso)} de ${n(objetivo)}`,
+    historialTitulo: "Misiones completadas",
+    completadaEl: (fecha: string) => `completada el ${fecha}`,
     cuenta: {
       envio: "Cuenta al enviar",
       aceptacion: "Cuenta cuando lo aceptan",
     },
-    dificil: "Difícil",
     /** «+20 EXP» o «1 protector». */
     recompensa: (texto: string) => (texto.endsWith("EXP") ? `+${texto}` : texto),
     recibiste: (texto: string) => `Recibiste ${texto.endsWith("EXP") ? `+${texto}` : texto}`,
@@ -803,7 +856,50 @@ export const TEXTOS = {
     comoCuentan: [
       "«Cuenta al enviar»: avanza en cuanto envías el aporte.",
       "«Cuenta cuando lo aceptan»: avanza cuando lo aceptan, aunque sea días después, y cuenta para el día en que lo enviaste.",
+      "Algunas semanas sale una misión sorpresa: en lugar de EXP, te da un objeto para tu avatar. La tarjeta no dice cuál; lo descubres al completarla.",
     ] as readonly string[],
+    /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
+    sorpresa: {
+      etiqueta: "Misión sorpresa",
+      /** Chip de la tarjeta: lo que queda de la semana. */
+      quedan: (tiempo: string) => `Quedan ${tiempo}`,
+      /** Dónde irá en el avatar, sin decir cuál es. */
+      lugar: {
+        cabeza: "Para la cabeza de tu avatar",
+        cuello: "Para el cuello de tu avatar",
+        espalda: "Para la espalda de tu avatar",
+        mano: "Para la mano de tu avatar",
+        compania: "Una compañía para tu avatar",
+      } as Record<string, string>,
+      faltaUno: "Te falta 1 para descubrirla.",
+      /** Ya completada (con su objeto a la vista). */
+      descubriste: (quien: string) => `Descubriste ${quien}`,
+      verEnAvatar: "Ver en mi avatar",
+      vencida: "La sorpresa se fue sin abrir",
+      vencidaDetalle: (nombre: string, progreso: number, objetivo: number) => `${nombre} · ${n(progreso)}/${n(objetivo)}. Puede volver otra semana.`,
+      filtro: "Sorpresa",
+      /** Notificaciones. */
+      avisoTitulo: "Misión sorpresa",
+      aviso: "Esta semana tienes una misión sorpresa.",
+      completadaTitulo: "Misión sorpresa completada",
+      completada: (quien: string) => `Descubriste ${quien}. Ya está en tu avatar.`,
+      /** Celebración al aparecer (2026-12-04). El título lleva el único signo de exclamación (RNF-GAM-15). */
+      aparicion: {
+        eyebrow: "Misión sorpresa",
+        titulo: "¡Esta semana tienes una sorpresa!",
+        texto: "Es una misión con premio escondido: un objeto para tu avatar. Esta es la pista.",
+        ver: "Ver la misión",
+        mastarde: "Más tarde",
+      },
+      /** Celebración al completarla. */
+      celebracion: {
+        eyebrow: "Misión sorpresa completada",
+        titulo: (quien: string) => `¡Era yo, ${quien}!`,
+        descubiertas: (lugar: string, tienes: number, total: number) => `${lugar} · ${n(tienes)} de ${n(total)} sorpresas descubiertas`,
+        ponermelo: "Ponérmelo",
+        mastarde: "Más tarde",
+      },
+    },
     historialPaginas: "Páginas del historial de misiones",
     historialRango: (desde: number, hasta: number, total: number) =>
       `${n(desde)}–${n(hasta)} de ${n(total)} ${plural(total, "misión", "misiones")}`,
@@ -816,6 +912,8 @@ export const TEXTOS = {
   inventario: {
     nombre: (objeto: "protector" | "potenciador") => `1 ${objeto}`,
     completada: (mision: string) => `Misión completada: ${mision}`,
+    /** El premio del Reto del día que no cupo usa la misma ventana (2026-12-04). */
+    retoTerminado: "Reto del día terminado",
     tituloLleno: (objeto: "protector" | "potenciador") => (objeto === "protector" ? "Ya tienes 3 protectores" : "Ya tienes 4 potenciadores"),
     tituloAmbos: "Tu inventario está lleno",
     tienes: (objeto: "protector" | "potenciador", protectores: number, activo: boolean, enEspera: number) =>
@@ -906,15 +1004,21 @@ export const TEXTOS = {
     barra: (hecho: number, meta: number, aportes: number | null) =>
       `${n(hecho)} de ${n(meta)}.${aportes === null ? "" : ` ${plural(aportes, "Falta", "Faltan")} ${n(aportes)} ${plural(aportes, "aporte", "aportes")}; la parte rayada es lo que sumaría el próximo.`}`,
 
-    /** Encabezado oscuro. Las frases rotan un día cada una (indiceDeFraseDelDia): título y texto van juntos. */
+    /**
+     * Encabezado oscuro. El título es siempre «Un aporte más» y la frase de abajo rota un día cada una
+     * (indiceDeFraseDelDia). Frases del tono «uno más» aprobadas en el lienzo (28 nov): la broma de «uno más» con premio
+     * de verdad, sin signos de exclamación (RNF-GAM-15: uno por pantalla como máximo).
+     */
     hero: {
+      titulo: "Un aporte más",
       frases: [
-        { titulo: "¡Un aporte más!", texto: "Mira todo lo que pasa con un aporte más." },
-        { titulo: "¡Uno más y sigues avanzando!", texto: "Mira lo que se mueve con tu próximo aporte." },
-        { titulo: "¡Casi, casi! Uno más", texto: "Un aporte, varias metas que avanzan." },
-        { titulo: "¿Listo para uno más?", texto: "Mira todo lo que se enciende con uno más." },
-        { titulo: "¡Uno más y a celebrar!", texto: "Un aporte bien hecho mueve todo esto." },
+        "Aquí no hace falta suerte: cada aporte cuenta.",
+        "Ya casi. En serio, solo uno.",
+        "Este sí trae premio. Todos lo traen.",
+        "Uno más y no te quedas con las ganas.",
       ],
+      /** Con la racha en 0 (y no es su primer aporte): la frase empuja a encenderla. */
+      sinRacha: "Uno y ya tienes racha.",
       primerAporte: { titulo: "Tu primer aporte", texto: "Con uno solo empieza tu camino." },
       racha: {
         /** Con la racha sin contar hoy: a cuánto llega si envías un aporte. */
@@ -926,12 +1030,31 @@ export const TEXTOS = {
         empezar: "Empieza tu racha",
         conUnAporte: "con un aporte hoy",
       },
-      mision: { lista: "Misión lista", alAceptarse: "al aceptarse" },
+      mision: {
+        lista: "Misión lista",
+        alAceptarse: "al aceptarse",
+        /** Lo que el próximo aporte debe tener: «con una foto», «con una foto o un video», «en una campaña nueva para ti». */
+        requisito: (tipos: string[], novedad: "tipo" | "campana" | "tematica" | null) => {
+          if (tipos.length > 0) return `con ${tipos.map((t) => UN_TIPO[t] ?? t).join(" o ")}`;
+          if (novedad === "tipo") return "de un tipo nuevo";
+          if (novedad === "campana") return "en una campaña nueva para ti";
+          if (novedad === "tematica") return "en una temática nueva para ti";
+          return "";
+        },
+      },
       rango: { titulo: (numero: number) => `Rango ${n(numero)}`, yaLlevas: (cumplidos: number, total: number) => `ya llevas ${n(cumplidos)} de ${n(total)}` },
       aportar: "Aportar",
       elegirCampana: "Elige una campaña para aportar",
       /** «Calidad del agua · 18 aportaron hoy»; sin la cifra (menos del umbral) va solo el nombre. */
       campana: (nombre: string, aportaronHoy: number | null) => (aportaronHoy === null ? nombre : `${nombre} · ${n(aportaronHoy)} aportaron hoy`),
+      /** ⓘ junto a la campaña sugerida: de 1 a 3 razones (lienzo aprobado el 28 nov). */
+      porQue: {
+        etiqueta: "Por qué te sugerimos esta campaña",
+        interes: (tematica: string) => `Es de ${tematica}, uno de tus intereses.`,
+        zona: "Está en tu zona.",
+        mision: (nombre: string) => `Sirve para tu misión «${nombre}».`,
+        hoy: (personas: number) => `${n(personas)} personas aportaron hoy. Solo vemos el total, nunca quiénes.`,
+      },
     },
 
     exp: {
@@ -963,7 +1086,7 @@ export const TEXTOS = {
       verTodas: "Todas tus misiones →",
       diaria: "Diaria",
       semanal: "Semanal",
-      dificil: "Difícil",
+      sorpresa: "Sorpresa",
       sinMisiones: "Por ahora no tienes misiones.",
       todasCompletas: "Completaste todas tus misiones de hoy y de esta semana.",
       /** Tarjeta punteada: las que no caben en las dos tarjetas. «1 misión más hoy · Envía un audio». */
@@ -972,10 +1095,10 @@ export const TEXTOS = {
     },
 
     logros: {
-      titulo: "Logros por alcanzar",
-      porSubir: "por subir",
-      enTotal: (total: number) => `${n(total)} en total`,
-      aPuntoDeSubir: (cuantos: number) => `${cuantos === 1 ? "1 está muy cerca" : `${n(cuantos)} están muy cerca`} de subir`,
+      // Como las demás cifras del Resumen y en el orden que pidió el Dr.: los conseguidos (2026-12-03; antes «por alcanzar»).
+      titulo: "Logros conseguidos",
+      deTotal: (total: number) => `de ${n(total)}`,
+      aPuntoDeSubir: (cuantos: number) => `${n(cuantos)} a punto de subir`,
       verTodos: "Todos tus logros →",
       sinCerca: "Sigue aportando: tus próximos logros aparecerán aquí.",
       /** Línea de cada tarjeta: el nivel al que va. «Hacia Brote»; con nombres «Nivel 2», «Hacia el nivel 2». */
@@ -1003,7 +1126,7 @@ export const TEXTOS = {
     continuar: "Continuar",
     listo: "Listo",
     /** Botón que pasa al siguiente paso de la cola. */
-    siguiente: { avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} logros`) },
+    siguiente: { avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} logros`) },
 
     rangoEyebrow: (numero: number, total: number) => `Nuevo rango · ${n(numero)} de ${n(total)}`,
     rangosEyebrow: (cuantos: number, numero: number, total: number) => `Subiste ${n(cuantos)} rangos · ${n(numero)} de ${n(total)}`,
@@ -1066,6 +1189,139 @@ export const TEXTOS = {
     dia: (nombre: string, conAporte: boolean, hoy: boolean) =>
       `${hoy ? "Hoy" : nombre[0].toUpperCase() + nombre.slice(1)}, ${conAporte ? "con aporte" : "sin aporte"}`,
     diaProtegido: (nombre: string) => `${nombre[0].toUpperCase() + nombre.slice(1)}, cubierto con protector`,
+  },
+
+  /**
+   * Reto del día (2026-12-04; lienzo «6. Reto del día» aprobado el mismo día; patch 13). Tono: cercano, de tú, sin culpa si
+   * se acaba el tiempo. Cada pantalla lleva a lo más un signo de exclamación (RNF-GAM-15).
+   */
+  reto: {
+    nombre: "Reto del día",
+    ayuda: (pasos: number, minutos: number) =>
+      `Cumple ${n(pasos)} pasos en ${n(minutos)} minutos y gana un potenciador. El reloj empieza cuando tú lo digas.`,
+    /** Un paso: «Aporta una foto en Calles de mi colonia». */
+    paso: (tipo: string, campana: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"} en ${campana}`,
+    pasoCorto: (tipo: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"}`,
+    aportar: (tipo: string) => `Aportar ${TIPOS_DE_PASO[tipo] ?? "un dato"}`,
+    pasoCumplido: "Listo",
+    tiempo: (segundos: number) => {
+      const m = Math.floor(segundos / 60);
+      const sg = segundos % 60;
+      return m > 0 ? `${n(m)} min ${n(sg)} s` : `${n(sg)} s`;
+    },
+    reloj: (segundos: number) => `${String(Math.floor(segundos / 60)).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`,
+    ventana: {
+      titulo: "Hoy hay un reto",
+      empezar: "Empezar",
+      mastarde: "Más tarde",
+      pasosTitulo: (pasos: number) => `Tus ${n(pasos)} pasos`,
+    },
+    chip: {
+      etiqueta: "Reto del día",
+      paso: (cumplidos: number, total: number) => `paso ${n(Math.min(cumplidos + 1, total))} de ${n(total)}`,
+      abrir: "Ver los pasos del reto",
+      panelTitulo: "Tu reto de hoy",
+      restante: (reloj: string) => `Te quedan ${reloj}`,
+    },
+    terminado: {
+      titulo: "¡Terminaste el reto!",
+      texto: (tiempo: string) => `Lo lograste en ${tiempo}.`,
+      /** Qué pasó con el potenciador. Pendiente: no cupo y en la siguiente ventana eliges qué hacer. */
+      premio: {
+        entregada: "Ganaste un potenciador. Ya es tuyo.",
+        cambiada: "Cambiaste el potenciador por un protector. Ya es tuyo.",
+        pendiente: "Ya tienes el máximo de potenciadores. En la siguiente ventana eliges qué hacer con este.",
+        perdida: "Ya tenías el máximo de potenciadores, así que esta vez no se sumó otro. Mañana vuelve a haber reto.",
+      },
+      cerrar: "Entendido",
+    },
+    vencido: {
+      titulo: "Se acabó el tiempo",
+      texto: (cumplidos: number, total: number) => `Cumpliste ${n(cumplidos)} de ${n(total)} pasos. Esos aportes cuentan igual para ti.`,
+      manana: "Mañana hay otro reto.",
+      cerrar: "Entendido",
+    },
+    /** Podio del reto (patch 14): cierra una sola vez, a las 12:00 del día siguiente. */
+    podio: {
+      hora: `${HORA_DE_CIERRE}:00`,
+      /** Nombre accesible de la corona junto al nombre. */
+      corona: "Podio del reto de ayer",
+      /** «2 de diciembre» desde «2026-12-02». */
+      fecha: (iso: string) => {
+        const [, mes, dia] = iso.split("-").map(Number);
+        return `${dia} de ${MESES_DEL_PODIO[mes - 1]}`;
+      },
+      /** «3 de diciembre» desde la fecha del reto: el día en que se cierra. */
+      fechaDeCierre: (iso: string) => {
+        const [anio, mes, dia] = iso.split("-").map(Number);
+        const siguiente = new Date(Date.UTC(anio, mes - 1, dia + 1));
+        return `${siguiente.getUTCDate()} de ${MESES_DEL_PODIO[siguiente.getUTCMonth()]}`;
+      },
+      ventana: {
+        titulo: "Así quedó el podio",
+        antetitulo: (fecha: string) => `Reto del ${fecha}`,
+        lugar: (lugar: number, de: number) => (de <= 1 ? "Fuiste la única persona en el podio de ese día." : `Vas ${n(lugar)}.º entre ${n(de)} personas.`),
+        vacio: "Nadie más terminó ese reto a tiempo.",
+        clasificacion: "Ver clasificación",
+        hoy: "Ver el reto de hoy",
+        lugarAria: (lugar: number) => `Lugar ${n(lugar)}`,
+        tu: "Tú",
+        /** Racha de retos en la ventana (desde dos días). */
+        racha: (dias: number) => `Racha de retos: ${n(dias)}.`,
+        corona: {
+          titulo: (lugar: number) => (lugar === 1 ? "¡Quedaste 1.º en el reto!" : `Quedaste ${n(lugar)}.º en el reto`),
+          sub: (segundos: string, de: number) => (de <= 1 ? `Terminaste en ${segundos} min.` : `Terminaste en ${segundos} min entre ${n(de)} personas.`),
+          texto: (hasta: "hoy" | "manana", hora: string) =>
+            `Tu corona aparece junto a tu nombre en la tabla de líderes hasta las ${hora} de ${hasta === "hoy" ? "hoy" : "mañana"}.`,
+          aria: (lugar: number) => `Corona del lugar ${n(lugar)}`,
+        },
+      },
+      tabla: {
+        ayuda: "Gana quien termina el reto en menos tiempo, con sus tres aportes ya aceptados.",
+        resultados: (fecha: string, cierre: string, hora: string) => `Resultados del ${fecha} · cerrado el ${cierre} a las ${hora}`,
+        siguiente: (hora: string) => `El siguiente podio se cierra a las ${hora}.`,
+        vacio: (hora: string) => `Todavía no se cierra ningún podio del reto. Cada uno se cierra a las ${hora} del día siguiente.`,
+        sinNadie: "Nadie quedó en el podio de ese día.",
+        tuLugar: (lugar: number) => `Quedaste ${n(lugar)}.º en este reto.`,
+        aria: "Reto del día",
+        /** Periodos propios de la categoría (patch 15). */
+        periodo: "Periodo",
+        ayer: "Ayer",
+        seguidos: "Retos seguidos",
+        ayudaSeguidos: "Días seguidos con el reto confirmado, sus tres aportes aceptados. Hay racha desde dos días.",
+        tuRacha: (dias: number) => `Tu racha de retos: ${n(dias)} ${dias === 1 ? "día" : "días"}.`,
+        sinRachas: "Todavía nadie tiene una racha viva de retos. Un reto confirmado cada día la empieza.",
+      },
+      linea: {
+        en_revision: (cierraHoy: boolean, hora: string) =>
+          `Tu reto está en revisión: si lo aceptan antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"}, entra al podio.`,
+        espera_cierre: (cierraHoy: boolean, hora: string) =>
+          `Tu reto está confirmado. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
+        rechazado: "Uno de tus aportes del reto no se aceptó, así que no entra al podio.",
+        en_podio: (lugar: number) => `Ayer quedaste ${n(lugar)}.º en el reto.`,
+        /** Top 3: la corona dura hasta que se cierra el siguiente podio. */
+        con_corona: (lugar: number, hora: string) => `Ayer quedaste ${n(lugar)}.º. Tu corona dura hasta las ${hora} de mañana.`,
+        tarde: "Tu reto se aceptó después del cierre: cuenta para tu racha y tu medalla, no para el podio.",
+        no_alcanzo: "Tu reto no alcanzó a revisarse antes del cierre, así que no entra al podio de ese día.",
+        ver: "Ver clasificación",
+      },
+      aviso: {
+        podioTitulo: "Salió el podio del reto",
+        podioMensaje: (lugar: number, de: number) => `Quedaste ${n(lugar)}.º entre ${n(de)} ${de === 1 ? "persona" : "personas"} en el reto de ayer.`,
+        podioCorona: (lugar: number, hora: string) => `Quedaste ${n(lugar)}.º en el reto de ayer. Tu corona dura hasta las ${hora} de mañana.`,
+        rechazadoTitulo: "Tu reto no se confirmó",
+        rechazadoMensaje: "Uno de los aportes de tu reto no se aceptó, así que no entra al podio ni suma a tu racha de retos.",
+      },
+    },
+    tarjeta: {
+      disponible: (pasos: number, minutos: number) => `${n(pasos)} pasos en ${n(minutos)} minutos`,
+      disponibleTexto: "Un potenciador te espera al terminar.",
+      enCurso: (cumplidos: number, total: number) => `${n(cumplidos)} de ${n(total)} pasos`,
+      terminado: (tiempo: string) => `Lo terminaste en ${tiempo}`,
+      vencido: "Se acabó el tiempo. Mañana hay otro.",
+      continuar: "Seguir con el reto",
+      empezar: "Empezar el reto",
+    },
   },
 } as const;
 

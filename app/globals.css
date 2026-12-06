@@ -1153,3 +1153,83 @@ input::-ms-clear {
     transform: translateY(-8%);
   }
 }
+
+/* ── Avatar: festejo al guardar, fundido entre figuras, palomita y ceremonia (2026-12-03) ─────────────
+ * Pantalla «Avatar e inventario» (components/gamificacion/EditorDeAvatar.tsx, FiguraDelAvatar.tsx) y «Tu avatar
+ * evolucionó» (celebraciones/CelebracionDeAvatar.tsx). Lienzo aprobado el 29 nov. Solo transform y opacity.
+ * - avatar-salto: saltito de la figura al guardar (el rostro feliz y la compañía contenta los pone el componente).
+ * - avatar-fundido: la figura anterior, encima de la nueva, se desvanece en 150 ms al equipar o cambiar de aspecto.
+ * - avatar-palomita: la palomita de la casilla elegida aparece creciendo.
+ * - cel-evolucion-antes: en la ceremonia, la etapa anterior se atenúa y se encoge un poco; la nueva entra con cel-pop.
+ * Con movimiento reducido: sin salto ni crecimiento; el fundido no existe (cambio directo); la ceremonia, 160 ms de opacidad. */
+.avatar-fundido {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .avatar-salto {
+    animation: avatar-salto 320ms var(--ease-salida) both;
+  }
+  .avatar-fundido {
+    display: block;
+    animation: avatar-fundido 150ms ease-out both;
+  }
+  .avatar-palomita {
+    animation: avatar-palomita 140ms var(--ease-salida) both;
+  }
+  .cel-evolucion-antes {
+    animation: cel-evolucion-antes 420ms var(--ease-salida) var(--d, 0ms) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cel-evolucion-antes {
+    animation: cel-aparecer 160ms ease both;
+  }
+}
+@keyframes avatar-salto {
+  40% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes avatar-fundido {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes avatar-palomita {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+@keyframes cel-evolucion-antes {
+  from {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+  to {
+    transform: scale(0.94);
+  }
+}
+
+/* Barra de tramos de la tarjeta de rango de Inicio (components/gamificacion/BarraDeTramos.tsx, 2026-12-03): los tramos
+   cumplidos se llenan de izquierda a derecha al cargar, escalonados por --i. Las rayas del tramo siguiente se mueven
+   desde el componente (Web Animations). Con movimiento reducido, solo un fundido. */
+@media (prefers-reduced-motion: no-preference) {
+  .tramo-llena {
+    transform-origin: left center;
+    animation: tramo-llenar 400ms var(--ease-salida) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tramo-llena {
+    animation: sendero-aparecer 160ms ease both;
+  }
+}
+
+@keyframes tramo-llenar {
+  from {
+    transform: scaleX(0);
+  }
+}

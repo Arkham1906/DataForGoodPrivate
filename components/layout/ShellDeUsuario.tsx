@@ -20,6 +20,7 @@ import DetectorDeUbicacion from "@/components/layout/DetectorDeUbicacion";
 import Celebraciones from "@/components/gamificacion/celebraciones/Celebraciones";
 import BurbujaDelPotenciador from "@/components/gamificacion/BurbujaDelPotenciador";
 import VentanaDeEnfoque from "@/components/gamificacion/enfoque/VentanaDeEnfoque";
+import ChipDelReto from "@/components/gamificacion/reto/ChipDelReto";
 
 export default async function ShellDeUsuario({ usuario, children }: { usuario: SessionUser; children: ReactNode }) {
   // El mismo total alimenta el menú lateral y el botón de la barra superior.
@@ -44,6 +45,7 @@ export default async function ShellDeUsuario({ usuario, children }: { usuario: S
         </main>
         {/* En teléfono el potenciador va en una burbuja que se puede mover (2026-11-23). */}
         <BurbujaDelPotenciador potenciadores={potenciadores} />
+        <ChipDelReto />
       </div>
     </div>
   );

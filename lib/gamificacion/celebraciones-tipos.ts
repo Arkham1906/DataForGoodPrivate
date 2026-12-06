@@ -11,6 +11,7 @@
 // al decidir (POST con `objeto`); cerrarla la deja para la siguiente visita (lib/gamificacion/inventario.ts).
 
 import type { ObjetoDeMision } from "./misiones-reglas";
+import type { CelebracionDelReto, RetoVisto } from "./reto-tipos";
 
 /** Lo que trae un ascenso (rango_ascensos.recompensas, que escribe evaluacion.ts). */
 export type RecompensaDeRango =
@@ -92,12 +93,52 @@ export type ObjetoGanado = {
   potenciadoresEnEspera: number;
 };
 
+/**
+ * Misión sorpresa completada, por celebrar (2026-12-04; lienzo «4. Misiones»): revela el objeto, que ya es suyo. Se marca
+ * vista con mision_instancias.objeto_celebrado_en, como los objetos ganados.
+ */
+export type SorpresaGanada = {
+  /** mision_instancias.id. */
+  instanciaId: string;
+  objeto: { clave: string; nombre: string; ranura: string };
+  /** «los Lentes»: para «¡Era yo, los Lentes!». */
+  quien: string;
+  /** Cierra la pista de la tarjeta: «Ahora todo se ve más claro.». */
+  revelacion: string;
+  /** Sorpresas que ya tiene (con esta) y cuántas hay. */
+  descubiertas: number;
+  total: number;
+  /** Huella de las capas del avatar, para pedir el icono del objeto. */
+  huella: string;
+};
+
+/**
+ * Misión sorpresa que acaba de aparecer, por celebrar (2026-12-04). Lleva solo lo que ya muestra la tarjeta: la pista y
+ * el lugar del avatar. Nunca el objeto (RNF-GAM-14). Se marca vista con mision_instancias.aparicion_celebrada_en.
+ */
+export type SorpresaNueva = {
+  /** mision_instancias.id. */
+  instanciaId: string;
+  nombre: string;
+  pista: string;
+  /** Lugar del avatar al que irá («mano»); sin decir cuál es el objeto. */
+  ranura: string;
+  /** «3 días 4 h»: lo que queda de la semana. */
+  quedan: string;
+};
+
 export type CelebracionesPendientes = {
   rango: CelebracionDeRango | null;
   medallas: CelebracionDeMedalla[];
   /** Objetos entregados por celebrar; van después de rango y medallas. */
   ganados: ObjetoGanado[];
+  /** Misiones sorpresa completadas por celebrar; van después de los objetos ganados. */
+  sorpresas: SorpresaGanada[];
+  /** Misiones sorpresa recién aparecidas; van después de las completadas. */
+  sorpresasNuevas: SorpresaNueva[];
   objetos: ObjetoPorDecidir[];
+  /** Reto del día (2026-12-04): la ventana de hoy y los resultados por celebrar; salen al final de la cola. */
+  reto: CelebracionDelReto[];
 };
 
 /** Respuesta de la ventana: cambiar por el otro objeto o dejarlo pasar («No, gracias» o «Entendido»). */
@@ -130,4 +171,4 @@ export type CambioDeRacha = {
 export const EVENTO_CELEBRAR_RACHA = "dataforgood:celebrar-racha";
 
 /** Lo que se envía a POST /api/progreso/celebraciones para marcar vistas. */
-export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[] };
+export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };

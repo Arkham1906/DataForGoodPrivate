@@ -1,12 +1,12 @@
 "use client";
 
 // Celebración «Tu avatar evolucionó» (2026-11-29; lienzo «Ceremonia de evolución · rango 13, paso 2 de 2»). Va después
-// de la de rango cuando el ascenso cambia la etapa visual del avatar (la recompensa `etapa_avatar` del ascenso): la
+// de la de rango cuando el ascenso cambia la etapa visual del avatar (aunque se hayan subido varios rangos de una vez): la
 // figura de antes, más chica y apagada, una flecha y la figura nueva grande con su resplandor. Las dos se arman con la
-// apariencia de la persona (GET /api/avatar y /api/avatar/manifiesto): sus objetos siguen puestos. No lleva ids propios:
-// el ascenso ya lo marca visto la celebración de rango. Textos en TEXTOS.celebraciones.avatar.
+// apariencia de la persona (GET /api/avatar y /api/avatar/manifiesto): sus objetos siguen puestos. Lleva los ids del ascenso:
+// la celebración de rango no lo marca visto hasta que termina este paso. Textos en TEXTOS.celebraciones.avatar.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import FiguraDelAvatar from "@/components/gamificacion/FiguraDelAvatar";
 import { BASE_PATH } from "@/lib/base-path";
@@ -18,10 +18,13 @@ import { Accion, retraso } from "./piezas";
 const T = TEXTOS.celebraciones.avatar;
 
 export type DatosDeAvatar = {
+  /** Filas de los ascensos que trajeron este paso: se marcan vistas al terminarlo. */
+  ids: number[];
   /** Rango que se alcanzó y su nombre. */
   numero: number;
   nombre: string;
-  /** Etapa nueva y cuántas hay. */
+  /** Etapa de antes del ascenso (puede ser más de una atrás si se subieron varios rangos), la nueva y cuántas hay. */
+  antes: number;
   etapa: number;
   total: number;
   /** Rango del siguiente cambio de etapa, o null si es la última. */
@@ -44,6 +47,11 @@ export default function CelebracionDeAvatar({
   alCerrar: () => void;
 }) {
   const [figura, setFigura] = useState<Figura | null>(null);
+  // Las dos figuras se animan cuando ya están cargadas (2026-12-03): antes la animación corría mientras se pedían las
+  // imágenes y la figura nueva aparecía de golpe, ya sin animar.
+  const [listas, setListas] = useState(0);
+  const unaLista = useCallback(() => setListas((n) => n + 1), []);
+  const animar = listas >= 2;
 
   useEffect(() => {
     let vigente = true;
@@ -67,7 +75,7 @@ export default function CelebracionDeAvatar({
 
   const avatar = rutaDePantalla("avatar");
   const estrena = T.estrena[datos.etapa];
-  const antes = datos.etapa - 1;
+  const antes = datos.antes;
 
   return (
     <div className="relative flex min-h-full items-center justify-center px-5 py-16">
@@ -84,22 +92,44 @@ export default function CelebracionDeAvatar({
       <div className="cel-entra flex w-full max-w-[640px] flex-col items-center gap-4 text-center">
         <div className="flex w-full items-end justify-center gap-3 sm:gap-8">
           <figure className="flex flex-col items-center gap-2 opacity-70">
-            <div className="h-[170px] w-[130px] sm:h-[220px] sm:w-[165px]">
+            <div className={`h-[170px] w-[130px] sm:h-[220px] sm:w-[165px] ${animar ? "cel-evolucion-antes" : "opacity-0"}`}>
               {figura && (
-                <FiguraDelAvatar apariencia={{ ...figura.apariencia, rostro: "abiertos" }} etapa={antes} capas={figura.capas} huella={figura.huella} conCompania={false} etiqueta={T.antes(antes)} className="h-full w-full" />
+                <FiguraDelAvatar
+                  apariencia={{ ...figura.apariencia, rostro: "abiertos" }}
+                  etapa={antes}
+                  capas={figura.capas}
+                  huella={figura.huella}
+                  conCompania={false}
+                  etiqueta={T.antes(antes)}
+                  alListaLaFigura={unaLista}
+                  className="h-full w-full"
+                />
               )}
             </div>
             <figcaption className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-brand-300">{T.etapaAntes(antes)}</figcaption>
           </figure>
-          <span aria-hidden="true" className="cel-linea mb-24 text-3xl text-success-300" style={retraso(500)}>
+          <span aria-hidden="true" className={`mb-24 text-3xl text-success-300 ${animar ? "cel-linea" : "opacity-0"}`} style={retraso(150)}>
             →
           </span>
-          <figure className="cel-linea flex flex-col items-center gap-2" style={retraso(300)}>
+          <figure className="flex flex-col items-center gap-2">
             <div className="relative h-[250px] w-[190px] sm:h-[330px] sm:w-[250px]">
               <span aria-hidden="true" className="absolute inset-[-12%] rounded-full bg-[radial-gradient(circle,rgba(159,191,244,0.35),transparent_68%)]" />
-              {figura && (
-                <FiguraDelAvatar apariencia={{ ...figura.apariencia, rostro: "feliz" }} etapa={datos.etapa} capas={figura.capas} huella={figura.huella} conCompania={false} etiqueta={T.ahora(datos.etapa, datos.total)} className="relative h-full w-full" />
-              )}
+              {/* Destello detrás de la figura nueva; solo existe con movimiento (cel-solo-mov). */}
+              {animar && <span aria-hidden="true" className="cel-solo-mov cel-destello absolute inset-[4%] rounded-full bg-[radial-gradient(circle,rgba(255,255,255,0.55),transparent_62%)]" />}
+              <div className={`relative h-full w-full ${animar ? "cel-pop" : "opacity-0"}`} style={retraso(260)}>
+                {figura && (
+                  <FiguraDelAvatar
+                    apariencia={{ ...figura.apariencia, rostro: "feliz" }}
+                    etapa={datos.etapa}
+                    capas={figura.capas}
+                    huella={figura.huella}
+                    conCompania={false}
+                    etiqueta={T.ahora(datos.etapa, datos.total)}
+                    alListaLaFigura={unaLista}
+                    className="h-full w-full"
+                  />
+                )}
+              </div>
             </div>
             <figcaption className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-success-300">{T.etapaAhora(datos.etapa, datos.total)}</figcaption>
           </figure>

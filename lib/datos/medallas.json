@@ -214,6 +214,21 @@
       "niveles": [
         { "nombre": "Tres Caminos", "umbral": 3 }
       ]
+    },
+    {
+      "clave": "retador",
+      "nombre": "Retador",
+      "grupo": "constancia",
+      "mide": "retos_seguidos",
+      "activa": true,
+      "descripcion": "Crece con tus días seguidos de retos confirmados.",
+      "niveles": [
+        { "nombre": "Banderín", "umbral": 1 },
+        { "nombre": "Bandera", "umbral": 7 },
+        { "nombre": "Estandarte", "umbral": 30 },
+        { "nombre": "Atalaya", "umbral": 100 },
+        { "nombre": "Torre", "umbral": 365 }
+      ]
     }
   ]
 }

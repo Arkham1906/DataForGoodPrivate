@@ -7,7 +7,7 @@
 // el avance hacia el siguiente nivel. Movimiento: la tarjeta sube 2 px al pasar el puntero (solo con puntero fino) y se
 // encoge un poco al pulsarla; con movimiento reducido, nada se mueve.
 
-import Ayuda from "./Ayuda";
+import FranjaDeLaPestana from "./FranjaDeLaPestana";
 import { useState } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
 import { fondoDeAvance } from "@/lib/gamificacion/color-de-avance";
@@ -120,36 +120,20 @@ export default function MedallasDeUsuario({ medallas, cerca }: { medallas: Medal
   );
 }
 
-/** Encabezado oscuro: medallas con nivel y niveles desbloqueados. «Más cerca de subir» va en su propia sección, arriba. */
+/** Franja común de las pestañas (2026-12-03; lienzo «5. Criterio común»): sustituye al encabezado oscuro. */
 function Encabezado({ medallas }: { medallas: MedallaEnPantalla[] }) {
   const conNivel = medallas.filter((m) => m.nivel > 0).length;
   const niveles = medallas.reduce((s, m) => s + m.nivel, 0);
   const totalDeNiveles = medallas.reduce((s, m) => s + m.niveles.length, 0);
   return (
-    <section aria-labelledby="medallas-titulo" className="flex flex-col gap-5 rounded-lg bg-brand-950 p-6 text-white max-md:gap-4 max-md:p-4">
-      <div className="flex flex-wrap items-end justify-between gap-6 max-md:gap-4">
-        <div className="min-w-0 flex-[1_1_360px]">
-          <h2 id="medallas-titulo" className="flex items-center gap-1 text-[26px] leading-tight font-extrabold max-md:text-[22px]">
-            {T.titulo}
-            <Ayuda concepto="medallas" tono="claro" />
-          </h2>
-          <p className="mt-2 max-w-xl text-sm text-brand-200">{conNivel === 0 ? `${T.intro} ${T.introNueva}` : T.intro}</p>
-        </div>
-        <div className="grid flex-[0_1_340px] grid-cols-2 gap-3 rounded-lg bg-brand-900 px-5 py-4 max-md:flex-auto max-md:gap-2 max-md:bg-transparent max-md:p-0">
-          {[
-            { valor: conNivel, total: medallas.length, etiqueta: T.conNivel },
-            { valor: niveles, total: totalDeNiveles, etiqueta: T.niveles },
-          ].map((d) => (
-            <p key={d.etiqueta} className="flex flex-col gap-0.5 max-md:rounded-lg max-md:bg-brand-900 max-md:px-3 max-md:py-2.5">
-              <span className="font-mono text-[26px] leading-none font-bold max-md:text-[22px]">
-                {d.valor}
-                <span className="text-[15px] text-brand-200 max-md:text-[13px]">{T.deTotal(d.total)}</span>
-              </span>
-              <span className="text-[12.5px] text-brand-100 max-md:text-xs">{d.etiqueta}</span>
-            </p>
-          ))}
-        </div>
-      </div>
-    </section>
+    <FranjaDeLaPestana
+      id="medallas-titulo"
+      cifra={conNivel}
+      etiqueta={T.franja.etiqueta(medallas.length)}
+      contexto={conNivel === 0 ? T.introNueva : T.franja.niveles(niveles, totalDeNiveles)}
+      comoFunciona={T.franja.comoFunciona}
+      etiquetaDeLaAyuda={TEXTOS.ayudas.medallas.etiqueta}
+      ayuda={TEXTOS.ayudas.medallas.texto}
+    />
   );
 }

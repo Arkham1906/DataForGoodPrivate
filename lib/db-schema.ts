@@ -21,7 +21,9 @@ import { PROPOSITOS } from "@/lib/campanas/proposito";
 import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
 import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
-import { OBJETOS_DEL_AVATAR, erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
+import { erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
+import { OBJETOS_DEL_AVATAR, erroresDeLosArchivosDeObjetos } from "@/lib/gamificacion/objetos-avatar-servidor";
+import { GRUPO_DE_LA_SORPRESA, MISIONES_SORPRESA, erroresDeMisionesSorpresa } from "@/lib/gamificacion/misiones-sorpresa";
 
 /**
  * Único lugar donde se define el DDL de cada tabla. Antes estaba duplicado
@@ -2211,13 +2213,13 @@ export async function ensureObjetosTables(): Promise<void> {
 }
 
 /**
- * Copia lib/datos/objetos-avatar.json a `objetos` (2026-11-29). Un objeto del avatar que sale del JSON se desactiva:
+ * Copia lib/datos/objetos-avatar.json y objetos-sorpresa.json (2026-12-03) a `objetos` (2026-11-29). Un objeto del avatar que sale del JSON se desactiva:
  * quien ya lo tiene lo conserva en su historial. Con un error en el JSON, la tabla se queda como estaba.
  */
 async function sincronizarObjetosDelAvatar(): Promise<void> {
-  const errores = erroresDeObjetosDelAvatar(OBJETOS_DEL_AVATAR, RANGOS_DEL_CATALOGO.length);
+  const errores = [...erroresDeObjetosDelAvatar(OBJETOS_DEL_AVATAR, RANGOS_DEL_CATALOGO.length), ...erroresDeLosArchivosDeObjetos()];
   if (errores.length > 0) {
-    console.error(`lib/datos/objetos-avatar.json no se aplicó:\n${errores.join("\n")}`);
+    console.error(`lib/datos/objetos-avatar.json y objetos-sorpresa.json no se aplicaron:\n${errores.join("\n")}`);
     return;
   }
   // rango_exclusivo es único: primero se libera el de los que cambian de rango para no chocar a mitad del recorrido.
@@ -2270,7 +2272,7 @@ async function sincronizarRangos(): Promise<void> {
   }
 }
 
-/** Copia lib/datos/misiones.json a la tabla. Una misión que sale del JSON se desactiva: su historial se conserva. */
+/** Copia lib/datos/misiones.json y misiones-sorpresa.json a la tabla. Una misión que sale del JSON se desactiva: su historial se conserva. */
 async function sincronizarMisiones(): Promise<void> {
   const errores = erroresDeMisiones(MISIONES_DEL_CATALOGO);
   if (errores.length > 0) {
@@ -2279,11 +2281,11 @@ async function sincronizarMisiones(): Promise<void> {
   }
   for (const m of MISIONES_DEL_CATALOGO) {
     await pool.query(
-      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa, dificultad)
-       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9)
+      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa)
+       VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8)
        ON CONFLICT (clave) DO UPDATE SET
          nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion, periodicidad = EXCLUDED.periodicidad, grupo = EXCLUDED.grupo,
-         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = EXCLUDED.activa, dificultad = EXCLUDED.dificultad`,
+         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = EXCLUDED.activa`,
       [
         m.clave,
         m.nombre,
@@ -2293,12 +2295,26 @@ async function sincronizarMisiones(): Promise<void> {
         JSON.stringify(m.condicion),
         JSON.stringify(m.recompensa ?? {}),
         m.activa,
-        m.dificultad ?? "normal",
       ],
     );
   }
+  // Misiones sorpresa (2026-12-04): viven en la misma tabla, con el grupo «sorpresa», y la selección semanal normal las
+  // salta. Con un error en su catálogo no se aplican (las instancias que ya existen siguen su curso).
+  const erroresDeSorpresa = erroresDeMisionesSorpresa();
+  const sorpresas = erroresDeSorpresa.length === 0 ? MISIONES_SORPRESA : [];
+  if (erroresDeSorpresa.length > 0) console.error(`lib/datos/misiones-sorpresa.json no se aplicó:\n${erroresDeSorpresa.join("\n")}`);
+  for (const m of sorpresas) {
+    await pool.query(
+      `INSERT INTO misiones (clave, nombre, descripcion, periodicidad, grupo, condicion, recompensa, activa)
+       VALUES ($1, $2, NULL, 'semanal', $3, $4::jsonb, $5::jsonb, true)
+       ON CONFLICT (clave) DO UPDATE SET
+         nombre = EXCLUDED.nombre, periodicidad = EXCLUDED.periodicidad, grupo = EXCLUDED.grupo,
+         condicion = EXCLUDED.condicion, recompensa = EXCLUDED.recompensa, activa = true`,
+      [m.clave, m.nombre, GRUPO_DE_LA_SORPRESA, JSON.stringify(m.condicion), JSON.stringify({ tipo: "sorpresa" })],
+    );
+  }
   await pool.query(`UPDATE misiones SET activa = false WHERE activa AND clave <> ALL($1::text[])`, [
-    MISIONES_DEL_CATALOGO.map((m) => m.clave),
+    [...MISIONES_DEL_CATALOGO, ...sorpresas].map((m) => m.clave),
   ]);
 }
 
@@ -2327,9 +2343,8 @@ export async function ensureMisionesTables(): Promise<void> {
     );
     -- Variedad de la selección aleatoria (lib/gamificacion/misiones-reglas.ts, 2026-11-04).
     ALTER TABLE misiones ADD COLUMN IF NOT EXISTS grupo VARCHAR(40);
-    -- Dificultad (2026-11-19, RF-GAM-44, 122): como máximo una difícil por periodo.
-    ALTER TABLE misiones ADD COLUMN IF NOT EXISTS dificultad VARCHAR(10) NOT NULL DEFAULT 'normal'
-      CHECK (dificultad IN ('normal', 'dificil'));
+    -- Las misiones difíciles se retiraron (2026-12-04, RF-GAM-44, RN-GAM-47): se quita la columna que las marcaba.
+    ALTER TABLE misiones DROP COLUMN IF EXISTS dificultad;
 
     CREATE TABLE IF NOT EXISTS mision_instancias (
       id BIGSERIAL PRIMARY KEY,
@@ -2361,6 +2376,16 @@ export async function ensureMisionesTables(): Promise<void> {
         ALTER TABLE mision_instancias ADD COLUMN objeto_celebrado_en TIMESTAMPTZ;
         UPDATE mision_instancias SET objeto_celebrado_en = COALESCE(recompensa_entregada_en, NOW())
           WHERE recompensa_resultado IS NOT NULL;
+      END IF;
+    END $$;
+    -- Cuándo se celebró la aparición de una misión sorpresa («Esta semana tienes una sorpresa»). Al crear la columna, las
+    -- que ya existen quedan como celebradas: solo se celebran las que aparezcan después.
+    DO $$
+    BEGIN
+      IF NOT EXISTS (SELECT 1 FROM information_schema.columns
+                      WHERE table_name = 'mision_instancias' AND column_name = 'aparicion_celebrada_en') THEN
+        ALTER TABLE mision_instancias ADD COLUMN aparicion_celebrada_en TIMESTAMPTZ;
+        UPDATE mision_instancias SET aparicion_celebrada_en = NOW();
       END IF;
     END $$;
     CREATE INDEX IF NOT EXISTS mision_instancias_objeto_sin_celebrar_idx ON mision_instancias (usuario_id)
@@ -2710,6 +2735,69 @@ async function sincronizarEnfoques(): Promise<void> {
 }
 
 /** Todo el esquema de la gamificación, en el orden de sus llaves foráneas. Lo llama ensureCoreSchema(). */
+/**
+ * Reto del día (2026-12-04; lienzo «6. Reto del día»): una carrera de 3 pasos y 30 minutos que se arma una vez por día.
+ *   reto_dia: el reto de la fecha (de Tepic) con los pasos que armó el sorteo; sin pasos = hoy no hay reto.
+ *   reto_participaciones: la de cada persona. Se crea al ver la ventana o al empezar; sus pasos se arman al empezar (si un
+ *     paso no le sirve se cambia por otro igual) y guardan el aporte que lo cumplió. El reloj es el de la base (RNF-GAM-12).
+ *     estado: pendiente (aún no empieza), en_curso, terminado, vencido. ventana_vista_en y celebrado_en: lo ya visto.
+ */
+export async function ensureRetoDelDiaTables(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reto_dia (
+      fecha DATE PRIMARY KEY,
+      pasos JSONB NOT NULL DEFAULT '[]'::jsonb,
+      minutos SMALLINT NOT NULL CHECK (minutos > 0),
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE TABLE IF NOT EXISTS reto_participaciones (
+      id SERIAL PRIMARY KEY,
+      fecha DATE NOT NULL REFERENCES reto_dia(fecha) ON DELETE CASCADE,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      estado VARCHAR(12) NOT NULL DEFAULT 'pendiente' CHECK (estado IN ('pendiente', 'en_curso', 'terminado', 'vencido')),
+      pasos JSONB NOT NULL DEFAULT '[]'::jsonb,
+      iniciado_en TIMESTAMPTZ,
+      vence_en TIMESTAMPTZ,
+      terminado_en TIMESTAMPTZ,
+      segundos_totales INTEGER CHECK (segundos_totales >= 0),
+      recompensa VARCHAR(10),
+      ventana_vista_en TIMESTAMPTZ,
+      celebrado_en TIMESTAMPTZ,
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (fecha, usuario_id),
+      CHECK (estado NOT IN ('en_curso', 'terminado', 'vencido') OR (iniciado_en IS NOT NULL AND vence_en IS NOT NULL))
+    );
+    ALTER TABLE reto_participaciones DROP CONSTRAINT IF EXISTS reto_participaciones_recompensa_check;
+    ALTER TABLE reto_participaciones ADD CONSTRAINT reto_participaciones_recompensa_check
+      CHECK (recompensa IN ('entregada', 'pendiente', 'cambiada', 'perdida'));
+    CREATE INDEX IF NOT EXISTS reto_participaciones_usuario_idx ON reto_participaciones (usuario_id, fecha DESC);
+
+    -- Patch 14 (2026-12-04): confirmación por revisión y podio. confirmado_en: la hora en que el tercer aporte quedó aceptado
+    -- (o, si ya lo estaban, la de terminar); rechazado_en: la hora en que se rechazó alguno. podio_visto_en: ya vio la ventana
+    -- «Así quedó el podio» de su reto.
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS confirmado_en TIMESTAMPTZ;
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS rechazado_en TIMESTAMPTZ;
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS podio_visto_en TIMESTAMPTZ;
+
+    -- El podio de un día se cierra una sola vez, a las 12:00 (Tepic) del día siguiente, y ya no cambia: la fila de cierre es la
+    -- marca y reto_podio guarda a todas las personas confirmadas a tiempo, en orden (el lugar se calcula al leer, sin quien se oculta).
+    CREATE TABLE IF NOT EXISTS reto_podio_cierres (
+      fecha DATE PRIMARY KEY REFERENCES reto_dia(fecha) ON DELETE CASCADE,
+      cerrado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      participantes INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS reto_podio (
+      fecha DATE NOT NULL REFERENCES reto_podio_cierres(fecha) ON DELETE CASCADE,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      orden INTEGER NOT NULL,
+      segundos INTEGER NOT NULL CHECK (segundos >= 0),
+      estrellas NUMERIC(3, 2),
+      PRIMARY KEY (fecha, usuario_id),
+      UNIQUE (fecha, orden)
+    );
+  `);
+}
+
 export async function ensureGamificacion(): Promise<void> {
   await ensureGamificacionColumnas(); // antes que todo: usa usuarios, aportes y medallas ya creadas
   await ensureEnfoquesTables();
@@ -2727,6 +2815,7 @@ export async function ensureGamificacion(): Promise<void> {
   await ensureMedallaNivelesTables();
   await ensureCampanaCuotaBonosTable(); // después de exp_movimientos
   await ensureLideresPosicionesTable();
+  await ensureRetoDelDiaTables();
 }
 
 

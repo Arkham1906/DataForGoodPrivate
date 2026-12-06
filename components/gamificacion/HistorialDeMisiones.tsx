@@ -14,7 +14,7 @@ import Paginacion from "./Paginacion";
 
 const POR_PAGINA = 10;
 
-type Filtro = "todas" | Periodicidad;
+type Filtro = "todas" | Periodicidad | "sorpresa";
 
 const FILTROS: { valor: Filtro; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
@@ -23,6 +23,9 @@ const FILTROS: { valor: Filtro; etiqueta: string }[] = [
 ];
 /** Solo si hay alguna completada: la mayoría de las cuentas ya pasó su primera semana (2026-11-18). */
 const FILTRO_DE_INICIO: { valor: Filtro; etiqueta: string } = { valor: "inicio", etiqueta: TEXTOS.misionesDeInicio.filtro };
+
+/** Solo si hay alguna sorpresa, completada o vencida (2026-12-04). */
+const FILTRO_DE_SORPRESA: { valor: Filtro; etiqueta: string } = { valor: "sorpresa", etiqueta: TEXTOS.misiones.sorpresa.filtro };
 
 const NOMBRE_DE_PERIODO: Record<Periodicidad, string> = {
   diaria: "Diaria",
@@ -34,7 +37,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
   const [filtro, setFiltro] = useState<Filtro>("todas");
   const [pagina, setPagina] = useState(1);
   const titulo = useRef<HTMLHeadingElement>(null);
-  const todas = historial.filter((h) => filtro === "todas" || h.periodicidad === filtro);
+  const todas = historial.filter((h) => filtro === "todas" || (filtro === "sorpresa" ? h.sorpresa : h.periodicidad === filtro));
   const paginas = Math.max(1, Math.ceil(todas.length / POR_PAGINA));
   const actual = Math.min(pagina, paginas);
   const desde = (actual - 1) * POR_PAGINA;
@@ -52,14 +55,17 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
       h.focus({ preventScroll: true });
     });
   }
-  const conRecompensas = historial.some((h) => h.recompensa);
-  const filtros = historial.some((h) => h.periodicidad === "inicio") ? [...FILTROS, FILTRO_DE_INICIO] : FILTROS;
+  const filtros = [
+    ...FILTROS,
+    ...(historial.some((h) => h.periodicidad === "inicio") ? [FILTRO_DE_INICIO] : []),
+    ...(historial.some((h) => h.sorpresa) ? [FILTRO_DE_SORPRESA] : []),
+  ];
 
   return (
     <section aria-labelledby="misiones-historial" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="misiones-historial" ref={titulo} tabIndex={-1} className="text-lg font-extrabold text-system-900 outline-none">
-          Historial de misiones completadas
+          {TEXTOS.misiones.historialTitulo}
         </h2>
         <div role="group" aria-label="Filtrar historial" className="flex flex-wrap gap-1.5">
           {filtros.map((f) => (
@@ -71,7 +77,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
                 setFiltro(f.valor);
                 setPagina(1);
               }}
-              className={`rounded-pill border px-3 py-1.5 text-[13px] font-semibold ${
+              className={`min-h-10 rounded-pill border px-3.5 text-[13px] font-semibold ${
                 filtro === f.valor ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"
               }`}
             >
@@ -85,33 +91,30 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
           Aquí aparecerán las misiones que completes.
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[520px] text-left text-[13px]">
-            <thead>
-              <tr className="text-[12.5px] text-system-700">
-                <th scope="col" className="py-1.5 pr-3 font-bold">Misión</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold">Fechas</th>
-                <th scope="col" className="py-1.5 pr-3 font-bold">Completada</th>
-                {conRecompensas && <th scope="col" className="py-1.5 text-right font-bold">Recompensa entregada</th>}
-              </tr>
-            </thead>
-            <tbody>
-              {filas.map((h) => (
-                <tr key={h.id} className="border-t border-system-100">
-                  <th scope="row" className="py-2.5 pr-3 font-semibold text-system-900">
-                    <span className="flex items-center gap-2.5">
-                      <IconoDeMision clave={h.clave} tamano={28} />
-                      <span className="min-w-0">{h.nombre}</span>
-                    </span>
-                  </th>
-                  <td className="py-2.5 pr-3 text-system-700">{NOMBRE_DE_PERIODO[h.periodicidad]}, {h.periodo}</td>
-                  <td className="py-2.5 pr-3 text-system-700">{h.completadaEn}</td>
-                  {conRecompensas && <td className="py-2.5 text-right">{h.recompensa && <Tag tone="info">{h.recompensa}</Tag>}</td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        // Lista en lugar de tabla (2026-12-03, lienzo «4. Misiones»): nombre, periodo y fecha en una línea secundaria y
+        // la recompensa a la derecha. En teléfono ya no hace falta desplazarse de lado.
+        <ul>
+          {filas.map((h) => (
+            <li key={h.id} className="flex items-center gap-3 border-t border-system-100 py-2.5 first:border-t-0">
+              <IconoDeMision clave={h.clave} tamano={28} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[13.5px] font-semibold text-system-900">
+                  {h.sorpresa ? (h.sorpresa.quien ? TEXTOS.misiones.sorpresa.descubriste(h.sorpresa.quien) : TEXTOS.misiones.sorpresa.vencida) : h.nombre}
+                </span>
+                <span className="block text-[12.5px] text-system-600">
+                  {h.sorpresa?.vencida
+                    ? TEXTOS.misiones.sorpresa.vencidaDetalle(h.nombre, h.sorpresa.progreso, h.sorpresa.objetivo)
+                    : `${h.sorpresa ? `${TEXTOS.misiones.sorpresa.etiqueta}: ${h.nombre}` : `${NOMBRE_DE_PERIODO[h.periodicidad]}, ${h.periodo}`} · ${TEXTOS.misiones.completadaEl(h.completadaEn)}`}
+                </span>
+              </span>
+              {h.recompensa && (
+                <span className="shrink-0">
+                  <Tag tone="info">{h.recompensa}</Tag>
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
       )}
       {paginas > 1 && (
         <Paginacion

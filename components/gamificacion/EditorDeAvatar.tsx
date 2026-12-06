@@ -5,11 +5,12 @@
 // cambiar: «Objetos» (un objeto por lugar: cabeza, cuello, espalda, mano y compañía) y «Cómo te ves» (cuerpo, tono de
 // piel y peinado). Los cambios son un borrador hasta «Guardar»; «Descartar» los quita.
 //
-// Se guarda con PUT /api/avatar, que acepta un cambio de ranura por petición: primero «Cómo te ves» y luego cada
-// ranura que cambió. Si una falla, lo ya guardado se queda y «Reintentar» sigue con lo que falta; nada se pierde.
+// Se guarda con un solo PUT /api/avatar con todo lo que cambió (2026-12-03): el servidor valida todo antes y guarda
+// de una vez, así que o queda todo o no queda nada. Si falla, el borrador sigue igual y «Reintentar» lo vuelve a mandar.
 // Estados: cuenta nueva (sin objetos), no se guardó (sin red o un objeto que el servidor rechaza, con la ranura
-// marcada) y cargando (silueta hasta tener todas las capas). Solo la persona ve su avatar (decisión del 25 nov).
-// Los objetos que aún no tiene se ven como candado con su rango, o «por descubrir» si son de misión sorpresa: el
+// marcada) y cargando (silueta hasta tener todas las capas).
+// Los objetos que aún no tiene se ven como candado con su rango, o «por descubrir» si son de misión sorpresa (de esos
+// solo llega cuántos hay, no su nombre; 2026-12-03): el
 // servidor no manda nada de ellos. Texto en TEXTOS.avatar.pantalla. Datos: app/(dashboard)/progreso/avatar/page.tsx.
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
@@ -27,10 +28,11 @@ import {
   type Pose,
   type Ranura,
 } from "@/lib/gamificacion/avatar-figura";
-import { OBJETOS_DEL_AVATAR, type ObjetoDelAvatar } from "@/lib/gamificacion/objetos-avatar";
+import { OBJETOS_DE_RANGO, type ObjetoDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import FiguraDelAvatar from "./FiguraDelAvatar";
 import { SiluetaDeLaFigura } from "./EsqueletoDelAvatar";
+import FichaDeEspalda from "./FichaDeEspalda";
 
 const T = TEXTOS.avatar.pantalla;
 
@@ -39,11 +41,15 @@ export type DatosDelEditor = {
   nombreDelRango: string;
   etapa: number;
   totalDeEtapas: number;
-  /** Rango en que la figura vuelve a cambiar, o null si ya está en la última etapa. */
-  proximoCambio: number | null;
   apariencia: Apariencia;
   /** Claves de los objetos que la persona ya tiene. */
   poseidos: string[];
+  /**
+   * Objetos que la persona puede ver (2026-12-03, RNF-GAM-14): todos los de rango y los de sorpresa que ya tiene. De los
+   * de sorpresa que aún no gana solo llega cuántos hay por ranura (`sorpresasPorDescubrir`), nunca su nombre.
+   */
+  objetosVisibles: ObjetoDelAvatar[];
+  sorpresasPorDescubrir: Record<Ranura, number>;
   huella: string;
   capas: CapasDelManifiesto;
 };
@@ -145,7 +151,7 @@ function Casilla({
     >
       {children}
       {marcada && (
-        <span aria-hidden="true" className="absolute right-1.5 top-1.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brand-600 text-white">
+        <span aria-hidden="true" className="avatar-palomita absolute right-1.5 top-1.5 flex h-[18px] w-[18px] items-center justify-center rounded-full bg-brand-600 text-white">
           <Icono trazo={TRAZOS.palomita} className="h-3 w-3" grosor={3} />
         </span>
       )}
@@ -161,19 +167,22 @@ function IconoDelObjeto({ clave, huella }: { clave: string; huella: string }) {
 }
 
 /** Objetos de una ranura en el orden del inventario: los que tiene (por rango), los que faltan (por rango) y los de sorpresa por descubrir. */
-function objetosDeLaRanura(ranura: Ranura, poseidos: ReadonlySet<string>) {
-  const todos = OBJETOS_DEL_AVATAR.filter((o) => o.ranura === ranura);
+function objetosDeLaRanura(ranura: Ranura, poseidos: ReadonlySet<string>, datos: Pick<DatosDelEditor, "objetosVisibles" | "sorpresasPorDescubrir">) {
+  const todos = datos.objetosVisibles.filter((o) => o.ranura === ranura);
   const porRango = (a: ObjetoDelAvatar, b: ObjetoDelAvatar) => (a.rango ?? 99) - (b.rango ?? 99);
   const tiene = todos.filter((o) => poseidos.has(o.clave)).sort(porRango);
   const faltan = todos.filter((o) => !poseidos.has(o.clave) && o.origen === "rango").sort(porRango);
-  const porDescubrir = todos.filter((o) => !poseidos.has(o.clave) && o.origen === "sorpresa").length;
-  return { total: todos.length, tiene, faltan, porDescubrir };
+  const porDescubrir = datos.sorpresasPorDescubrir[ranura] ?? 0;
+  return { total: todos.length + porDescubrir, tiene, faltan, porDescubrir };
 }
 
 const ORDEN_DE_ANGULOS = ANGULOS as readonly number[];
 const INDICE_DE_FRENTE = ORDEN_DE_ANGULOS.indexOf(0);
 /** Píxeles de arrastre que valen un ángulo. */
 const PX_POR_ANGULO = 42;
+/** Cuánto dura la sonrisa después de guardar (lienzo aprobado: «el rostro pasa un momento a feliz»). */
+const DURACION_DEL_FESTEJO = 1400;
+const POSES = ["colgado", "mano"] as const satisfies readonly Pose[];
 
 export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const router = useRouter();
@@ -184,13 +193,16 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const [borrador, setBorrador] = useState<Borrador>(() => aBorrador(inicial));
   const [pestana, setPestana] = useState<"objetos" | "aspecto">("objetos");
   const [indice, setIndice] = useState(INDICE_DE_FRENTE);
-  const [vista, setVista] = useState<"frente" | "espalda">("frente");
-  const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
+  /** Objeto de espalda cuya ficha está abierta (frente y espalda lado a lado). */
+  const [fichaDe, setFichaDe] = useState<string | null>(null);
+  /** Tras guardar, por un momento: la figura sonríe y da un saltito, y la compañía se alegra. */
+  const [festejando, setFestejando] = useState(false);
   const [lista, setLista] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState<{ tipo: "red" | "servidor"; texto: string; ranura?: Ranura } | null>(null);
-  const escenario = useRef<HTMLDivElement>(null);
+  const origenDeLaFicha = useRef<HTMLElement | null>(null);
+  const finDelFestejo = useRef<number | null>(null);
   const arrastre = useRef<{ x: number; indice: number } | null>(null);
 
   const hayCambios = cambioElAspecto(guardado, borrador) || RANURAS.some((r) => cambioLaRanura(guardado, borrador, r));
@@ -206,10 +218,15 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
 
   const alListaLaFigura = useCallback(() => setLista(true), []);
 
-  const aparienciaDeLaVista = useMemo(() => {
-    const a = aApariencia(borrador);
-    return vista === "espalda" && vistaPrevia ? { ...a, espalda: vistaPrevia } : a;
-  }, [borrador, vista, vistaPrevia]);
+  const aparienciaDeLaFigura = useMemo(() => ({ ...aApariencia(borrador), rostro: festejando ? ("feliz" as const) : undefined }), [borrador, festejando]);
+
+  // El rostro feliz y la compañía contenta se piden de antemano: al guardar cambian sin esperar a la red.
+  useEffect(() => {
+    if (!lista) return;
+    const urls = [capas[`rostro/${borrador.cuerpo}/feliz`]?.frente, borrador.equipo.compania ? capas[`mascota/${borrador.equipo.compania}`]?.contenta : undefined];
+    for (const relativa of urls) if (relativa) new Image().src = `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}`;
+  }, [lista, capas, huella, borrador.cuerpo, borrador.equipo.compania]);
+  useEffect(() => () => void (finDelFestejo.current && window.clearTimeout(finDelFestejo.current)), []);
 
   const editar = (cambios: (b: Borrador) => Borrador) => {
     setBorrador(cambios);
@@ -218,12 +235,11 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   };
   const poner = (ranura: Ranura, clave: string | null) => {
     editar((b) => ({ ...b, equipo: { ...b.equipo, [ranura]: clave } }));
-    if (ranura === "espalda") setVistaPrevia(null);
   };
   const cambiarCuerpo = (cuerpo: Cuerpo) => editar((b) => (b.cuerpo === cuerpo ? b : { ...b, cuerpo, peinado: PEINADOS[cuerpo][0] }));
 
   const girar = (paso: number) => setIndice((i) => Math.min(ORDEN_DE_ANGULOS.length - 1, Math.max(0, i + paso)));
-  const puedeGirar = lista && vista === "frente";
+  const puedeGirar = lista;
 
   const alPulsarEscenario = (e: PointerEvent<HTMLDivElement>) => {
     if (!puedeGirar) return;
@@ -251,87 +267,89 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   };
 
   const verDeEspalda = (clave: string) => {
-    setVistaPrevia(clave);
-    setVista("espalda");
-    const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    escenario.current?.scrollIntoView({ behavior: reducido ? "auto" : "smooth", block: "nearest" });
+    origenDeLaFicha.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    setFichaDe(clave);
   };
-  const volverAlFrente = () => {
-    setVista("frente");
-    setVistaPrevia(null);
+  /** Grupo de opciones de la pose: las flechas cambian de opción y mueven el foco (patrón radiogroup de WAI-ARIA). */
+  const alTeclearPose = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) || !borrador.equipo.mano) return;
+    e.preventDefault();
+    const siguiente = POSES[(POSES.indexOf(borrador.pose) + 1) % POSES.length];
+    editar((b) => ({ ...b, pose: siguiente }));
+    document.getElementById(`avatar-pose-${siguiente}`)?.focus();
+  };
+  const cerrarFicha = () => {
+    setFichaDe(null);
+    const volver = origenDeLaFicha.current;
+    origenDeLaFicha.current = null;
+    window.setTimeout(() => {
+      if (volver?.isConnected) volver.focus();
+    }, 0);
   };
 
   const descartar = () => {
     setBorrador(guardado);
     setError(null);
     setAviso("");
-    setVistaPrevia(null);
-    setVista("frente");
   };
-
-  async function enviar(cuerpo: unknown): Promise<{ ok: true } | { ok: false; estado: number; mensaje: string }> {
-    try {
-      const respuesta = await fetch(`${BASE_PATH}/api/avatar`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
-      if (respuesta.ok) return { ok: true };
-      const json = (await respuesta.json().catch(() => null)) as { error?: string } | null;
-      return { ok: false, estado: respuesta.status, mensaje: json?.error ?? "" };
-    } catch {
-      return { ok: false, estado: 0, mensaje: "" };
-    }
-  }
 
   async function guardar() {
     if (guardando || !hayCambios) return;
     setGuardando(true);
     setError(null);
     setAviso("");
-    let base = guardado;
+    // Solo lo que cambió, en una sola petición: «Cómo te ves» (los tres juntos, porque el peinado se valida contra el
+    // cuerpo) y las ranuras que cambiaron.
+    const cambios: Record<string, unknown> = {};
+    if (cambioElAspecto(guardado, borrador)) Object.assign(cambios, { cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado });
+    const equipar = RANURAS.filter((r) => cambioLaRanura(guardado, borrador, r)).map((ranura) => ({
+      ranura,
+      objeto: borrador.equipo[ranura],
+      ...(ranura === "mano" && borrador.equipo.mano ? { pose: borrador.pose } : {}),
+    }));
+    if (equipar.length > 0) cambios.equipar = equipar;
 
-    if (cambioElAspecto(base, borrador)) {
-      const r = await enviar({ cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado });
-      if (!r.ok) {
-        setError(r.estado === 0 || r.estado >= 500 ? { tipo: "red", texto: T.noSeGuardo } : { tipo: "servidor", texto: r.mensaje || T.noSeGuardo });
-        setGuardando(false);
-        return;
-      }
-      base = { ...base, cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado };
-      setGuardado(base);
+    let respuesta: Response;
+    try {
+      respuesta = await fetch(`${BASE_PATH}/api/avatar`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cambios) });
+    } catch {
+      setError({ tipo: "red", texto: T.noSeGuardo });
+      setGuardando(false);
+      return;
     }
-    for (const ranura of RANURAS) {
-      if (!cambioLaRanura(base, borrador, ranura)) continue;
-      const equipar = { ranura, objeto: borrador.equipo[ranura], ...(ranura === "mano" && borrador.equipo.mano ? { pose: borrador.pose } : {}) };
-      const r = await enviar({ equipar });
-      if (!r.ok) {
-        if (r.estado === 0 || r.estado >= 500) setError({ tipo: "red", texto: T.noSeGuardo });
-        else {
-          // El servidor rechazó ese objeto: casi siempre porque ya no está en el inventario.
-          const sinInventario = r.mensaje === TEXTOS.avatar.errores.noLoTienes;
-          setError({ tipo: "servidor", ranura, texto: sinInventario ? T.noEstaEnTuInventario(T.ranuras[ranura]) : r.mensaje || T.noSeGuardo });
-        }
-        setGuardando(false);
-        return;
+    if (!respuesta.ok) {
+      const json = (await respuesta.json().catch(() => null)) as { error?: string; ranura?: string } | null;
+      if (respuesta.status >= 500 || !json?.error) {
+        setError({ tipo: "red", texto: T.noSeGuardo });
+      } else {
+        // El servidor rechazó algo; si fue un objeto, dice de qué ranura (casi siempre: ya no está en el inventario).
+        const ranura = RANURAS.find((r) => r === json.ranura);
+        const sinInventario = ranura && json.error === TEXTOS.avatar.errores.noLoTienes;
+        setError({ tipo: "servidor", ranura, texto: sinInventario ? T.noEstaEnTuInventario(T.ranuras[ranura]) : json.error });
       }
-      base = { ...base, equipo: { ...base.equipo, [ranura]: borrador.equipo[ranura] }, pose: ranura === "mano" && borrador.equipo.mano ? borrador.pose : base.pose };
-      setGuardado(base);
+      setGuardando(false);
+      return;
     }
+    setGuardado(borrador);
     setGuardando(false);
     setAviso(T.guardado);
+    setFestejando(true);
+    if (finDelFestejo.current) window.clearTimeout(finDelFestejo.current);
+    finDelFestejo.current = window.setTimeout(() => setFestejando(false), DURACION_DEL_FESTEJO);
     router.refresh();
   }
 
-  const proximo = datos.proximoCambio;
   const bloqueado = error?.tipo === "servidor"; // «Guardar» espera a que cambie algo, para no repetir el mismo rechazo
   const huboError = error !== null;
 
   // ── Figura ────────────────────────────────────────────────────────────────
-  const grados = vista === "espalda" ? 180 : ORDEN_DE_ANGULOS[indice];
+  const grados = ORDEN_DE_ANGULOS[indice];
   const tarjetaDeLaFigura = (
     <section aria-label={T.figura(datos.nombreDelRango, etapa)} className="rounded-lg border border-system-200 bg-white p-5 shadow-sm max-md:p-4 lg:sticky lg:top-4">
       <p className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-brand-700">{T.eyebrow(datos.rango, etapa, datos.totalDeEtapas)}</p>
       <h2 className="mt-0.5 text-[22px] font-extrabold leading-tight text-system-900 max-md:text-xl">{datos.nombreDelRango}</h2>
 
       <div
-        ref={escenario}
         tabIndex={0}
         role="group"
         aria-label={`${T.figura(datos.nombreDelRango, etapa)}. ${T.anguloActual(grados)}.`}
@@ -344,20 +362,22 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         className={`relative mt-3 aspect-[17/18] w-full touch-pan-y select-none overflow-hidden rounded-xl bg-system-100 ${puedeGirar ? "cursor-grab active:cursor-grabbing" : ""} ${ENFOQUE}`}
       >
         {!lista && <SiluetaDeLaFigura className="absolute inset-0 rounded-none" />}
-        <FiguraDelAvatar apariencia={aparienciaDeLaVista} etapa={etapa} capas={capas} huella={huella} angulo={ORDEN_DE_ANGULOS[indice]} vista={vista} alListaLaFigura={alListaLaFigura} className="h-full w-full" />
+        {/* El saltito va en un envoltorio: la figura no se vuelve a montar ni a cargar. */}
+        <span className={`block h-full w-full ${festejando ? "avatar-salto" : ""}`}>
+          <FiguraDelAvatar
+            apariencia={aparienciaDeLaFigura}
+            etapa={etapa}
+            capas={capas}
+            huella={huella}
+            angulo={ORDEN_DE_ANGULOS[indice]}
+            companiaContenta={festejando}
+            alListaLaFigura={alListaLaFigura}
+            className="h-full w-full"
+          />
+        </span>
         <span aria-hidden="true" className="absolute right-3 top-3 rounded-pill bg-white/85 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-system-700">
           {T.angulo(grados)}
         </span>
-        {vista === "espalda" && (
-          <button
-            type="button"
-            onClick={volverAlFrente}
-            onPointerDown={(e) => e.stopPropagation()}
-            className={`absolute left-3 top-3 rounded-pill border border-system-300 bg-white/90 px-3 py-1 text-[12.5px] font-bold text-system-900 hover:border-brand-600 ${ENFOQUE}`}
-          >
-            {T.volverAlFrente}
-          </button>
-        )}
       </div>
 
       <div className="mt-3 flex items-center justify-between gap-3">
@@ -378,10 +398,10 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
               onClick={() => setIndice(i)}
               disabled={!puedeGirar}
               aria-label={T.angulo(angulo)}
-              aria-current={vista === "frente" && i === indice ? "true" : undefined}
+              aria-current={i === indice ? "true" : undefined}
               className={`flex h-7 w-6 items-center justify-center disabled:cursor-not-allowed ${ENFOQUE}`}
             >
-              <span className={`block rounded-full transition-[background-color,width,height] ${vista === "frente" && i === indice ? "h-3 w-3 bg-brand-600" : "h-2 w-2 bg-system-300"}`} />
+              <span className={`block rounded-full transition-[background-color,width,height] ${i === indice ? "h-3 w-3 bg-brand-600" : "h-2 w-2 bg-system-300"}`} />
             </button>
           ))}
         </div>
@@ -401,15 +421,6 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
       </p>
 
       <div className="mt-4 space-y-1 border-t border-system-200 pt-4 text-[13px] text-system-600 max-md:hidden">
-        <p>
-          {proximo ? (
-            <>
-              {T.cambiaOtraVez.antes} <strong className="text-system-900">{T.cambiaOtraVez.rango(proximo)}</strong>.
-            </>
-          ) : (
-            T.ultimaEtapa
-          )}
-        </p>
         <p>{T.soloTu}</p>
       </div>
     </section>
@@ -417,7 +428,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
 
   // ── Inventario ────────────────────────────────────────────────────────────
   const ranuraDelInventario = (ranura: Ranura) => {
-    const { total, tiene, faltan, porDescubrir } = objetosDeLaRanura(ranura, poseidos);
+    const { total, tiene, faltan, porDescubrir } = objetosDeLaRanura(ranura, poseidos, datos);
     const puesto = borrador.equipo[ranura];
     const nombreDeRanura = T.ranuras[ranura];
     const marcadoConError = error?.ranura === ranura;
@@ -441,13 +452,15 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
               <span id="avatar-pose" className="max-md:sr-only">
                 {T.comoLoLleva}
               </span>
-              <div role="radiogroup" aria-labelledby="avatar-pose" className="flex gap-1.5">
-                {(["colgado", "mano"] as const).map((pose) => (
+              <div role="radiogroup" aria-labelledby="avatar-pose" onKeyDown={alTeclearPose} className="flex gap-1.5">
+                {POSES.map((pose) => (
                   <button
                     key={pose}
+                    id={`avatar-pose-${pose}`}
                     type="button"
                     role="radio"
                     aria-checked={borrador.pose === pose}
+                    tabIndex={borrador.pose === pose ? 0 : -1}
                     disabled={!puesto}
                     onClick={() => editar((b) => ({ ...b, pose }))}
                     className={`min-h-9 rounded-pill border px-3.5 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-45 ${ENFOQUE} ${
@@ -480,7 +493,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                   <span className="line-clamp-2 md:line-clamp-3">{o.nombre}</span>
                 </Casilla>
                 {ranura === "espalda" && (
-                  <button type="button" onClick={() => verDeEspalda(o.clave)} className={`mt-1.5 self-center text-[12.5px] font-semibold text-brand-700 underline underline-offset-2 max-md:hidden ${ENFOQUE}`}>
+                  <button type="button" onClick={() => verDeEspalda(o.clave)} aria-label={T.verDeEspaldaDe(o.nombre)} className={`mt-1 min-h-9 self-center text-[12.5px] font-semibold text-brand-700 underline underline-offset-2 ${ENFOQUE}`}>
                     {T.verDeEspalda}
                   </button>
                 )}
@@ -507,16 +520,11 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           )}
         </ul>
 
-        {ranura === "espalda" && puesto && (
-          <button type="button" onClick={() => verDeEspalda(puesto)} className={`text-[13px] font-semibold text-brand-700 underline underline-offset-2 md:hidden ${ENFOQUE}`}>
-            {T.verDeEspaldaDe(OBJETOS_DEL_AVATAR.find((o) => o.clave === puesto)?.nombre ?? "")}
-          </button>
-        )}
       </section>
     );
   };
 
-  const primerObjeto = OBJETOS_DEL_AVATAR.filter((o) => o.origen === "rango" && o.rango).sort((a, b) => (a.rango ?? 99) - (b.rango ?? 99))[0];
+  const primerObjeto = OBJETOS_DE_RANGO.filter((o) => o.origen === "rango" && o.rango).sort((a, b) => (a.rango ?? 99) - (b.rango ?? 99))[0];
   const objetos = sinObjetos ? (
     <div className="space-y-4">
       <div className="rounded-xl bg-brand-50 px-4 py-3">
@@ -526,7 +534,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
       <ul className="flex flex-wrap gap-2">
         {RANURAS.map((r) => (
           <li key={r} className="rounded-pill border border-dashed border-system-300 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-system-600">
-            {T.ranuras[r]} {T.deTotal(0, objetosDeLaRanura(r, poseidos).total)}
+            {T.ranuras[r]} {T.deTotal(0, objetosDeLaRanura(r, poseidos, datos).total)}
           </li>
         ))}
       </ul>
@@ -583,6 +591,16 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           {PEINADOS[borrador.cuerpo].map((p) => (
             <li key={p}>
               <Casilla marcada={borrador.peinado === p} etiqueta={T.peinados[p] ?? p} alPulsar={() => editar((b) => ({ ...b, peinado: p }))}>
+                {/* La cabeza con ese peinado y la piel elegida (se recorta de las mismas capas de la figura). */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- icono privado del servidor, ya optimizado (WebP 160x160) */}
+                <img
+                  src={`${BASE_PATH}/api/avatar/iconos/peinado-${borrador.cuerpo}-${p}-t${borrador.piel}?v=${encodeURIComponent(huella)}`}
+                  alt=""
+                  width={48}
+                  height={48}
+                  draggable={false}
+                  className="h-12 w-12 select-none object-contain"
+                />
                 <span className="text-[13px]">{T.peinados[p] ?? p}</span>
               </Casilla>
             </li>
@@ -636,9 +654,23 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     </div>
   );
 
+  const objetoDeLaFicha = fichaDe ? datos.objetosVisibles.find((o) => o.clave === fichaDe) : undefined;
+
   return (
     <div className={`grid items-start gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] ${hayCambios || huboError ? "max-md:pb-24" : ""}`}>
       {tarjetaDeLaFigura}
+      {objetoDeLaFicha && (
+        <FichaDeEspalda
+          objeto={objetoDeLaFicha}
+          apariencia={aApariencia(borrador)}
+          puesto={borrador.equipo.espalda === objetoDeLaFicha.clave}
+          etapa={etapa}
+          capas={capas}
+          huella={huella}
+          alCambiar={(clave) => poner("espalda", clave)}
+          alCerrar={cerrarFicha}
+        />
+      )}
 
       <section className="min-w-0 overflow-hidden rounded-lg border border-system-200 bg-white shadow-sm">
         <div className="space-y-5 p-5 max-md:p-4">

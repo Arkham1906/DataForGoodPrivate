@@ -23,6 +23,8 @@ export const MEDIDAS_DE_MEDALLA = [
   "rachas_recuperadas",
   "aportes_en_potenciador",
   "tematicas_distintas",
+  // Racha más larga de días seguidos con el Reto del día confirmado (lib/gamificacion/reto-racha.ts, 2026-12-04).
+  "retos_seguidos",
   // Antes logros de enfoque; desde el 28 nov cuentan para todos (enfoque retirado).
   "multimedia_aceptados",
   "textos_descritos",
@@ -53,6 +55,7 @@ const QUE_MIDE: Record<string, string> = {
   aceptados_consecutivos: "Crece con tu mejor serie de aportes aceptados sin un rechazo en medio.",
   aportes_en_potenciador: "Crece con los aportes aceptados que envías durante un mismo potenciador.",
   tematicas_distintas: "Crece con cada temática distinta en la que te aceptan un aporte.",
+  retos_seguidos: "Crece con tu racha más larga de días seguidos con el reto del día confirmado.",
   multimedia_aceptados: "Crece con cada foto, video o audio que te aceptan.",
   textos_descritos: "Crece con cada texto o documento que te aceptan con una descripción de 120 caracteres o más.",
   campanas_pioneras: "Crece cada vez que tu aporte queda entre los 10 primeros aceptados de una campaña.",

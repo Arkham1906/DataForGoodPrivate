@@ -10,6 +10,9 @@
 // - Rango: ya no hay tarjeta de rango en el Resumen. Su ficha sale solo si un aporte basta para completarlo (decisión del
 //   28 nov) y ya cumples al menos la mitad de sus requisitos (30 nov); si no, el rango es el enlace de la sección EXP.
 // - «N aportaron hoy»: solo con el umbral cumplido (lib/gamificacion/uno-mas.ts) y solo el número, nunca quiénes.
+// - 2026-12-03 (revisión): el título es siempre «Un aporte más» con una frase aprobada que rota; «Misión lista» dice lo
+//   que el aporte debe tener («con una foto», «en una campaña nueva para ti») y la campaña sugerida es la primera que lo
+//   cumple; el ⓘ junto a la campaña dice por qué se sugiere (interés o zona, la misión, aportaron hoy).
 // Server Component: todo llega ya calculado de la página.
 
 import Link from "next/link";
@@ -23,9 +26,11 @@ import {
   FRACCION_MINIMA_PARA_FICHA_DE_RANGO,
   aportesParaCompletarMision,
   aportesParaCompletarRango,
+  campanaCumpleRequisito,
   indiceDeFraseDelDia,
+  type RequisitoDelAporte,
 } from "@/lib/gamificacion/uno-mas";
-import Ayuda from "../Ayuda";
+import AyudaEmergente from "@/components/ui/AyudaEmergente";
 import { TRAZO_DE_LLAMA } from "../ObjetoDeInventario";
 import AnilloDeFicha from "./AnilloDeFicha";
 import { misionesPorCercania } from "./misionesPorCercania";
@@ -78,23 +83,31 @@ function Palomita() {
 /** «5 EXP» → «+5 EXP»; un objeto («1 protector») se queda como está. */
 const conMas = (recompensa: string) => (/EXP$/.test(recompensa) ? `+${recompensa}` : recompensa);
 
-/** Lo que va bajo «Misión lista»: la recompensa y, si la misión cuenta al aceptarse el aporte, que no es al enviarlo. */
-function textoDeLaMision(recompensa: string | null, alAceptarse: boolean): string {
-  const base = recompensa ? conMas(recompensa) : "";
-  if (!alAceptarse) return base;
-  return base ? `${base} · ${T.mision.alAceptarse}` : T.mision.alAceptarse;
+/**
+ * Lo que va bajo «Misión lista»: la recompensa, lo que el aporte debe tener («con una foto») y, si la misión cuenta al
+ * aceptarse el aporte, que no es al enviarlo.
+ */
+function textoDeLaMision(recompensa: string | null, requisito: RequisitoDelAporte | null, alAceptarse: boolean): string {
+  return [
+    recompensa ? conMas(recompensa) : "",
+    requisito ? T.mision.requisito(requisito.tipos, requisito.novedad) : "",
+    alAceptarse ? T.mision.alAceptarse : "",
+  ]
+    .filter(Boolean)
+    .join(" · ");
 }
 
 export default function EncabezadoDelResumen({
   progreso,
   misiones,
-  campana,
+  campanas,
   hoy,
   expMinimaPorAporte,
 }: {
   progreso: ResumenDeProgreso;
   misiones: DatosDeMisiones | null;
-  campana: CampanaSugerida | null;
+  /** Campañas donde puede aportar, en orden de relevancia (lib/gamificacion/resumen-del-dia.ts). */
+  campanas: CampanaSugerida[];
   /** «AAAA-MM-DD» en Tepic: decide la frase del día. */
   hoy: string;
   /** Lo menos que da un aporte aceptado, para decir si uno completa el rango; 0 si no se conoce. */
@@ -103,7 +116,9 @@ export default function EncabezadoDelResumen({
   const { racha, siguiente } = progreso;
 
   const primerAporte = progreso.sinAportesAceptados && racha.actual === 0 && racha.maxima === 0;
-  const frase = primerAporte ? T.primerAporte : T.frases[indiceDeFraseDelDia(hoy, T.frases.length)];
+  const frase = primerAporte
+    ? T.primerAporte
+    : { titulo: T.titulo, texto: racha.actual === 0 ? T.sinRacha : T.frases[indiceDeFraseDelDia(hoy, T.frases.length)] };
 
   // Racha: el último de los 7 días es hoy.
   const hoyYaCuenta = racha.dias[racha.dias.length - 1]?.estado === "confirmado";
@@ -113,8 +128,14 @@ export default function EncabezadoDelResumen({
       ? { titulo: T.racha.alargar(racha.actual + 1), texto: T.racha.antesDeMedianoche }
       : { titulo: T.racha.empezar, texto: T.racha.conUnAporte };
 
-  // Misión lista: la más cercana de las que un solo aporte completa.
-  const lista = misiones ? misionesPorCercania(misiones.diarias, misiones.semanales).find((c) => aportesParaCompletarMision(c.m) === 1) : undefined;
+  // Misión lista: la más cercana de las que un solo aporte completa y que alguna campaña sugerida permite cumplir
+  // (2026-12-03). Si su requisito (tipo o novedad) no lo cumple ninguna, no se muestra: la ficha prometería EXP que el
+  // botón «Aportar» no da. Sin requisito, cualquier aporte sirve.
+  const lista = misiones
+    ? misionesPorCercania(misiones.diarias, misiones.semanales).find(
+        (c) => aportesParaCompletarMision(c.m) === 1 && (!c.m.requisito || campanas.some((campana) => campanaCumpleRequisito(campana, c.m.requisito))),
+      )
+    : undefined;
 
   // Rango: solo si un aporte lo completa. `fichas[0]` es el rango actual, con lo que pide completarlo.
   const actual = progreso.fichas[0];
@@ -126,6 +147,17 @@ export default function EncabezadoDelResumen({
     aportesDelRango <= APORTES_PARA_FICHA_DE_RANGO &&
     siguiente.cumplidos >= siguiente.activos * FRACCION_MINIMA_PARA_FICHA_DE_RANGO;
 
+  // Campaña sugerida: la primera que sirve para la misión lista (siempre hay una si hay misión lista); sin misión, la primera.
+  const requisito = lista?.m.requisito ?? null;
+  const campana = campanas.find((c) => campanaCumpleRequisito(c, requisito)) ?? campanas[0] ?? null;
+  const sirveALaMision = Boolean(lista && requisito && campana && campanaCumpleRequisito(campana, requisito));
+  const razones = campana
+    ? [
+        campana.motivo === "interes" ? T.porQue.interes(campana.tematica) : campana.motivo === "estado" ? T.porQue.zona : null,
+        sirveALaMision && lista ? T.porQue.mision(lista.m.nombre) : null,
+        campana.aportaronHoy !== null ? T.porQue.hoy(campana.aportaronHoy) : null,
+      ].filter((r): r is string => r !== null)
+    : [];
   const destino = campana ? `/campanas/${campana.id}/aportar` : "/campanas";
 
   return (
@@ -159,7 +191,7 @@ export default function EncabezadoDelResumen({
               </AnilloDeFicha>
             }
             titulo={T.mision.lista}
-            texto={textoDeLaMision(lista.m.recompensa, lista.m.cuenta === "aceptacion")}
+            texto={textoDeLaMision(lista.m.recompensa, lista.m.requisito, lista.m.cuenta === "aceptacion")}
           />
         )}
         {rangoCerca && siguiente && (
@@ -186,7 +218,18 @@ export default function EncabezadoDelResumen({
           {campana ? (
             <>
               <span className="min-w-0 truncate">{T.campana(campana.nombre, campana.aportaronHoy)}</span>
-              {campana.aportaronHoy !== null && <Ayuda concepto="aportaronHoy" tono="claro" />}
+              {razones.length > 0 && (
+                <AyudaEmergente etiqueta={T.porQue.etiqueta} tono="claro">
+                  <span className="block font-bold">{T.porQue.etiqueta}</span>
+                  <span className="mt-1 block space-y-1">
+                    {razones.map((r) => (
+                      <span key={r} className="block">
+                        {r}
+                      </span>
+                    ))}
+                  </span>
+                </AyudaEmergente>
+              )}
             </>
           ) : (
             <span>{T.elegirCampana}</span>

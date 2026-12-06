@@ -21,15 +21,17 @@ import Button from "@/components/ui/Button";
 import ListaDeLideres from "@/components/gamificacion/ListaDeLideres";
 import Podio from "@/components/gamificacion/Podio";
 import { estaOcultoEnLideres, obtenerClasificacion, obtenerTematicasConLideres } from "@/lib/gamificacion/clasificacion";
+import { coronasVigentes, obtenerClasificacionDelReto } from "@/lib/gamificacion/reto-podio";
+import { obtenerClasificacionDeRachas } from "@/lib/gamificacion/reto-racha";
 import { enfoquesActivos } from "@/lib/gamificacion/enfoque";
 import { IconoDeEnfoque } from "@/components/gamificacion/enfoque/estilo-de-enfoque";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
-    CATEGORIAS_DE_CLASIFICACION,
+    CATEGORIAS_DE_LA_CLASIFICACION,
     LIDERES_POR_PAGINA,
     LUGARES_DEL_PODIO,
-    categoriaValida,
-    type CategoriaDeClasificacion,
+    categoriaDeLaTabla,
+    type CategoriaDeLaTabla,
 } from "@/lib/gamificacion/tipos";
 import { exigirUsuario } from "@/lib/session";
 
@@ -46,9 +48,10 @@ type Busqueda = Record<string, string | undefined>;
 const RUTA = "/progreso/leaderboard";
 
 /** Arma la ruta de la tabla con la categoría, la temática, el enfoque y la página (lo que sea el valor por defecto se omite). */
-function enlaceA(categoria: CategoriaDeClasificacion, tematica: string | undefined, pagina: number, enfoque?: string): string {
+function enlaceA(categoria: CategoriaDeLaTabla, tematica: string | undefined, pagina: number, enfoque?: string, periodo?: "seguidos"): string {
     const params = new URLSearchParams();
     if (categoria !== "aportes") params.set("categoria", categoria);
+    if (categoria === "reto" && periodo) params.set("periodo", periodo);
     if (categoria === "tematica" && tematica) params.set("tematica", tematica);
     if (categoria === "rango" && enfoque) params.set("enfoque", enfoque);
     if (pagina > 1) params.set("pagina", String(pagina));
@@ -58,7 +61,7 @@ function enlaceA(categoria: CategoriaDeClasificacion, tematica: string | undefin
 
 export default async function LideresPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
     const sp = await searchParams;
-    const categoria = categoriaValida(sp.categoria);
+    const categoria = categoriaDeLaTabla(sp.categoria);
     const paginaPedida = Math.max(1, Number.parseInt(sp.pagina ?? "1", 10) || 1);
 
     const [tematicas, sesion, enfoques] = await Promise.all([
@@ -73,13 +76,30 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
     // Una temática que no está en la lista (o ninguna) cae en la primera.
     const tematica = categoria === "tematica" ? (tematicas.find((t) => t === sp.tematica) ?? tematicas[0]) : undefined;
 
-    let { lideres, total } = await obtenerClasificacion({ categoria, tematica, enfoque: enfoque?.clave, pagina: paginaPedida, consultaUsuarioId: sesion.id });
+    // «Reto del día»: «Ayer» es el último podio cerrado (patch 14) y «Retos seguidos» las rachas vivas (patch 15); el resto de las
+    // categorías, la clasificación de siempre.
+    const seguidos = categoria === "reto" && sp.periodo === "seguidos";
+    const usuarioId = Number(sesion.id);
+    const cargarReto = (p: number) => (seguidos ? obtenerClasificacionDeRachas({ pagina: p, usuarioId }) : obtenerClasificacionDelReto({ pagina: p, usuarioId }));
+    const datosDelReto = categoria === "reto" && !seguidos ? await obtenerClasificacionDelReto({ pagina: paginaPedida, usuarioId }) : null;
+    const datosDeRachas = seguidos ? await obtenerClasificacionDeRachas({ pagina: paginaPedida, usuarioId }) : null;
+    const clasificacion = categoria === "reto" ? null : categoria;
+    const deReto = datosDelReto ?? datosDeRachas;
+    let { lideres, total } = deReto
+        ? { lideres: deReto.lideres, total: deReto.total }
+        : await obtenerClasificacion({ categoria: clasificacion!, tematica, enfoque: enfoque?.clave, pagina: paginaPedida, consultaUsuarioId: sesion.id });
     const paginas = Math.max(1, Math.ceil(total / LIDERES_POR_PAGINA));
     const pagina = Math.min(paginaPedida, paginas);
     // Si pidió una página que no existe (p. ej. ?pagina=99), se muestra la última.
     if (pagina !== paginaPedida && total > 0) {
-        ({ lideres, total } = await obtenerClasificacion({ categoria, tematica, enfoque: enfoque?.clave, pagina, consultaUsuarioId: sesion.id }));
+        ({ lideres, total } = deReto
+            ? await cargarReto(pagina)
+            : await obtenerClasificacion({ categoria: clasificacion!, tematica, enfoque: enfoque?.clave, pagina, consultaUsuarioId: sesion.id }));
     }
+    // Corona del podio de ayer junto al nombre, en todas las categorías (patch 15).
+    const coronas = await coronasVigentes();
+    lideres = lideres.map((l) => (coronas.has(l.usuarioId) ? { ...l, corona: true } : l));
+    const categoriaDelValor: CategoriaDeLaTabla = seguidos ? "retos_seguidos" : categoria;
 
     const primerLugar = (pagina - 1) * LIDERES_POR_PAGINA + 1;
     // El podio solo en la primera página; en las demás, todo va en lista.
@@ -99,6 +119,8 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                         Cada rango se gana con aportes aceptados.
                         <Ayuda concepto="lideresPorRango" />
                     </>
+                ) : categoria === "reto" ? (
+                    seguidos ? TEXTOS.reto.podio.tabla.ayudaSeguidos : TEXTOS.reto.podio.tabla.ayuda
                 ) : (
                     "Solo cuentan los aportes aprobados, desde siempre."
                 )}
@@ -119,7 +141,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                 {/* Categorías arriba; el filtro de cada una (enfoque o temática) en su propio renglón, debajo. */}
                 <div className="flex max-w-full flex-col items-center gap-2 rounded-[18px] bg-white p-2 shadow-sm">
                 <nav aria-label="Categoría" className="flex max-w-full gap-1.5 overflow-x-auto">
-                    {CATEGORIAS_DE_CLASIFICACION.map((c) => (
+                    {CATEGORIAS_DE_LA_CLASIFICACION.map((c) => (
                     <Link
                         key={c.valor}
                         href={enlaceA(c.valor, undefined, 1)}
@@ -148,6 +170,18 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                         {e.nombre}
                         </Link>
                     ))}
+                    </nav>
+                )}
+
+                {categoria === "reto" && (
+                    <nav aria-label={TEXTOS.reto.podio.tabla.periodo} className="flex w-full flex-wrap items-center justify-center gap-1.5 border-t border-system-200 pt-2">
+                    <span className="px-1.5 text-[12.5px] font-medium text-system-600">{TEXTOS.reto.podio.tabla.periodo}</span>
+                    <Link href={enlaceA("reto", undefined, 1)} aria-current={!seguidos ? "page" : undefined} className={claseDeOrden(!seguidos)}>
+                        {TEXTOS.reto.podio.tabla.ayer}
+                    </Link>
+                    <Link href={enlaceA("reto", undefined, 1, undefined, "seguidos")} aria-current={seguidos ? "page" : undefined} className={claseDeOrden(seguidos)}>
+                        {TEXTOS.reto.podio.tabla.seguidos}
+                    </Link>
                     </nav>
                 )}
 
@@ -180,9 +214,27 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
             </FranjaDeCampo>
 
             <section className="mt-6 rounded-[18px] bg-system-100 p-4 md:p-8" aria-label="Clasificación">
+            {datosDelReto?.fecha && (
+                <div className="mb-4 text-center">
+                <p className="text-[13px] font-semibold text-system-800">
+                    {TEXTOS.reto.podio.tabla.resultados(TEXTOS.reto.podio.fecha(datosDelReto.fecha), TEXTOS.reto.podio.fechaDeCierre(datosDelReto.fecha), TEXTOS.reto.podio.hora)}
+                </p>
+                {datosDelReto.yo && <p className="mt-1 text-[13px] text-system-700">{TEXTOS.reto.podio.tabla.tuLugar(datosDelReto.yo.lugar)}</p>}
+                {datosDelReto.haySiguiente && <p className="mt-1 text-[12.5px] text-system-600">{TEXTOS.reto.podio.tabla.siguiente(TEXTOS.reto.podio.hora)}</p>}
+                </div>
+            )}
+            {datosDeRachas?.yo && (
+                <p className="mb-4 text-center text-[13px] text-system-700">{TEXTOS.reto.podio.tabla.tuRacha(datosDeRachas.yo.racha)}</p>
+            )}
             {total === 0 ? (
                 <p className="rounded-lg bg-white p-4 text-center text-[13px] text-system-600">
-                {categoria === "rango"
+                {seguidos
+                    ? TEXTOS.reto.podio.tabla.sinRachas
+                    : categoria === "reto"
+                    ? datosDelReto?.fecha
+                        ? TEXTOS.reto.podio.tabla.sinNadie
+                        : TEXTOS.reto.podio.tabla.vacio(TEXTOS.reto.podio.hora)
+                    : categoria === "rango"
                     ? enfoque
                         ? TEXTOS.lideres.vacioPorEnfoque(enfoque.nombre)
                         : "Todavía nadie ha subido de rango. ¡El primer lugar está libre!"
@@ -190,10 +242,10 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                 </p>
             ) : (
                 <div className="grid gap-6">
-                {enPodio.length > 0 && <Podio lideres={enPodio} categoria={categoria} resaltarId={resaltarId} />}
+                {enPodio.length > 0 && <Podio lideres={enPodio} categoria={categoriaDelValor} resaltarId={resaltarId} />}
                 <ListaDeLideres
                     lideres={enLista}
-                    categoria={categoria}
+                    categoria={categoriaDelValor}
                     desde={pagina === 1 ? LUGARES_DEL_PODIO + 1 : primerLugar}
                     resaltarId={resaltarId}
                 />
@@ -204,7 +256,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
             {paginas > 1 && (
             <nav aria-label="Páginas" className="mt-6 flex items-center justify-between gap-3">
                 {pagina > 1 ? (
-                <ButtonLink href={enlaceA(categoria, tematica, pagina - 1, enfoque?.clave)} variant="secondary" size="sm">
+                <ButtonLink href={enlaceA(categoria, tematica, pagina - 1, enfoque?.clave, seguidos ? "seguidos" : undefined)} variant="secondary" size="sm">
                     ← Anterior
                 </ButtonLink>
                 ) : (
@@ -214,7 +266,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                 Página {nf.format(pagina)} de {nf.format(paginas)}
                 </span>
                 {pagina < paginas ? (
-                <ButtonLink href={enlaceA(categoria, tematica, pagina + 1, enfoque?.clave)} variant="secondary" size="sm">
+                <ButtonLink href={enlaceA(categoria, tematica, pagina + 1, enfoque?.clave, seguidos ? "seguidos" : undefined)} variant="secondary" size="sm">
                     Siguiente →
                 </ButtonLink>
                 ) : (

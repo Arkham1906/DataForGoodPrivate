@@ -1,0 +1,142 @@
+{
+ "_comentario": "Misiones sorpresa (2026-12-04; lienzo «4. Misiones», decisiones del 3 dic): una por objeto del avatar de origen «sorpresa». Solo lo importa el servidor (lib/gamificacion/misiones-sorpresa.ts): la pista no dice el objeto y su nombre no debe llegar al navegador hasta que la persona lo gana (RF-GAM-78, RNF-GAM-14). Nunca lo importes desde un componente de cliente. «quien» lleva el artículo («los Lentes») para «¡Era yo, los Lentes!» y «Descubriste los Lentes».",
+ "aparicion": {
+  "unaDe": 3,
+  "semanasParaGarantizar": 3
+ },
+ "misiones": [
+  {
+   "clave": "sorpresa_lentes",
+   "objeto": "lentes",
+   "quien": "los Lentes",
+   "nombre": "Logra 3 aportes Sobresalientes o superiores",
+   "condicion": {
+    "mide": "aportes",
+    "objetivo": 3,
+    "soloAceptados": true,
+    "minEstrellas": 4
+   },
+   "pista": "Tengo dos ventanas y ninguna pared. Desde ahí se ven muy bien tus aportes Sobresalientes.",
+   "revelacion": "Ahora todo se ve más claro."
+  },
+  {
+   "clave": "sorpresa_audifonos",
+   "objeto": "audifonos",
+   "quien": "los Audífonos",
+   "nombre": "Envía 3 aportes de audio",
+   "condicion": {
+    "mide": "aportes",
+    "objetivo": 3,
+    "tipos": [
+     "audio"
+    ]
+   },
+   "pista": "Abrazo tu cabeza y te hablo al oído. Tres audios y no te suelto.",
+   "revelacion": "Sube el volumen."
+  },
+  {
+   "clave": "sorpresa_boina",
+   "objeto": "boina",
+   "quien": "la Boina",
+   "nombre": "Envía aportes en 4 días distintos",
+   "condicion": {
+    "mide": "dias_distintos",
+    "objetivo": 4
+   },
+   "pista": "Soy redonda, plana y muy de artista. Cuatro días aportando y me acomodo donde nacen tus ideas.",
+   "revelacion": "Tus ideas ya tienen techo."
+  },
+  {
+   "clave": "sorpresa_antena",
+   "objeto": "antena",
+   "quien": "la Mochila con antena",
+   "nombre": "Envía aportes en 4 campañas distintas",
+   "condicion": {
+    "mide": "campanas_distintas",
+    "objetivo": 4
+   },
+   "pista": "Cargo con todo y además escucho el cielo. Recorre cuatro campañas y me subo a tu espalda.",
+   "revelacion": "Lista para la siguiente campaña."
+  },
+  {
+   "clave": "sorpresa_cantimplora",
+   "objeto": "cantimplora",
+   "quien": "la Cantimplora",
+   "nombre": "Envía aportes 4 días seguidos",
+   "condicion": {
+    "mide": "dias_seguidos",
+    "objetivo": 4
+   },
+   "pista": "Guardo agua para los caminos largos. Cuatro días seguidos y no te vuelve a dar sed.",
+   "revelacion": "Para que tu racha no se seque."
+  },
+  {
+   "clave": "sorpresa_carpeta",
+   "objeto": "carpeta",
+   "quien": "la Carpeta",
+   "nombre": "Envía 4 aportes de documento",
+   "condicion": {
+    "mide": "aportes",
+    "objetivo": 4,
+    "tipos": [
+     "documento"
+    ]
+   },
+   "pista": "Me abro como libro, pero no cuento historias: las guardo. Junta cuatro documentos y yo me encargo.",
+   "revelacion": "Todo en orden."
+  },
+  {
+   "clave": "sorpresa_lupa",
+   "objeto": "lupa",
+   "quien": "la Lupa",
+   "nombre": "Logra un aporte Excepcional",
+   "condicion": {
+    "mide": "aportes",
+    "objetivo": 1,
+    "soloAceptados": true,
+    "minEstrellas": 5
+   },
+   "pista": "Hago grande lo pequeño sin ser microscopio. Un aporte Excepcional merece que lo mire de cerca.",
+   "revelacion": "Ningún detalle se te escapa."
+  },
+  {
+   "clave": "sorpresa_dron",
+   "objeto": "dron",
+   "quien": "el Dron",
+   "nombre": "Envía 3 aportes de video",
+   "condicion": {
+    "mide": "aportes",
+    "objetivo": 3,
+    "tipos": [
+     "video"
+    ]
+   },
+   "pista": "Vuelo sin plumas y lo veo todo desde arriba. Tres videos y te acompaño por el aire.",
+   "revelacion": "Ahora vuelo a tu lado."
+  },
+  {
+   "clave": "sorpresa_colibri",
+   "objeto": "colibri",
+   "quien": "el Colibrí",
+   "nombre": "Envía aportes en 3 temáticas distintas",
+   "condicion": {
+    "mide": "tematicas_distintas",
+    "objetivo": 3
+   },
+   "pista": "Bato las alas tan rápido que casi no me ves. Yo voy de flor en flor; tú, de temática en temática.",
+   "revelacion": "Seguimos explorando juntos."
+  },
+  {
+   "clave": "sorpresa_ajolote",
+   "objeto": "ajolote",
+   "quien": "el Ajolote",
+   "nombre": "Completa la cuota de una campaña con aportes aceptados",
+   "condicion": {
+    "mide": "cuotas_completadas",
+    "objetivo": 1
+   },
+   "pista": "Siempre sonrío, respiro bajo el agua y soy de por aquí. Completa una cuota y nado contigo.",
+   "revelacion": "Qué bueno que terminaste lo que empezaste."
+  }
+ ]
+}

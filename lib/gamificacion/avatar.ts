@@ -104,28 +104,36 @@ export type CambiosDelAvatar = {
   cuerpo?: unknown;
   piel?: unknown;
   peinado?: unknown;
-  /** Una ranura: el objeto (su clave) o null para quitarlo; en «mano», también la pose. */
-  equipar?: { ranura?: unknown; objeto?: unknown; pose?: unknown };
+  /**
+   * Una ranura, o varias en una lista (2026-12-03): el objeto (su clave) o null para quitarlo; en «mano», también la
+   * pose. Todo se valida antes de guardar y se guarda de una vez: o queda todo o no queda nada.
+   */
+  equipar?: CambioDeRanura | CambioDeRanura[];
 };
 
-/** Valida y guarda. Devuelve el mensaje de error para la persona, o null si se guardó. */
-export async function guardarAvatar(usuarioId: number | string, cambios: CambiosDelAvatar): Promise<string | null> {
+export type CambioDeRanura = { ranura?: unknown; objeto?: unknown; pose?: unknown };
+
+/** Por qué no se guardó: el mensaje para la persona y, si fue por un objeto, su ranura (para marcarla en la pantalla). */
+export type ErrorDelAvatar = { error: string; ranura?: RanuraDeObjeto };
+
+/** Valida y guarda. Devuelve el error para la persona, o null si se guardó. */
+export async function guardarAvatar(usuarioId: number | string, cambios: CambiosDelAvatar): Promise<ErrorDelAvatar | null> {
   const T = TEXTOS.avatar.errores;
   const actual = await aparienciaDeLaCuenta(usuarioId);
 
   let cuerpo = actual.cuerpo;
   if (cambios.cuerpo !== undefined) {
-    if (!CUERPOS.includes(cambios.cuerpo as Cuerpo)) return T.cuerpo;
+    if (!CUERPOS.includes(cambios.cuerpo as Cuerpo)) return { error: T.cuerpo };
     cuerpo = cambios.cuerpo as Cuerpo;
   }
   let piel = actual.piel;
   if (cambios.piel !== undefined) {
-    if (!(TONOS_DE_PIEL as readonly unknown[]).includes(cambios.piel)) return T.piel;
+    if (!(TONOS_DE_PIEL as readonly unknown[]).includes(cambios.piel)) return { error: T.piel };
     piel = cambios.piel as Apariencia["piel"];
   }
   let peinado = PEINADOS[cuerpo].includes(actual.peinado) ? actual.peinado : PEINADOS[cuerpo][0];
   if (cambios.peinado !== undefined) {
-    if (typeof cambios.peinado !== "string" || !PEINADOS[cuerpo].includes(cambios.peinado)) return T.peinado;
+    if (typeof cambios.peinado !== "string" || !PEINADOS[cuerpo].includes(cambios.peinado)) return { error: T.peinado };
     peinado = cambios.peinado;
   }
 
@@ -138,21 +146,26 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
   };
   let pose: PoseDeMano = actual.mano?.pose ?? "colgado";
   if (cambios.equipar !== undefined) {
-    const { ranura, objeto, pose: nuevaPose } = cambios.equipar ?? {};
-    if (!RANURAS_DE_OBJETO.includes(ranura as RanuraDeObjeto)) return T.ranura;
-    const r = ranura as RanuraDeObjeto;
-    if (objeto === null) {
-      equipo[r] = null;
-    } else {
-      if (typeof objeto !== "string") return T.objeto;
-      const propio = (await objetosDeLaCuenta(usuarioId)).find((o) => o.clave === objeto);
-      if (!propio) return T.noLoTienes;
-      if (propio.ranura !== r) return T.otraRanura;
-      equipo[r] = objeto;
-    }
-    if (nuevaPose !== undefined) {
-      if (r !== "mano" || !POSES_DE_MANO.includes(nuevaPose as PoseDeMano)) return T.pose;
-      pose = nuevaPose as PoseDeMano;
+    const lista = Array.isArray(cambios.equipar) ? cambios.equipar : [cambios.equipar];
+    if (lista.length > RANURAS_DE_OBJETO.length) return { error: T.ranura };
+    const propios = await objetosDeLaCuenta(usuarioId);
+    for (const cambio of lista) {
+      const { ranura, objeto, pose: nuevaPose } = (cambio ?? {}) as CambioDeRanura;
+      if (!RANURAS_DE_OBJETO.includes(ranura as RanuraDeObjeto)) return { error: T.ranura };
+      const r = ranura as RanuraDeObjeto;
+      if (objeto === null) {
+        equipo[r] = null;
+      } else {
+        if (typeof objeto !== "string") return { error: T.objeto, ranura: r };
+        const propio = propios.find((o) => o.clave === objeto);
+        if (!propio) return { error: T.noLoTienes, ranura: r };
+        if (propio.ranura !== r) return { error: T.otraRanura, ranura: r };
+        equipo[r] = objeto;
+      }
+      if (nuevaPose !== undefined) {
+        if (r !== "mano" || !POSES_DE_MANO.includes(nuevaPose as PoseDeMano)) return { error: T.pose, ranura: r };
+        pose = nuevaPose as PoseDeMano;
+      }
     }
   }
 
@@ -236,10 +249,40 @@ export async function componerRetrato(etapa: number, apariencia: Apariencia): Pr
   return imagen;
 }
 
-/** Figura frontal de un participante: solo sus capas alcanzadas y objetos equipados. */
+/** Versión de la figura de un participante: la del retrato más la compañía, que en la figura sí se dibuja. */
+export function versionDeLaFigura(huella: string, etapa: number, apariencia: Apariencia): string {
+  return `${versionDelAvatar(huella, etapa, apariencia)}.${(apariencia.compania ?? "").replace(/[^a-z0-9]/gi, "")}`;
+}
+
+/**
+ * Lo que identifica la figura de un participante (2026-12-03): su etapa, su apariencia y la versión que va en la URL
+ * (?v=) y en el ETag. Solo consulta la base y el manifiesto: no arma la imagen. null si aún no hay imágenes.
+ */
+export async function figuraDeParticipante(usuarioId: number | string): Promise<{ etapa: number; apariencia: Apariencia; version: string } | null> {
+  const [etapa, apariencia, datos] = await Promise.all([etapaDeLaCuenta(usuarioId), aparienciaDeLaCuenta(usuarioId), leerManifiesto()]);
+  if (!datos) return null;
+  return { etapa, apariencia, version: versionDeLaFigura(datos.huella, etapa, apariencia) };
+}
+
+/** Caché del servidor de figuras de participantes ya armadas, por versión (~35 KB cada una). Se expulsa la más antigua. */
+const FIGURAS_EN_MEMORIA = 100;
+const figuras = new Map<string, Buffer>();
+
+/**
+ * Figura frontal de un participante: solo sus capas alcanzadas y objetos equipados. Armarla cuesta ~0.5 s de CPU, así
+ * que se guarda por versión: la misma etapa, apariencia y render dan la misma imagen, y cualquier cambio da otra versión.
+ */
 export async function componerFiguraDeParticipante(etapa: number, apariencia: Apariencia): Promise<Buffer | null> {
   const datos = await leerManifiesto();
   if (!datos) return null;
+  const version = versionDeLaFigura(datos.huella, etapa, apariencia);
+  const guardada = figuras.get(version);
+  if (guardada) {
+    // Al usarla pasa al final: la que se expulsa es la que lleva más tiempo sin pedirse.
+    figuras.delete(version);
+    figuras.set(version, guardada);
+    return guardada;
+  }
   const capas: { input: Buffer; left?: number; top?: number }[] = [];
   const indice = ANGULOS.indexOf(0);
   for (const clave of capasDeLaFigura(apariencia, etapa, "frente")) {
@@ -262,7 +305,10 @@ export async function componerFiguraDeParticipante(etapa: number, apariencia: Ap
       capas.push({ input: await sharp(await readFile(archivo.ruta)).resize(170, 170).png().toBuffer(), left: 35, top: 590 });
     }
   }
-  return sharp({
+  const imagen = await sharp({
     create: { width: CUADRO.ancho, height: CUADRO.alto, channels: 4, background: { r: 0, g: 0, b: 0, alpha: 0 } },
   }).composite(capas).webp({ quality: 90, alphaQuality: 100 }).toBuffer();
+  if (figuras.size >= FIGURAS_EN_MEMORIA) figuras.delete(figuras.keys().next().value as string);
+  figuras.set(version, imagen);
+  return imagen;
 }

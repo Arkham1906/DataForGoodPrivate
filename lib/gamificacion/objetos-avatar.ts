@@ -1,5 +1,7 @@
 // Objetos del avatar (2026-11-29): catálogo en lib/datos/objetos-avatar.json, que db-schema copia a la tabla
 // `objetos` en cada arranque (sincronizarObjetosDelAvatar). Sin dependencias de servidor: sirve en cliente y servidor.
+// Desde el 2026-12-03 aquí solo están los de rango (visibles a propósito en la pantalla del avatar). Los de sorpresa y
+// el catálogo completo están en objetos-avatar-servidor.ts, que el cliente no debe importar (RNF-GAM-14).
 // Decisiones: claude/decisiones-avatar-unico-2026-11-28.md (reparto por rango, 5 ranuras, mascotas).
 
 import catalogo from "@/lib/datos/objetos-avatar.json";
@@ -20,10 +22,8 @@ export type ObjetoDelAvatar = {
   rango?: number;
 };
 
-export const OBJETOS_DEL_AVATAR = catalogo.objetos as ObjetoDelAvatar[];
-
-const POR_CLAVE = new Map(OBJETOS_DEL_AVATAR.map((o) => [o.clave, o]));
-export const objetoDelAvatar = (clave: string): ObjetoDelAvatar | undefined => POR_CLAVE.get(clave);
+/** Objetos de origen «rango». El catálogo completo, con los de sorpresa, solo existe en el servidor. */
+export const OBJETOS_DE_RANGO = catalogo.objetos as ObjetoDelAvatar[];
 
 /** Errores del catálogo; con alguno, la tabla se queda como estaba. */
 export function erroresDeObjetosDelAvatar(objetos: readonly ObjetoDelAvatar[], rangos = 20): string[] {
@@ -55,4 +55,4 @@ export function erroresDeObjetosDelAvatar(objetos: readonly ObjetoDelAvatar[], r
 
 /** Objeto del avatar que entrega un rango (origen «rango»), o undefined si ese rango no entrega ninguno. */
 export const objetoDeRango = (numero: number): ObjetoDelAvatar | undefined =>
-  OBJETOS_DEL_AVATAR.find((o) => o.origen === "rango" && o.rango === numero);
+  OBJETOS_DE_RANGO.find((o) => o.origen === "rango" && o.rango === numero);

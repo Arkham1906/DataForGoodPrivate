@@ -16,6 +16,7 @@ import { avisarAvanceDeCampana } from "@/lib/notificaciones/socializacion";
 import { ESTADOS_SIN_DECISION, tieneDecision } from "@/lib/aportes/decision";
 import { calificacionDesde } from "@/lib/aportes/calificacion";
 import { actualizarMisiones } from "@/lib/gamificacion/misiones";
+import { revisarRetoDelAporte } from "@/lib/gamificacion/reto-podio";
 import { recompensarAporteAceptado } from "@/lib/gamificacion/recompensas";
 import { enviarAvisos } from "@/lib/gamificacion/evaluacion";
 import { LARGO_MAXIMO_TITULO_DEL_TEXTO, normalizarFormatosDeDocumento, type TipoDeArchivo } from "@/lib/aportes/archivo";
@@ -271,6 +272,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
     // Un aporte aceptado tarde suma al periodo en que se envió (RF-GAM-41).
     if (nuevoEstado === "aceptado" && row.user_id != null) await actualizarMisiones(row.user_id, [row.submitted_at]);
+    // Reto del día: con los 3 aportes aceptados el reto queda confirmado para el podio; con uno rechazado, no (patch 14).
+    if (row.user_id != null) await revisarRetoDelAporte(row.user_id, id);
     // Aceptar es la decisión final: se quita la marca de inapropiado que pudo poner alguien antes.
     if (nuevoEstado === "aceptado") await quitarMarcaInapropiado(Number(id));
     // Si con este aporte la campaña pasó un hito de su meta, se avisa a quienes participan (en segundo plano).

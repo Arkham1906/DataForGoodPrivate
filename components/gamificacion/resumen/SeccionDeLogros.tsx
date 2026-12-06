@@ -1,5 +1,6 @@
-// Sección Logros del Resumen (2026-11-29; decisiones del 28 nov; texto «por alcanzar» a pedido del 30 nov): cuántos logros te faltan por subir, cuántos están muy cerca y
-// los tres más cerca de su siguiente nivel. La parte rayada y «a N aportes» salen solo en los que sí avanzan de uno en uno
+// Sección Logros del Resumen (2026-11-29; decisiones del 28 nov): cuántos logros conseguiste (con nivel 1 o más) de los
+// que hay, cuántos están a punto de subir y los tres más cerca de su siguiente nivel. Desde el 2026-12-03 la cifra es
+// «Logros conseguidos 7 de 14», como en el lienzo y en el orden que pidió el Dr.; antes «14 por subir · 14 en total». La parte rayada y «a N aportes» salen solo en los que sí avanzan de uno en uno
 // con un aporte y están a tres o menos (lib/gamificacion/uno-mas.ts); a los demás se les dice cuánto falta, sin marca.
 // Server Component. Datos: obtenerPantallaDeMedallas() (los mismos de la pestaña Logros).
 
@@ -12,17 +13,18 @@ const T = TEXTOS.resumen.logros;
 const nf = new Intl.NumberFormat("es-MX");
 
 export default function SeccionDeLogros({ medallas, enlace }: { medallas: PantallaDeMedallas; enlace: string | null }) {
-  // Logros que aún pueden subir: los que todavía no están en su último nivel.
-  const porSubir = medallas.medallas.filter((m) => m.nivel < m.niveles.length).length;
+  const conseguidos = medallas.medallas.filter((m) => m.nivel > 0).length;
   const tarjetas = limitarMarcas(medallas.cerca.map((m) => ({ m, aportes: aportesParaSubirLogro(m) })));
+  // «A punto de subir»: solo los marcados «a N aportes» (a 3 o menos), no cualquiera de los tres más cercanos.
+  const aPunto = tarjetas.filter((t) => t.aportes !== null).length;
 
   return (
     <FilaDelResumen
       id="resumen-logros"
       etiqueta={T.titulo}
-      cifra={nf.format(porSubir)}
-      cifraExtra={T.porSubir}
-      detalle={tarjetas.length > 0 ? `${T.aPuntoDeSubir(tarjetas.length)} · ${T.enTotal(medallas.medallas.length)}` : T.enTotal(medallas.medallas.length)}
+      cifra={nf.format(conseguidos)}
+      cifraExtra={T.deTotal(medallas.medallas.length)}
+      detalle={aPunto > 0 ? T.aPuntoDeSubir(aPunto) : undefined}
       enlace={enlace ? { texto: T.verTodos, href: enlace } : null}
     >
       {tarjetas.length === 0 ? (
