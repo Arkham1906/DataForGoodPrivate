@@ -27,7 +27,7 @@ export type TipoDePaso = "texto" | "foto" | "video" | "audio" | "documento";
 export type RecompensaDelReto =
   "por_elegir" | "entregada" | "pendiente" | "cambiada" | "perdida";
 
-/** Una misión del reto: cumplida (con su hora) o por hacer. Las por hacer van al final: la primera es «ahora». */
+/** Una misión del reto: cumplida (con su hora) o por hacer. Las por hacer van al final (3 a la vista). */
 export type PasoDelReto = {
   campanaId: string;
   campana: string;
@@ -51,7 +51,7 @@ export type RetoDeHoy = {
   fecha: string;
   estado: EstadoDelReto;
   minutos: number;
-  /** Misiones: las cumplidas y, en curso, la de ahora y la siguiente (al final). */
+  /** Misiones: las cumplidas y, en curso, las 3 por hacer (al final). */
   pasos: PasoDelReto[];
   cumplidos: number;
   /** «22:15»: hasta qué hora tendría (disponible) o tiene (en curso) en Tepic. */

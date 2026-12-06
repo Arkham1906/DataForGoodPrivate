@@ -4,7 +4,8 @@
 // Doctor y del responsable:
 //   - La persona pulsa «Empezar» cuando quiera, los 7 días. Tiene 6 horas (lib/datos/reto-del-dia.json), sin pasar de la
 //     medianoche de Tepic: solo cuenta lo de ese día. Una vez al día.
-//   - Las misiones van saliendo una tras otra («aporta una foto en X»): se ven la de ahora y la siguiente. Salen de sus
+//   - Siempre hay 3 misiones a la vista («envía una foto a X») y cualquiera se puede completar; la que se completa se
+//     sustituye por otra, sin fin (ajuste del responsable, 2026-12-06). Salen de sus
 //     subtemáticas (usuario_etiquetas) o temáticas (usuarios.intereses) cuando hay campañas de ellas; si no, de cualquiera.
 //     Nunca más de 2 misiones de una misma campaña en un reto, además de las cuotas de cada campaña. «Cambiar» da otra.
 //   - Un aporte enviado con el reloj corriendo cumple la misión por hacer de su campaña y su tipo. Al completar 3, la
@@ -295,8 +296,8 @@ export async function empezarReto(usuarioId: number): Promise<RetoDeHoy> {
   return retoDeHoy(usuarioId);
 }
 
-/** «Cambiar»: la misión de ahora se cambia por otra (no vuelve la misma). */
-export async function cambiarMision(usuarioId: number): Promise<RetoDeHoy> {
+/** «Cambiar»: la misión por hacer número `cual` (0, 1 o 2 en pantalla) se cambia por otra (no vuelve la misma). */
+export async function cambiarMision(usuarioId: number, cual = 0): Promise<RetoDeHoy> {
   const fecha = hoyEnTepic();
   const client = await pool.connect();
   try {
@@ -307,13 +308,17 @@ export async function cambiarMision(usuarioId: number): Promise<RetoDeHoy> {
       [usuarioId, fecha],
     );
     const fila = rows[0];
-    const indice = fila ? fila.pasos.findIndex((p) => !p.cumplidoEn) : -1;
+    const porHacer = fila ? fila.pasos.map((p, i) => (p.cumplidoEn ? -1 : i)).filter((i) => i >= 0) : [];
+    const indice = porHacer[Math.min(Math.max(0, Math.floor(cual)), porHacer.length - 1)] ?? -1;
     if (fila && indice >= 0) {
       const quitada = fila.pasos[indice];
+      // La nueva ocupa el mismo lugar en pantalla.
       const resto = fila.pasos.filter((_, i) => i !== indice);
-      const pasos = rellenar(await candidatos(client, usuarioId), resto, `reto:${fecha}:${usuarioId}:cambio:${Date.now()}`, quitada);
+      const relleno = rellenar(await candidatos(client, usuarioId), resto, `reto:${fecha}:${usuarioId}:cambio:${Date.now()}`, quitada);
+      const nueva = relleno.slice(resto.length);
+      const pasos = [...fila.pasos.slice(0, indice), ...nueva, ...fila.pasos.slice(indice + 1)];
       // Sin otra misión posible se queda la que había.
-      if (pasos.filter((p) => !p.cumplidoEn).length >= fila.pasos.filter((p) => !p.cumplidoEn).length) {
+      if (nueva.length > 0) {
         await client.query(`UPDATE reto_participaciones SET pasos = $2::jsonb WHERE id = $1`, [fila.id, JSON.stringify(pasos)]);
       }
     }

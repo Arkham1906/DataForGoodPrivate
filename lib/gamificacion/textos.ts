@@ -1370,8 +1370,6 @@ export const TEXTOS = {
     hasta: (hora: string) => `Hoy, hasta las ${hora}.`,
     /** Una misión: «Envía una foto a «Árboles de Tepic»». */
     mision: (tipo: string, campana: string) => `Envía ${TIPOS_DE_PASO[tipo] ?? "un dato"} a «${campana}»`,
-    ahora: "Ahora",
-    despues: "Después",
     cambiar: "Cambiar",
     cambiarAria: "Cambiar esta misión por otra",
     misiones: (cuantas: number) => (cuantas === 1 ? "misión completada" : "misiones completadas"),
