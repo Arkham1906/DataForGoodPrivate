@@ -9,7 +9,8 @@
 import { pool } from "@/lib/db";
 import { imagenDeListon, imagenDeMedalla } from "./recursos";
 import { celebracionDeBienvenida, marcarBienvenidaCelebrada } from "./bienvenida";
-import { marcoDeNivel } from "./catalogos";
+import { MEDALLAS_DEL_CATALOGO, marcoDeNivel } from "./catalogos";
+import { queMideMedalla } from "./medallas";
 import { entregarObjetosDeMisiones, leerPotenciadores } from "./inventario";
 import { nombreDelEnfoque } from "./enfoque";
 import { nombreDeRangoConEnfoque } from "./rangos";
@@ -112,6 +113,8 @@ async function medallasPendientes(usuarioId: number | string): Promise<Celebraci
       nombre: ultimo.nombre,
       mide: ultimo.mide,
       conFuego: MEDIDAS_CON_FUEGO.has(ultimo.mide ?? ""),
+      secreta: Boolean(MEDALLAS_DEL_CATALOGO.find((c) => c.clave === ultimo.clave)?.secreta),
+      descripcion: queMideMedalla(ultimo.mide),
       nivelAntes,
       nivel: ultimo.nivel,
       totalNiveles: niveles.length,

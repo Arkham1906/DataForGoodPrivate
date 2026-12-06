@@ -55,7 +55,7 @@ function Una({ m }: { m: CelebracionDeMedalla }) {
   const fuego = m.conFuego;
   const saltos = m.nivel - m.nivelAntes;
   const sube = deEnfoque(useEnfoqueDeCelebraciones(), "logroSube") ?? T.medallaEyebrow;
-  const eyebrow = fuego ? T.medallaFuego : m.nivelAntes === 0 ? T.medallaPrimera : saltos > 1 ? T.medallaSalto(saltos) : sube;
+  const eyebrow = m.secreta ? T.medallaSecreta : fuego ? T.medallaFuego : m.nivelAntes === 0 ? T.medallaPrimera : saltos > 1 ? T.medallaSalto(saltos) : sube;
   const textos = fuego ? 860 : 560;
   const unidad = M.unidad(m.mide, m.valor);
   const faltan = m.siguiente ? Math.max(0, m.siguiente.umbral - m.valor) : null;
@@ -107,13 +107,18 @@ function Una({ m }: { m: CelebracionDeMedalla }) {
             );
           })}
         </div>
-        <p className={`flex items-baseline gap-2.5 rounded-xl px-3.5 py-2.5 text-[13.5px] ${fuego ? "bg-[var(--fuego-50)] text-[var(--fuego-800)]" : "bg-brand-50 text-brand-800"}`}>
-          <strong className={`font-mono text-[22px] ${fuego ? "text-[var(--fuego-900)]" : "text-brand-950"}`}>{m.valor}</strong>
-          <span>
-            {M.valorHoy(unidad, faltan, m.siguiente?.nombre ?? null)}
-            {m.intermedios.length > 0 && ` ${T.pasastePor(m.intermedios)}`}
-          </span>
-        </p>
+        {m.secreta ? (
+          // Secreta (Primeros Pasos): qué la dio y que no se ve hasta ganarla, sin cifra.
+          <p className="rounded-xl bg-warning-50 px-3.5 py-2.5 text-[13.5px] text-warning-900">{T.medallaSecretaTexto(m.descripcion)}</p>
+        ) : (
+          <p className={`flex items-baseline gap-2.5 rounded-xl px-3.5 py-2.5 text-[13.5px] ${fuego ? "bg-[var(--fuego-50)] text-[var(--fuego-800)]" : "bg-brand-50 text-brand-800"}`}>
+            <strong className={`font-mono text-[22px] ${fuego ? "text-[var(--fuego-900)]" : "text-brand-950"}`}>{m.valor}</strong>
+            <span>
+              {M.valorHoy(unidad, faltan, m.siguiente?.nombre ?? null)}
+              {m.intermedios.length > 0 && ` ${T.pasastePor(m.intermedios)}`}
+            </span>
+          </p>
+        )}
       </div>
     </>
   );

@@ -51,6 +51,8 @@ export type MedallaDelCatalogo = {
   descripcion: string;
   /** Solo en el grupo «enfoque»: clave del enfoque con el que avanza y que la hace visible (enfoques.json). */
   enfoque?: string;
+  /** Secreta (2026-12-05, Primeros Pasos): no se muestra ni cuenta en los totales hasta alcanzar su primer nivel. */
+  secreta?: boolean;
   /** `marco`: material del marco de la ilustración; elige el listón (MARCOS_DE_MEDALLA, 2026-12-05). */
   niveles: { nombre: string; umbral: number; ilustracion?: string; marco: MarcoDeMedalla }[];
 };
@@ -167,6 +169,7 @@ export function erroresDeMedallas(medallas: MedallaDelCatalogo[]): string[] {
       errores.push(`${quien}: «mide» debe ser ${MEDIDAS_DE_MEDALLA.join(", ")}. Una medida nueva necesita su cálculo en el código.`);
     }
     if (typeof m.activa !== "boolean") errores.push(`${quien}: activa debe ser true o false.`);
+    if (m.secreta !== undefined && typeof m.secreta !== "boolean") errores.push(`${quien}: secreta debe ser true o false.`);
     if (!esTexto(m.descripcion)) errores.push(`${quien}: falta la descripción.`);
     if (m.enfoque !== undefined) {
       if (!ENFOQUES_DEL_CATALOGO.enfoques?.some((e) => e.clave === m.enfoque)) {

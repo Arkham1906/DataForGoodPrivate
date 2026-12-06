@@ -38,6 +38,11 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
       <span aria-hidden="true" className="absolute left-3 top-3 rounded-pill bg-system-100 px-2 py-0.5 font-mono text-[11.5px] font-bold text-system-700 max-md:left-2.5 max-md:top-2.5">
         {T.nivelCorto(m.nivel)}
       </span>
+      {m.secreta && (
+        <span className="absolute right-3 top-3 rounded-pill bg-warning-100 px-2 py-0.5 text-[11.5px] font-bold text-warning-800 max-md:right-2.5 max-md:top-2.5">
+          {T.secreta}
+        </span>
+      )}
       <MedallaConListon liston={listonVisible(m)} gris={m.nivel === 0} className="w-28 max-md:row-span-4 max-md:w-[72px]">
         {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
         <img src={imagenVisible(m)} alt="" width={112} height={112} className={`h-full w-full ${m.nivel === 0 ? "opacity-45 grayscale" : ""}`} />

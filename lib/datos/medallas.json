@@ -231,6 +231,18 @@
       ]
     },
     {
+      "clave": "primeros_pasos",
+      "nombre": "Primeros Pasos",
+      "grupo": "constancia",
+      "mide": "primera_semana_completa",
+      "activa": true,
+      "secreta": true,
+      "descripcion": "Secreta: se gana al completar las misiones de la primera semana dentro de sus 7 días.",
+      "niveles": [
+        { "nombre": "Huellas", "umbral": 1, "marco": "oro" }
+      ]
+    },
+    {
       "clave": "retador",
       "nombre": "Retador",
       "grupo": "constancia",

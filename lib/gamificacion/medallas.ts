@@ -25,6 +25,8 @@ export const MEDIDAS_DE_MEDALLA = [
   "tematicas_distintas",
   // Racha más larga de días seguidos con el Reto del día confirmado (lib/gamificacion/reto-racha.ts, 2026-12-04).
   "retos_seguidos",
+  // Primeros Pasos (2026-12-05, secreta): 1 si completó todas las misiones de la primera semana dentro de sus 7 días.
+  "primera_semana_completa",
   // Biblioteca Abierta (2026-12-05, SRS v1.5 tabla 4.4): campañas publicadas como datos abiertos (sqlDatosPublicados)
   // con al menos un aporte aceptado propio.
   "campanas_publicadas",
@@ -60,6 +62,7 @@ const QUE_MIDE: Record<string, string> = {
   tematicas_distintas: "Crece con cada temática distinta en la que te aceptan un aporte.",
   retos_seguidos: "Crece con tu racha más larga de días seguidos con el reto del día confirmado.",
   campanas_publicadas: "Crece con cada campaña donde te aceptaron un aporte que se publica como datos abiertos.",
+  primera_semana_completa: "Completaste todas las misiones de tu primera semana a tiempo.",
   multimedia_aceptados: "Crece con cada foto, video o audio que te aceptan.",
   textos_descritos: "Crece con cada texto o documento que te aceptan con una descripción de 120 caracteres o más.",
   campanas_pioneras: "Crece cada vez que tu aporte queda entre los 10 primeros aceptados de una campaña.",
@@ -72,7 +75,13 @@ const QUE_MIDE: Record<string, string> = {
 };
 
 /** Lo que decide si un logro se muestra: los de enfoque están ocultos hasta que la persona elige ese enfoque. */
-export type VisibilidadDeMedalla = { mide: string | null; enfoque: string | null };
+export type VisibilidadDeMedalla = {
+  mide: string | null;
+  enfoque: string | null;
+  /** Secreta (criterio->>'secreta'): oculta mientras `nivel_actual` (el registrado) sea 0. */
+  secreta?: boolean | null;
+  nivel_actual?: number;
+};
 
 /**
  * Logros de enfoque (decisiones del 26 nov, «easter egg»): el de un enfoque aparece cuando la persona lo elige por
@@ -80,6 +89,8 @@ export type VisibilidadDeMedalla = { mide: string | null; enfoque: string | null
  * tienen logro. Los demás se ven siempre. `elegidos`: enfoques que la persona ha tenido alguna vez.
  */
 export function medallaVisible(m: VisibilidadDeMedalla, elegidos: ReadonlySet<string>, enfoquesConLogro: ReadonlySet<string>): boolean {
+  // Secretas (2026-12-05): ni en la pantalla, ni en los totales, ni en «Más cerca de subir» hasta ganarlas.
+  if (m.secreta && !(m.nivel_actual && m.nivel_actual > 0)) return false;
   if (m.enfoque) return elegidos.has(m.enfoque);
   if (m.mide === "logros_de_enfoque") return enfoquesConLogro.size > 0 && [...enfoquesConLogro].every((e) => elegidos.has(e));
   return true;
@@ -197,6 +208,8 @@ export type MedallaEnPantalla = {
   nombre: string;
   grupo: GrupoDeMedalla;
   mide: string | null;
+  /** Secreta ya ganada (solo llegan así): la tarjeta lleva la etiqueta «Secreta». */
+  secreta: boolean;
   queMide: string;
   valor: number;
   nivel: number;

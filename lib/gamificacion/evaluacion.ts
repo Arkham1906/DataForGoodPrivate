@@ -75,6 +75,15 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
     [usuarioId],
   );
 
+  // Primeros Pasos (secreta): todas las misiones de la primera semana completadas dentro de su periodo de 7 días.
+  const primeraSemanaR = await client.query<{ n: number }>(
+    `SELECT (COUNT(*) > 0 AND COUNT(*) FILTER (WHERE i.completada_en IS NOT NULL AND i.completada_en <= i.periodo_fin)
+              >= (SELECT COUNT(*) FROM misiones WHERE periodicidad = 'inicio' AND activa))::int AS n
+       FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
+      WHERE i.usuario_id = $1 AND m.periodicidad = 'inicio'`,
+    [usuarioId],
+  );
+
   const retos = await rachaDeRetos(client, Number(usuarioId));
   const enfoque = ENFOQUE_ACTIVO ? await valoresDeEnfoque(client, usuarioId) : VALORES_SIN_ENFOQUE;
   const porTipo = await valoresPorTipoDeAporte(client, usuarioId);
@@ -94,6 +103,7 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
     aportes_en_potenciador: potenciadorR.rows[0]?.n ?? 0,
     retos_seguidos: retos.maxima,
     campanas_publicadas: publicadasR.rows[0]?.n ?? 0,
+    primera_semana_completa: primeraSemanaR.rows[0]?.n ?? 0,
     aceptados_consecutivos: mayorSecuenciaSinRechazo(decisionesR.rows.map((d) => d.status)),
     ...porTipo,
     ...enfoque,

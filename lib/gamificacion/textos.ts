@@ -49,6 +49,7 @@ const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
   aportes_en_potenciador: ["aporte en un potenciador", "aportes en un potenciador"],
   tematicas_distintas: ["temática distinta", "temáticas distintas"],
   campanas_publicadas: ["campaña publicada como datos abiertos", "campañas publicadas como datos abiertos"],
+  primera_semana_completa: ["primera semana completa", "primeras semanas completas"],
   multimedia_aceptados: ["foto, video o audio aceptado", "fotos, videos o audios aceptados"],
   textos_descritos: ["texto o documento bien descrito", "textos o documentos bien descritos"],
   campanas_pioneras: ["campaña pionera", "campañas pioneras"],
@@ -761,6 +762,8 @@ export const TEXTOS = {
     resumenDeGrupo: (con: number, total: number) => `${n(con)} de ${n(total)} conseguidas`,
 
     sinNivel: "Por conseguir",
+    /** Etiqueta de las medallas secretas ya ganadas (2026-12-05, Primeros Pasos). */
+    secreta: "Secreta",
     /** Esquina superior izquierda de cada tarjeta (2026-11-30). */
     nivelCorto: (nivel: number) => `Nivel ${n(nivel)}`,
     /** «Arbusto · nivel 3 de 5»; si el nivel no tiene nombre propio («Nivel 3»), solo «Nivel 3 de 5». */
@@ -836,6 +839,34 @@ export const TEXTOS = {
     franja: (bonificacion: number) => `Semana de bienvenida · +${pct(bonificacion)} de EXP`,
     franjaDetalle: (quedan: number, completadas: number, total: number) =>
       `${plural(quedan, "Queda", "Quedan")} ${n(quedan)} ${plural(quedan, "día", "días")}. ${n(completadas)} de ${n(total)} misiones completadas.`,
+  },
+
+  /** Guía de la primera semana (2026-12-05; lienzo «9. Semana de bienvenida», tableros D y E). */
+  guia: {
+    porQue: {
+      i_guarda_campana: "Las campañas que guardas quedan a mano en Explorar, en Favoritas.",
+      i_inscripcion: "Elige una campaña para aportar en ella.",
+      i_primer_aporte: "Tu primer aporte te sube al rango 2, sin esperar la revisión.",
+      i_primer_aceptado: "Quien revisa le pone de 1 a 5 estrellas: más estrellas, más EXP.",
+      i_dos_dias: "Aportar en días distintos enciende tu racha.",
+    } as Record<string, string>,
+    paraTi: "Ver campañas para ti",
+    explorar: "Explorar campañas",
+    verCampana: (nombre: string) => `Ver «${nombre}»`,
+    aportarA: (nombre: string) => `Aportar a «${nombre}»`,
+    aportar: "Aportar",
+    misAportes: "Ver mis aportes",
+    racha: "Ver mi racha",
+    resumen: (completadas: number, total: number, exp: number, expTotal: number) =>
+      `${n(completadas)} de ${n(total)} pasos · ${n(exp)} de ${n(expTotal)} EXP`,
+    paso: (numero: number, total: number) => `Paso ${n(numero)} de ${n(total)}`,
+    pasoCorto: (numero: number) => `Paso ${n(numero)}`,
+    completada: "Completada",
+    avance: (progreso: number, objetivo: number) => `${n(progreso)} de ${n(objetivo)}`,
+    completaTitulo: "Completaste tu primera semana",
+    completaDetalle: (total: number, exp: number) => `${n(total)} de ${n(total)} pasos · ${n(exp)} EXP`,
+    completaBono: (bonificacion: number, fin: string) => `Tus aportes valen +${pct(bonificacion)} hasta ${fin}.`,
+    medallaAlt: "Medalla Primeros Pasos",
   },
 
   misionesDeInicio: {
@@ -1239,6 +1270,8 @@ export const TEXTOS = {
 
     medallaEyebrow: "¡Subiste de nivel en una medalla!",
     medallaPrimera: "¡Nueva medalla!",
+    medallaSecreta: "¡Medalla secreta!",
+    medallaSecretaTexto: (queLaDio: string) => `${queLaDio} Esta medalla no aparece en la lista hasta que alguien la gana.`,
     medallaSalto: (cuantos: number) => `¡Subiste ${n(cuantos)} niveles de una vez!`,
     medallaFuego: "¡Tu racha hizo crecer una medalla!",
     medallasEyebrow: "¡Nuevas medallas!",

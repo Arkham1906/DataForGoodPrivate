@@ -48,6 +48,10 @@ export type CelebracionDeMedalla = {
   mide: string | null;
   /** Medallas que miden la racha (Llama Constante): su celebración lleva fuego. */
   conFuego: boolean;
+  /** Medalla secreta (2026-12-05, Primeros Pasos): la celebración la anuncia como tal. */
+  secreta: boolean;
+  /** Lo que mide, en una frase («Completaste todas las misiones…»), para las secretas. */
+  descripcion: string;
   /** Nivel antes de los pendientes; 0 si es su primer nivel. */
   nivelAntes: number;
   nivel: number;

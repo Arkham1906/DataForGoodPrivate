@@ -7,6 +7,7 @@ import { pool } from "@/lib/db";
 import { leerParametros } from "./parametros";
 import { MISIONES_DEL_CATALOGO } from "./catalogos";
 import type { CelebracionDeBienvenida, SemanaDeBienvenida } from "./bienvenida-tipos";
+import { posicionEnLaGuia } from "./guia-tipos";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -55,7 +56,9 @@ export async function obtenerSemanaDeBienvenida(usuarioId: number | string): Pro
 export async function celebracionDeBienvenida(usuarioId: number | string): Promise<CelebracionDeBienvenida | null> {
   const semana = await leer(usuarioId);
   if (!semana || semana.celebrada) return null;
-  const misiones = MISIONES_DEL_CATALOGO.filter((m) => m.periodicidad === "inicio" && m.activa).map((m) => ({
+  const misiones = MISIONES_DEL_CATALOGO.filter((m) => m.periodicidad === "inicio" && m.activa)
+    .sort((a, b) => posicionEnLaGuia(a.clave) - posicionEnLaGuia(b.clave))
+    .map((m) => ({
     clave: m.clave,
     nombre: m.nombre,
     exp: m.recompensa && "cantidad" in m.recompensa ? m.recompensa.cantidad : 0,

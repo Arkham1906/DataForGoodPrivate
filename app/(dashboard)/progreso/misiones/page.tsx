@@ -4,6 +4,8 @@
 // Server Component. Acceso: sesión de usuario. Datos: obtenerMisiones() (lib/gamificacion/misiones.ts) y
 // obtenerResumenDeProgreso(). Solo muestra: el avance se calcula al enviar, aceptar o guardar.
 
+import GuiaDePrimeraSemana from "@/components/gamificacion/bienvenida/GuiaDePrimeraSemana";
+import { obtenerGuia } from "@/lib/gamificacion/guia-primera-semana";
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
 import Ayuda from "@/components/gamificacion/Ayuda";
@@ -35,6 +37,7 @@ export default async function MisionesPage() {
   }
 
   const deInicio = datos.inicio.misiones.length > 0;
+  const guia = deInicio ? await obtenerGuia(usuario.id, datos.inicio) : null;
   // Cuándo cambian y las difíciles van en los íconos de información de cada grupo.
   const comoCuentan = [...T.comoCuentan, ...(deInicio ? [TEXTOS.misionesDeInicio.comoCuentan] : [])];
   // Lo que pide completar el rango actual (presentación del 2026-11-22, lib/gamificacion/rangos.ts).
@@ -61,14 +64,18 @@ export default async function MisionesPage() {
         }
       />
 
-      {deInicio && (
-        <GrupoDeMisiones
-          id="misiones-inicio"
-          titulo={TEXTOS.misionesDeInicio.titulo}
-          grupo={datos.inicio}
-          etiquetaDelPlazo={TEXTOS.misionesDeInicio.plazo}
-        />
-      )}
+      {/* Primera semana como guía de 5 pasos (2026-12-05); si la guía falla, la lista de siempre. */}
+      {deInicio &&
+        (guia ? (
+          <GuiaDePrimeraSemana guia={guia} />
+        ) : (
+          <GrupoDeMisiones
+            id="misiones-inicio"
+            titulo={TEXTOS.misionesDeInicio.titulo}
+            grupo={datos.inicio}
+            etiquetaDelPlazo={TEXTOS.misionesDeInicio.plazo}
+          />
+        ))}
 
       <div className="grid gap-5 lg:grid-cols-2">
         <GrupoDeMisiones id="misiones-diarias" titulo={T.diarias} grupo={datos.diarias} ayuda={<Ayuda concepto="cambioDeMisiones" />} />
