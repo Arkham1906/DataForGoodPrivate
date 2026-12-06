@@ -177,7 +177,7 @@ async function subirRangosHasta(usuarioId: number, destino: number): Promise<str
   await notificar({
     usuarioId,
     tipo: "rango_ascenso",
-    titulo: "Subiste de rango",
+    titulo: TEXTOS.avisos.rangoTitulo,
     mensaje: TEXTOS.avisos.rango(final.numero, final.nombre),
     enlace: rutaDePantalla("trayectoria") ?? "/progreso",
     metadata: { rango: final.numero, rangos: rangos.map((r) => r.numero) },

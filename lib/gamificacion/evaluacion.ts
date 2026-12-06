@@ -313,7 +313,7 @@ async function evaluarRango(client: Consultor, usuarioId: number | string): Prom
     {
       usuarioId,
       tipo: "rango_ascenso",
-      titulo: "Subiste de rango",
+      titulo: TEXTOS.avisos.rangoTitulo,
       mensaje,
       enlace: rutaDePantalla("trayectoria") ?? "/progreso/trayectoria",
       metadata: { rango: final.numero, rangos: alcanzados.map((r) => r.numero) },

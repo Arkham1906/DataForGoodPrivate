@@ -9,15 +9,14 @@ import { DIAS_PARA_NOTIFICACION_VIEJA, type Notificacion, type PaginaDeNotificac
 import { enviarPush } from "./push";
 import { publicarAviso } from "@/lib/en-vivo";
 import { sqlSinResponsableDeReportes } from "@/lib/reportes/alcance";
+import { grupoDeAviso, leerAvisosDeProgreso } from "@/lib/usuarios/preferencias-opciones";
 
 /** Avisos que se apagan con la preferencia "Aportes" (usuario_preferencias.avisos_aportes). */
 const TIPOS_DE_APORTES: ReadonlySet<TipoDeNotificacion> = new Set([
   "aporte_aceptado",
   "aporte_rechazado",
   "aporte_restituido",
-  "racha_interrumpida",
-  "racha_en_riesgo",
-  "racha_por_empezar",
+  // Los de racha pasaron a «Avisos de tu progreso → Racha» (2026-12-06, RF-GAM-61): ver grupoDeAviso.
   "datos_publicados_aporte",
 ]);
 
@@ -69,14 +68,18 @@ export type NuevaNotificacion = {
 export async function notificar(n: NuevaNotificacion): Promise<void> {
   try {
     // Preferencias de /cuenta: "Notificaciones" apagado no deja pasar nada salvo las esenciales;
-    // "Aportes" apagado, no se avisa del estado de sus aportes.
+    // "Aportes" apagado, no se avisa del estado de sus aportes; y cada grupo de «Avisos de tu progreso» apaga los suyos
+    // (RF-GAM-61, 2026-12-06).
     if (!NOTIFICACIONES_ESENCIALES.has(n.tipo)) {
-      const { rows } = await pool.query<{ todas: boolean; aportes: boolean }>(
-        `SELECT notificaciones_activas AS todas, avisos_aportes AS aportes FROM usuario_preferencias WHERE usuario_id = $1`,
+      const { rows } = await pool.query<{ todas: boolean; aportes: boolean; progreso: unknown }>(
+        `SELECT notificaciones_activas AS todas, avisos_aportes AS aportes, avisos_gamificacion AS progreso
+           FROM usuario_preferencias WHERE usuario_id = $1`,
         [n.usuarioId],
       );
       if (rows[0] && !rows[0].todas) return;
       if (rows[0] && TIPOS_DE_APORTES.has(n.tipo) && !rows[0].aportes) return;
+      const grupo = grupoDeAviso(n.tipo);
+      if (rows[0] && grupo && !leerAvisosDeProgreso(rows[0].progreso)[grupo]) return;
     }
     const { rows } = await pool.query<{ id: number }>(
       `INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, campana_id, metadata)

@@ -380,8 +380,8 @@ export async function actualizarMisiones(
     await notificar({
       usuarioId: Number(usuarioId),
       tipo: "mision_completada",
-      titulo: "Misión completada",
-      mensaje: texto ? `${nombre}: ${TEXTOS.misiones.ganaste(texto)}.` : `${nombre}. Suma a lo que piden los rangos.`,
+      titulo: TEXTOS.avisos.misionCompletadaTitulo,
+      mensaje: texto ? `${nombre}: ${TEXTOS.misiones.ganaste(texto)}.` : TEXTOS.avisos.misionSinRecompensa(nombre),
       enlace: "/progreso/misiones",
     });
   }

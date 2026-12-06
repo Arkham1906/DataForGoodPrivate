@@ -7,6 +7,8 @@
 // Arriba de todo (desde el 2026-10-20, a pedido del usuario; antes iba al final), el interruptor
 // general "Notificaciones" (2026-10-19; antes ahí estaba "Privacidad", sin función): apagado, no
 // llega ninguna notificación salvo las de la cuenta, y las cuatro de abajo se ven atenuadas.
+// Debajo de las cuatro, «Avisos de tu progreso» (2026-12-06, RF-GAM-61): un interruptor por tipo de aviso de
+// gamificación (rangos, medallas, misiones, racha, Reto del día, objetos), con el mismo botón y bajo el general.
 // Al final, "Usar mi ubicación" (2026-11-04, ./UbicacionEnPreferencias) y "Aparecer en la clasificación" (RF-GAM-95,
 // ./AparecerEnLideres): se guardan al momento y no dependen del interruptor general. Con ?abrir=preferencias en la
 // dirección, la ventana se abre sola (lo usa el aviso de Líderes para quien se ocultó).
@@ -19,6 +21,8 @@ import UbicacionEnPreferencias from "./UbicacionEnPreferencias";
 import AparecerEnLideres from "./AparecerEnLideres";
 import MostrarMisDestacados from "./MostrarMisDestacados";
 import {
+  AVISOS_DE_PROGRESO,
+  type AvisosDeProgreso,
   OPCIONES_DE_PREFERENCIAS,
   PREFERENCIA_GENERAL,
   type Preferencias,
@@ -29,6 +33,7 @@ import { claseDeVentana } from "@/components/ui/ventana-emergente";
 export default function PreferenciasDeComunicacion({
   usuarioId,
   iniciales,
+  avisosDeProgreso,
   zona,
   apareceEnLideres,
   mostrarDestacados,
@@ -36,6 +41,8 @@ export default function PreferenciasDeComunicacion({
 }: {
   usuarioId: string | number;
   iniciales: Preferencias;
+  /** «Avisos de tu progreso» (usuario_preferencias.avisos_gamificacion). */
+  avisosDeProgreso: AvisosDeProgreso;
   zona: ZonaDetectada | null;
   apareceEnLideres: boolean;
   /** «Mostrar mis aportes destacados en las campañas» (lib/aportes/destacados.ts). */
@@ -49,15 +56,20 @@ export default function PreferenciasDeComunicacion({
   }, []);
   const [valores, setValores] = useState<Preferencias>(iniciales);
   const [guardadas, setGuardadas] = useState<Preferencias>(iniciales);
+  const [avisos, setAvisos] = useState<AvisosDeProgreso>(avisosDeProgreso);
+  const [avisosGuardados, setAvisosGuardados] = useState<AvisosDeProgreso>(avisosDeProgreso);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const generalActiva = valores.notificaciones;
-  const hayCambios = TODAS_LAS_PREFERENCIAS.some(({ clave }) => valores[clave] !== guardadas[clave]);
+  const avisosCambiados = AVISOS_DE_PROGRESO.filter(({ clave }) => avisos[clave] !== avisosGuardados[clave]);
+  const hayCambios =
+    TODAS_LAS_PREFERENCIAS.some(({ clave }) => valores[clave] !== guardadas[clave]) || avisosCambiados.length > 0;
 
   function cerrar() {
     if (guardando) return;
     setValores(guardadas);
+    setAvisos(avisosGuardados);
     setError(null);
     dialogo.current?.close();
   }
@@ -70,11 +82,14 @@ export default function PreferenciasDeComunicacion({
 
   async function guardar() {
     if (!hayCambios || guardando) return;
-    const cambios = Object.fromEntries(
+    const cambios: Record<string, unknown> = Object.fromEntries(
       TODAS_LAS_PREFERENCIAS
         .filter(({ clave }) => valores[clave] !== guardadas[clave])
         .map(({ clave }) => [clave, valores[clave]]),
     );
+    if (avisosCambiados.length > 0) {
+      cambios.avisosDeProgreso = Object.fromEntries(avisosCambiados.map(({ clave }) => [clave, avisos[clave]]));
+    }
     setGuardando(true);
     setError(null);
     try {
@@ -88,6 +103,7 @@ export default function PreferenciasDeComunicacion({
         throw new Error(payload.error ?? "No se pudieron guardar las preferencias.");
       }
       setGuardadas(valores);
+      setAvisosGuardados(avisos);
     } catch (causa) {
       setError(causa instanceof Error ? causa.message : "No se pudieron guardar las preferencias.");
     } finally {
@@ -182,6 +198,49 @@ export default function PreferenciasDeComunicacion({
                 );
               })}
             </div>
+
+            <section
+              aria-labelledby="pref-progreso"
+              className={`mt-3 rounded border border-system-300 bg-white p-4 transition-opacity ${generalActiva ? "" : "opacity-50"}`}
+            >
+              <p id="pref-progreso" className="text-base font-semibold text-system-900">
+                Avisos de tu progreso
+              </p>
+              <p className="text-[14px] text-system-600">Elige de qué parte de tu progreso quieres que te avisemos.</p>
+              <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
+                {AVISOS_DE_PROGRESO.map((aviso) => {
+                  const activo = avisos[aviso.clave];
+                  const etiqueta = `pref-progreso-${aviso.clave}`;
+                  return (
+                    <li key={aviso.clave} className="flex items-start justify-between gap-3 border-t border-system-200 py-2.5">
+                      <div className="min-w-0">
+                        <span id={etiqueta} className="text-[14.5px] font-semibold text-system-900">
+                          {aviso.titulo}
+                        </span>
+                        <p id={`${etiqueta}-detalle`} className="text-[13px] text-system-600">
+                          {aviso.detalle}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={activo}
+                        aria-labelledby={etiqueta}
+                        aria-describedby={`${etiqueta}-detalle`}
+                        disabled={guardando || !generalActiva}
+                        onClick={() => {
+                          setAvisos((actuales) => ({ ...actuales, [aviso.clave]: !actuales[aviso.clave] }));
+                          setError(null);
+                        }}
+                        className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-60 ${activo ? "bg-success-700" : "bg-system-300"}`}
+                      >
+                        <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${activo ? "left-[18px]" : "left-0.5"}`} />
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
 
             <UbicacionEnPreferencias zonaInicial={zona} />
             <AparecerEnLideres inicial={apareceEnLideres} />

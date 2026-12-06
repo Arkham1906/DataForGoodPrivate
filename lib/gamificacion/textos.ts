@@ -221,6 +221,11 @@ export const TEXTOS = {
 
   /** Avisos (notificaciones) del módulo. */
   avisos: {
+    /** Títulos de los avisos que aún vivían en el código (RA-GAM-35, 2026-12-06). */
+    rangoTitulo: "Subiste de rango",
+    misionCompletadaTitulo: "Misión completada",
+    /** «Envía un aporte de foto. Suma a lo que piden los rangos.» (misión sin recompensa propia). */
+    misionSinRecompensa: (nombre: string) => `${nombre}. Suma a lo que piden los rangos.`,
     rango: (numero: number, nombre: string) => `Alcanzaste el rango ${n(numero)}, ${nombre}.`,
     rangos: (cuantos: number, numero: number, nombre: string) =>
       `Subiste ${n(cuantos)} rangos de una vez y llegaste al ${n(numero)}, ${nombre}.`,
