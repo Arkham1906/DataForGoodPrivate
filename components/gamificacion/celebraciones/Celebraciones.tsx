@@ -37,6 +37,7 @@ import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
   EVENTO_CELEBRAR_RACHA,
   type CambioDeRacha,
+  type CelebracionDeBienvenida as DatosDeBienvenida,
   type CelebracionDeMedalla,
   type CelebracionDeRango as DatosDeRango,
   type CelebracionesPendientes,
@@ -46,6 +47,7 @@ import {
   type SorpresaNueva,
 } from "@/lib/gamificacion/celebraciones-tipos";
 import type { CelebracionDelReto as DatosDelReto } from "@/lib/gamificacion/reto-tipos";
+import CelebracionDeBienvenida from "./CelebracionDeBienvenida";
 import CelebracionDeRacha from "./CelebracionDeRacha";
 import CelebracionDeRango from "./CelebracionDeRango";
 import CelebracionDeAvatar, { type DatosDeAvatar } from "./CelebracionDeAvatar";
@@ -60,6 +62,7 @@ import { EnfoqueDeCelebraciones } from "./enfoque-de-celebraciones";
 const T = TEXTOS.celebraciones;
 
 type Paso =
+  | { clave: string; tipo: "bienvenida"; bienvenida: DatosDeBienvenida }
   | { clave: string; tipo: "racha"; racha: CambioDeRacha }
   | { clave: string; tipo: "rango"; rango: DatosDeRango }
   | { clave: string; tipo: "avatar"; avatar: DatosDeAvatar }
@@ -79,14 +82,16 @@ function marcarVistas(pasos: Paso[]) {
   const objetos = pasos.flatMap((p) => (p.tipo === "ganado" ? [p.ganado.instanciaId] : p.tipo === "sorpresa" ? [p.sorpresa.instanciaId] : []));
   const apariciones = pasos.flatMap((p) => (p.tipo === "sorpresaNueva" ? [p.nueva.instanciaId] : []));
   const reto = pasos.flatMap((p) => (p.tipo === "reto" ? [{ fecha: p.reto.fecha, momento: p.reto.momento }] : []));
-  if (rangos.length === 0 && medallas.length === 0 && objetos.length === 0 && apariciones.length === 0 && reto.length === 0) return;
+  const bienvenida = pasos.some((p) => p.tipo === "bienvenida");
+  if (!bienvenida && rangos.length === 0 && medallas.length === 0 && objetos.length === 0 && apariciones.length === 0 && reto.length === 0) return;
   // keepalive: el enlace «Ver tu trayectoria» navega en seguida.
-  void fetch(RUTA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rangos, medallas, objetos, apariciones, reto }), keepalive: true }).catch(() => {});
+  void fetch(RUTA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bienvenida, rangos, medallas, objetos, apariciones, reto }), keepalive: true }).catch(() => {});
 }
 
 function textoDeSiguiente(paso: Paso | undefined): string | null {
   if (!paso) return null;
   if (paso.tipo === "racha") return T.siguiente.racha;
+  if (paso.tipo === "bienvenida") return T.siguiente.bienvenida;
   if (paso.tipo === "reto") return T.siguiente.reto;
   if (paso.tipo === "objeto" || paso.tipo === "ganado" || paso.tipo === "sorpresa" || paso.tipo === "sorpresaNueva") return T.siguiente.objeto;
   if (paso.tipo === "avatar") return T.siguiente.avatar;
@@ -95,6 +100,7 @@ function textoDeSiguiente(paso: Paso | undefined): string | null {
 
 const MARCO = "celebracion m-0 max-h-none max-w-none border-0 p-0 overflow-y-auto";
 const CLASE_DE_VENTANA: Record<Paso["tipo"], string> = {
+  bienvenida: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[520px] sm:rounded-2xl`,
   rango: `${MARCO} fixed inset-0 h-dvh w-full bg-brand-950 text-white`,
   avatar: `${MARCO} fixed inset-0 h-dvh w-full bg-brand-950 text-white`,
   racha: `${MARCO} fixed inset-0 h-dvh w-full bg-[var(--fuego-50)] text-system-900`,
@@ -185,6 +191,11 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
       const nuevos: Paso[] = [];
       const libres = (prefijo: string, ids: number[]) => ids.every((id) => !enCola.current.has(`${prefijo}${id}`));
       const reservar = (prefijo: string, ids: number[]) => ids.forEach((id) => enCola.current.add(`${prefijo}${id}`));
+      // La semana de bienvenida abre la cola (2026-12-05).
+      if (pendientes.bienvenida && !enCola.current.has("bienvenida")) {
+        enCola.current.add("bienvenida");
+        nuevos.push({ clave: "bienvenida", tipo: "bienvenida", bienvenida: pendientes.bienvenida });
+      }
       const { rango } = pendientes;
       if (rango && libres("r", rango.ids)) {
         reservar("r", rango.ids);
@@ -309,6 +320,7 @@ export default function Celebraciones({ enfoque = null }: { enfoque?: string | n
   return (
     <EnfoqueDeCelebraciones.Provider value={enfoque}>
       <Ventana key={actual.clave} clave={actual.clave} tipo={actual.tipo} alMostrarse={alMostrarse} alEscapar={alCerrar}>
+        {actual.tipo === "bienvenida" && <CelebracionDeBienvenida datos={actual.bienvenida} paso={paso} alSiguiente={alSiguiente} />}
         {actual.tipo === "racha" && <CelebracionDeRacha racha={actual.racha} {...comunes} />}
         {actual.tipo === "rango" && <CelebracionDeRango rango={actual.rango} {...comunes} />}
         {actual.tipo === "avatar" && <CelebracionDeAvatar datos={actual.avatar} {...comunes} />}

@@ -11,6 +11,9 @@
 // al decidir (POST con `objeto`); cerrarla la deja para la siguiente visita (lib/gamificacion/inventario.ts).
 
 import type { ObjetoDeMision } from "./misiones-reglas";
+import type { CelebracionDeBienvenida } from "./bienvenida-tipos";
+
+export type { CelebracionDeBienvenida };
 import type { CelebracionDelReto, RetoVisto } from "./reto-tipos";
 
 /** Lo que trae un ascenso (rango_ascensos.recompensas, que escribe evaluacion.ts). */
@@ -130,6 +133,8 @@ export type SorpresaNueva = {
 };
 
 export type CelebracionesPendientes = {
+  /** Semana de bienvenida (2026-12-05, RF-GAM-106): una sola vez, la primera de la cola. */
+  bienvenida: CelebracionDeBienvenida | null;
   rango: CelebracionDeRango | null;
   medallas: CelebracionDeMedalla[];
   /** Objetos entregados por celebrar; van después de rango y medallas. */
@@ -173,4 +178,4 @@ export type CambioDeRacha = {
 export const EVENTO_CELEBRAR_RACHA = "dataforgood:celebrar-racha";
 
 /** Lo que se envía a POST /api/progreso/celebraciones para marcar vistas. */
-export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };
+export type CelebracionesVistas = { bienvenida?: boolean; rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };

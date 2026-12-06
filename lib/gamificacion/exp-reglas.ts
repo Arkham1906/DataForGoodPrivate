@@ -15,6 +15,12 @@ export type ParametrosDeGamificacion = {
   potenciador: { bonificacion: number; duracionMinutos: number; enEspera: number };
   factorMaximo: number;
   bonoCuota: { porcentaje: number; minimo: number; maximo: number; cuotaMinima: number };
+  /**
+   * Semana de bienvenida (RF-GAM-106; desde la versión 3, 2026-12-05): bonificación para los aportes enviados en los
+   * primeros `dias` días desde el primer inicio de sesión. Se suma a la del potenciador (decisión del 5 dic, cambia
+   * RN-GAM-46). Ausente en las versiones 1 y 2: sin bonificación.
+   */
+  bienvenida?: { bonificacion: number; dias: number };
 };
 
 /** Versión 2 (SRS v1.2, tablas 4.1 y 4.2a): sustituye a la v1, que usaba tres calidades con nombre. */
@@ -26,6 +32,12 @@ export const PARAMETROS_GAMIFICACION_V2: ParametrosDeGamificacion = {
   bonoCuota: { porcentaje: 25, minimo: 10, maximo: 150, cuotaMinima: 3 },
 };
 
+/** Versión 3 (2026-12-05): la v2 más la semana de bienvenida (+0.5 durante 7 días). */
+export const PARAMETROS_GAMIFICACION_V3: ParametrosDeGamificacion = {
+  ...PARAMETROS_GAMIFICACION_V2,
+  bienvenida: { bonificacion: 0.5, dias: 7 },
+};
+
 /** Al entero más cercano, con las mitades hacia arriba (RF-GAM-03). Quita el ruido de coma flotante (52.4999… → 52.5). */
 export function redondearExp(valor: number): number {
   return Math.floor(Number(valor.toFixed(6)) + 0.5);
@@ -35,13 +47,15 @@ export type CalculoDeExp = {
   base: number;
   multCalidad: number;
   bonificacionPotenciador: number;
+  bonificacionBienvenida: number;
   factor: number;
   exp: number;
 };
 
 /**
- * EXP = redondeo(base × multiplicador de calificación × factor), con factor = 1 + bonificación del potenciador, tope
- * `factorMaximo` (RF-GAM-03). Un tipo sin EXP base en los parámetros da 0.
+ * EXP = redondeo(base × multiplicador de calificación × factor), con factor = 1 + bonificación del potenciador +
+ * bonificación de la semana de bienvenida, tope `factorMaximo` (RF-GAM-03, 106). Las dos bonificaciones se suman
+ * (decisión del 2026-12-05; el SRS v1.5 aplicaba la mayor). Un tipo sin EXP base en los parámetros da 0.
  * Desde el 2026-11-28 el multiplicador de campaña ya no entra al factor: se retiraron las campañas especiales
  * (SRS v1.5, RA-GAM-05 y RA-GAM-33). Los movimientos que ya lo llevan conservan su `mult_campana`.
  */
@@ -51,14 +65,17 @@ export function calcularExpDeAporte(
     calificacion: CalificacionDeAporte;
     /** Bonificación del potenciador vigente al enviar; 0 si no hay (RF-GAM-36). */
     bonificacionPotenciador: number;
+    /** Bonificación de la semana de bienvenida si el aporte se envió dentro de ella; 0 si no (RF-GAM-106). */
+    bonificacionBienvenida?: number;
   },
   parametros: ParametrosDeGamificacion,
 ): CalculoDeExp {
   const base = parametros.expBase[entrada.tipo as TipoDeAporte] ?? 0;
   const multCalidad = parametros.multiplicadorCalificacion[String(entrada.calificacion) as "1"] ?? 1;
   const bonificacionPotenciador = Math.max(0, entrada.bonificacionPotenciador);
-  const factor = Math.min(parametros.factorMaximo, 1 + bonificacionPotenciador);
-  return { base, multCalidad, bonificacionPotenciador, factor, exp: redondearExp(base * multCalidad * factor) };
+  const bonificacionBienvenida = Math.max(0, entrada.bonificacionBienvenida ?? 0);
+  const factor = Math.min(parametros.factorMaximo, 1 + bonificacionPotenciador + bonificacionBienvenida);
+  return { base, multCalidad, bonificacionPotenciador, bonificacionBienvenida, factor, exp: redondearExp(base * multCalidad * factor) };
 }
 
 /**

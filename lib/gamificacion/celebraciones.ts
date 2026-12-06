@@ -8,6 +8,7 @@
 
 import { pool } from "@/lib/db";
 import { imagenDeListon, imagenDeMedalla } from "./recursos";
+import { celebracionDeBienvenida, marcarBienvenidaCelebrada } from "./bienvenida";
 import { marcoDeNivel } from "./catalogos";
 import { entregarObjetosDeMisiones, leerPotenciadores } from "./inventario";
 import { nombreDelEnfoque } from "./enfoque";
@@ -250,7 +251,8 @@ async function sorpresasNuevas(usuarioId: number | string): Promise<SorpresaNuev
 export async function obtenerCelebracionesPendientes(usuarioId: number | string): Promise<CelebracionesPendientes> {
   try {
     const objetos = await entregarObjetosDeMisiones(usuarioId, { presente: true });
-    const [rango, medallas, ganados, sorpresas, nuevas, reto] = await Promise.all([
+    const [bienvenida, rango, medallas, ganados, sorpresas, nuevas, reto] = await Promise.all([
+      celebracionDeBienvenida(usuarioId),
       rangoPendiente(usuarioId),
       medallasPendientes(usuarioId),
       objetosGanados(usuarioId),
@@ -258,15 +260,16 @@ export async function obtenerCelebracionesPendientes(usuarioId: number | string)
       sorpresasNuevas(usuarioId),
       celebracionesDelReto(Number(usuarioId)),
     ]);
-    return { rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto };
+    return { bienvenida, rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto };
   } catch (error) {
     console.error(`Error leyendo las celebraciones pendientes del usuario ${usuarioId}`, error);
-    return { rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], reto: [] };
+    return { bienvenida: null, rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], reto: [] };
   }
 }
 
 /** Marca vistas las celebraciones cerradas. Solo las de la persona y solo las que seguían pendientes. */
 export async function marcarCelebracionesVistas(usuarioId: number | string, vistas: CelebracionesVistas): Promise<void> {
+  if (vistas.bienvenida) await marcarBienvenidaCelebrada(usuarioId);
   if (vistas.rangos.length > 0) {
     await pool.query(
       `UPDATE rango_ascensos SET celebracion_vista_en = NOW()

@@ -681,9 +681,10 @@ export const TEXTOS = {
       `${n(base)} EXP ${tipo ? `por ser ${tipo.toLowerCase()}` : "del tipo"} × ${d(multCalidad)} ${nivel ? `por ser ${nivel}` : "por la calificación"}` +
       (factor !== 1 ? ` × ${d(factor)} de extra` : "") +
       ` = ${n(exp)} EXP`,
-    factorAporte: (potenciador: number, multCampana: number) =>
+    factorAporte: (potenciador: number, multCampana: number, bienvenida = 0) =>
       [
         potenciador > 0 ? `${pct(potenciador)} más, porque enviaste con un potenciador activo` : null,
+        bienvenida > 0 ? `${pct(bienvenida)} más de tu semana de bienvenida` : null,
         multCampana !== 1 ? `${d(multCampana - 1)} del multiplicador de la campaña` : null,
       ]
         .filter(Boolean)
@@ -730,6 +731,8 @@ export const TEXTOS = {
     comoCalificacionesEtiqueta: "Extra por estrellas",
     comoMultiplicador: (multiplicador: number) => `×${d(multiplicador)}`,
     comoPotenciador: (bonificacion: number) => `Si envías con un potenciador activo, ganas ${pct(bonificacion)} más.`,
+    comoBienvenida: (bonificacion: number, dias: number) =>
+      `En tus primeros ${n(dias)} días ganas ${pct(bonificacion)} más. Si además tienes un potenciador, se suman.`,
     comoBono: (porcentaje: number, cuotaMinima: number, minimo: number, maximo: number) =>
       `Si completas la meta de aportes de una campaña, recibes ${n(porcentaje)} % de la EXP de esos aportes, entre ${n(minimo)} y ${n(maximo)} EXP. Solo en campañas con meta de ${n(cuotaMinima)} aportes o más.`,
     comoMisiones: "Cada misión da una cantidad fija de EXP.",
@@ -808,6 +811,33 @@ export const TEXTOS = {
     cargando: "Cargando tus medallas…",
   },
   /** Misiones de inicio en /progreso/misiones (2026-11-18; SRS v1.4: RF-GAM-103). */
+  /**
+   * Semana de bienvenida (2026-12-05; RF-GAM-106; lienzo «9. Semana de bienvenida»): celebración única, tarjeta del
+   * menú lateral y franja de Inicio en teléfono. Sin signos de exclamación (RNF-GAM-15).
+   */
+  bienvenida: {
+    eyebrow: "Tu primera semana",
+    titulo: (bonificacion: number, dias: number) => `Tus aportes valen ${pct(bonificacion)} más de EXP durante ${n(dias)} días`,
+    /** «el domingo 13 a las 18:20», en hora de Tepic. */
+    fin: (iso: string) => {
+      const f = new Date(iso);
+      const dia = f.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", timeZone: "America/Mazatlan" });
+      const hora = f.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Mazatlan" });
+      return `el ${dia} a las ${hora}`;
+    },
+    texto: (fin: string) => `Cuenta todo lo que envíes hasta ${fin}. Si además tienes un potenciador, se suman.`,
+    misionesTitulo: "Misiones de tu primera semana",
+    explorar: "Explorar campañas",
+    verMisiones: "Ver mis misiones",
+    menuTitulo: "Semana de bienvenida",
+    suma: (bonificacion: number) => `+${pct(bonificacion)} de EXP`,
+    conPotenciador: (total: number) => `Con tu potenciador: +${pct(total)} de EXP`,
+    diasAria: (dia: number, dias: number) => `Día ${n(dia)} de ${n(dias)} de tu semana de bienvenida`,
+    franja: (bonificacion: number) => `Semana de bienvenida · +${pct(bonificacion)} de EXP`,
+    franjaDetalle: (quedan: number, completadas: number, total: number) =>
+      `${plural(quedan, "Queda", "Quedan")} ${n(quedan)} ${plural(quedan, "día", "días")}. ${n(completadas)} de ${n(total)} misiones completadas.`,
+  },
+
   misionesDeInicio: {
     titulo: "Tu primera semana",
     plazo: "Desaparecen en",
@@ -1166,7 +1196,7 @@ export const TEXTOS = {
     continuar: "Continuar",
     listo: "Listo",
     /** Botón que pasa al siguiente paso de la cola. */
-    siguiente: { avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} medallas`) },
+    siguiente: { bienvenida: "Siguiente: tu primera semana", avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} medallas`) },
 
     rangoEyebrow: (numero: number, total: number) => `Nuevo rango · ${n(numero)} de ${n(total)}`,
     rangosEyebrow: (cuantos: number, numero: number, total: number) => `Subiste ${n(cuantos)} rangos · ${n(numero)} de ${n(total)}`,

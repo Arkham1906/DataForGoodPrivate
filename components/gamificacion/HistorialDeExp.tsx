@@ -99,13 +99,13 @@ function vistaDe(m: MovimientoDeExp): Vista {
     const calificacion = calificacionDesde(m.calificacion);
     const filas: Fila[] = [];
     if (m.calculo) {
-      const { base, multCalidad, factor, bonificacionPotenciador, multCampana } = m.calculo;
+      const { base, multCalidad, factor, bonificacionPotenciador, bonificacionBienvenida, multCampana } = m.calculo;
       filas.push({
         etiqueta: T.detalle.calculo,
         valor: T.calculoAporte(base, nombreTipo, multCalidad, calificacion ? NOMBRES_DE_ESTRELLAS[calificacion] : null, factor, m.exp),
         fuerte: true,
       });
-      if (factor !== 1) filas.push({ etiqueta: T.detalle.factor, valor: T.factorAporte(bonificacionPotenciador, multCampana) });
+      if (factor !== 1) filas.push({ etiqueta: T.detalle.factor, valor: T.factorAporte(bonificacionPotenciador, multCampana, bonificacionBienvenida) });
     }
     if (m.aporte?.enviadoEn) filas.push({ etiqueta: T.detalle.enviado, valor: fechaYHora(m.aporte.enviadoEn) });
     return {

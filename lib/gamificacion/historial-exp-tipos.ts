@@ -37,6 +37,8 @@ export type MovimientoDeExp = {
     multCalidad: number;
     factor: number;
     bonificacionPotenciador: number;
+    /** Semana de bienvenida (RF-GAM-106); 0 si no aplicó. */
+    bonificacionBienvenida: number;
     multCampana: number;
   } | null;
   /** Aportes: si después un reporte lo descontó. */
@@ -63,6 +65,8 @@ export type ReglasDeExp = {
   expBase: Record<TipoDeAporte, number>;
   multiplicadores: { calificacion: number; multiplicador: number }[];
   bonificacionPotenciador: number;
+  /** Semana de bienvenida de la versión vigente; null si no hay. */
+  bienvenida: { bonificacion: number; dias: number } | null;
   factorMaximo: number;
   bono: { porcentaje: number; minimo: number; maximo: number; cuotaMinima: number };
 };

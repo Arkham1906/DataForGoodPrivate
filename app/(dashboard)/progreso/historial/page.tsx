@@ -71,6 +71,7 @@ function ComoSeCalcula({ reglas, hayDescuentos }: { reglas: ReglasDeExp; hayDesc
       </dl>
       <ul className="list-disc space-y-2 pl-4 text-[13px] text-brand-800">
         <li>{T.comoPotenciador(reglas.bonificacionPotenciador)}</li>
+        {reglas.bienvenida && <li>{T.comoBienvenida(reglas.bienvenida.bonificacion, reglas.bienvenida.dias)}</li>}
         <li>{T.comoBono(reglas.bono.porcentaje, reglas.bono.cuotaMinima, reglas.bono.minimo, reglas.bono.maximo)}</li>
         <li>{T.comoMisiones}</li>
         {hayDescuentos && <li>{T.comoDescuento}</li>}

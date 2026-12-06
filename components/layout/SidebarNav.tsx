@@ -22,6 +22,8 @@ import {
 import { claseDeOpcionMarcada, useIndicadorDeMenu } from "@/components/ui/useIndicadorDeMenu";
 import type { SessionUser } from "@/lib/session";
 import PotenciadorDelMenu from "@/components/gamificacion/PotenciadorDelMenu";
+import BienvenidaDelMenu from "@/components/gamificacion/bienvenida/BienvenidaDelMenu";
+import type { SemanaDeBienvenida } from "@/lib/gamificacion/bienvenida-tipos";
 import type { ResumenDePotenciadores } from "@/lib/gamificacion/progreso-tipos";
 
 type Opcion = {
@@ -53,11 +55,14 @@ export default function SidebarNav({
   usuario,
   pendientes,
   potenciadores,
+  bienvenida = null,
 }: {
   usuario: SessionUser;
   pendientes: number;
   /** Potenciador activo, debajo del total de pendientes; null si no hay datos de progreso. */
   potenciadores: ResumenDePotenciadores | null;
+  /** Semana de bienvenida en curso (2026-12-05), debajo del potenciador; null fuera de ella. */
+  bienvenida?: SemanaDeBienvenida | null;
 }) {
   const pathname = usePathname();
   const roles = Array.isArray(usuario.role) ? usuario.role : [];
@@ -119,6 +124,7 @@ export default function SidebarNav({
         {pendientes} {pendientes === 1 ? "pendiente" : "pendientes"}
       </Link>
       <PotenciadorDelMenu potenciadores={potenciadores} />
+      <BienvenidaDelMenu semana={bienvenida} potenciadores={potenciadores} />
     </aside>
   );
 }

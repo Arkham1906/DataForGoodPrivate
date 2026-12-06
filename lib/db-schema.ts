@@ -16,7 +16,7 @@ import {
   erroresDeRangos,
   type MedallaDelCatalogo,
 } from "@/lib/gamificacion/catalogos";
-import { PARAMETROS_GAMIFICACION_V2 } from "@/lib/gamificacion/exp-reglas";
+import { PARAMETROS_GAMIFICACION_V2, PARAMETROS_GAMIFICACION_V3 } from "@/lib/gamificacion/exp-reglas";
 import { PROPOSITOS } from "@/lib/campanas/proposito";
 import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
@@ -1852,6 +1852,9 @@ const PARAMETROS_GAMIFICACION_V1 = {
 async function ensureGamificacionColumnas(): Promise<void> {
   await pool.query(`
     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS primer_inicio_sesion_en TIMESTAMPTZ;
+    -- Celebración de la semana de bienvenida ya vista (2026-12-05, RF-GAM-106). Solo sale dentro de esa semana, así que
+    -- las cuentas que ya la pasaron no la ven aunque quede en NULL.
+    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS bienvenida_celebrada_en TIMESTAMPTZ;
     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS intereses_actualizados_en TIMESTAMPTZ;
     ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS avisos_gamificacion JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS oculto_en_lideres BOOLEAN NOT NULL DEFAULT false;
@@ -1924,6 +1927,15 @@ export async function ensureParametrosGamificacionTable(): Promise<void> {
              COALESCE((SELECT MIN(lanzamiento_en) FROM parametros_gamificacion), NOW()))
      ON CONFLICT (version) DO NOTHING`,
     [JSON.stringify(PARAMETROS_GAMIFICACION_V2)],
+  );
+  // Versión 3 (2026-12-05, RF-GAM-106): semana de bienvenida, +0.5 durante 7 días, sumable al potenciador. Hereda el
+  // lanzamiento de las anteriores.
+  await pool.query(
+    `INSERT INTO parametros_gamificacion (version, valores, nota, lanzamiento_en)
+     VALUES (3, $1::jsonb, 'Semana de bienvenida: +0.5 los primeros 7 días, se suma al potenciador',
+             (SELECT MIN(lanzamiento_en) FROM parametros_gamificacion))
+     ON CONFLICT (version) DO NOTHING`,
+    [JSON.stringify(PARAMETROS_GAMIFICACION_V3)],
   );
 }
 
@@ -2462,16 +2474,23 @@ export async function ensureExpMovimientosTable(): Promise<void> {
     CREATE INDEX IF NOT EXISTS exp_movimientos_original_idx ON exp_movimientos (movimiento_original_id);
     -- Calificación de 1 a 5 usada en el cálculo (SRS v1.2, anexo A.5; 2026-11-09). calidad queda como histórico.
     ALTER TABLE exp_movimientos ADD COLUMN IF NOT EXISTS calificacion SMALLINT CHECK (calificacion BETWEEN 1 AND 5);
+    -- Semana de bienvenida (2026-12-05, RF-GAM-07, 106): su bonificación y de dónde vino la del movimiento
+    -- (potenciador, bienvenida o ambos). Los movimientos anteriores quedan en NULL.
+    ALTER TABLE exp_movimientos ADD COLUMN IF NOT EXISTS bonificacion_bienvenida NUMERIC(3, 2);
+    ALTER TABLE exp_movimientos ADD COLUMN IF NOT EXISTS origen_bonificacion VARCHAR(12)
+      CHECK (origen_bonificacion IN ('potenciador', 'bienvenida', 'ambos'));
     CREATE OR REPLACE FUNCTION dfg_exp_movimientos_inalterable() RETURNS trigger AS $$
     BEGIN
       IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'exp_movimientos es inalterable: registra un ajuste en vez de borrar';
       END IF;
       IF (OLD.tipo, OLD.exp, OLD.motivo, OLD.exp_base, OLD.calidad, OLD.calificacion, OLD.mult_calidad, OLD.mult_campana,
-          OLD.bonificacion_potenciador, OLD.factor, OLD.parametros_version, OLD.clave_idempotencia, OLD.creado_en)
+          OLD.bonificacion_potenciador, OLD.bonificacion_bienvenida, OLD.origen_bonificacion, OLD.factor,
+          OLD.parametros_version, OLD.clave_idempotencia, OLD.creado_en)
          IS DISTINCT FROM
          (NEW.tipo, NEW.exp, NEW.motivo, NEW.exp_base, NEW.calidad, NEW.calificacion, NEW.mult_calidad, NEW.mult_campana,
-          NEW.bonificacion_potenciador, NEW.factor, NEW.parametros_version, NEW.clave_idempotencia, NEW.creado_en) THEN
+          NEW.bonificacion_potenciador, NEW.bonificacion_bienvenida, NEW.origen_bonificacion, NEW.factor,
+          NEW.parametros_version, NEW.clave_idempotencia, NEW.creado_en) THEN
         RAISE EXCEPTION 'exp_movimientos es inalterable: registra un ajuste en vez de editar';
       END IF;
       RETURN NEW;
