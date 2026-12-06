@@ -23,6 +23,8 @@ import Celebraciones from "@/components/gamificacion/celebraciones/Celebraciones
 import BurbujaDelPotenciador from "@/components/gamificacion/BurbujaDelPotenciador";
 import VentanaDeEnfoque from "@/components/gamificacion/enfoque/VentanaDeEnfoque";
 import ChipDelReto from "@/components/gamificacion/reto/ChipDelReto";
+import PanelDePruebas from "@/components/gamificacion/PanelDePruebas";
+import { medallasParaPruebas, pruebasHabilitadas } from "@/lib/gamificacion/pruebas";
 
 export default async function ShellDeUsuario({ usuario, children }: { usuario: SessionUser; children: ReactNode }) {
   // El mismo total alimenta el menú lateral y el botón de la barra superior.
@@ -32,6 +34,8 @@ export default async function ShellDeUsuario({ usuario, children }: { usuario: S
     enfoqueParaElPanel(usuario.id),
     obtenerSemanaDeBienvenida(usuario.id),
   ]);
+  // Panel de pruebas (2026-12-05): solo con PRUEBAS_DE_GAMIFICACION=1.
+  const medallasDePrueba = pruebasHabilitadas() ? await medallasParaPruebas().catch(() => []) : null;
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-clip bg-system-50">
       <VigilanteDeSesion />
@@ -49,6 +53,7 @@ export default async function ShellDeUsuario({ usuario, children }: { usuario: S
         {/* En teléfono el potenciador va en una burbuja que se puede mover (2026-11-23). */}
         <BurbujaDelPotenciador potenciadores={potenciadores} />
         <ChipDelReto />
+        {medallasDePrueba && <PanelDePruebas medallas={medallasDePrueba} />}
       </div>
     </div>
   );
