@@ -7,6 +7,8 @@ import { readFile } from "fs/promises";
 import sharp from "sharp";
 import {
   ANGULOS,
+  BARBAS,
+  BIGOTES,
   COLORES_DE_PELO,
   COLOR_DE_PELO_POR_DEFECTO,
   CUADRO,
@@ -151,6 +153,60 @@ export async function componerIconoDePeinado(
     .composite([{ input: rostro, ...crudo }, { input: pelo, ...crudo }])
     .png()
     .toBuffer();
+  return sharp(figura)
+    .extract({ left, top, width: lado, height: lado })
+    .resize(LADO, LADO)
+    .webp({ quality: 90, alphaQuality: 100 })
+    .toBuffer();
+}
+
+/**
+ * Recorte del icono de bigote y de barba, en múltiplos del ancho de la caja del rostro (ojos, cejas y boca) de la capa
+ * `rostro`: el lado del cuadrado y cuánto sube su borde superior sobre el rostro. Medidos con la hoja de prueba del 6 dic
+ * (cara ≈ 2.3 veces el ancho del rostro; la barba larga baja ≈ 1.9 por debajo de la boca): hay que confirmarlos con el
+ * render final. Todos los iconos de una sección comparten recorte para que se vean a la misma escala.
+ */
+const RECORTE_DE_VELLO = {
+  bigote: { lado: 2.2, sobre: 0.1 },
+  barba: { lado: 3.1, sobre: 0.35 },
+} as const;
+
+/**
+ * Icono de un bigote o de una barba para «Cómo te ves» (2026-12-06): la cara de frente con la piel elegida, el rostro y
+ * el vello teñido con el color de pelo. `tipo` null es «ninguno»: la misma cara sin vello. Sale de las mismas capas que la
+ * figura. null si el tipo no existe o falta una capa.
+ */
+export async function componerIconoDeVello(
+  clase: "bigote" | "barba",
+  tipo: string | null,
+  cuerpo: Cuerpo,
+  piel: number,
+  color: ColorDePelo,
+): Promise<Buffer | null> {
+  const tipos: readonly string[] = clase === "bigote" ? BIGOTES : BARBAS;
+  if (tipo !== null && !tipos.includes(tipo)) return null;
+  if (!CUERPOS.includes(cuerpo) || !(TONOS_DE_PIEL as readonly number[]).includes(piel) || !(COLORES_DE_PELO as readonly string[]).includes(color)) return null;
+  const datos = await leerManifiesto();
+  if (!datos) return null;
+  const { capas } = datos.manifiesto;
+  const rutas = [capas[`piel/${cuerpo}/t${piel}/e1`]?.frente, capas[`rostro/${cuerpo}/abiertos`]?.frente];
+  if (tipo !== null) rutas.push(capas[`${clase}/${tipo}/${cuerpo}`]?.frente);
+  if (rutas.some((r) => !r)) return null;
+  const cuadros = await Promise.all(rutas.map((r) => cuadroDeFrente(r as string, datos.manifiesto)));
+  if (cuadros.some((c) => !c)) return null;
+  const [piel_, rostro, vello] = cuadros as (Buffer | undefined)[];
+  const cajaCara = cajaOpaca(rostro as Buffer, CUADRO.ancho, CUADRO.alto);
+  if (!cajaCara) return null;
+  if (vello) tintarCrudo(vello, color);
+
+  const { lado: medida, sobre } = RECORTE_DE_VELLO[clase];
+  const lado = Math.min(CUADRO.ancho, Math.round(cajaCara.width * medida));
+  const left = Math.max(0, Math.min(CUADRO.ancho - lado, Math.round(cajaCara.left + cajaCara.width / 2 - lado / 2)));
+  const top = Math.max(0, Math.min(CUADRO.alto - lado, Math.round(cajaCara.top - cajaCara.width * sobre)));
+
+  const crudo = { raw: { width: CUADRO.ancho, height: CUADRO.alto, channels: 4 as const } };
+  const encima = [{ input: rostro as Buffer, ...crudo }, ...(vello ? [{ input: vello, ...crudo }] : [])];
+  const figura = await sharp(piel_ as Buffer, crudo).composite(encima).png().toBuffer();
   return sharp(figura)
     .extract({ left, top, width: lado, height: lado })
     .resize(LADO, LADO)

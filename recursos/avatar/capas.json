@@ -9,14 +9,89 @@
   90
  ],
  "capas": {
-  "cabeza/audifonos/hombre/fleco": {
-   "frente": "frente/cabeza_audifonos_hombre_fleco.webp"
+  "barba/corta/masculino": {
+   "frente": "frente/barba_corta_masculino.webp"
   },
-  "cabeza/audifonos/hombre/lienzo": {
-   "frente": "frente/cabeza_audifonos_hombre_lienzo.webp"
+  "barba/corta/mujer": {
+   "frente": "frente/barba_corta_mujer.webp"
   },
-  "cabeza/audifonos/hombre/rizado": {
-   "frente": "frente/cabeza_audifonos_hombre_rizado.webp"
+  "barba/corta/otro": {
+   "frente": "frente/barba_corta_otro.webp"
+  },
+  "barba/larga/masculino": {
+   "frente": "frente/barba_larga_masculino.webp"
+  },
+  "barba/larga/mujer": {
+   "frente": "frente/barba_larga_mujer.webp"
+  },
+  "barba/larga/otro": {
+   "frente": "frente/barba_larga_otro.webp"
+  },
+  "barba/perilla/masculino": {
+   "frente": "frente/barba_perilla_masculino.webp"
+  },
+  "barba/perilla/mujer": {
+   "frente": "frente/barba_perilla_mujer.webp"
+  },
+  "barba/perilla/otro": {
+   "frente": "frente/barba_perilla_otro.webp"
+  },
+  "bigote/clasico/masculino": {
+   "frente": "frente/bigote_clasico_masculino.webp"
+  },
+  "bigote/clasico/mujer": {
+   "frente": "frente/bigote_clasico_mujer.webp"
+  },
+  "bigote/clasico/otro": {
+   "frente": "frente/bigote_clasico_otro.webp"
+  },
+  "bigote/manubrio/masculino": {
+   "frente": "frente/bigote_manubrio_masculino.webp"
+  },
+  "bigote/manubrio/mujer": {
+   "frente": "frente/bigote_manubrio_mujer.webp"
+  },
+  "bigote/manubrio/otro": {
+   "frente": "frente/bigote_manubrio_otro.webp"
+  },
+  "bigote/morsa/masculino": {
+   "frente": "frente/bigote_morsa_masculino.webp"
+  },
+  "bigote/morsa/mujer": {
+   "frente": "frente/bigote_morsa_mujer.webp"
+  },
+  "bigote/morsa/otro": {
+   "frente": "frente/bigote_morsa_otro.webp"
+  },
+  "cabeza/audifonos/masculino/chongo": {
+   "frente": "frente/cabeza_audifonos_masculino_chongo.webp"
+  },
+  "cabeza/audifonos/masculino/coleta": {
+   "frente": "frente/cabeza_audifonos_masculino_coleta.webp"
+  },
+  "cabeza/audifonos/masculino/fleco": {
+   "frente": "frente/cabeza_audifonos_masculino_fleco.webp"
+  },
+  "cabeza/audifonos/masculino/largo": {
+   "frente": "frente/cabeza_audifonos_masculino_largo.webp"
+  },
+  "cabeza/audifonos/masculino/libro": {
+   "frente": "frente/cabeza_audifonos_masculino_libro.webp"
+  },
+  "cabeza/audifonos/masculino/lienzo": {
+   "frente": "frente/cabeza_audifonos_masculino_lienzo.webp"
+  },
+  "cabeza/audifonos/masculino/melena": {
+   "frente": "frente/cabeza_audifonos_masculino_melena.webp"
+  },
+  "cabeza/audifonos/masculino/modcut": {
+   "frente": "frente/cabeza_audifonos_masculino_modcut.webp"
+  },
+  "cabeza/audifonos/masculino/rizado": {
+   "frente": "frente/cabeza_audifonos_masculino_rizado.webp"
+  },
+  "cabeza/audifonos/masculino/rizadolargo": {
+   "frente": "frente/cabeza_audifonos_masculino_rizadolargo.webp"
   },
   "cabeza/audifonos/mujer/chongo": {
    "frente": "frente/cabeza_audifonos_mujer_chongo.webp"
@@ -24,53 +99,107 @@
   "cabeza/audifonos/mujer/coleta": {
    "frente": "frente/cabeza_audifonos_mujer_coleta.webp"
   },
+  "cabeza/audifonos/mujer/fleco": {
+   "frente": "frente/cabeza_audifonos_mujer_fleco.webp"
+  },
+  "cabeza/audifonos/mujer/largo": {
+   "frente": "frente/cabeza_audifonos_mujer_largo.webp"
+  },
+  "cabeza/audifonos/mujer/libro": {
+   "frente": "frente/cabeza_audifonos_mujer_libro.webp"
+  },
+  "cabeza/audifonos/mujer/lienzo": {
+   "frente": "frente/cabeza_audifonos_mujer_lienzo.webp"
+  },
   "cabeza/audifonos/mujer/melena": {
    "frente": "frente/cabeza_audifonos_mujer_melena.webp"
   },
-  "cabeza/boina/hombre/fleco": {
-   "frente": "frente/cabeza_boina_hombre_fleco.webp"
+  "cabeza/audifonos/mujer/modcut": {
+   "frente": "frente/cabeza_audifonos_mujer_modcut.webp"
   },
-  "cabeza/boina/hombre/lienzo": {
-   "frente": "frente/cabeza_boina_hombre_lienzo.webp"
+  "cabeza/audifonos/mujer/rizado": {
+   "frente": "frente/cabeza_audifonos_mujer_rizado.webp"
   },
-  "cabeza/boina/hombre/rizado": {
-   "frente": "frente/cabeza_boina_hombre_rizado.webp"
+  "cabeza/audifonos/mujer/rizadolargo": {
+   "frente": "frente/cabeza_audifonos_mujer_rizadolargo.webp"
   },
-  "cabeza/boina/mujer/chongo": {
-   "frente": "frente/cabeza_boina_mujer_chongo.webp"
+  "cabeza/audifonos/otro/chongo": {
+   "frente": "frente/cabeza_audifonos_otro_chongo.webp"
   },
-  "cabeza/boina/mujer/coleta": {
-   "frente": "frente/cabeza_boina_mujer_coleta.webp"
+  "cabeza/audifonos/otro/coleta": {
+   "frente": "frente/cabeza_audifonos_otro_coleta.webp"
   },
-  "cabeza/boina/mujer/melena": {
-   "frente": "frente/cabeza_boina_mujer_melena.webp"
+  "cabeza/audifonos/otro/fleco": {
+   "frente": "frente/cabeza_audifonos_otro_fleco.webp"
   },
-  "cabeza/gorra/hombre/fleco": {
-   "frente": "frente/cabeza_gorra_hombre_fleco.webp"
+  "cabeza/audifonos/otro/largo": {
+   "frente": "frente/cabeza_audifonos_otro_largo.webp"
   },
-  "cabeza/gorra/hombre/lienzo": {
-   "frente": "frente/cabeza_gorra_hombre_lienzo.webp"
+  "cabeza/audifonos/otro/libro": {
+   "frente": "frente/cabeza_audifonos_otro_libro.webp"
   },
-  "cabeza/gorra/hombre/rizado": {
-   "frente": "frente/cabeza_gorra_hombre_rizado.webp"
+  "cabeza/audifonos/otro/lienzo": {
+   "frente": "frente/cabeza_audifonos_otro_lienzo.webp"
   },
-  "cabeza/gorra/mujer/chongo": {
-   "frente": "frente/cabeza_gorra_mujer_chongo.webp"
+  "cabeza/audifonos/otro/melena": {
+   "frente": "frente/cabeza_audifonos_otro_melena.webp"
   },
-  "cabeza/gorra/mujer/coleta": {
-   "frente": "frente/cabeza_gorra_mujer_coleta.webp"
+  "cabeza/audifonos/otro/modcut": {
+   "frente": "frente/cabeza_audifonos_otro_modcut.webp"
   },
-  "cabeza/gorra/mujer/melena": {
-   "frente": "frente/cabeza_gorra_mujer_melena.webp"
+  "cabeza/audifonos/otro/rizado": {
+   "frente": "frente/cabeza_audifonos_otro_rizado.webp"
   },
-  "cabeza/laurel/hombre/fleco": {
-   "frente": "frente/cabeza_laurel_hombre_fleco.webp"
+  "cabeza/audifonos/otro/rizadolargo": {
+   "frente": "frente/cabeza_audifonos_otro_rizadolargo.webp"
   },
-  "cabeza/laurel/hombre/lienzo": {
-   "frente": "frente/cabeza_laurel_hombre_lienzo.webp"
+  "cabeza/boina/masculino": {
+   "frente": "frente/cabeza_boina_masculino.webp"
   },
-  "cabeza/laurel/hombre/rizado": {
-   "frente": "frente/cabeza_laurel_hombre_rizado.webp"
+  "cabeza/boina/mujer": {
+   "frente": "frente/cabeza_boina_mujer.webp"
+  },
+  "cabeza/boina/otro": {
+   "frente": "frente/cabeza_boina_otro.webp"
+  },
+  "cabeza/gorra/masculino": {
+   "frente": "frente/cabeza_gorra_masculino.webp"
+  },
+  "cabeza/gorra/mujer": {
+   "frente": "frente/cabeza_gorra_mujer.webp"
+  },
+  "cabeza/gorra/otro": {
+   "frente": "frente/cabeza_gorra_otro.webp"
+  },
+  "cabeza/laurel/masculino/chongo": {
+   "frente": "frente/cabeza_laurel_masculino_chongo.webp"
+  },
+  "cabeza/laurel/masculino/coleta": {
+   "frente": "frente/cabeza_laurel_masculino_coleta.webp"
+  },
+  "cabeza/laurel/masculino/fleco": {
+   "frente": "frente/cabeza_laurel_masculino_fleco.webp"
+  },
+  "cabeza/laurel/masculino/largo": {
+   "frente": "frente/cabeza_laurel_masculino_largo.webp"
+  },
+  "cabeza/laurel/masculino/libro": {
+   "frente": "frente/cabeza_laurel_masculino_libro.webp"
+  },
+  "cabeza/laurel/masculino/lienzo": {
+   "frente": "frente/cabeza_laurel_masculino_lienzo.webp"
+  },
+  "cabeza/laurel/masculino/melena": {
+   "frente": "frente/cabeza_laurel_masculino_melena.webp"
+  },
+  "cabeza/laurel/masculino/modcut": {
+   "frente": "frente/cabeza_laurel_masculino_modcut.webp"
+  },
+  "cabeza/laurel/masculino/rizado": {
+   "frente": "frente/cabeza_laurel_masculino_rizado.webp"
+  },
+  "cabeza/laurel/masculino/rizadolargo": {
+   "frente": "frente/cabeza_laurel_masculino_rizadolargo.webp"
   },
   "cabeza/laurel/mujer/chongo": {
    "frente": "frente/cabeza_laurel_mujer_chongo.webp"
@@ -78,17 +207,89 @@
   "cabeza/laurel/mujer/coleta": {
    "frente": "frente/cabeza_laurel_mujer_coleta.webp"
   },
+  "cabeza/laurel/mujer/fleco": {
+   "frente": "frente/cabeza_laurel_mujer_fleco.webp"
+  },
+  "cabeza/laurel/mujer/largo": {
+   "frente": "frente/cabeza_laurel_mujer_largo.webp"
+  },
+  "cabeza/laurel/mujer/libro": {
+   "frente": "frente/cabeza_laurel_mujer_libro.webp"
+  },
+  "cabeza/laurel/mujer/lienzo": {
+   "frente": "frente/cabeza_laurel_mujer_lienzo.webp"
+  },
   "cabeza/laurel/mujer/melena": {
    "frente": "frente/cabeza_laurel_mujer_melena.webp"
   },
-  "cabeza/lentes/hombre/fleco": {
-   "frente": "frente/cabeza_lentes_hombre_fleco.webp"
+  "cabeza/laurel/mujer/modcut": {
+   "frente": "frente/cabeza_laurel_mujer_modcut.webp"
   },
-  "cabeza/lentes/hombre/lienzo": {
-   "frente": "frente/cabeza_lentes_hombre_lienzo.webp"
+  "cabeza/laurel/mujer/rizado": {
+   "frente": "frente/cabeza_laurel_mujer_rizado.webp"
   },
-  "cabeza/lentes/hombre/rizado": {
-   "frente": "frente/cabeza_lentes_hombre_rizado.webp"
+  "cabeza/laurel/mujer/rizadolargo": {
+   "frente": "frente/cabeza_laurel_mujer_rizadolargo.webp"
+  },
+  "cabeza/laurel/otro/chongo": {
+   "frente": "frente/cabeza_laurel_otro_chongo.webp"
+  },
+  "cabeza/laurel/otro/coleta": {
+   "frente": "frente/cabeza_laurel_otro_coleta.webp"
+  },
+  "cabeza/laurel/otro/fleco": {
+   "frente": "frente/cabeza_laurel_otro_fleco.webp"
+  },
+  "cabeza/laurel/otro/largo": {
+   "frente": "frente/cabeza_laurel_otro_largo.webp"
+  },
+  "cabeza/laurel/otro/libro": {
+   "frente": "frente/cabeza_laurel_otro_libro.webp"
+  },
+  "cabeza/laurel/otro/lienzo": {
+   "frente": "frente/cabeza_laurel_otro_lienzo.webp"
+  },
+  "cabeza/laurel/otro/melena": {
+   "frente": "frente/cabeza_laurel_otro_melena.webp"
+  },
+  "cabeza/laurel/otro/modcut": {
+   "frente": "frente/cabeza_laurel_otro_modcut.webp"
+  },
+  "cabeza/laurel/otro/rizado": {
+   "frente": "frente/cabeza_laurel_otro_rizado.webp"
+  },
+  "cabeza/laurel/otro/rizadolargo": {
+   "frente": "frente/cabeza_laurel_otro_rizadolargo.webp"
+  },
+  "cabeza/lentes/masculino/chongo": {
+   "frente": "frente/cabeza_lentes_masculino_chongo.webp"
+  },
+  "cabeza/lentes/masculino/coleta": {
+   "frente": "frente/cabeza_lentes_masculino_coleta.webp"
+  },
+  "cabeza/lentes/masculino/fleco": {
+   "frente": "frente/cabeza_lentes_masculino_fleco.webp"
+  },
+  "cabeza/lentes/masculino/largo": {
+   "frente": "frente/cabeza_lentes_masculino_largo.webp"
+  },
+  "cabeza/lentes/masculino/libro": {
+   "frente": "frente/cabeza_lentes_masculino_libro.webp"
+  },
+  "cabeza/lentes/masculino/lienzo": {
+   "frente": "frente/cabeza_lentes_masculino_lienzo.webp"
+  },
+  "cabeza/lentes/masculino/melena": {
+   "frente": "frente/cabeza_lentes_masculino_melena.webp"
+  },
+  "cabeza/lentes/masculino/modcut": {
+   "frente": "frente/cabeza_lentes_masculino_modcut.webp"
+  },
+  "cabeza/lentes/masculino/rizado": {
+   "frente": "frente/cabeza_lentes_masculino_rizado.webp"
+  },
+  "cabeza/lentes/masculino/rizadolargo": {
+   "frente": "frente/cabeza_lentes_masculino_rizadolargo.webp"
   },
   "cabeza/lentes/mujer/chongo": {
    "frente": "frente/cabeza_lentes_mujer_chongo.webp"
@@ -96,32 +297,74 @@
   "cabeza/lentes/mujer/coleta": {
    "frente": "frente/cabeza_lentes_mujer_coleta.webp"
   },
+  "cabeza/lentes/mujer/fleco": {
+   "frente": "frente/cabeza_lentes_mujer_fleco.webp"
+  },
+  "cabeza/lentes/mujer/largo": {
+   "frente": "frente/cabeza_lentes_mujer_largo.webp"
+  },
+  "cabeza/lentes/mujer/libro": {
+   "frente": "frente/cabeza_lentes_mujer_libro.webp"
+  },
+  "cabeza/lentes/mujer/lienzo": {
+   "frente": "frente/cabeza_lentes_mujer_lienzo.webp"
+  },
   "cabeza/lentes/mujer/melena": {
    "frente": "frente/cabeza_lentes_mujer_melena.webp"
   },
-  "cabeza/sombrero/hombre/fleco": {
-   "frente": "frente/cabeza_sombrero_hombre_fleco.webp"
+  "cabeza/lentes/mujer/modcut": {
+   "frente": "frente/cabeza_lentes_mujer_modcut.webp"
   },
-  "cabeza/sombrero/hombre/lienzo": {
-   "frente": "frente/cabeza_sombrero_hombre_lienzo.webp"
+  "cabeza/lentes/mujer/rizado": {
+   "frente": "frente/cabeza_lentes_mujer_rizado.webp"
   },
-  "cabeza/sombrero/hombre/rizado": {
-   "frente": "frente/cabeza_sombrero_hombre_rizado.webp"
+  "cabeza/lentes/mujer/rizadolargo": {
+   "frente": "frente/cabeza_lentes_mujer_rizadolargo.webp"
   },
-  "cabeza/sombrero/mujer/chongo": {
-   "frente": "frente/cabeza_sombrero_mujer_chongo.webp"
+  "cabeza/lentes/otro/chongo": {
+   "frente": "frente/cabeza_lentes_otro_chongo.webp"
   },
-  "cabeza/sombrero/mujer/coleta": {
-   "frente": "frente/cabeza_sombrero_mujer_coleta.webp"
+  "cabeza/lentes/otro/coleta": {
+   "frente": "frente/cabeza_lentes_otro_coleta.webp"
   },
-  "cabeza/sombrero/mujer/melena": {
-   "frente": "frente/cabeza_sombrero_mujer_melena.webp"
+  "cabeza/lentes/otro/fleco": {
+   "frente": "frente/cabeza_lentes_otro_fleco.webp"
   },
-  "cuello/camara/hombre/abrigo": {
-   "frente": "frente/cuello_camara_hombre_abrigo.webp"
+  "cabeza/lentes/otro/largo": {
+   "frente": "frente/cabeza_lentes_otro_largo.webp"
   },
-  "cuello/camara/hombre/huevo": {
-   "frente": "frente/cuello_camara_hombre_huevo.webp"
+  "cabeza/lentes/otro/libro": {
+   "frente": "frente/cabeza_lentes_otro_libro.webp"
+  },
+  "cabeza/lentes/otro/lienzo": {
+   "frente": "frente/cabeza_lentes_otro_lienzo.webp"
+  },
+  "cabeza/lentes/otro/melena": {
+   "frente": "frente/cabeza_lentes_otro_melena.webp"
+  },
+  "cabeza/lentes/otro/modcut": {
+   "frente": "frente/cabeza_lentes_otro_modcut.webp"
+  },
+  "cabeza/lentes/otro/rizado": {
+   "frente": "frente/cabeza_lentes_otro_rizado.webp"
+  },
+  "cabeza/lentes/otro/rizadolargo": {
+   "frente": "frente/cabeza_lentes_otro_rizadolargo.webp"
+  },
+  "cabeza/sombrero/masculino": {
+   "frente": "frente/cabeza_sombrero_masculino.webp"
+  },
+  "cabeza/sombrero/mujer": {
+   "frente": "frente/cabeza_sombrero_mujer.webp"
+  },
+  "cabeza/sombrero/otro": {
+   "frente": "frente/cabeza_sombrero_otro.webp"
+  },
+  "cuello/camara/masculino/abrigo": {
+   "frente": "frente/cuello_camara_masculino_abrigo.webp"
+  },
+  "cuello/camara/masculino/huevo": {
+   "frente": "frente/cuello_camara_masculino_huevo.webp"
   },
   "cuello/camara/mujer/abrigo": {
    "frente": "frente/cuello_camara_mujer_abrigo.webp"
@@ -129,11 +372,17 @@
   "cuello/camara/mujer/huevo": {
    "frente": "frente/cuello_camara_mujer_huevo.webp"
   },
-  "cuello/panuelo/hombre/abrigo": {
-   "frente": "frente/cuello_panuelo_hombre_abrigo.webp"
+  "cuello/camara/otro/abrigo": {
+   "frente": "frente/cuello_camara_otro_abrigo.webp"
   },
-  "cuello/panuelo/hombre/huevo": {
-   "frente": "frente/cuello_panuelo_hombre_huevo.webp"
+  "cuello/camara/otro/huevo": {
+   "frente": "frente/cuello_camara_otro_huevo.webp"
+  },
+  "cuello/panuelo/masculino/abrigo": {
+   "frente": "frente/cuello_panuelo_masculino_abrigo.webp"
+  },
+  "cuello/panuelo/masculino/huevo": {
+   "frente": "frente/cuello_panuelo_masculino_huevo.webp"
   },
   "cuello/panuelo/mujer/abrigo": {
    "frente": "frente/cuello_panuelo_mujer_abrigo.webp"
@@ -141,17 +390,23 @@
   "cuello/panuelo/mujer/huevo": {
    "frente": "frente/cuello_panuelo_mujer_huevo.webp"
   },
-  "espalda/antena/hombre/abrigo": {
-   "espalda": "espalda/espalda_antena_hombre_abrigo.webp",
-   "frente": "frente/espalda_antena_hombre_abrigo.webp"
+  "cuello/panuelo/otro/abrigo": {
+   "frente": "frente/cuello_panuelo_otro_abrigo.webp"
   },
-  "espalda/antena/hombre/capa": {
-   "espalda": "espalda/espalda_antena_hombre_capa.webp",
-   "frente": "frente/espalda_antena_hombre_capa.webp"
+  "cuello/panuelo/otro/huevo": {
+   "frente": "frente/cuello_panuelo_otro_huevo.webp"
   },
-  "espalda/antena/hombre/huevo": {
-   "espalda": "espalda/espalda_antena_hombre_huevo.webp",
-   "frente": "frente/espalda_antena_hombre_huevo.webp"
+  "espalda/antena/masculino/abrigo": {
+   "espalda": "espalda/espalda_antena_masculino_abrigo.webp",
+   "frente": "frente/espalda_antena_masculino_abrigo.webp"
+  },
+  "espalda/antena/masculino/capa": {
+   "espalda": "espalda/espalda_antena_masculino_capa.webp",
+   "frente": "frente/espalda_antena_masculino_capa.webp"
+  },
+  "espalda/antena/masculino/huevo": {
+   "espalda": "espalda/espalda_antena_masculino_huevo.webp",
+   "frente": "frente/espalda_antena_masculino_huevo.webp"
   },
   "espalda/antena/mujer/abrigo": {
    "espalda": "espalda/espalda_antena_mujer_abrigo.webp",
@@ -165,17 +420,29 @@
    "espalda": "espalda/espalda_antena_mujer_huevo.webp",
    "frente": "frente/espalda_antena_mujer_huevo.webp"
   },
-  "espalda/bandolera/hombre/abrigo": {
-   "espalda": "espalda/espalda_bandolera_hombre_abrigo.webp",
-   "frente": "frente/espalda_bandolera_hombre_abrigo.webp"
+  "espalda/antena/otro/abrigo": {
+   "espalda": "espalda/espalda_antena_otro_abrigo.webp",
+   "frente": "frente/espalda_antena_otro_abrigo.webp"
   },
-  "espalda/bandolera/hombre/capa": {
-   "espalda": "espalda/espalda_bandolera_hombre_capa.webp",
-   "frente": "frente/espalda_bandolera_hombre_capa.webp"
+  "espalda/antena/otro/capa": {
+   "espalda": "espalda/espalda_antena_otro_capa.webp",
+   "frente": "frente/espalda_antena_otro_capa.webp"
   },
-  "espalda/bandolera/hombre/huevo": {
-   "espalda": "espalda/espalda_bandolera_hombre_huevo.webp",
-   "frente": "frente/espalda_bandolera_hombre_huevo.webp"
+  "espalda/antena/otro/huevo": {
+   "espalda": "espalda/espalda_antena_otro_huevo.webp",
+   "frente": "frente/espalda_antena_otro_huevo.webp"
+  },
+  "espalda/bandolera/masculino/abrigo": {
+   "espalda": "espalda/espalda_bandolera_masculino_abrigo.webp",
+   "frente": "frente/espalda_bandolera_masculino_abrigo.webp"
+  },
+  "espalda/bandolera/masculino/capa": {
+   "espalda": "espalda/espalda_bandolera_masculino_capa.webp",
+   "frente": "frente/espalda_bandolera_masculino_capa.webp"
+  },
+  "espalda/bandolera/masculino/huevo": {
+   "espalda": "espalda/espalda_bandolera_masculino_huevo.webp",
+   "frente": "frente/espalda_bandolera_masculino_huevo.webp"
   },
   "espalda/bandolera/mujer/abrigo": {
    "espalda": "espalda/espalda_bandolera_mujer_abrigo.webp",
@@ -189,17 +456,29 @@
    "espalda": "espalda/espalda_bandolera_mujer_huevo.webp",
    "frente": "frente/espalda_bandolera_mujer_huevo.webp"
   },
-  "espalda/cantimplora/hombre/abrigo": {
-   "espalda": "espalda/espalda_cantimplora_hombre_abrigo.webp",
-   "frente": "frente/espalda_cantimplora_hombre_abrigo.webp"
+  "espalda/bandolera/otro/abrigo": {
+   "espalda": "espalda/espalda_bandolera_otro_abrigo.webp",
+   "frente": "frente/espalda_bandolera_otro_abrigo.webp"
   },
-  "espalda/cantimplora/hombre/capa": {
-   "espalda": "espalda/espalda_cantimplora_hombre_capa.webp",
-   "frente": "frente/espalda_cantimplora_hombre_capa.webp"
+  "espalda/bandolera/otro/capa": {
+   "espalda": "espalda/espalda_bandolera_otro_capa.webp",
+   "frente": "frente/espalda_bandolera_otro_capa.webp"
   },
-  "espalda/cantimplora/hombre/huevo": {
-   "espalda": "espalda/espalda_cantimplora_hombre_huevo.webp",
-   "frente": "frente/espalda_cantimplora_hombre_huevo.webp"
+  "espalda/bandolera/otro/huevo": {
+   "espalda": "espalda/espalda_bandolera_otro_huevo.webp",
+   "frente": "frente/espalda_bandolera_otro_huevo.webp"
+  },
+  "espalda/cantimplora/masculino/abrigo": {
+   "espalda": "espalda/espalda_cantimplora_masculino_abrigo.webp",
+   "frente": "frente/espalda_cantimplora_masculino_abrigo.webp"
+  },
+  "espalda/cantimplora/masculino/capa": {
+   "espalda": "espalda/espalda_cantimplora_masculino_capa.webp",
+   "frente": "frente/espalda_cantimplora_masculino_capa.webp"
+  },
+  "espalda/cantimplora/masculino/huevo": {
+   "espalda": "espalda/espalda_cantimplora_masculino_huevo.webp",
+   "frente": "frente/espalda_cantimplora_masculino_huevo.webp"
   },
   "espalda/cantimplora/mujer/abrigo": {
    "espalda": "espalda/espalda_cantimplora_mujer_abrigo.webp",
@@ -213,17 +492,29 @@
    "espalda": "espalda/espalda_cantimplora_mujer_huevo.webp",
    "frente": "frente/espalda_cantimplora_mujer_huevo.webp"
   },
-  "espalda/mochila/hombre/abrigo": {
-   "espalda": "espalda/espalda_mochila_hombre_abrigo.webp",
-   "frente": "frente/espalda_mochila_hombre_abrigo.webp"
+  "espalda/cantimplora/otro/abrigo": {
+   "espalda": "espalda/espalda_cantimplora_otro_abrigo.webp",
+   "frente": "frente/espalda_cantimplora_otro_abrigo.webp"
   },
-  "espalda/mochila/hombre/capa": {
-   "espalda": "espalda/espalda_mochila_hombre_capa.webp",
-   "frente": "frente/espalda_mochila_hombre_capa.webp"
+  "espalda/cantimplora/otro/capa": {
+   "espalda": "espalda/espalda_cantimplora_otro_capa.webp",
+   "frente": "frente/espalda_cantimplora_otro_capa.webp"
   },
-  "espalda/mochila/hombre/huevo": {
-   "espalda": "espalda/espalda_mochila_hombre_huevo.webp",
-   "frente": "frente/espalda_mochila_hombre_huevo.webp"
+  "espalda/cantimplora/otro/huevo": {
+   "espalda": "espalda/espalda_cantimplora_otro_huevo.webp",
+   "frente": "frente/espalda_cantimplora_otro_huevo.webp"
+  },
+  "espalda/mochila/masculino/abrigo": {
+   "espalda": "espalda/espalda_mochila_masculino_abrigo.webp",
+   "frente": "frente/espalda_mochila_masculino_abrigo.webp"
+  },
+  "espalda/mochila/masculino/capa": {
+   "espalda": "espalda/espalda_mochila_masculino_capa.webp",
+   "frente": "frente/espalda_mochila_masculino_capa.webp"
+  },
+  "espalda/mochila/masculino/huevo": {
+   "espalda": "espalda/espalda_mochila_masculino_huevo.webp",
+   "frente": "frente/espalda_mochila_masculino_huevo.webp"
   },
   "espalda/mochila/mujer/abrigo": {
    "espalda": "espalda/espalda_mochila_mujer_abrigo.webp",
@@ -237,17 +528,29 @@
    "espalda": "espalda/espalda_mochila_mujer_huevo.webp",
    "frente": "frente/espalda_mochila_mujer_huevo.webp"
   },
-  "espalda/portaplanos/hombre/abrigo": {
-   "espalda": "espalda/espalda_portaplanos_hombre_abrigo.webp",
-   "frente": "frente/espalda_portaplanos_hombre_abrigo.webp"
+  "espalda/mochila/otro/abrigo": {
+   "espalda": "espalda/espalda_mochila_otro_abrigo.webp",
+   "frente": "frente/espalda_mochila_otro_abrigo.webp"
   },
-  "espalda/portaplanos/hombre/capa": {
-   "espalda": "espalda/espalda_portaplanos_hombre_capa.webp",
-   "frente": "frente/espalda_portaplanos_hombre_capa.webp"
+  "espalda/mochila/otro/capa": {
+   "espalda": "espalda/espalda_mochila_otro_capa.webp",
+   "frente": "frente/espalda_mochila_otro_capa.webp"
   },
-  "espalda/portaplanos/hombre/huevo": {
-   "espalda": "espalda/espalda_portaplanos_hombre_huevo.webp",
-   "frente": "frente/espalda_portaplanos_hombre_huevo.webp"
+  "espalda/mochila/otro/huevo": {
+   "espalda": "espalda/espalda_mochila_otro_huevo.webp",
+   "frente": "frente/espalda_mochila_otro_huevo.webp"
+  },
+  "espalda/portaplanos/masculino/abrigo": {
+   "espalda": "espalda/espalda_portaplanos_masculino_abrigo.webp",
+   "frente": "frente/espalda_portaplanos_masculino_abrigo.webp"
+  },
+  "espalda/portaplanos/masculino/capa": {
+   "espalda": "espalda/espalda_portaplanos_masculino_capa.webp",
+   "frente": "frente/espalda_portaplanos_masculino_capa.webp"
+  },
+  "espalda/portaplanos/masculino/huevo": {
+   "espalda": "espalda/espalda_portaplanos_masculino_huevo.webp",
+   "frente": "frente/espalda_portaplanos_masculino_huevo.webp"
   },
   "espalda/portaplanos/mujer/abrigo": {
    "espalda": "espalda/espalda_portaplanos_mujer_abrigo.webp",
@@ -261,29 +564,41 @@
    "espalda": "espalda/espalda_portaplanos_mujer_huevo.webp",
    "frente": "frente/espalda_portaplanos_mujer_huevo.webp"
   },
-  "etapa/hombre/e1": {
-   "espalda": "espalda/etapa_hombre_e1.webp",
-   "frente": "frente/etapa_hombre_e1.webp"
+  "espalda/portaplanos/otro/abrigo": {
+   "espalda": "espalda/espalda_portaplanos_otro_abrigo.webp",
+   "frente": "frente/espalda_portaplanos_otro_abrigo.webp"
   },
-  "etapa/hombre/e2": {
-   "espalda": "espalda/etapa_hombre_e2.webp",
-   "frente": "frente/etapa_hombre_e2.webp"
+  "espalda/portaplanos/otro/capa": {
+   "espalda": "espalda/espalda_portaplanos_otro_capa.webp",
+   "frente": "frente/espalda_portaplanos_otro_capa.webp"
   },
-  "etapa/hombre/e3": {
-   "espalda": "espalda/etapa_hombre_e3.webp",
-   "frente": "frente/etapa_hombre_e3.webp"
+  "espalda/portaplanos/otro/huevo": {
+   "espalda": "espalda/espalda_portaplanos_otro_huevo.webp",
+   "frente": "frente/espalda_portaplanos_otro_huevo.webp"
   },
-  "etapa/hombre/e4": {
-   "espalda": "espalda/etapa_hombre_e4.webp",
-   "frente": "frente/etapa_hombre_e4.webp"
+  "etapa/masculino/e1": {
+   "espalda": "espalda/etapa_masculino_e1.webp",
+   "frente": "frente/etapa_masculino_e1.webp"
   },
-  "etapa/hombre/e5": {
-   "espalda": "espalda/etapa_hombre_e5.webp",
-   "frente": "frente/etapa_hombre_e5.webp"
+  "etapa/masculino/e2": {
+   "espalda": "espalda/etapa_masculino_e2.webp",
+   "frente": "frente/etapa_masculino_e2.webp"
   },
-  "etapa/hombre/e6": {
-   "espalda": "espalda/etapa_hombre_e6.webp",
-   "frente": "frente/etapa_hombre_e6.webp"
+  "etapa/masculino/e3": {
+   "espalda": "espalda/etapa_masculino_e3.webp",
+   "frente": "frente/etapa_masculino_e3.webp"
+  },
+  "etapa/masculino/e4": {
+   "espalda": "espalda/etapa_masculino_e4.webp",
+   "frente": "frente/etapa_masculino_e4.webp"
+  },
+  "etapa/masculino/e5": {
+   "espalda": "espalda/etapa_masculino_e5.webp",
+   "frente": "frente/etapa_masculino_e5.webp"
+  },
+  "etapa/masculino/e6": {
+   "espalda": "espalda/etapa_masculino_e6.webp",
+   "frente": "frente/etapa_masculino_e6.webp"
   },
   "etapa/mujer/e1": {
    "espalda": "espalda/etapa_mujer_e1.webp",
@@ -309,14 +624,38 @@
    "espalda": "espalda/etapa_mujer_e6.webp",
    "frente": "frente/etapa_mujer_e6.webp"
   },
-  "mano/brujula/hombre/colgado-abrigo": {
-   "frente": "frente/mano_brujula_hombre_colgado-abrigo.webp"
+  "etapa/otro/e1": {
+   "espalda": "espalda/etapa_otro_e1.webp",
+   "frente": "frente/etapa_otro_e1.webp"
   },
-  "mano/brujula/hombre/colgado-huevo": {
-   "frente": "frente/mano_brujula_hombre_colgado-huevo.webp"
+  "etapa/otro/e2": {
+   "espalda": "espalda/etapa_otro_e2.webp",
+   "frente": "frente/etapa_otro_e2.webp"
   },
-  "mano/brujula/hombre/mano": {
-   "frente": "frente/mano_brujula_hombre_mano.webp"
+  "etapa/otro/e3": {
+   "espalda": "espalda/etapa_otro_e3.webp",
+   "frente": "frente/etapa_otro_e3.webp"
+  },
+  "etapa/otro/e4": {
+   "espalda": "espalda/etapa_otro_e4.webp",
+   "frente": "frente/etapa_otro_e4.webp"
+  },
+  "etapa/otro/e5": {
+   "espalda": "espalda/etapa_otro_e5.webp",
+   "frente": "frente/etapa_otro_e5.webp"
+  },
+  "etapa/otro/e6": {
+   "espalda": "espalda/etapa_otro_e6.webp",
+   "frente": "frente/etapa_otro_e6.webp"
+  },
+  "mano/brujula/masculino/colgado-abrigo": {
+   "frente": "frente/mano_brujula_masculino_colgado-abrigo.webp"
+  },
+  "mano/brujula/masculino/colgado-huevo": {
+   "frente": "frente/mano_brujula_masculino_colgado-huevo.webp"
+  },
+  "mano/brujula/masculino/mano": {
+   "frente": "frente/mano_brujula_masculino_mano.webp"
   },
   "mano/brujula/mujer/colgado-abrigo": {
    "frente": "frente/mano_brujula_mujer_colgado-abrigo.webp"
@@ -327,14 +666,23 @@
   "mano/brujula/mujer/mano": {
    "frente": "frente/mano_brujula_mujer_mano.webp"
   },
-  "mano/carpeta/hombre/colgado-abrigo": {
-   "frente": "frente/mano_carpeta_hombre_colgado-abrigo.webp"
+  "mano/brujula/otro/colgado-abrigo": {
+   "frente": "frente/mano_brujula_otro_colgado-abrigo.webp"
   },
-  "mano/carpeta/hombre/colgado-huevo": {
-   "frente": "frente/mano_carpeta_hombre_colgado-huevo.webp"
+  "mano/brujula/otro/colgado-huevo": {
+   "frente": "frente/mano_brujula_otro_colgado-huevo.webp"
   },
-  "mano/carpeta/hombre/mano": {
-   "frente": "frente/mano_carpeta_hombre_mano.webp"
+  "mano/brujula/otro/mano": {
+   "frente": "frente/mano_brujula_otro_mano.webp"
+  },
+  "mano/carpeta/masculino/colgado-abrigo": {
+   "frente": "frente/mano_carpeta_masculino_colgado-abrigo.webp"
+  },
+  "mano/carpeta/masculino/colgado-huevo": {
+   "frente": "frente/mano_carpeta_masculino_colgado-huevo.webp"
+  },
+  "mano/carpeta/masculino/mano": {
+   "frente": "frente/mano_carpeta_masculino_mano.webp"
   },
   "mano/carpeta/mujer/colgado-abrigo": {
    "frente": "frente/mano_carpeta_mujer_colgado-abrigo.webp"
@@ -345,14 +693,23 @@
   "mano/carpeta/mujer/mano": {
    "frente": "frente/mano_carpeta_mujer_mano.webp"
   },
-  "mano/catalejo/hombre/colgado-abrigo": {
-   "frente": "frente/mano_catalejo_hombre_colgado-abrigo.webp"
+  "mano/carpeta/otro/colgado-abrigo": {
+   "frente": "frente/mano_carpeta_otro_colgado-abrigo.webp"
   },
-  "mano/catalejo/hombre/colgado-huevo": {
-   "frente": "frente/mano_catalejo_hombre_colgado-huevo.webp"
+  "mano/carpeta/otro/colgado-huevo": {
+   "frente": "frente/mano_carpeta_otro_colgado-huevo.webp"
   },
-  "mano/catalejo/hombre/mano": {
-   "frente": "frente/mano_catalejo_hombre_mano.webp"
+  "mano/carpeta/otro/mano": {
+   "frente": "frente/mano_carpeta_otro_mano.webp"
+  },
+  "mano/catalejo/masculino/colgado-abrigo": {
+   "frente": "frente/mano_catalejo_masculino_colgado-abrigo.webp"
+  },
+  "mano/catalejo/masculino/colgado-huevo": {
+   "frente": "frente/mano_catalejo_masculino_colgado-huevo.webp"
+  },
+  "mano/catalejo/masculino/mano": {
+   "frente": "frente/mano_catalejo_masculino_mano.webp"
   },
   "mano/catalejo/mujer/colgado-abrigo": {
    "frente": "frente/mano_catalejo_mujer_colgado-abrigo.webp"
@@ -363,14 +720,23 @@
   "mano/catalejo/mujer/mano": {
    "frente": "frente/mano_catalejo_mujer_mano.webp"
   },
-  "mano/lupa/hombre/colgado-abrigo": {
-   "frente": "frente/mano_lupa_hombre_colgado-abrigo.webp"
+  "mano/catalejo/otro/colgado-abrigo": {
+   "frente": "frente/mano_catalejo_otro_colgado-abrigo.webp"
   },
-  "mano/lupa/hombre/colgado-huevo": {
-   "frente": "frente/mano_lupa_hombre_colgado-huevo.webp"
+  "mano/catalejo/otro/colgado-huevo": {
+   "frente": "frente/mano_catalejo_otro_colgado-huevo.webp"
   },
-  "mano/lupa/hombre/mano": {
-   "frente": "frente/mano_lupa_hombre_mano.webp"
+  "mano/catalejo/otro/mano": {
+   "frente": "frente/mano_catalejo_otro_mano.webp"
+  },
+  "mano/lupa/masculino/colgado-abrigo": {
+   "frente": "frente/mano_lupa_masculino_colgado-abrigo.webp"
+  },
+  "mano/lupa/masculino/colgado-huevo": {
+   "frente": "frente/mano_lupa_masculino_colgado-huevo.webp"
+  },
+  "mano/lupa/masculino/mano": {
+   "frente": "frente/mano_lupa_masculino_mano.webp"
   },
   "mano/lupa/mujer/colgado-abrigo": {
    "frente": "frente/mano_lupa_mujer_colgado-abrigo.webp"
@@ -380,6 +746,15 @@
   },
   "mano/lupa/mujer/mano": {
    "frente": "frente/mano_lupa_mujer_mano.webp"
+  },
+  "mano/lupa/otro/colgado-abrigo": {
+   "frente": "frente/mano_lupa_otro_colgado-abrigo.webp"
+  },
+  "mano/lupa/otro/colgado-huevo": {
+   "frente": "frente/mano_lupa_otro_colgado-huevo.webp"
+  },
+  "mano/lupa/otro/mano": {
+   "frente": "frente/mano_lupa_otro_mano.webp"
   },
   "mascota/ajolote": {
    "contenta": "mascotas/ajolote-contenta.webp",
@@ -413,32 +788,95 @@
    "contenta": "mascotas/zorro-contenta.webp",
    "reposo": "mascotas/zorro-reposo.webp"
   },
-  "peinado/hombre/fleco": {
-   "frente": "frente/peinado_hombre_fleco.webp"
+  "peinado/masculino/chongo": {
+   "frente": "frente/peinado_masculino_chongo.webp"
   },
-  "peinado/hombre/fleco/concapa": {
-   "espalda": "espalda/peinado_hombre_fleco_concapa.webp"
+  "peinado/masculino/chongo/concapa": {
+   "espalda": "espalda/peinado_masculino_chongo_concapa.webp"
   },
-  "peinado/hombre/fleco/sincapa": {
-   "espalda": "espalda/peinado_hombre_fleco_sincapa.webp"
+  "peinado/masculino/chongo/sincapa": {
+   "espalda": "espalda/peinado_masculino_chongo_sincapa.webp"
   },
-  "peinado/hombre/lienzo": {
-   "frente": "frente/peinado_hombre_lienzo.webp"
+  "peinado/masculino/coleta": {
+   "frente": "frente/peinado_masculino_coleta.webp"
   },
-  "peinado/hombre/lienzo/concapa": {
-   "espalda": "espalda/peinado_hombre_lienzo_concapa.webp"
+  "peinado/masculino/coleta/concapa": {
+   "espalda": "espalda/peinado_masculino_coleta_concapa.webp"
   },
-  "peinado/hombre/lienzo/sincapa": {
-   "espalda": "espalda/peinado_hombre_lienzo_sincapa.webp"
+  "peinado/masculino/coleta/sincapa": {
+   "espalda": "espalda/peinado_masculino_coleta_sincapa.webp"
   },
-  "peinado/hombre/rizado": {
-   "frente": "frente/peinado_hombre_rizado.webp"
+  "peinado/masculino/fleco": {
+   "frente": "frente/peinado_masculino_fleco.webp"
   },
-  "peinado/hombre/rizado/concapa": {
-   "espalda": "espalda/peinado_hombre_rizado_concapa.webp"
+  "peinado/masculino/fleco/concapa": {
+   "espalda": "espalda/peinado_masculino_fleco_concapa.webp"
   },
-  "peinado/hombre/rizado/sincapa": {
-   "espalda": "espalda/peinado_hombre_rizado_sincapa.webp"
+  "peinado/masculino/fleco/sincapa": {
+   "espalda": "espalda/peinado_masculino_fleco_sincapa.webp"
+  },
+  "peinado/masculino/largo": {
+   "frente": "frente/peinado_masculino_largo.webp"
+  },
+  "peinado/masculino/largo/concapa": {
+   "espalda": "espalda/peinado_masculino_largo_concapa.webp"
+  },
+  "peinado/masculino/largo/sincapa": {
+   "espalda": "espalda/peinado_masculino_largo_sincapa.webp"
+  },
+  "peinado/masculino/libro": {
+   "frente": "frente/peinado_masculino_libro.webp"
+  },
+  "peinado/masculino/libro/concapa": {
+   "espalda": "espalda/peinado_masculino_libro_concapa.webp"
+  },
+  "peinado/masculino/libro/sincapa": {
+   "espalda": "espalda/peinado_masculino_libro_sincapa.webp"
+  },
+  "peinado/masculino/lienzo": {
+   "frente": "frente/peinado_masculino_lienzo.webp"
+  },
+  "peinado/masculino/lienzo/concapa": {
+   "espalda": "espalda/peinado_masculino_lienzo_concapa.webp"
+  },
+  "peinado/masculino/lienzo/sincapa": {
+   "espalda": "espalda/peinado_masculino_lienzo_sincapa.webp"
+  },
+  "peinado/masculino/melena": {
+   "frente": "frente/peinado_masculino_melena.webp"
+  },
+  "peinado/masculino/melena/concapa": {
+   "espalda": "espalda/peinado_masculino_melena_concapa.webp"
+  },
+  "peinado/masculino/melena/sincapa": {
+   "espalda": "espalda/peinado_masculino_melena_sincapa.webp"
+  },
+  "peinado/masculino/modcut": {
+   "frente": "frente/peinado_masculino_modcut.webp"
+  },
+  "peinado/masculino/modcut/concapa": {
+   "espalda": "espalda/peinado_masculino_modcut_concapa.webp"
+  },
+  "peinado/masculino/modcut/sincapa": {
+   "espalda": "espalda/peinado_masculino_modcut_sincapa.webp"
+  },
+  "peinado/masculino/rizado": {
+   "frente": "frente/peinado_masculino_rizado.webp"
+  },
+  "peinado/masculino/rizado/concapa": {
+   "espalda": "espalda/peinado_masculino_rizado_concapa.webp"
+  },
+  "peinado/masculino/rizado/sincapa": {
+   "espalda": "espalda/peinado_masculino_rizado_sincapa.webp"
+  },
+  "peinado/masculino/rizadolargo": {
+   "frente": "frente/peinado_masculino_rizadolargo.webp"
+  },
+  "peinado/masculino/rizadolargo/concapa": {
+   "espalda": "espalda/peinado_masculino_rizadolargo_concapa.webp"
+  },
+  "peinado/masculino/rizadolargo/sincapa": {
+   "espalda": "espalda/peinado_masculino_rizadolargo_sincapa.webp"
   },
   "peinado/mujer/chongo": {
    "frente": "frente/peinado_mujer_chongo.webp"
@@ -458,6 +896,42 @@
   "peinado/mujer/coleta/sincapa": {
    "espalda": "espalda/peinado_mujer_coleta_sincapa.webp"
   },
+  "peinado/mujer/fleco": {
+   "frente": "frente/peinado_mujer_fleco.webp"
+  },
+  "peinado/mujer/fleco/concapa": {
+   "espalda": "espalda/peinado_mujer_fleco_concapa.webp"
+  },
+  "peinado/mujer/fleco/sincapa": {
+   "espalda": "espalda/peinado_mujer_fleco_sincapa.webp"
+  },
+  "peinado/mujer/largo": {
+   "frente": "frente/peinado_mujer_largo.webp"
+  },
+  "peinado/mujer/largo/concapa": {
+   "espalda": "espalda/peinado_mujer_largo_concapa.webp"
+  },
+  "peinado/mujer/largo/sincapa": {
+   "espalda": "espalda/peinado_mujer_largo_sincapa.webp"
+  },
+  "peinado/mujer/libro": {
+   "frente": "frente/peinado_mujer_libro.webp"
+  },
+  "peinado/mujer/libro/concapa": {
+   "espalda": "espalda/peinado_mujer_libro_concapa.webp"
+  },
+  "peinado/mujer/libro/sincapa": {
+   "espalda": "espalda/peinado_mujer_libro_sincapa.webp"
+  },
+  "peinado/mujer/lienzo": {
+   "frente": "frente/peinado_mujer_lienzo.webp"
+  },
+  "peinado/mujer/lienzo/concapa": {
+   "espalda": "espalda/peinado_mujer_lienzo_concapa.webp"
+  },
+  "peinado/mujer/lienzo/sincapa": {
+   "espalda": "espalda/peinado_mujer_lienzo_sincapa.webp"
+  },
   "peinado/mujer/melena": {
    "frente": "frente/peinado_mujer_melena.webp"
   },
@@ -467,77 +941,464 @@
   "peinado/mujer/melena/sincapa": {
    "espalda": "espalda/peinado_mujer_melena_sincapa.webp"
   },
-  "piel/hombre/t1/e1": {
-   "espalda": "espalda/piel_hombre_t1_e1.webp",
-   "frente": "frente/piel_hombre_t1_e1.webp"
+  "peinado/mujer/modcut": {
+   "frente": "frente/peinado_mujer_modcut.webp"
   },
-  "piel/hombre/t1/e2": {
-   "espalda": "espalda/piel_hombre_t1_e2.webp",
-   "frente": "frente/piel_hombre_t1_e2.webp"
+  "peinado/mujer/modcut/concapa": {
+   "espalda": "espalda/peinado_mujer_modcut_concapa.webp"
   },
-  "piel/hombre/t1/e3": {
-   "espalda": "espalda/piel_hombre_t1_e3.webp",
-   "frente": "frente/piel_hombre_t1_e3.webp"
+  "peinado/mujer/modcut/sincapa": {
+   "espalda": "espalda/peinado_mujer_modcut_sincapa.webp"
   },
-  "piel/hombre/t1/e4": {
-   "espalda": "espalda/piel_hombre_t1_e4.webp",
-   "frente": "frente/piel_hombre_t1_e4.webp"
+  "peinado/mujer/rizado": {
+   "frente": "frente/peinado_mujer_rizado.webp"
   },
-  "piel/hombre/t1/e5": {
-   "espalda": "espalda/piel_hombre_t1_e5.webp",
-   "frente": "frente/piel_hombre_t1_e5.webp"
+  "peinado/mujer/rizado/concapa": {
+   "espalda": "espalda/peinado_mujer_rizado_concapa.webp"
   },
-  "piel/hombre/t1/e6": {
-   "espalda": "espalda/piel_hombre_t1_e6.webp",
-   "frente": "frente/piel_hombre_t1_e6.webp"
+  "peinado/mujer/rizado/sincapa": {
+   "espalda": "espalda/peinado_mujer_rizado_sincapa.webp"
   },
-  "piel/hombre/t2/e1": {
-   "espalda": "espalda/piel_hombre_t2_e1.webp",
-   "frente": "frente/piel_hombre_t2_e1.webp"
+  "peinado/mujer/rizadolargo": {
+   "frente": "frente/peinado_mujer_rizadolargo.webp"
   },
-  "piel/hombre/t2/e2": {
-   "espalda": "espalda/piel_hombre_t2_e2.webp",
-   "frente": "frente/piel_hombre_t2_e2.webp"
+  "peinado/mujer/rizadolargo/concapa": {
+   "espalda": "espalda/peinado_mujer_rizadolargo_concapa.webp"
   },
-  "piel/hombre/t2/e3": {
-   "espalda": "espalda/piel_hombre_t2_e3.webp",
-   "frente": "frente/piel_hombre_t2_e3.webp"
+  "peinado/mujer/rizadolargo/sincapa": {
+   "espalda": "espalda/peinado_mujer_rizadolargo_sincapa.webp"
   },
-  "piel/hombre/t2/e4": {
-   "espalda": "espalda/piel_hombre_t2_e4.webp",
-   "frente": "frente/piel_hombre_t2_e4.webp"
+  "peinado/otro/chongo": {
+   "frente": "frente/peinado_otro_chongo.webp"
   },
-  "piel/hombre/t2/e5": {
-   "espalda": "espalda/piel_hombre_t2_e5.webp",
-   "frente": "frente/piel_hombre_t2_e5.webp"
+  "peinado/otro/chongo/concapa": {
+   "espalda": "espalda/peinado_otro_chongo_concapa.webp"
   },
-  "piel/hombre/t2/e6": {
-   "espalda": "espalda/piel_hombre_t2_e6.webp",
-   "frente": "frente/piel_hombre_t2_e6.webp"
+  "peinado/otro/chongo/sincapa": {
+   "espalda": "espalda/peinado_otro_chongo_sincapa.webp"
   },
-  "piel/hombre/t3/e1": {
-   "espalda": "espalda/piel_hombre_t3_e1.webp",
-   "frente": "frente/piel_hombre_t3_e1.webp"
+  "peinado/otro/coleta": {
+   "frente": "frente/peinado_otro_coleta.webp"
   },
-  "piel/hombre/t3/e2": {
-   "espalda": "espalda/piel_hombre_t3_e2.webp",
-   "frente": "frente/piel_hombre_t3_e2.webp"
+  "peinado/otro/coleta/concapa": {
+   "espalda": "espalda/peinado_otro_coleta_concapa.webp"
   },
-  "piel/hombre/t3/e3": {
-   "espalda": "espalda/piel_hombre_t3_e3.webp",
-   "frente": "frente/piel_hombre_t3_e3.webp"
+  "peinado/otro/coleta/sincapa": {
+   "espalda": "espalda/peinado_otro_coleta_sincapa.webp"
   },
-  "piel/hombre/t3/e4": {
-   "espalda": "espalda/piel_hombre_t3_e4.webp",
-   "frente": "frente/piel_hombre_t3_e4.webp"
+  "peinado/otro/fleco": {
+   "frente": "frente/peinado_otro_fleco.webp"
   },
-  "piel/hombre/t3/e5": {
-   "espalda": "espalda/piel_hombre_t3_e5.webp",
-   "frente": "frente/piel_hombre_t3_e5.webp"
+  "peinado/otro/fleco/concapa": {
+   "espalda": "espalda/peinado_otro_fleco_concapa.webp"
   },
-  "piel/hombre/t3/e6": {
-   "espalda": "espalda/piel_hombre_t3_e6.webp",
-   "frente": "frente/piel_hombre_t3_e6.webp"
+  "peinado/otro/fleco/sincapa": {
+   "espalda": "espalda/peinado_otro_fleco_sincapa.webp"
+  },
+  "peinado/otro/largo": {
+   "frente": "frente/peinado_otro_largo.webp"
+  },
+  "peinado/otro/largo/concapa": {
+   "espalda": "espalda/peinado_otro_largo_concapa.webp"
+  },
+  "peinado/otro/largo/sincapa": {
+   "espalda": "espalda/peinado_otro_largo_sincapa.webp"
+  },
+  "peinado/otro/libro": {
+   "frente": "frente/peinado_otro_libro.webp"
+  },
+  "peinado/otro/libro/concapa": {
+   "espalda": "espalda/peinado_otro_libro_concapa.webp"
+  },
+  "peinado/otro/libro/sincapa": {
+   "espalda": "espalda/peinado_otro_libro_sincapa.webp"
+  },
+  "peinado/otro/lienzo": {
+   "frente": "frente/peinado_otro_lienzo.webp"
+  },
+  "peinado/otro/lienzo/concapa": {
+   "espalda": "espalda/peinado_otro_lienzo_concapa.webp"
+  },
+  "peinado/otro/lienzo/sincapa": {
+   "espalda": "espalda/peinado_otro_lienzo_sincapa.webp"
+  },
+  "peinado/otro/melena": {
+   "frente": "frente/peinado_otro_melena.webp"
+  },
+  "peinado/otro/melena/concapa": {
+   "espalda": "espalda/peinado_otro_melena_concapa.webp"
+  },
+  "peinado/otro/melena/sincapa": {
+   "espalda": "espalda/peinado_otro_melena_sincapa.webp"
+  },
+  "peinado/otro/modcut": {
+   "frente": "frente/peinado_otro_modcut.webp"
+  },
+  "peinado/otro/modcut/concapa": {
+   "espalda": "espalda/peinado_otro_modcut_concapa.webp"
+  },
+  "peinado/otro/modcut/sincapa": {
+   "espalda": "espalda/peinado_otro_modcut_sincapa.webp"
+  },
+  "peinado/otro/rizado": {
+   "frente": "frente/peinado_otro_rizado.webp"
+  },
+  "peinado/otro/rizado/concapa": {
+   "espalda": "espalda/peinado_otro_rizado_concapa.webp"
+  },
+  "peinado/otro/rizado/sincapa": {
+   "espalda": "espalda/peinado_otro_rizado_sincapa.webp"
+  },
+  "peinado/otro/rizadolargo": {
+   "frente": "frente/peinado_otro_rizadolargo.webp"
+  },
+  "peinado/otro/rizadolargo/concapa": {
+   "espalda": "espalda/peinado_otro_rizadolargo_concapa.webp"
+  },
+  "peinado/otro/rizadolargo/sincapa": {
+   "espalda": "espalda/peinado_otro_rizadolargo_sincapa.webp"
+  },
+  "pelobajo/boina/masculino/chongo": {
+   "frente": "frente/pelobajo_boina_masculino_chongo.webp"
+  },
+  "pelobajo/boina/masculino/coleta": {
+   "frente": "frente/pelobajo_boina_masculino_coleta.webp"
+  },
+  "pelobajo/boina/masculino/fleco": {
+   "frente": "frente/pelobajo_boina_masculino_fleco.webp"
+  },
+  "pelobajo/boina/masculino/largo": {
+   "frente": "frente/pelobajo_boina_masculino_largo.webp"
+  },
+  "pelobajo/boina/masculino/libro": {
+   "frente": "frente/pelobajo_boina_masculino_libro.webp"
+  },
+  "pelobajo/boina/masculino/lienzo": {
+   "frente": "frente/pelobajo_boina_masculino_lienzo.webp"
+  },
+  "pelobajo/boina/masculino/melena": {
+   "frente": "frente/pelobajo_boina_masculino_melena.webp"
+  },
+  "pelobajo/boina/masculino/modcut": {
+   "frente": "frente/pelobajo_boina_masculino_modcut.webp"
+  },
+  "pelobajo/boina/masculino/rizado": {
+   "frente": "frente/pelobajo_boina_masculino_rizado.webp"
+  },
+  "pelobajo/boina/masculino/rizadolargo": {
+   "frente": "frente/pelobajo_boina_masculino_rizadolargo.webp"
+  },
+  "pelobajo/boina/mujer/chongo": {
+   "frente": "frente/pelobajo_boina_mujer_chongo.webp"
+  },
+  "pelobajo/boina/mujer/coleta": {
+   "frente": "frente/pelobajo_boina_mujer_coleta.webp"
+  },
+  "pelobajo/boina/mujer/fleco": {
+   "frente": "frente/pelobajo_boina_mujer_fleco.webp"
+  },
+  "pelobajo/boina/mujer/largo": {
+   "frente": "frente/pelobajo_boina_mujer_largo.webp"
+  },
+  "pelobajo/boina/mujer/libro": {
+   "frente": "frente/pelobajo_boina_mujer_libro.webp"
+  },
+  "pelobajo/boina/mujer/lienzo": {
+   "frente": "frente/pelobajo_boina_mujer_lienzo.webp"
+  },
+  "pelobajo/boina/mujer/melena": {
+   "frente": "frente/pelobajo_boina_mujer_melena.webp"
+  },
+  "pelobajo/boina/mujer/modcut": {
+   "frente": "frente/pelobajo_boina_mujer_modcut.webp"
+  },
+  "pelobajo/boina/mujer/rizado": {
+   "frente": "frente/pelobajo_boina_mujer_rizado.webp"
+  },
+  "pelobajo/boina/mujer/rizadolargo": {
+   "frente": "frente/pelobajo_boina_mujer_rizadolargo.webp"
+  },
+  "pelobajo/boina/otro/chongo": {
+   "frente": "frente/pelobajo_boina_otro_chongo.webp"
+  },
+  "pelobajo/boina/otro/coleta": {
+   "frente": "frente/pelobajo_boina_otro_coleta.webp"
+  },
+  "pelobajo/boina/otro/fleco": {
+   "frente": "frente/pelobajo_boina_otro_fleco.webp"
+  },
+  "pelobajo/boina/otro/largo": {
+   "frente": "frente/pelobajo_boina_otro_largo.webp"
+  },
+  "pelobajo/boina/otro/libro": {
+   "frente": "frente/pelobajo_boina_otro_libro.webp"
+  },
+  "pelobajo/boina/otro/lienzo": {
+   "frente": "frente/pelobajo_boina_otro_lienzo.webp"
+  },
+  "pelobajo/boina/otro/melena": {
+   "frente": "frente/pelobajo_boina_otro_melena.webp"
+  },
+  "pelobajo/boina/otro/modcut": {
+   "frente": "frente/pelobajo_boina_otro_modcut.webp"
+  },
+  "pelobajo/boina/otro/rizado": {
+   "frente": "frente/pelobajo_boina_otro_rizado.webp"
+  },
+  "pelobajo/boina/otro/rizadolargo": {
+   "frente": "frente/pelobajo_boina_otro_rizadolargo.webp"
+  },
+  "pelobajo/gorra/masculino/chongo": {
+   "frente": "frente/pelobajo_gorra_masculino_chongo.webp"
+  },
+  "pelobajo/gorra/masculino/coleta": {
+   "frente": "frente/pelobajo_gorra_masculino_coleta.webp"
+  },
+  "pelobajo/gorra/masculino/fleco": {
+   "frente": "frente/pelobajo_gorra_masculino_fleco.webp"
+  },
+  "pelobajo/gorra/masculino/largo": {
+   "frente": "frente/pelobajo_gorra_masculino_largo.webp"
+  },
+  "pelobajo/gorra/masculino/libro": {
+   "frente": "frente/pelobajo_gorra_masculino_libro.webp"
+  },
+  "pelobajo/gorra/masculino/lienzo": {
+   "frente": "frente/pelobajo_gorra_masculino_lienzo.webp"
+  },
+  "pelobajo/gorra/masculino/melena": {
+   "frente": "frente/pelobajo_gorra_masculino_melena.webp"
+  },
+  "pelobajo/gorra/masculino/modcut": {
+   "frente": "frente/pelobajo_gorra_masculino_modcut.webp"
+  },
+  "pelobajo/gorra/masculino/rizado": {
+   "frente": "frente/pelobajo_gorra_masculino_rizado.webp"
+  },
+  "pelobajo/gorra/masculino/rizadolargo": {
+   "frente": "frente/pelobajo_gorra_masculino_rizadolargo.webp"
+  },
+  "pelobajo/gorra/mujer/chongo": {
+   "frente": "frente/pelobajo_gorra_mujer_chongo.webp"
+  },
+  "pelobajo/gorra/mujer/coleta": {
+   "frente": "frente/pelobajo_gorra_mujer_coleta.webp"
+  },
+  "pelobajo/gorra/mujer/fleco": {
+   "frente": "frente/pelobajo_gorra_mujer_fleco.webp"
+  },
+  "pelobajo/gorra/mujer/largo": {
+   "frente": "frente/pelobajo_gorra_mujer_largo.webp"
+  },
+  "pelobajo/gorra/mujer/libro": {
+   "frente": "frente/pelobajo_gorra_mujer_libro.webp"
+  },
+  "pelobajo/gorra/mujer/lienzo": {
+   "frente": "frente/pelobajo_gorra_mujer_lienzo.webp"
+  },
+  "pelobajo/gorra/mujer/melena": {
+   "frente": "frente/pelobajo_gorra_mujer_melena.webp"
+  },
+  "pelobajo/gorra/mujer/modcut": {
+   "frente": "frente/pelobajo_gorra_mujer_modcut.webp"
+  },
+  "pelobajo/gorra/mujer/rizado": {
+   "frente": "frente/pelobajo_gorra_mujer_rizado.webp"
+  },
+  "pelobajo/gorra/mujer/rizadolargo": {
+   "frente": "frente/pelobajo_gorra_mujer_rizadolargo.webp"
+  },
+  "pelobajo/gorra/otro/chongo": {
+   "frente": "frente/pelobajo_gorra_otro_chongo.webp"
+  },
+  "pelobajo/gorra/otro/coleta": {
+   "frente": "frente/pelobajo_gorra_otro_coleta.webp"
+  },
+  "pelobajo/gorra/otro/fleco": {
+   "frente": "frente/pelobajo_gorra_otro_fleco.webp"
+  },
+  "pelobajo/gorra/otro/largo": {
+   "frente": "frente/pelobajo_gorra_otro_largo.webp"
+  },
+  "pelobajo/gorra/otro/libro": {
+   "frente": "frente/pelobajo_gorra_otro_libro.webp"
+  },
+  "pelobajo/gorra/otro/lienzo": {
+   "frente": "frente/pelobajo_gorra_otro_lienzo.webp"
+  },
+  "pelobajo/gorra/otro/melena": {
+   "frente": "frente/pelobajo_gorra_otro_melena.webp"
+  },
+  "pelobajo/gorra/otro/modcut": {
+   "frente": "frente/pelobajo_gorra_otro_modcut.webp"
+  },
+  "pelobajo/gorra/otro/rizado": {
+   "frente": "frente/pelobajo_gorra_otro_rizado.webp"
+  },
+  "pelobajo/gorra/otro/rizadolargo": {
+   "frente": "frente/pelobajo_gorra_otro_rizadolargo.webp"
+  },
+  "pelobajo/sombrero/masculino/chongo": {
+   "frente": "frente/pelobajo_sombrero_masculino_chongo.webp"
+  },
+  "pelobajo/sombrero/masculino/coleta": {
+   "frente": "frente/pelobajo_sombrero_masculino_coleta.webp"
+  },
+  "pelobajo/sombrero/masculino/fleco": {
+   "frente": "frente/pelobajo_sombrero_masculino_fleco.webp"
+  },
+  "pelobajo/sombrero/masculino/largo": {
+   "frente": "frente/pelobajo_sombrero_masculino_largo.webp"
+  },
+  "pelobajo/sombrero/masculino/libro": {
+   "frente": "frente/pelobajo_sombrero_masculino_libro.webp"
+  },
+  "pelobajo/sombrero/masculino/lienzo": {
+   "frente": "frente/pelobajo_sombrero_masculino_lienzo.webp"
+  },
+  "pelobajo/sombrero/masculino/melena": {
+   "frente": "frente/pelobajo_sombrero_masculino_melena.webp"
+  },
+  "pelobajo/sombrero/masculino/modcut": {
+   "frente": "frente/pelobajo_sombrero_masculino_modcut.webp"
+  },
+  "pelobajo/sombrero/masculino/rizado": {
+   "frente": "frente/pelobajo_sombrero_masculino_rizado.webp"
+  },
+  "pelobajo/sombrero/masculino/rizadolargo": {
+   "frente": "frente/pelobajo_sombrero_masculino_rizadolargo.webp"
+  },
+  "pelobajo/sombrero/mujer/chongo": {
+   "frente": "frente/pelobajo_sombrero_mujer_chongo.webp"
+  },
+  "pelobajo/sombrero/mujer/coleta": {
+   "frente": "frente/pelobajo_sombrero_mujer_coleta.webp"
+  },
+  "pelobajo/sombrero/mujer/fleco": {
+   "frente": "frente/pelobajo_sombrero_mujer_fleco.webp"
+  },
+  "pelobajo/sombrero/mujer/largo": {
+   "frente": "frente/pelobajo_sombrero_mujer_largo.webp"
+  },
+  "pelobajo/sombrero/mujer/libro": {
+   "frente": "frente/pelobajo_sombrero_mujer_libro.webp"
+  },
+  "pelobajo/sombrero/mujer/lienzo": {
+   "frente": "frente/pelobajo_sombrero_mujer_lienzo.webp"
+  },
+  "pelobajo/sombrero/mujer/melena": {
+   "frente": "frente/pelobajo_sombrero_mujer_melena.webp"
+  },
+  "pelobajo/sombrero/mujer/modcut": {
+   "frente": "frente/pelobajo_sombrero_mujer_modcut.webp"
+  },
+  "pelobajo/sombrero/mujer/rizado": {
+   "frente": "frente/pelobajo_sombrero_mujer_rizado.webp"
+  },
+  "pelobajo/sombrero/mujer/rizadolargo": {
+   "frente": "frente/pelobajo_sombrero_mujer_rizadolargo.webp"
+  },
+  "pelobajo/sombrero/otro/chongo": {
+   "frente": "frente/pelobajo_sombrero_otro_chongo.webp"
+  },
+  "pelobajo/sombrero/otro/coleta": {
+   "frente": "frente/pelobajo_sombrero_otro_coleta.webp"
+  },
+  "pelobajo/sombrero/otro/fleco": {
+   "frente": "frente/pelobajo_sombrero_otro_fleco.webp"
+  },
+  "pelobajo/sombrero/otro/largo": {
+   "frente": "frente/pelobajo_sombrero_otro_largo.webp"
+  },
+  "pelobajo/sombrero/otro/libro": {
+   "frente": "frente/pelobajo_sombrero_otro_libro.webp"
+  },
+  "pelobajo/sombrero/otro/lienzo": {
+   "frente": "frente/pelobajo_sombrero_otro_lienzo.webp"
+  },
+  "pelobajo/sombrero/otro/melena": {
+   "frente": "frente/pelobajo_sombrero_otro_melena.webp"
+  },
+  "pelobajo/sombrero/otro/modcut": {
+   "frente": "frente/pelobajo_sombrero_otro_modcut.webp"
+  },
+  "pelobajo/sombrero/otro/rizado": {
+   "frente": "frente/pelobajo_sombrero_otro_rizado.webp"
+  },
+  "pelobajo/sombrero/otro/rizadolargo": {
+   "frente": "frente/pelobajo_sombrero_otro_rizadolargo.webp"
+  },
+  "piel/masculino/t1/e1": {
+   "espalda": "espalda/piel_masculino_t1_e1.webp",
+   "frente": "frente/piel_masculino_t1_e1.webp"
+  },
+  "piel/masculino/t1/e2": {
+   "espalda": "espalda/piel_masculino_t1_e2.webp",
+   "frente": "frente/piel_masculino_t1_e2.webp"
+  },
+  "piel/masculino/t1/e3": {
+   "espalda": "espalda/piel_masculino_t1_e3.webp",
+   "frente": "frente/piel_masculino_t1_e3.webp"
+  },
+  "piel/masculino/t1/e4": {
+   "espalda": "espalda/piel_masculino_t1_e4.webp",
+   "frente": "frente/piel_masculino_t1_e4.webp"
+  },
+  "piel/masculino/t1/e5": {
+   "espalda": "espalda/piel_masculino_t1_e5.webp",
+   "frente": "frente/piel_masculino_t1_e5.webp"
+  },
+  "piel/masculino/t1/e6": {
+   "espalda": "espalda/piel_masculino_t1_e6.webp",
+   "frente": "frente/piel_masculino_t1_e6.webp"
+  },
+  "piel/masculino/t2/e1": {
+   "espalda": "espalda/piel_masculino_t2_e1.webp",
+   "frente": "frente/piel_masculino_t2_e1.webp"
+  },
+  "piel/masculino/t2/e2": {
+   "espalda": "espalda/piel_masculino_t2_e2.webp",
+   "frente": "frente/piel_masculino_t2_e2.webp"
+  },
+  "piel/masculino/t2/e3": {
+   "espalda": "espalda/piel_masculino_t2_e3.webp",
+   "frente": "frente/piel_masculino_t2_e3.webp"
+  },
+  "piel/masculino/t2/e4": {
+   "espalda": "espalda/piel_masculino_t2_e4.webp",
+   "frente": "frente/piel_masculino_t2_e4.webp"
+  },
+  "piel/masculino/t2/e5": {
+   "espalda": "espalda/piel_masculino_t2_e5.webp",
+   "frente": "frente/piel_masculino_t2_e5.webp"
+  },
+  "piel/masculino/t2/e6": {
+   "espalda": "espalda/piel_masculino_t2_e6.webp",
+   "frente": "frente/piel_masculino_t2_e6.webp"
+  },
+  "piel/masculino/t3/e1": {
+   "espalda": "espalda/piel_masculino_t3_e1.webp",
+   "frente": "frente/piel_masculino_t3_e1.webp"
+  },
+  "piel/masculino/t3/e2": {
+   "espalda": "espalda/piel_masculino_t3_e2.webp",
+   "frente": "frente/piel_masculino_t3_e2.webp"
+  },
+  "piel/masculino/t3/e3": {
+   "espalda": "espalda/piel_masculino_t3_e3.webp",
+   "frente": "frente/piel_masculino_t3_e3.webp"
+  },
+  "piel/masculino/t3/e4": {
+   "espalda": "espalda/piel_masculino_t3_e4.webp",
+   "frente": "frente/piel_masculino_t3_e4.webp"
+  },
+  "piel/masculino/t3/e5": {
+   "espalda": "espalda/piel_masculino_t3_e5.webp",
+   "frente": "frente/piel_masculino_t3_e5.webp"
+  },
+  "piel/masculino/t3/e6": {
+   "espalda": "espalda/piel_masculino_t3_e6.webp",
+   "frente": "frente/piel_masculino_t3_e6.webp"
   },
   "piel/mujer/t1/e1": {
    "espalda": "espalda/piel_mujer_t1_e1.webp",
@@ -611,14 +1472,86 @@
    "espalda": "espalda/piel_mujer_t3_e6.webp",
    "frente": "frente/piel_mujer_t3_e6.webp"
   },
-  "rostro/hombre/abiertos": {
-   "frente": "frente/rostro_hombre_abiertos.webp"
+  "piel/otro/t1/e1": {
+   "espalda": "espalda/piel_otro_t1_e1.webp",
+   "frente": "frente/piel_otro_t1_e1.webp"
   },
-  "rostro/hombre/cerrados": {
-   "frente": "frente/rostro_hombre_cerrados.webp"
+  "piel/otro/t1/e2": {
+   "espalda": "espalda/piel_otro_t1_e2.webp",
+   "frente": "frente/piel_otro_t1_e2.webp"
   },
-  "rostro/hombre/feliz": {
-   "frente": "frente/rostro_hombre_feliz.webp"
+  "piel/otro/t1/e3": {
+   "espalda": "espalda/piel_otro_t1_e3.webp",
+   "frente": "frente/piel_otro_t1_e3.webp"
+  },
+  "piel/otro/t1/e4": {
+   "espalda": "espalda/piel_otro_t1_e4.webp",
+   "frente": "frente/piel_otro_t1_e4.webp"
+  },
+  "piel/otro/t1/e5": {
+   "espalda": "espalda/piel_otro_t1_e5.webp",
+   "frente": "frente/piel_otro_t1_e5.webp"
+  },
+  "piel/otro/t1/e6": {
+   "espalda": "espalda/piel_otro_t1_e6.webp",
+   "frente": "frente/piel_otro_t1_e6.webp"
+  },
+  "piel/otro/t2/e1": {
+   "espalda": "espalda/piel_otro_t2_e1.webp",
+   "frente": "frente/piel_otro_t2_e1.webp"
+  },
+  "piel/otro/t2/e2": {
+   "espalda": "espalda/piel_otro_t2_e2.webp",
+   "frente": "frente/piel_otro_t2_e2.webp"
+  },
+  "piel/otro/t2/e3": {
+   "espalda": "espalda/piel_otro_t2_e3.webp",
+   "frente": "frente/piel_otro_t2_e3.webp"
+  },
+  "piel/otro/t2/e4": {
+   "espalda": "espalda/piel_otro_t2_e4.webp",
+   "frente": "frente/piel_otro_t2_e4.webp"
+  },
+  "piel/otro/t2/e5": {
+   "espalda": "espalda/piel_otro_t2_e5.webp",
+   "frente": "frente/piel_otro_t2_e5.webp"
+  },
+  "piel/otro/t2/e6": {
+   "espalda": "espalda/piel_otro_t2_e6.webp",
+   "frente": "frente/piel_otro_t2_e6.webp"
+  },
+  "piel/otro/t3/e1": {
+   "espalda": "espalda/piel_otro_t3_e1.webp",
+   "frente": "frente/piel_otro_t3_e1.webp"
+  },
+  "piel/otro/t3/e2": {
+   "espalda": "espalda/piel_otro_t3_e2.webp",
+   "frente": "frente/piel_otro_t3_e2.webp"
+  },
+  "piel/otro/t3/e3": {
+   "espalda": "espalda/piel_otro_t3_e3.webp",
+   "frente": "frente/piel_otro_t3_e3.webp"
+  },
+  "piel/otro/t3/e4": {
+   "espalda": "espalda/piel_otro_t3_e4.webp",
+   "frente": "frente/piel_otro_t3_e4.webp"
+  },
+  "piel/otro/t3/e5": {
+   "espalda": "espalda/piel_otro_t3_e5.webp",
+   "frente": "frente/piel_otro_t3_e5.webp"
+  },
+  "piel/otro/t3/e6": {
+   "espalda": "espalda/piel_otro_t3_e6.webp",
+   "frente": "frente/piel_otro_t3_e6.webp"
+  },
+  "rostro/masculino/abiertos": {
+   "frente": "frente/rostro_masculino_abiertos.webp"
+  },
+  "rostro/masculino/cerrados": {
+   "frente": "frente/rostro_masculino_cerrados.webp"
+  },
+  "rostro/masculino/feliz": {
+   "frente": "frente/rostro_masculino_feliz.webp"
   },
   "rostro/mujer/abiertos": {
    "frente": "frente/rostro_mujer_abiertos.webp"
@@ -628,13 +1561,25 @@
   },
   "rostro/mujer/feliz": {
    "frente": "frente/rostro_mujer_feliz.webp"
+  },
+  "rostro/otro/abiertos": {
+   "frente": "frente/rostro_otro_abiertos.webp"
+  },
+  "rostro/otro/cerrados": {
+   "frente": "frente/rostro_otro_cerrados.webp"
+  },
+  "rostro/otro/feliz": {
+   "frente": "frente/rostro_otro_feliz.webp"
   }
  },
  "orden": [
   "etapa",
   "piel",
   "rostro",
+  "bigote",
+  "barba",
   "peinado",
+  "pelobajo",
   "espalda",
   "cuello",
   "mano",
@@ -653,16 +1598,20 @@
    "5": "capa",
    "6": "capa"
   },
+  "gris": "peinado, pelobajo, bigote y barba se renderizan en gris neutro; la app los tiñe con el color de pelo elegido",
   "manoColgado": "huevo en las etapas 1-2; abrigo en las 3-6",
   "ocultaPeinado": [
    "boina",
    "gorra",
    "sombrero"
-  ]
+  ],
+  "peloBajoSombrero": "Con gorra, sombrero o boina se apila pelobajo/{prenda}/{cuerpo}/{peinado} y se oculta peinado/{cuerpo}/{peinado}. La prenda es cabeza/{prenda}/{cuerpo}",
+  "prendasSinPelo": "laurel, lentes y audifonos: cabeza/{prenda}/{cuerpo}/{peinado} (la prenda se recorta contra el peinado)",
+  "vello": "bigote/{tipo}/{cuerpo} y barba/{tipo}/{cuerpo}, independientes y para los 3 cuerpos; se tiñen con el color del pelo"
  },
  "tamano": [
   600,
   800
  ],
- "version": 1
+ "version": 2
 }

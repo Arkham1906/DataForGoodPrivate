@@ -19,8 +19,12 @@ import { BASE_PATH } from "@/lib/base-path";
 import { buttonClasses } from "@/components/ui/Button";
 import {
   ANGULOS,
+  BARBAS,
+  BIGOTES,
+  COLORES_DE_PELO,
   COLOR_DE_PELO_POR_DEFECTO,
   CUERPOS,
+  MUESTRA_DE_PELO,
   PEINADOS,
   RANURAS,
   TONOS_DE_PIEL,
@@ -574,6 +578,44 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     </div>
   );
 
+  /** Sección de bigote o de barba: «ninguno» y un icono por tipo (cara con piel, rostro y vello, en el color elegido). */
+  const vello = <Tipo extends string>(
+    clase: "bigote" | "barba",
+    titulo: string,
+    nombres: Record<string, string>,
+    tipos: readonly Tipo[],
+    ninguno: string,
+    actual: Tipo | null,
+    elegir: (tipo: Tipo | null) => void,
+  ) => (
+    <section aria-labelledby={`aspecto-${clase}`} className="space-y-2.5">
+      <h3 id={`aspecto-${clase}`} className="text-[15px] font-extrabold text-system-900">
+        {titulo}
+      </h3>
+      <ul className="grid max-w-sm grid-cols-4 gap-2">
+        {([null, ...tipos] as (Tipo | null)[]).map((tipo) => {
+          const nombre = nombres[tipo ?? ninguno] ?? tipo ?? ninguno;
+          return (
+            <li key={tipo ?? ninguno}>
+              <Casilla marcada={actual === tipo} etiqueta={nombre} alPulsar={() => elegir(tipo)}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- icono privado del servidor, ya optimizado (WebP 160x160) */}
+                <img
+                  src={`${BASE_PATH}/api/avatar/iconos/vello-${clase}-${tipo ?? ninguno}-${borrador.cuerpo}-t${borrador.piel}?v=${encodeURIComponent(huella)}&c=${borrador.colorPelo}`}
+                  alt=""
+                  width={44}
+                  height={44}
+                  draggable={false}
+                  className="h-11 w-11 select-none object-contain"
+                />
+                <span>{nombre}</span>
+              </Casilla>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+
   const aspecto = (
     <div className="space-y-6">
       <section aria-labelledby="aspecto-cuerpo" className="space-y-2.5">
@@ -609,14 +651,14 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         <h3 id="aspecto-peinado" className="text-[15px] font-extrabold text-system-900">
           {T.peinado}
         </h3>
-        <ul className="grid max-w-sm grid-cols-3 gap-2">
+        <ul className="grid max-w-sm grid-cols-3 gap-2 sm:max-w-[520px] sm:grid-cols-5">
           {PEINADOS[borrador.cuerpo].map((p) => (
             <li key={p}>
               <Casilla marcada={borrador.peinado === p} etiqueta={T.peinados[p] ?? p} alPulsar={() => editar((b) => ({ ...b, peinado: p }))}>
                 {/* La cabeza con ese peinado y la piel elegida (se recorta de las mismas capas de la figura). */}
                 {/* eslint-disable-next-line @next/next/no-img-element -- icono privado del servidor, ya optimizado (WebP 160x160) */}
                 <img
-                  src={`${BASE_PATH}/api/avatar/iconos/peinado-${borrador.cuerpo}-${p}-t${borrador.piel}?v=${encodeURIComponent(huella)}`}
+                  src={`${BASE_PATH}/api/avatar/iconos/peinado-${borrador.cuerpo}-${p}-t${borrador.piel}?v=${encodeURIComponent(huella)}&c=${borrador.colorPelo}`}
                   alt=""
                   width={48}
                   height={48}
@@ -629,6 +671,24 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           ))}
         </ul>
       </section>
+      <section aria-labelledby="aspecto-color-pelo" className="space-y-2.5">
+        <h3 id="aspecto-color-pelo" className="text-[15px] font-extrabold text-system-900">
+          {T.colorDePelo}
+        </h3>
+        <ul className="grid max-w-sm grid-cols-3 gap-2">
+          {COLORES_DE_PELO.map((color) => (
+            <li key={color}>
+              <Casilla marcada={borrador.colorPelo === color} etiqueta={T.coloresDePelo[color]} alPulsar={() => editar((b) => ({ ...b, colorPelo: color }))}>
+                <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300" style={{ backgroundColor: MUESTRA_DE_PELO[color] }} />
+                <span>{T.coloresDePelo[color]}</span>
+              </Casilla>
+            </li>
+          ))}
+        </ul>
+        <p className="max-w-sm text-[12.5px] text-system-600">{T.colorDePeloNota}</p>
+      </section>
+      {vello("bigote", T.bigote, T.bigotes, BIGOTES, "ninguno", borrador.bigote, (tipo) => editar((b) => ({ ...b, bigote: tipo })))}
+      {vello("barba", T.barba, T.barbas, BARBAS, "ninguna", borrador.barba, (tipo) => editar((b) => ({ ...b, barba: tipo })))}
     </div>
   );
 

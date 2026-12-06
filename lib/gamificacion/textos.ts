@@ -333,6 +333,7 @@ export const TEXTOS = {
         negro: "Negro", "castano-oscuro": "Castaño oscuro", "castano-claro": "Castaño claro", rubio: "Rubio",
         pelirrojo: "Pelirrojo", canoso: "Canoso",
       } as Record<string, string>,
+      colorDePeloNota: "También tiñe el bigote y la barba.",
       bigote: "Bigote",
       bigotes: { ninguno: "Ninguno", clasico: "Clásico", manubrio: "Manubrio", morsa: "Morsa" } as Record<string, string>,
       barba: "Barba",
