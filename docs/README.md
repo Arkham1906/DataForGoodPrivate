@@ -10,6 +10,7 @@ Documentación del código de DataForGood para quien llega nuevo al proyecto. El
 | [permisos.md](permisos.md) | Sesiones, roles, guardias, sanciones y bitácora |
 | [lib.md](lib.md) | Mapa de los módulos de `lib/`: qué hace cada archivo y qué exporta |
 | [flujo-pruebas-integral.md](flujo-pruebas-integral.md) | Recorrido manual completo del sistema, de la preparación al cierre de QA |
+| [manual_diagramas_actividades/](manual_diagramas_actividades/Manual_Diagramas_Actividades.md) | Manual de diagramas de actividades UML (Gerard, `62218cd`, 2026-12-07; hecho sobre `308b701`): actores, módulos, inventario de procesos, 73 diagramas DA-NNN en PlantUML (`02_diagramas_fuente/`) con su SVG y PNG, y matriz de trazabilidad; también en `.docx` y `.pdf` |
 
 Otras referencias del repo:
 

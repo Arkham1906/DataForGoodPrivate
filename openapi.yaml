@@ -1818,16 +1818,39 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       tags: [Aportes]
-      summary: Editar mi aporte (antes de que entre a revisión)
+      summary: Editar mi aporte o reenviarlo a revisión si fue rechazado
+      description: |
+        Solo quien envió el aporte, con la campaña sin finalizar, y si el aporte está `pendiente`,
+        `espera_final` o `rechazado` sin un reporte a supervisión que lo bloquee (si no, 409).
+        Pendiente o en espera final: edita sin cambiar el estado. Rechazado: exige `reenviar: "true"`
+        y lo reenvía a revisión (vuelve a `pendiente`, guarda la decisión anterior en `revisiones`,
+        borra motivo, calificación y revisor, y recalcula los contadores). `contenidoVersion` es la
+        versión que se cargó: si cambió mientras se editaba, 409. El archivo reemplazado se borra.
       requestBody:
         required: true
         content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [description, contenidoVersion]
+              properties:
+                description: { type: string, description: "1 a 1000 caracteres (el título, en los aportes de texto)" }
+                contenidoVersion: { type: integer, minimum: 1 }
+                reenviar: { type: string, enum: ["true", "false"], description: 'Obligatorio en "true" para un aporte rechazado; no se admite en otro estado' }
+                caracteristicas:
+                  type: array
+                  items: { type: string }
+                  description: Solo opciones del checklist de la campaña
+                file: { type: string, format: binary, description: "Archivo nuevo, del mismo tipo que el aporte" }
+                texto: { type: string, description: "Texto nuevo, en los aportes de texto" }
           application/json:
             schema:
               type: object
-              required: [description]
+              required: [description, contenidoVersion]
               properties:
                 description: { type: string, maxLength: 1000 }
+                contenidoVersion: { type: integer, minimum: 1 }
+                reenviar: { type: string, enum: ["true", "false"] }
                 caracteristicas:
                   type: array
                   items: { type: string }
@@ -1838,6 +1861,8 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "409": { description: "Campaña finalizada, estado que no se puede editar, reporte que lo bloquea o el aporte cambió mientras se editaba" }
+        "413": { description: El cuerpo de la petición pasa del archivo más grande permitido }
     patch:
       tags: [Aportes]
       summary: Revisar aporte (creador o revisor aceptado)

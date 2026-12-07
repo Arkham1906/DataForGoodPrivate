@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict PR3ew6VaglZzOXYX0hfsvrxJWXfJfhlnitMlFpgPtgXpcgtcR7F9c6PhJx7dSR9
+\restrict hvAA1upoQfsi10YJTtP0ahkltXQc0iDl6MDcejdBmeXgV2vPidC3gnXugVJVtbB
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -133,10 +133,12 @@ CREATE FUNCTION public.dfg_exp_movimientos_inalterable() RETURNS trigger
         RAISE EXCEPTION 'exp_movimientos es inalterable: registra un ajuste en vez de borrar';
       END IF;
       IF (OLD.tipo, OLD.exp, OLD.motivo, OLD.exp_base, OLD.calidad, OLD.calificacion, OLD.mult_calidad, OLD.mult_campana,
-          OLD.bonificacion_potenciador, OLD.factor, OLD.parametros_version, OLD.clave_idempotencia, OLD.creado_en)
+          OLD.bonificacion_potenciador, OLD.bonificacion_bienvenida, OLD.origen_bonificacion, OLD.factor,
+          OLD.parametros_version, OLD.clave_idempotencia, OLD.creado_en)
          IS DISTINCT FROM
          (NEW.tipo, NEW.exp, NEW.motivo, NEW.exp_base, NEW.calidad, NEW.calificacion, NEW.mult_calidad, NEW.mult_campana,
-          NEW.bonificacion_potenciador, NEW.factor, NEW.parametros_version, NEW.clave_idempotencia, NEW.creado_en) THEN
+          NEW.bonificacion_potenciador, NEW.bonificacion_bienvenida, NEW.origen_bonificacion, NEW.factor,
+          NEW.parametros_version, NEW.clave_idempotencia, NEW.creado_en) THEN
         RAISE EXCEPTION 'exp_movimientos es inalterable: registra un ajuste en vez de editar';
       END IF;
       RETURN NEW;
@@ -156,6 +158,20 @@ CREATE FUNCTION public.dfg_marcar_envio_a_revision() RETURNS trigger
         NEW.en_revision_desde := NOW();
       END IF;
       RETURN NEW;
+    END;
+    $$;
+
+
+--
+-- Name: dfg_senal_de_celebracion(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.dfg_senal_de_celebracion() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+    BEGIN
+      PERFORM pg_notify('dfg_celebrar', NEW.usuario_id::text);
+      RETURN NULL;
     END;
     $$;
 
@@ -276,6 +292,47 @@ COMMENT ON COLUMN public.aportes.calidad IS 'OBSOLETA (SRS v1.2): la escala que 
 --
 
 COMMENT ON COLUMN public.aportes.exp_otorgada IS 'EXP que dio el aporte al aceptarse; 0 si no le tocaba; NULL si aún no se procesa (lib/gamificacion/recompensas.ts).';
+
+
+--
+-- Name: aportes_eliminados; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.aportes_eliminados (
+    id integer NOT NULL,
+    aporte_id integer NOT NULL,
+    campana_id integer,
+    campana_nombre character varying(255) NOT NULL,
+    usuario_id integer,
+    participante character varying(160) NOT NULL,
+    tipo character varying(20) NOT NULL,
+    estado character varying(20) NOT NULL,
+    resumen character varying(100),
+    con_archivo boolean DEFAULT false NOT NULL,
+    enviado_en timestamp with time zone NOT NULL,
+    eliminado_en timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT aportes_eliminados_estado_check CHECK (((estado)::text = ANY ((ARRAY['pendiente'::character varying, 'espera_final'::character varying, 'aceptado'::character varying, 'rechazado'::character varying])::text[])))
+);
+
+
+--
+-- Name: aportes_eliminados_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.aportes_eliminados_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: aportes_eliminados_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.aportes_eliminados_id_seq OWNED BY public.aportes_eliminados.id;
 
 
 --
@@ -1035,8 +1092,11 @@ CREATE TABLE public.exp_movimientos (
     clave_idempotencia character varying(120) NOT NULL,
     creado_en timestamp with time zone DEFAULT now() NOT NULL,
     calificacion smallint,
+    bonificacion_bienvenida numeric(3,2),
+    origen_bonificacion character varying(12),
     CONSTRAINT exp_movimientos_calidad_check CHECK (((calidad)::text = ANY (ARRAY[('buena'::character varying)::text, ('excelente'::character varying)::text, ('excepcional'::character varying)::text]))),
     CONSTRAINT exp_movimientos_calificacion_check CHECK (((calificacion >= 1) AND (calificacion <= 5))),
+    CONSTRAINT exp_movimientos_origen_bonificacion_check CHECK (((origen_bonificacion)::text = ANY ((ARRAY['potenciador'::character varying, 'bienvenida'::character varying, 'ambos'::character varying])::text[]))),
     CONSTRAINT exp_movimientos_tipo_check CHECK (((tipo)::text = ANY (ARRAY[('aporte'::character varying)::text, ('mision'::character varying)::text, ('bono_campana'::character varying)::text, ('ajuste_invalidacion'::character varying)::text, ('ajuste_calidad'::character varying)::text, ('ajuste_admin'::character varying)::text])))
 );
 
@@ -1242,6 +1302,7 @@ CREATE TABLE public.mision_instancias (
     recompensa jsonb,
     recompensa_resultado character varying(10),
     objeto_celebrado_en timestamp with time zone,
+    aparicion_celebrada_en timestamp with time zone,
     CONSTRAINT mision_instancias_check CHECK ((periodo_fin > periodo_inicio)),
     CONSTRAINT mision_instancias_objetivo_check CHECK ((objetivo > 0)),
     CONSTRAINT mision_instancias_progreso_check CHECK ((progreso >= 0)),
@@ -1283,8 +1344,6 @@ CREATE TABLE public.misiones (
     activa boolean DEFAULT true NOT NULL,
     creada_en timestamp with time zone DEFAULT now() NOT NULL,
     grupo character varying(40),
-    dificultad character varying(10) DEFAULT 'normal'::character varying NOT NULL,
-    CONSTRAINT misiones_dificultad_check CHECK (((dificultad)::text = ANY ((ARRAY['normal'::character varying, 'dificil'::character varying])::text[]))),
     CONSTRAINT misiones_periodicidad_check CHECK (((periodicidad)::text = ANY ((ARRAY['diaria'::character varying, 'semanal'::character varying, 'inicio'::character varying])::text[])))
 );
 
@@ -1711,6 +1770,95 @@ ALTER SEQUENCE public.reportes_id_seq OWNED BY public.reportes.id;
 
 
 --
+-- Name: reto_dia; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reto_dia (
+    fecha date NOT NULL,
+    pasos jsonb DEFAULT '[]'::jsonb NOT NULL,
+    minutos smallint NOT NULL,
+    creado_en timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT reto_dia_minutos_check CHECK ((minutos > 0))
+);
+
+
+--
+-- Name: reto_participaciones; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reto_participaciones (
+    id integer NOT NULL,
+    fecha date NOT NULL,
+    usuario_id integer NOT NULL,
+    estado character varying(12) DEFAULT 'pendiente'::character varying NOT NULL,
+    pasos jsonb DEFAULT '[]'::jsonb NOT NULL,
+    iniciado_en timestamp with time zone,
+    vence_en timestamp with time zone,
+    terminado_en timestamp with time zone,
+    segundos_totales integer,
+    recompensa character varying(10),
+    ventana_vista_en timestamp with time zone,
+    celebrado_en timestamp with time zone,
+    creado_en timestamp with time zone DEFAULT now() NOT NULL,
+    confirmado_en timestamp with time zone,
+    rechazado_en timestamp with time zone,
+    podio_visto_en timestamp with time zone,
+    recompensa_objeto character varying(12),
+    CONSTRAINT reto_participaciones_check CHECK ((((estado)::text <> ALL ((ARRAY['en_curso'::character varying, 'terminado'::character varying, 'vencido'::character varying])::text[])) OR ((iniciado_en IS NOT NULL) AND (vence_en IS NOT NULL)))),
+    CONSTRAINT reto_participaciones_estado_check CHECK (((estado)::text = ANY ((ARRAY['pendiente'::character varying, 'en_curso'::character varying, 'terminado'::character varying, 'vencido'::character varying])::text[]))),
+    CONSTRAINT reto_participaciones_recompensa_check CHECK (((recompensa)::text = ANY ((ARRAY['por_elegir'::character varying, 'entregada'::character varying, 'pendiente'::character varying, 'cambiada'::character varying, 'perdida'::character varying])::text[]))),
+    CONSTRAINT reto_participaciones_recompensa_objeto_check CHECK (((recompensa_objeto)::text = ANY ((ARRAY['potenciador'::character varying, 'protector'::character varying])::text[]))),
+    CONSTRAINT reto_participaciones_segundos_totales_check CHECK ((segundos_totales >= 0))
+);
+
+
+--
+-- Name: reto_participaciones_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.reto_participaciones_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: reto_participaciones_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.reto_participaciones_id_seq OWNED BY public.reto_participaciones.id;
+
+
+--
+-- Name: reto_podio; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reto_podio (
+    fecha date NOT NULL,
+    usuario_id integer NOT NULL,
+    orden integer NOT NULL,
+    segundos integer NOT NULL,
+    estrellas numeric(3,2),
+    misiones integer,
+    CONSTRAINT reto_podio_segundos_check CHECK ((segundos >= 0))
+);
+
+
+--
+-- Name: reto_podio_cierres; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.reto_podio_cierres (
+    fecha date NOT NULL,
+    cerrado_en timestamp with time zone DEFAULT now() NOT NULL,
+    participantes integer DEFAULT 0 NOT NULL
+);
+
+
+--
 -- Name: root_sessions; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1899,7 +2047,7 @@ ALTER SEQUENCE public.tickets_id_seq OWNED BY public.tickets.id;
 
 CREATE TABLE public.usuario_avatar (
     usuario_id integer NOT NULL,
-    cuerpo character varying(10) DEFAULT 'hombre'::character varying NOT NULL,
+    cuerpo character varying(10) DEFAULT 'otro'::character varying NOT NULL,
     piel smallint DEFAULT 1 NOT NULL,
     peinado character varying(20) DEFAULT 'lienzo'::character varying NOT NULL,
     cabeza_id integer,
@@ -1909,7 +2057,13 @@ CREATE TABLE public.usuario_avatar (
     mano_pose character varying(10) DEFAULT 'colgado'::character varying NOT NULL,
     compania_id integer,
     actualizado_en timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT usuario_avatar_cuerpo_check CHECK (((cuerpo)::text = ANY ((ARRAY['hombre'::character varying, 'mujer'::character varying])::text[]))),
+    color_pelo character varying(20) DEFAULT 'castano-oscuro'::character varying NOT NULL,
+    bigote character varying(10),
+    barba character varying(10),
+    CONSTRAINT usuario_avatar_barba_check CHECK (((barba IS NULL) OR ((barba)::text = ANY ((ARRAY['perilla'::character varying, 'corta'::character varying, 'larga'::character varying])::text[])))),
+    CONSTRAINT usuario_avatar_bigote_check CHECK (((bigote IS NULL) OR ((bigote)::text = ANY ((ARRAY['clasico'::character varying, 'manubrio'::character varying, 'morsa'::character varying])::text[])))),
+    CONSTRAINT usuario_avatar_color_pelo_check CHECK (((color_pelo)::text = ANY ((ARRAY['negro'::character varying, 'castano-oscuro'::character varying, 'castano-claro'::character varying, 'rubio'::character varying, 'pelirrojo'::character varying, 'canoso'::character varying])::text[]))),
+    CONSTRAINT usuario_avatar_cuerpo_check CHECK (((cuerpo)::text = ANY ((ARRAY['masculino'::character varying, 'mujer'::character varying, 'otro'::character varying])::text[]))),
     CONSTRAINT usuario_avatar_mano_pose_check CHECK (((mano_pose)::text = ANY ((ARRAY['colgado'::character varying, 'mano'::character varying])::text[]))),
     CONSTRAINT usuario_avatar_piel_check CHECK (((piel >= 1) AND (piel <= 3)))
 );
@@ -2001,7 +2155,8 @@ CREATE TABLE public.usuario_preferencias (
     ultimo_recordatorio date,
     ultimo_resumen date,
     avisos_gamificacion jsonb DEFAULT '{}'::jsonb NOT NULL,
-    oculto_en_lideres boolean DEFAULT false NOT NULL
+    oculto_en_lideres boolean DEFAULT false NOT NULL,
+    mostrar_destacados boolean DEFAULT true NOT NULL
 );
 
 
@@ -2096,6 +2251,7 @@ CREATE TABLE public.usuarios (
     primer_inicio_sesion_en timestamp with time zone,
     intereses_actualizados_en timestamp with time zone,
     enfoque character varying(30),
+    bienvenida_celebrada_en timestamp with time zone,
     CONSTRAINT usuarios_avatar_check CHECK (((avatar)::text = ANY ((ARRAY['masculino'::character varying, 'femenino'::character varying, 'otro'::character varying, 'foto'::character varying])::text[]))),
     CONSTRAINT usuarios_baja_destino_aportes_check CHECK (((baja_destino_aportes)::text = ANY ((ARRAY['eliminar'::character varying, 'anonimizar'::character varying, 'autoria'::character varying])::text[])))
 );
@@ -2170,6 +2326,13 @@ ALTER TABLE ONLY public.apelaciones ALTER COLUMN id SET DEFAULT nextval('public.
 --
 
 ALTER TABLE ONLY public.aportes ALTER COLUMN id SET DEFAULT nextval('public.aportes_id_seq'::regclass);
+
+
+--
+-- Name: aportes_eliminados id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aportes_eliminados ALTER COLUMN id SET DEFAULT nextval('public.aportes_eliminados_id_seq'::regclass);
 
 
 --
@@ -2383,6 +2546,13 @@ ALTER TABLE ONLY public.reportes ALTER COLUMN id SET DEFAULT nextval('public.rep
 
 
 --
+-- Name: reto_participaciones id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_participaciones ALTER COLUMN id SET DEFAULT nextval('public.reto_participaciones_id_seq'::regclass);
+
+
+--
 -- Name: root_sessions id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2445,6 +2615,14 @@ ALTER TABLE ONLY public.apelaciones
 
 ALTER TABLE ONLY public.aporte_respuestas
     ADD CONSTRAINT aporte_respuestas_pkey PRIMARY KEY (aporte_id, opcion_id);
+
+
+--
+-- Name: aportes_eliminados aportes_eliminados_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aportes_eliminados
+    ADD CONSTRAINT aportes_eliminados_pkey PRIMARY KEY (id);
 
 
 --
@@ -3008,6 +3186,54 @@ ALTER TABLE ONLY public.reportes
 
 
 --
+-- Name: reto_dia reto_dia_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_dia
+    ADD CONSTRAINT reto_dia_pkey PRIMARY KEY (fecha);
+
+
+--
+-- Name: reto_participaciones reto_participaciones_fecha_usuario_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_participaciones
+    ADD CONSTRAINT reto_participaciones_fecha_usuario_id_key UNIQUE (fecha, usuario_id);
+
+
+--
+-- Name: reto_participaciones reto_participaciones_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_participaciones
+    ADD CONSTRAINT reto_participaciones_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: reto_podio_cierres reto_podio_cierres_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_podio_cierres
+    ADD CONSTRAINT reto_podio_cierres_pkey PRIMARY KEY (fecha);
+
+
+--
+-- Name: reto_podio reto_podio_fecha_orden_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_podio
+    ADD CONSTRAINT reto_podio_fecha_orden_key UNIQUE (fecha, orden);
+
+
+--
+-- Name: reto_podio reto_podio_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_podio
+    ADD CONSTRAINT reto_podio_pkey PRIMARY KEY (fecha, usuario_id);
+
+
+--
 -- Name: root_sessions root_sessions_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3244,6 +3470,34 @@ CREATE INDEX aportes_anonimo_idx ON public.aportes USING btree (campaign_id, ano
 --
 
 CREATE UNIQUE INDEX aportes_archivo_idx ON public.aportes USING btree (archivo_id) WHERE (archivo_id IS NOT NULL);
+
+
+--
+-- Name: aportes_campana_envio_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX aportes_campana_envio_idx ON public.aportes USING btree (campaign_id, submitted_at);
+
+
+--
+-- Name: aportes_eliminados_campana_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX aportes_eliminados_campana_idx ON public.aportes_eliminados USING btree (campana_id);
+
+
+--
+-- Name: aportes_eliminados_eliminado_en_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX aportes_eliminados_eliminado_en_idx ON public.aportes_eliminados USING btree (eliminado_en DESC);
+
+
+--
+-- Name: aportes_eliminados_usuario_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX aportes_eliminados_usuario_idx ON public.aportes_eliminados USING btree (usuario_id);
 
 
 --
@@ -3758,6 +4012,13 @@ CREATE INDEX reportes_ticket_id_idx ON public.reportes USING btree (ticket_id);
 
 
 --
+-- Name: reto_participaciones_usuario_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX reto_participaciones_usuario_idx ON public.reto_participaciones USING btree (usuario_id, fecha DESC);
+
+
+--
 -- Name: sanciones_usuario_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4150,6 +4411,41 @@ CREATE TRIGGER dfg_borrar_archivo_del_aporte AFTER DELETE ON public.aportes FOR 
 
 
 --
+-- Name: medalla_ascensos dfg_celebrar; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_celebrar AFTER INSERT ON public.medalla_ascensos FOR EACH ROW EXECUTE FUNCTION public.dfg_senal_de_celebracion();
+
+
+--
+-- Name: mision_instancias dfg_celebrar; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_celebrar AFTER INSERT ON public.mision_instancias FOR EACH ROW WHEN (((new.recompensa ->> 'tipo'::text) = 'sorpresa'::text)) EXECUTE FUNCTION public.dfg_senal_de_celebracion();
+
+
+--
+-- Name: rango_ascensos dfg_celebrar; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_celebrar AFTER INSERT ON public.rango_ascensos FOR EACH ROW EXECUTE FUNCTION public.dfg_senal_de_celebracion();
+
+
+--
+-- Name: mision_instancias dfg_celebrar_cambio; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_celebrar_cambio AFTER UPDATE ON public.mision_instancias FOR EACH ROW WHEN ((((old.completada_en IS NULL) AND (new.completada_en IS NOT NULL)) OR ((old.recompensa_resultado)::text IS DISTINCT FROM (new.recompensa_resultado)::text) OR (old.recompensa_entregada_en IS DISTINCT FROM new.recompensa_entregada_en))) EXECUTE FUNCTION public.dfg_senal_de_celebracion();
+
+
+--
+-- Name: reto_participaciones dfg_celebrar_cambio; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_celebrar_cambio AFTER UPDATE ON public.reto_participaciones FOR EACH ROW WHEN ((((old.estado)::text IS DISTINCT FROM (new.estado)::text) AND ((new.estado)::text = ANY ((ARRAY['terminado'::character varying, 'vencido'::character varying])::text[])))) EXECUTE FUNCTION public.dfg_senal_de_celebracion();
+
+
+--
 -- Name: campana_supervisores dfg_copiar_envio_a_revision; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -4260,6 +4556,22 @@ ALTER TABLE ONLY public.aportes
 
 ALTER TABLE ONLY public.aportes
     ADD CONSTRAINT aportes_campaign_id_fkey FOREIGN KEY (campaign_id) REFERENCES public.campanas(id) ON DELETE CASCADE;
+
+
+--
+-- Name: aportes_eliminados aportes_eliminados_campana_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aportes_eliminados
+    ADD CONSTRAINT aportes_eliminados_campana_id_fkey FOREIGN KEY (campana_id) REFERENCES public.campanas(id) ON DELETE SET NULL;
+
+
+--
+-- Name: aportes_eliminados aportes_eliminados_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aportes_eliminados
+    ADD CONSTRAINT aportes_eliminados_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE SET NULL;
 
 
 --
@@ -4935,6 +5247,46 @@ ALTER TABLE ONLY public.reportes
 
 
 --
+-- Name: reto_participaciones reto_participaciones_fecha_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_participaciones
+    ADD CONSTRAINT reto_participaciones_fecha_fkey FOREIGN KEY (fecha) REFERENCES public.reto_dia(fecha) ON DELETE CASCADE;
+
+
+--
+-- Name: reto_participaciones reto_participaciones_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_participaciones
+    ADD CONSTRAINT reto_participaciones_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
+-- Name: reto_podio_cierres reto_podio_cierres_fecha_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_podio_cierres
+    ADD CONSTRAINT reto_podio_cierres_fecha_fkey FOREIGN KEY (fecha) REFERENCES public.reto_dia(fecha) ON DELETE CASCADE;
+
+
+--
+-- Name: reto_podio reto_podio_fecha_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_podio
+    ADD CONSTRAINT reto_podio_fecha_fkey FOREIGN KEY (fecha) REFERENCES public.reto_podio_cierres(fecha) ON DELETE CASCADE;
+
+
+--
+-- Name: reto_podio reto_podio_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.reto_podio
+    ADD CONSTRAINT reto_podio_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sanciones sanciones_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5130,5 +5482,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict PR3ew6VaglZzOXYX0hfsvrxJWXfJfhlnitMlFpgPtgXpcgtcR7F9c6PhJx7dSR9
+\unrestrict hvAA1upoQfsi10YJTtP0ahkltXQc0iDl6MDcejdBmeXgV2vPidC3gnXugVJVtbB
 
