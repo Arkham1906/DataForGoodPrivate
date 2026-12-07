@@ -1,10 +1,12 @@
 // Barra superior de la zona de usuario: logo, pendientes (BotonDePendientes, 2026-11-24, antes en el menú lateral),
 // notificaciones y avatar (EnlaceAlPerfil, que no aparece en /cuenta y anima su paso al encabezado del perfil).
+// Antes de pendientes, el chip de celebraciones en espera (ChipDeCelebraciones, 2026-12-06), solo cuando hay.
 
 import Link from "next/link";
 import type { SessionUser } from "@/lib/session";
 import { datosDeAvatar } from "@/lib/usuarios/avatar-opciones";
 import BotonDePendientes from "./BotonDePendientes";
+import ChipDeCelebraciones from "./ChipDeCelebraciones";
 import EnlaceAlPerfil from "./EnlaceAlPerfil";
 import Logo from "./Logo";
 import NotificationsBell from "./NotificationsBell";
@@ -18,6 +20,7 @@ export default function TopBar({ usuario, pendientes = 0 }: { usuario: SessionUs
 
       <div className="ml-auto flex min-w-0 shrink-0 items-center gap-2 sm:gap-4">
         <div className="flex items-center gap-1">
+          <ChipDeCelebraciones />
           <BotonDePendientes href="/pendientes" cantidad={pendientes} />
           <NotificationsBell />
         </div>

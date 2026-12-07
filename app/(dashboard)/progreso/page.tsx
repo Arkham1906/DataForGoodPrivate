@@ -2,31 +2,32 @@
 // aprobado el mismo día). Del 12 al 23 nov esta ruta redirigía a Trayectoria (hoy «Progreso»); vuelve a ser la entrada.
 // Rehecha el 2026-11-29 con las decisiones del responsable del 28 nov (lienzo «Resumen con mejoras»): el «uno más».
 // De arriba abajo: encabezado oscuro (frase del día, racha, misión lista, rango solo si un aporte lo completa y el botón
-// Aportar con la campaña sugerida) · EXP (con el avance al rango y lo reciente) · Misiones · Logros · Racha.
-// Cada dato se ve completo en una sola pestaña; aquí va su versión corta con el enlace. Sin tarjeta de rango (decisión del
-// 28 nov): el rango es el enlace de la sección EXP y su ficha sale en el encabezado cuando un aporte lo completa. Sin
-// medalla ni potenciador (2026-11-23): el potenciador está en el menú lateral.
+// Aportar con la campaña sugerida) · tres cifras (EXP, logros y misiones, atajos a su pestaña) · Tu impacto · Racha.
+// 2026-12-05 (pedido del Dr.: el Resumen repetía otras pestañas y no mostraba nada nuevo; lienzo «7. Tu impacto»): se
+// quitaron las secciones EXP, Misiones y Logros (el detalle sigue en Historial de EXP, Misiones y Logros) y entró «Tu
+// impacto» como sección. La racha conserva su sección completa. El rango sigue en el encabezado y en su pestaña.
 // Server Component. Acceso: sesión de usuario. Solo lectura. Datos: obtenerResumenDeProgreso(), obtenerMisiones(),
-// obtenerPantallaDeMedallas() y obtenerHistorialDeExp(), los mismos de cada pestaña, y obtenerExtrasDelResumen()
-// (lib/gamificacion/resumen-del-dia.ts: EXP de la semana, campaña sugerida y aportantes de hoy). Si falla uno, su bloque lo
-// dice y los demás siguen; sin el progreso no hay pantalla.
+// obtenerPantallaDeMedallas() y obtenerHistorialDeExp(), los mismos de cada pestaña (aquí solo sus cifras),
+// obtenerExtrasDelResumen() (lib/gamificacion/resumen-del-dia.ts: campaña sugerida, aportantes de hoy y minutos para
+// medianoche) y obtenerTuImpacto() (lib/gamificacion/tu-impacto.ts). Si falla uno, su bloque lo dice y los demás siguen;
+// sin el progreso no hay pantalla.
 
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
 import { exigirUsuario } from "@/lib/session";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
-import { obtenerResumenDeProgreso, sumarDias } from "@/lib/gamificacion/progreso";
+import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
 import { obtenerMisiones } from "@/lib/gamificacion/misiones";
 import { obtenerPantallaDeMedallas } from "@/lib/gamificacion/medallas-pantalla";
 import { obtenerHistorialDeExp } from "@/lib/gamificacion/historial-exp";
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
 import { obtenerExtrasDelResumen } from "@/lib/gamificacion/resumen-del-dia";
+import { obtenerTuImpacto } from "@/lib/gamificacion/tu-impacto";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import { zonaDetectadaDe } from "@/lib/ubicacion/zona-detectada";
 import EncabezadoDelResumen from "@/components/gamificacion/resumen/EncabezadoDelResumen";
-import SeccionDeExp from "@/components/gamificacion/resumen/SeccionDeExp";
-import SeccionDeMisiones from "@/components/gamificacion/resumen/SeccionDeMisiones";
-import SeccionDeLogros from "@/components/gamificacion/resumen/SeccionDeLogros";
+import CifrasDelResumen from "@/components/gamificacion/resumen/CifrasDelResumen";
+import TuImpacto from "@/components/gamificacion/resumen/TuImpacto";
 import SeccionDeRacha from "@/components/gamificacion/resumen/SeccionDeRacha";
 import RefrescarAlVolver from "@/components/gamificacion/resumen/RefrescarAlVolver";
 
@@ -48,11 +49,12 @@ export default async function ResumenPage() {
   const extras = zonaDetectadaDe(Number(usuario.id))
     .catch(() => null)
     .then((zona) => obtenerExtrasDelResumen(usuario, zona));
-  const [progreso, misiones, medallas, historial, datosNuevos] = await Promise.all([
+  const [progreso, misiones, medallas, historial, impacto, datosNuevos] = await Promise.all([
     obtenerResumenDeProgreso(usuario.id),
     obtenerMisiones(usuario.id),
     obtenerPantallaDeMedallas(usuario.id),
     obtenerHistorialDeExp(usuario.id),
+    obtenerTuImpacto(usuario.id),
     extras,
   ]);
 
@@ -60,7 +62,6 @@ export default async function ResumenPage() {
 
   const hoy = hoyEnTepic();
   const rutas = {
-    rangos: rutaDePantalla("trayectoria"),
     misiones: rutaDePantalla("misiones"),
     medallas: rutaDePantalla("medallas"),
     historial: rutaDePantalla("historial"),
@@ -77,18 +78,15 @@ export default async function ResumenPage() {
         expMinimaPorAporte={datosNuevos.expMinimaPorAporte}
       />
 
-      <SeccionDeExp
-        progreso={progreso}
-        historial={historial}
-        extras={datosNuevos}
-        rutas={{ rangos: rutas.rangos, historial: rutas.historial }}
-        hoy={hoy}
-        ayer={sumarDias(hoy, -1)}
+      <CifrasDelResumen
+        expTotal={historial ? historial.total : null}
+        logrosConseguidos={medallas ? medallas.medallas.filter((m) => m.nivel > 0).length : null}
+        logrosTotal={medallas ? medallas.medallas.length : null}
+        misionesCompletadas={misiones ? misiones.total : null}
+        rutas={{ historial: rutas.historial, medallas: rutas.medallas, misiones: rutas.misiones }}
       />
 
-      {misiones ? <SeccionDeMisiones misiones={misiones} enlace={rutas.misiones} /> : <Aviso que="tus misiones" />}
-
-      {medallas ? <SeccionDeLogros medallas={medallas} enlace={rutas.medallas} /> : <Aviso que="tus logros" />}
+      {impacto ? <TuImpacto datos={impacto} /> : <Aviso que="tu impacto" />}
 
       <SeccionDeRacha racha={progreso.racha} minutosParaMedianoche={datosNuevos.minutosParaMedianoche} />
     </div>

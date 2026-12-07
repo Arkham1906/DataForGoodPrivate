@@ -17,10 +17,13 @@ import {
   IconoEscudo,
   IconoInicio,
   IconoRevisar,
+  IconoProgreso
 } from "@/components/sistema/icons";
 import { claseDeOpcionMarcada, useIndicadorDeMenu } from "@/components/ui/useIndicadorDeMenu";
 import type { SessionUser } from "@/lib/session";
 import PotenciadorDelMenu from "@/components/gamificacion/PotenciadorDelMenu";
+import BienvenidaDelMenu from "@/components/gamificacion/bienvenida/BienvenidaDelMenu";
+import type { SemanaDeBienvenida } from "@/lib/gamificacion/bienvenida-tipos";
 import type { ResumenDePotenciadores } from "@/lib/gamificacion/progreso-tipos";
 import type { ResumenDePendientes } from "@/lib/usuarios/aviso-del-menu";
 
@@ -39,8 +42,7 @@ const CLASE_DE_TITULO = "px-2 text-[10px] font-semibold uppercase tracking-wider
 const NAV_ITEMS: Opcion[] = [
   // Inicio (2026-10-24): la primera pantalla al iniciar sesión.
   { href: "/inicio", label: "Inicio", Icono: IconoInicio },
-  // «Mi progreso» salió del menú el 2026-11-12 (decisión del responsable): se entra desde el resumen de rango de
-  // Inicio («Ver tu trayectoria»), y en /progreso/* el menú marca Inicio.
+  { href: "/progreso", label: "Mi progreso", Icono: IconoProgreso },
   // "Explorar campañas" desde el 2026-10-27 (antes "Explorar"), a pedido del usuario.
   { href: "/campanas", label: "Explorar campañas", Icono: IconoBuscar },
   { href: "/mis-aportes", label: "Mis aportes", Icono: IconoAportes },
@@ -53,11 +55,14 @@ export default function SidebarNav({
   usuario,
   pendientes,
   potenciadores,
+  bienvenida = null,
 }: {
   usuario: SessionUser;
   pendientes: ResumenDePendientes["categorias"];
   /** Potenciador activo, debajo de los pendientes; null si no hay datos de progreso. */
   potenciadores: ResumenDePotenciadores | null;
+  /** Semana de bienvenida en curso (2026-12-05), debajo del potenciador; null fuera de ella. */
+  bienvenida?: SemanaDeBienvenida | null;
 }) {
   const pathname = usePathname();
   const roles = Array.isArray(usuario.role) ? usuario.role : [];
@@ -129,6 +134,7 @@ export default function SidebarNav({
         )}
       </div>
       <PotenciadorDelMenu potenciadores={potenciadores} />
+      <BienvenidaDelMenu semana={bienvenida} potenciadores={potenciadores} />
     </aside>
   );
 }

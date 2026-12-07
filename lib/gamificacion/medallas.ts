@@ -25,6 +25,11 @@ export const MEDIDAS_DE_MEDALLA = [
   "tematicas_distintas",
   // Racha más larga de días seguidos con el Reto del día confirmado (lib/gamificacion/reto-racha.ts, 2026-12-04).
   "retos_seguidos",
+  // Primeros Pasos (2026-12-05, secreta): 1 si completó todas las misiones de la primera semana dentro de sus 7 días.
+  "primera_semana_completa",
+  // Biblioteca Abierta (2026-12-05, SRS v1.5 tabla 4.4): campañas publicadas como datos abiertos (sqlDatosPublicados)
+  // con al menos un aporte aceptado propio.
+  "campanas_publicadas",
   // Antes logros de enfoque; desde el 28 nov cuentan para todos (enfoque retirado).
   "multimedia_aceptados",
   "textos_descritos",
@@ -44,31 +49,34 @@ export type GrupoDeMedalla = (typeof GRUPOS_DE_MEDALLA)[number];
 
 /** Texto de lo que mide cada medalla (columna `medallas.mide`, tabla 4.4). */
 const QUE_MIDE: Record<string, string> = {
-  aportes_aceptados: "Crece con cada aporte que te aceptan.",
+  aportes_aceptados: "Crece con cada aporte que es aceptado.",
   aportes_excepcionales: "Crece con cada aporte que recibe 5 estrellas.",
-  racha_maxima: "Crece con tu racha más larga.",
+  racha_maxima: "Crece con tu racha más extensa.",
   campanas_completadas: "Crece cada vez que completas la meta de aportes de una campaña.",
-  campanas_distintas: "Crece con cada campaña nueva en la que te aceptan un aporte.",
+  campanas_distintas: "Crece con cada campaña nueva en la que un aporte es aceptado",
   exp_total: "Crece con toda la EXP que ganas.",
-  tipos_distintos: "Crece con cada tipo de dato distinto que te aceptan: texto, foto, documento, audio o video.",
+  tipos_distintos: "Crece con cada tipo de dato distinto que te aceptan",
   rachas_recuperadas: "Crece cada vez que vuelves a empezar una racha después de perderla.",
-  aceptados_consecutivos: "Crece con tu mejor serie de aportes aceptados sin un rechazo en medio.",
-  aportes_en_potenciador: "Crece con los aportes aceptados que envías durante un mismo potenciador.",
-  tematicas_distintas: "Crece con cada temática distinta en la que te aceptan un aporte.",
+  aceptados_consecutivos: "Crece con mas aportes aceptados seguidos",
+  aportes_en_potenciador: "Crece con los aportes aceptados que envías con un potenciador activo",
+  tematicas_distintas: "Crece con cada temática distinta en la que un aporte es aceptado",
   retos_seguidos: "Crece con tu racha más larga de días seguidos con el reto del día confirmado.",
+  campanas_publicadas: "Crece con cada campaña donde te aceptaron un aporte que se publica como datos abiertos.",
+  primera_semana_completa: "Completaste todas las misiones de tu primera semana a tiempo.",
   multimedia_aceptados: "Crece con cada foto, video o audio que te aceptan.",
   textos_descritos: "Crece con cada texto o documento que te aceptan con una descripción de 120 caracteres o más.",
   campanas_pioneras: "Crece cada vez que tu aporte queda entre los 10 primeros aceptados de una campaña.",
-  multimedia_en_su_enfoque: "Crece con cada foto, video o audio que te aceptan. Solo cuenta lo que envías con el enfoque DataTracker.",
-  textos_descritos_en_su_enfoque:
-    "Crece con cada texto o documento que te aceptan con una descripción de 120 caracteres o más. Solo cuenta lo que envías con el enfoque DataCollector.",
-  campanas_pioneras_en_su_enfoque:
-    "Crece cada vez que tu aporte queda entre los 10 primeros aceptados de una campaña. Solo cuenta lo que envías con el enfoque DataExplorer.",
-  logros_de_enfoque: "Se consigue al llegar al primer nivel de los tres logros de enfoque.",
+  logros_de_enfoque: "Se consigue al llegar al primer nivel de las tres medallas de enfoque.",
 };
 
 /** Lo que decide si un logro se muestra: los de enfoque están ocultos hasta que la persona elige ese enfoque. */
-export type VisibilidadDeMedalla = { mide: string | null; enfoque: string | null };
+export type VisibilidadDeMedalla = {
+  mide: string | null;
+  enfoque: string | null;
+  /** Secreta (criterio->>'secreta'): oculta mientras `nivel_actual` (el registrado) sea 0. */
+  secreta?: boolean | null;
+  nivel_actual?: number;
+};
 
 /**
  * Logros de enfoque (decisiones del 26 nov, «easter egg»): el de un enfoque aparece cuando la persona lo elige por
@@ -76,13 +84,23 @@ export type VisibilidadDeMedalla = { mide: string | null; enfoque: string | null
  * tienen logro. Los demás se ven siempre. `elegidos`: enfoques que la persona ha tenido alguna vez.
  */
 export function medallaVisible(m: VisibilidadDeMedalla, elegidos: ReadonlySet<string>, enfoquesConLogro: ReadonlySet<string>): boolean {
+  // Secretas (2026-12-05): ni en la pantalla, ni en los totales, ni en «Más cerca de subir» hasta ganarlas.
+  if (m.secreta && !(m.nivel_actual && m.nivel_actual > 0)) return false;
   if (m.enfoque) return elegidos.has(m.enfoque);
   if (m.mide === "logros_de_enfoque") return enfoquesConLogro.size > 0 && [...enfoquesConLogro].every((e) => elegidos.has(e));
   return true;
 }
 
+/**
+ * Material del marco de cada nivel (2026-12-05, a pedido del Dr.): decide el listón que va detrás de la medalla
+ * (public/gamificacion/v1/medallas/listones/). Sale de medallas.json, no de la base: no se deduce del número de
+ * niveles porque Orquesta y Aliado tienen 4 niveles con marcos distintos.
+ */
+export const MARCOS_DE_MEDALLA = ["bronce", "plata", "oro", "cristal", "iridiscente"] as const;
+export type MarcoDeMedalla = (typeof MARCOS_DE_MEDALLA)[number];
+
 /** `ilustracion`: archivo de la ilustración cuando no sigue «<nivel>-<nombre>» (medalla_niveles.ilustracion_path). */
-export type NivelDeMedalla = { nivel: number; nombre: string; umbral: number; ilustracion?: string | null };
+export type NivelDeMedalla = { nivel: number; nombre: string; umbral: number; ilustracion?: string | null; marco?: MarcoDeMedalla };
 
 export type MedallaConAvance = {
   clave: string;
@@ -185,6 +203,8 @@ export type MedallaEnPantalla = {
   nombre: string;
   grupo: GrupoDeMedalla;
   mide: string | null;
+  /** Secreta ya ganada (solo llegan así): la tarjeta lleva la etiqueta «Secreta». */
+  secreta: boolean;
   queMide: string;
   valor: number;
   nivel: number;

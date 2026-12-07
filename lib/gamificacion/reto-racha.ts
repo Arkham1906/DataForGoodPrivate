@@ -1,6 +1,6 @@
 // Racha de retos (2026-12-04; patch 15). SOLO SERVIDOR. Documento: claude/reto-corona-implementacion.md.
 //
-// Un día cuenta para la racha de retos cuando el reto de ese día quedó CONFIRMADO (sus 3 aportes aceptados), aunque se
+// Un día cuenta para la racha de retos cuando el reto de ese día quedó CONFIRMADO (v2: 3 misiones con aporte aceptado), aunque se
 // haya aceptado después del cierre del podio. Es distinta de la racha diaria de aportes (lib/gamificacion/racha.ts) y no
 // guarda nada: se calcula de reto_participaciones. «Seguidos»: fechas de Tepic consecutivas. La racha sigue viva mientras
 // el último día confirmado sea hoy o ayer (hoy todavía puede jugarse). Un reto sin confirmar no suma ni la rompe hasta que
@@ -16,7 +16,7 @@ type Consulta = Pick<PoolClient, "query">;
 
 /** Las rachas (islas de fechas consecutivas) de cada persona: `usuario_id`, `racha` y `fin` (último día). */
 const SQL_ISLAS = `WITH f AS (
-    SELECT DISTINCT usuario_id, fecha FROM reto_participaciones WHERE estado = 'terminado' AND confirmado_en IS NOT NULL
+    SELECT DISTINCT usuario_id, fecha FROM reto_participaciones WHERE estado IN ('en_curso', 'terminado') AND confirmado_en IS NOT NULL
   ), g AS (
     SELECT usuario_id, fecha, fecha - (ROW_NUMBER() OVER (PARTITION BY usuario_id ORDER BY fecha))::int AS grupo FROM f
   ), islas AS (

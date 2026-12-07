@@ -7,7 +7,10 @@
 // una medalla, también (el último, con los intermedios). Nombres, niveles, umbrales e ilustraciones salen del catálogo.
 
 import { pool } from "@/lib/db";
-import { imagenDeMedalla } from "./recursos";
+import { imagenDeListon, imagenDeMedalla } from "./recursos";
+import { celebracionDeBienvenida, marcarBienvenidaCelebrada } from "./bienvenida";
+import { MEDALLAS_DEL_CATALOGO, marcoDeNivel } from "./catalogos";
+import { queMideMedalla } from "./medallas";
 import { entregarObjetosDeMisiones, leerPotenciadores } from "./inventario";
 import { nombreDelEnfoque } from "./enfoque";
 import { nombreDeRangoConEnfoque } from "./rangos";
@@ -110,6 +113,8 @@ async function medallasPendientes(usuarioId: number | string): Promise<Celebraci
       nombre: ultimo.nombre,
       mide: ultimo.mide,
       conFuego: MEDIDAS_CON_FUEGO.has(ultimo.mide ?? ""),
+      secreta: Boolean(MEDALLAS_DEL_CATALOGO.find((c) => c.clave === ultimo.clave)?.secreta),
+      descripcion: queMideMedalla(ultimo.mide),
       nivelAntes,
       nivel: ultimo.nivel,
       totalNiveles: niveles.length,
@@ -120,6 +125,7 @@ async function medallasPendientes(usuarioId: number | string): Promise<Celebraci
         .filter((nombre): nombre is string => Boolean(nombre)),
       imagenAntes: imagenDeMedalla(ultimo.clave, antes.nivel, antes.nombre, 256, antes.ilustracion),
       imagen: imagenDeMedalla(ultimo.clave, nivel.nivel, nivel.nombre, 256, nivel.ilustracion),
+      liston: imagenDeListon(marcoDeNivel(ultimo.clave, nivel.nivel), 256),
       valor: ultimo.valor,
       siguiente: siguiente ? { nombre: siguiente.nombre, umbral: siguiente.umbral } : null,
     });
@@ -248,7 +254,8 @@ async function sorpresasNuevas(usuarioId: number | string): Promise<SorpresaNuev
 export async function obtenerCelebracionesPendientes(usuarioId: number | string): Promise<CelebracionesPendientes> {
   try {
     const objetos = await entregarObjetosDeMisiones(usuarioId, { presente: true });
-    const [rango, medallas, ganados, sorpresas, nuevas, reto] = await Promise.all([
+    const [bienvenida, rango, medallas, ganados, sorpresas, nuevas, reto] = await Promise.all([
+      celebracionDeBienvenida(usuarioId),
       rangoPendiente(usuarioId),
       medallasPendientes(usuarioId),
       objetosGanados(usuarioId),
@@ -256,15 +263,19 @@ export async function obtenerCelebracionesPendientes(usuarioId: number | string)
       sorpresasNuevas(usuarioId),
       celebracionesDelReto(Number(usuarioId)),
     ]);
-    return { rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto };
+    // La ventana del reto no comparte cola con la bienvenida ni con un ascenso (2026-12-05): sale en la siguiente carga,
+    // momentos después. Así una cuenta nueva no recibe todo junto al entrar ni al enviar su primer aporte.
+    const retoSinVentana = bienvenida || rango ? reto.filter((r) => r.momento !== "ventana") : reto;
+    return { bienvenida, rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto: retoSinVentana };
   } catch (error) {
     console.error(`Error leyendo las celebraciones pendientes del usuario ${usuarioId}`, error);
-    return { rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], reto: [] };
+    return { bienvenida: null, rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], reto: [] };
   }
 }
 
 /** Marca vistas las celebraciones cerradas. Solo las de la persona y solo las que seguían pendientes. */
 export async function marcarCelebracionesVistas(usuarioId: number | string, vistas: CelebracionesVistas): Promise<void> {
+  if (vistas.bienvenida) await marcarBienvenidaCelebrada(usuarioId);
   if (vistas.rangos.length > 0) {
     await pool.query(
       `UPDATE rango_ascensos SET celebracion_vista_en = NOW()

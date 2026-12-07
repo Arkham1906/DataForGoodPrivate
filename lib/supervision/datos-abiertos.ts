@@ -6,6 +6,7 @@
 // (lib/tickets): la campaña sigue pendiente hasta que él lo aprueba, y entonces se aplica aquí (`desdeTicket`).
 // Tabla campana_datos_abiertos; lectura y texto en lib/campanas/datos-abiertos.ts.
 
+import { evaluarProgresoDe } from "@/lib/gamificacion/evaluacion";
 import { pool } from "@/lib/db";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { MAXIMO_MOTIVO_DE_DATOS_ABIERTOS } from "@/lib/campanas/datos-abiertos";
@@ -193,6 +194,17 @@ export async function decidirDatosAbiertos(
     objetivo: { tipo: "campana", id: campanaId },
     detalle: { motivo: motivo || null, aportesAprobados: campana.aprobados },
   });
+
+  // Biblioteca Abierta (2026-12-05): al publicarse, quienes tienen aportes aceptados en la campaña pueden subir de nivel
+  // sin hacer nada; se evalúa su progreso ya, para que el nivel y su celebración no esperen a su siguiente actividad.
+  // evaluarProgresoDe nunca lanza.
+  if (publica) {
+    const participantes = await pool.query<{ id: number }>(
+      `SELECT DISTINCT user_id AS id FROM aportes WHERE campaign_id = $1 AND status = 'aceptado' AND user_id IS NOT NULL`,
+      [campanaId],
+    );
+    for (const p of participantes.rows) await evaluarProgresoDe(p.id);
+  }
 
   // Títulos "de tu campaña" (2026-11-09, a pedido del usuario): "tus datos" sonaba a sus datos personales.
   // Publicados, llevan al conjunto en /datos/[id]; no publicados, a /mis-campanas (no hay conjunto que ver).

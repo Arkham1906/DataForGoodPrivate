@@ -60,6 +60,7 @@ type Fila = {
   mult_calidad: number | null;
   mult_campana: number | null;
   bonificacion_potenciador: number | null;
+  bonificacion_bienvenida: number | null;
   factor: number | null;
   file_type: string | null;
   submitted_at: Date | null;
@@ -102,6 +103,7 @@ function aMovimiento(f: Fila): MovimientoDeExp {
             multCalidad: f.mult_calidad,
             factor: f.factor ?? 1,
             bonificacionPotenciador: f.bonificacion_potenciador ?? 0,
+            bonificacionBienvenida: f.bonificacion_bienvenida ?? 0,
             multCampana: f.mult_campana ?? 1,
           }
         : null,
@@ -164,7 +166,8 @@ export async function obtenerPaginaDeMovimientos(
             to_char(m.creado_en AT TIME ZONE $4, 'YYYY-MM-DD') AS dia,
             m.aporte_id, m.campana_id, c.name AS campana_nombre,
             m.exp_base, m.calificacion, m.mult_calidad::float8 AS mult_calidad, m.mult_campana::float8 AS mult_campana,
-            m.bonificacion_potenciador::float8 AS bonificacion_potenciador, m.factor::float8 AS factor,
+            m.bonificacion_potenciador::float8 AS bonificacion_potenciador,
+            m.bonificacion_bienvenida::float8 AS bonificacion_bienvenida, m.factor::float8 AS factor,
             a.file_type, a.submitted_at,
             d.id::text AS descuento_id, d.creado_en AS descontado_en,
             o.id::text AS original_id, o.creado_en AS original_en, o.exp AS original_exp, o.calificacion AS original_calificacion,
@@ -222,6 +225,7 @@ function reglasDesde(valores: NonNullable<Awaited<ReturnType<typeof leerParametr
       multiplicador: valores.multiplicadorCalificacion[c],
     })),
     bonificacionPotenciador: valores.potenciador.bonificacion,
+    bienvenida: valores.bienvenida ?? null,
     factorMaximo: valores.factorMaximo,
     bono: valores.bonoCuota,
   };

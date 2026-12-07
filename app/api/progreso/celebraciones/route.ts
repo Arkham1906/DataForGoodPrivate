@@ -24,12 +24,12 @@ const ids = (valor: unknown): number[] =>
 const retoVisto = (valor: unknown): RetoVisto[] =>
   Array.isArray(valor)
     ? valor
-        .filter((v): v is RetoVisto => !!v && typeof v === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String((v as RetoVisto).fecha)) && ["ventana", "terminado", "vencido", "podio", "corona"].includes(String((v as RetoVisto).momento)))
+        .filter((v): v is RetoVisto => !!v && typeof v === "object" && /^\d{4}-\d{2}-\d{2}$/.test(String((v as RetoVisto).fecha)) && ["ventana", "terminado", "vencido", "podio", "corona", "recompensa"].includes(String((v as RetoVisto).momento)))
         .map((v) => ({ fecha: v.fecha, momento: v.momento }))
         .slice(0, 10)
     : [];
 
-// POST { rangos: [ids de rango_ascensos], medallas: [ids de medalla_ascensos], objetos: [ids de mision_instancias],
+// POST { bienvenida: true, rangos: [ids de rango_ascensos], medallas: [ids de medalla_ascensos], objetos: [ids de mision_instancias],
 // apariciones: [ids de mision_instancias sorpresa], reto: [{ fecha, momento }] }: las marca vistas.
 // POST { objeto: { instancia, accion: "cambiar" | "rechazar" } }: la respuesta a «ya tienes el máximo» (2026-11-19).
 export async function POST(request: Request) {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       if (!resultado) return NextResponse.json({ error: "Ya no hay nada que decidir" }, { status: 409 });
       return NextResponse.json({ resultado });
     }
-    await marcarCelebracionesVistas(user.id, { rangos: ids(cuerpo.rangos), medallas: ids(cuerpo.medallas), objetos: idsDeTexto(cuerpo.objetos), apariciones: idsDeTexto(cuerpo.apariciones), reto: retoVisto(cuerpo.reto) });
+    await marcarCelebracionesVistas(user.id, { bienvenida: cuerpo.bienvenida === true, rangos: ids(cuerpo.rangos), medallas: ids(cuerpo.medallas), objetos: idsDeTexto(cuerpo.objetos), apariciones: idsDeTexto(cuerpo.apariciones), reto: retoVisto(cuerpo.reto) });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Error marcando celebraciones vistas", error);

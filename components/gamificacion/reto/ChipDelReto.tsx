@@ -1,12 +1,12 @@
 "use client";
 
 // Chip del Reto del día (2026-12-04; lienzo «6. Reto del día»): mientras el reloj corre, una pastilla fija abajo al centro
-// con el reloj y el paso en que va («Reto del día 24:18 · paso 2 de 3»). Al tocarla abre la lista de pasos con el enlace a
-// aportar. Va una sola vez en ShellDeUsuario. Fuera de un reto en curso no pinta nada.
+// con el reloj y cuántas misiones lleva («Reto del día 3:42:10 · 4 misiones», v2 del 2026-12-06). Al tocarla abre la misión
+// de ahora y la siguiente, con el enlace a aportar. Va una sola vez en ShellDeUsuario. Fuera de un reto en curso no pinta nada.
 
 import { useEffect, useRef, useState } from "react";
 import { TEXTOS } from "@/lib/gamificacion/textos";
-import ListaDePasos from "./ListaDePasos";
+import MisionesDelReto from "./MisionesDelReto";
 import { useReto } from "./useReto";
 
 const T = TEXTOS.reto;
@@ -49,7 +49,7 @@ export default function ChipDelReto() {
           <p className="mb-3 text-[14px] font-extrabold text-system-900">
             {T.chip.panelTitulo}
           </p>
-          <ListaDePasos pasos={reto.pasos} conEnlace />
+          <MisionesDelReto pasos={reto.pasos} />
         </section>
       )}
       <button
@@ -67,7 +67,7 @@ export default function ChipDelReto() {
           {reloj}
         </span>
         <span className="text-[12.5px] text-brand-200">
-          {T.chip.paso(reto.cumplidos, reto.pasos.length)}
+          {T.chip.paso(reto.cumplidos)}
         </span>
       </button>
     </div>

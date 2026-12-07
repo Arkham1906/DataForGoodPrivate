@@ -8,11 +8,11 @@
       "activa": true,
       "descripcion": "Crece con cada aporte aceptado.",
       "niveles": [
-        { "nombre": "Semilla", "umbral": 5 },
-        { "nombre": "Brote", "umbral": 15 },
-        { "nombre": "Arbusto", "umbral": 35 },
-        { "nombre": "Árbol", "umbral": 60 },
-        { "nombre": "Bosque", "umbral": 100 }
+        { "nombre": "Semilla", "umbral": 5, "marco": "bronce" },
+        { "nombre": "Brote", "umbral": 15, "marco": "plata" },
+        { "nombre": "Arbusto", "umbral": 35, "marco": "oro" },
+        { "nombre": "Árbol", "umbral": 60, "marco": "cristal" },
+        { "nombre": "Bosque", "umbral": 100, "marco": "iridiscente" }
       ]
     },
     {
@@ -23,11 +23,11 @@
       "activa": true,
       "descripcion": "Reconoce los aportes de calidad excepcional.",
       "niveles": [
-        { "nombre": "Chispa", "umbral": 1 },
-        { "nombre": "Destello", "umbral": 3 },
-        { "nombre": "Centella", "umbral": 7 },
-        { "nombre": "Aurora", "umbral": 12 },
-        { "nombre": "Supernova", "umbral": 20 }
+        { "nombre": "Chispa", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Destello", "umbral": 3, "marco": "plata" },
+        { "nombre": "Centella", "umbral": 7, "marco": "oro" },
+        { "nombre": "Aurora", "umbral": 12, "marco": "cristal" },
+        { "nombre": "Supernova", "umbral": 20, "marco": "iridiscente" }
       ]
     },
     {
@@ -38,11 +38,11 @@
       "activa": true,
       "descripcion": "Se alimenta de la racha máxima, en días.",
       "niveles": [
-        { "nombre": "Pabilo", "umbral": 1 },
-        { "nombre": "Vela", "umbral": 3 },
-        { "nombre": "Antorcha", "umbral": 7 },
-        { "nombre": "Hoguera", "umbral": 12 },
-        { "nombre": "Faro", "umbral": 21 }
+        { "nombre": "Pabilo", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Vela", "umbral": 3, "marco": "plata" },
+        { "nombre": "Antorcha", "umbral": 7, "marco": "oro" },
+        { "nombre": "Hoguera", "umbral": 12, "marco": "cristal" },
+        { "nombre": "Faro", "umbral": 21, "marco": "iridiscente" }
       ]
     },
     {
@@ -53,11 +53,11 @@
       "activa": true,
       "descripcion": "Avanza al completar la cuota de campañas.",
       "niveles": [
-        { "nombre": "Colina", "umbral": 1 },
-        { "nombre": "Loma", "umbral": 3 },
-        { "nombre": "Cerro", "umbral": 7 },
-        { "nombre": "Montaña", "umbral": 15 },
-        { "nombre": "Cordillera", "umbral": 30 }
+        { "nombre": "Colina", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Loma", "umbral": 3, "marco": "plata" },
+        { "nombre": "Cerro", "umbral": 7, "marco": "oro" },
+        { "nombre": "Montaña", "umbral": 15, "marco": "cristal" },
+        { "nombre": "Cordillera", "umbral": 30, "marco": "iridiscente" }
       ]
     },
     {
@@ -68,11 +68,11 @@
       "activa": true,
       "descripcion": "Premia el primer aporte aceptado en campañas distintas.",
       "niveles": [
-        { "nombre": "Mapa", "umbral": 1 },
-        { "nombre": "Brújula", "umbral": 3 },
-        { "nombre": "Sextante", "umbral": 6 },
-        { "nombre": "Astrolabio", "umbral": 12 },
-        { "nombre": "Rosa de los Vientos", "umbral": 20 }
+        { "nombre": "Mapa", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Brújula", "umbral": 3, "marco": "plata" },
+        { "nombre": "Sextante", "umbral": 6, "marco": "oro" },
+        { "nombre": "Astrolabio", "umbral": 12, "marco": "cristal" },
+        { "nombre": "Rosa de los Vientos", "umbral": 20, "marco": "iridiscente" }
       ]
     },
     {
@@ -83,11 +83,11 @@
       "activa": true,
       "descripcion": "Evoluciona con la EXP total acumulada.",
       "niveles": [
-        { "nombre": "Pila", "umbral": 50 },
-        { "nombre": "Dínamo", "umbral": 250 },
-        { "nombre": "Turbina", "umbral": 700 },
-        { "nombre": "Reactor", "umbral": 1200 },
-        { "nombre": "Sol", "umbral": 2000 }
+        { "nombre": "Pila", "umbral": 50, "marco": "bronce" },
+        { "nombre": "Dínamo", "umbral": 250, "marco": "plata" },
+        { "nombre": "Turbina", "umbral": 700, "marco": "oro" },
+        { "nombre": "Reactor", "umbral": 1200, "marco": "cristal" },
+        { "nombre": "Sol", "umbral": 2000, "marco": "iridiscente" }
       ]
     },
     {
@@ -98,10 +98,10 @@
       "activa": true,
       "descripcion": "Premia tener aportes aceptados de tipos de dato distintos.",
       "niveles": [
-        { "nombre": "Duo", "umbral": 2 },
-        { "nombre": "Trio", "umbral": 3 },
-        { "nombre": "Cuarteto", "umbral": 4 },
-        { "nombre": "Orquesta", "umbral": 5, "ilustracion": "5-orquesta" }
+        { "nombre": "Duo", "umbral": 2, "marco": "bronce" },
+        { "nombre": "Trio", "umbral": 3, "marco": "plata" },
+        { "nombre": "Cuarteto", "umbral": 4, "marco": "oro" },
+        { "nombre": "Orquesta", "umbral": 5, "ilustracion": "5-orquesta", "marco": "iridiscente" }
       ]
     },
     {
@@ -112,11 +112,11 @@
       "activa": true,
       "descripcion": "Aportes aceptados seguidos.",
       "niveles": [
-        { "nombre": "Nivel 1", "umbral": 5 },
-        { "nombre": "Nivel 2", "umbral": 10 },
-        { "nombre": "Nivel 3", "umbral": 25 },
-        { "nombre": "Nivel 4", "umbral": 50 },
-        { "nombre": "Nivel 5", "umbral": 100 }
+        { "nombre": "Nivel 1", "umbral": 5, "marco": "bronce" },
+        { "nombre": "Nivel 2", "umbral": 10, "marco": "plata" },
+        { "nombre": "Nivel 3", "umbral": 25, "marco": "oro" },
+        { "nombre": "Nivel 4", "umbral": 50, "marco": "cristal" },
+        { "nombre": "Nivel 5", "umbral": 100, "marco": "iridiscente" }
       ]
     },
     {
@@ -127,9 +127,9 @@
       "activa": true,
       "descripcion": "Reavivar tu racha con un aporte después de perderla.",
       "niveles": [
-        { "nombre": "Ceniza", "umbral": 1 },
-        { "nombre": "Brasa", "umbral": 2 },
-        { "nombre": "Fénix", "umbral": 3 }
+        { "nombre": "Ceniza", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Brasa", "umbral": 2, "marco": "oro" },
+        { "nombre": "Fénix", "umbral": 3, "marco": "iridiscente" }
       ]
     },
     {
@@ -140,9 +140,9 @@
       "activa": true,
       "descripcion": "Aportes aceptados enviados durante un solo potenciador.",
       "niveles": [
-        { "nombre": "Nivel 1", "umbral": 3 },
-        { "nombre": "Nivel 2", "umbral": 5 },
-        { "nombre": "Nivel 3", "umbral": 8 }
+        { "nombre": "Nivel 1", "umbral": 3, "marco": "bronce" },
+        { "nombre": "Nivel 2", "umbral": 5, "marco": "oro" },
+        { "nombre": "Nivel 3", "umbral": 8, "marco": "iridiscente" }
       ]
     },
     {
@@ -153,10 +153,25 @@
       "activa": true,
       "descripcion": "Premia tener aportes aceptados en temáticas distintas.",
       "niveles": [
-        { "nombre": "Nivel 1", "umbral": 2 },
-        { "nombre": "Nivel 2", "umbral": 4 },
-        { "nombre": "Nivel 3", "umbral": 6 },
-        { "nombre": "Nivel 4", "umbral": 8 }
+        { "nombre": "Nivel 1", "umbral": 2, "marco": "bronce" },
+        { "nombre": "Nivel 2", "umbral": 4, "marco": "plata" },
+        { "nombre": "Nivel 3", "umbral": 6, "marco": "cristal" },
+        { "nombre": "Nivel 4", "umbral": 8, "marco": "iridiscente" }
+      ]
+    },
+    {
+      "clave": "biblioteca_abierta",
+      "nombre": "Biblioteca Abierta",
+      "grupo": "campanas",
+      "mide": "campanas_publicadas",
+      "activa": true,
+      "descripcion": "Crece con cada campaña donde aportaste que se publica como datos abiertos.",
+      "niveles": [
+        { "nombre": "Página", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Capítulo", "umbral": 3, "marco": "plata" },
+        { "nombre": "Tomo", "umbral": 7, "marco": "oro" },
+        { "nombre": "Colección", "umbral": 15, "marco": "cristal" },
+        { "nombre": "Biblioteca", "umbral": 30, "marco": "iridiscente" }
       ]
     },
     {
@@ -167,11 +182,11 @@
       "activa": true,
       "descripcion": "Fotos, videos y audios aceptados.",
       "niveles": [
-        { "nombre": "Mirada", "umbral": 3 },
-        { "nombre": "Lente", "umbral": 10 },
-        { "nombre": "Catalejo", "umbral": 25 },
-        { "nombre": "Telescopio", "umbral": 45 },
-        { "nombre": "Observatorio", "umbral": 75 }
+        { "nombre": "Mirada", "umbral": 3, "marco": "bronce" },
+        { "nombre": "Lente", "umbral": 10, "marco": "plata" },
+        { "nombre": "Catalejo", "umbral": 25, "marco": "oro" },
+        { "nombre": "Telescopio", "umbral": 45, "marco": "cristal" },
+        { "nombre": "Observatorio", "umbral": 75, "marco": "iridiscente" }
       ]
     },
     {
@@ -182,11 +197,11 @@
       "activa": true,
       "descripcion": "Textos y documentos aceptados con descripción de 120 caracteres o más.",
       "niveles": [
-        { "nombre": "Apunte", "umbral": 3 },
-        { "nombre": "Folio", "umbral": 10 },
-        { "nombre": "Cuaderno", "umbral": 25 },
-        { "nombre": "Bitácora", "umbral": 45 },
-        { "nombre": "Archivo", "umbral": 75 }
+        { "nombre": "Apunte", "umbral": 3, "marco": "bronce" },
+        { "nombre": "Folio", "umbral": 10, "marco": "plata" },
+        { "nombre": "Cuaderno", "umbral": 25, "marco": "oro" },
+        { "nombre": "Bitácora", "umbral": 45, "marco": "cristal" },
+        { "nombre": "Archivo", "umbral": 75, "marco": "iridiscente" }
       ]
     },
     {
@@ -197,11 +212,11 @@
       "activa": true,
       "descripcion": "Campañas en las que tu aporte aceptado está entre los 10 primeros aceptados.",
       "niveles": [
-        { "nombre": "Sendero", "umbral": 1 },
-        { "nombre": "Brecha", "umbral": 3 },
-        { "nombre": "Ruta", "umbral": 7 },
-        { "nombre": "Expedición", "umbral": 12 },
-        { "nombre": "Frontera", "umbral": 20 }
+        { "nombre": "Sendero", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Brecha", "umbral": 3, "marco": "plata" },
+        { "nombre": "Ruta", "umbral": 7, "marco": "oro" },
+        { "nombre": "Expedición", "umbral": 12, "marco": "cristal" },
+        { "nombre": "Frontera", "umbral": 20, "marco": "iridiscente" }
       ]
     },
     {
@@ -210,9 +225,21 @@
       "grupo": "calidad",
       "mide": "logros_de_enfoque",
       "activa": false,
-      "descripcion": "Llegar al primer nivel de los tres logros de enfoque.",
+      "descripcion": "Llegar al primer nivel de las tres medallas de enfoque.",
       "niveles": [
-        { "nombre": "Tres Caminos", "umbral": 3 }
+        { "nombre": "Tres Caminos", "umbral": 3, "marco": "oro" }
+      ]
+    },
+    {
+      "clave": "primeros_pasos",
+      "nombre": "Primeros Pasos",
+      "grupo": "constancia",
+      "mide": "primera_semana_completa",
+      "activa": true,
+      "secreta": true,
+      "descripcion": "Secreta: se gana al completar las misiones de la primera semana dentro de sus 7 días.",
+      "niveles": [
+        { "nombre": "Huellas", "umbral": 1, "marco": "oro" }
       ]
     },
     {
@@ -223,11 +250,11 @@
       "activa": true,
       "descripcion": "Crece con tus días seguidos de retos confirmados.",
       "niveles": [
-        { "nombre": "Banderín", "umbral": 1 },
-        { "nombre": "Bandera", "umbral": 7 },
-        { "nombre": "Estandarte", "umbral": 30 },
-        { "nombre": "Atalaya", "umbral": 100 },
-        { "nombre": "Torre", "umbral": 365 }
+        { "nombre": "Banderín", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Bandera", "umbral": 7, "marco": "plata" },
+        { "nombre": "Estandarte", "umbral": 30, "marco": "oro" },
+        { "nombre": "Atalaya", "umbral": 100, "marco": "cristal" },
+        { "nombre": "Torre", "umbral": 365, "marco": "iridiscente" }
       ]
     }
   ]

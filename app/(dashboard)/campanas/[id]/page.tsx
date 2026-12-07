@@ -8,6 +8,7 @@
 // lleva al formulario (2026-11-10, a pedido del usuario); ya inscrito, va directo.
 // "Compartir" abre el cuadro de compartir.tsx (enlace público /c/[token] y QR).
 // "Reportar campaña" (reportar.tsx) para quien no la creó: va a la bandeja del SuperUsuario.
+// Al final, «Aportes destacados» (components/aportes/AportesDestacados, RF-GAM-110 rehecho, 2026-12-06).
 // Compartir, Favorita (estrella) y Reportar (bandera) son íconos (ui/BotonDeIcono) en la fila de la temática
 // (2026-11-10, a pedido del usuario). Sin sesión los tres van deshabilitados. Al aportar se elige
 // iniciar sesión (con destino al formulario de esta campaña) o participar sin cuenta, si está disponible.
@@ -16,6 +17,7 @@ import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import AcuerdosAntesDeAportar from "@/components/aportes/AcuerdosAntesDeAportar";
 import { SIN_ROL_DE_APORTADOR } from "@/lib/usuarios/rol-asignable";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
+import AportesDestacados from "@/components/aportes/AportesDestacados";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
@@ -428,6 +430,9 @@ export default function CampaignDetailPage() {
               </div>
             </div>
           </section>
+
+          {/* Aportes destacados (RF-GAM-110 rehecho, 2026-12-06): al final, con o sin sesión. */}
+          <AportesDestacados campanaId={campaign.id} />
         </div>
       </div>
       {aceptandoAcuerdos && (

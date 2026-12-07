@@ -11,12 +11,13 @@
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
-import { escucharAvisos, escucharCambios, versionDeCambios } from "@/lib/en-vivo";
+import { escucharAvisos, escucharCambios, versionDeCambios, versionDeCelebraciones } from "@/lib/en-vivo";
 
 /** Cuánto espera una petición sin novedades (menos que el corte por inactividad de los proxies). */
 const ESPERA_MS = 25_000;
 
-type Respuesta = { tipos: string[]; ultimoId: number; version: number };
+/** `celebracion` (2026-12-05): la señal de celebración de la persona; si cambió, el navegador pide sus celebraciones. */
+type Respuesta = { tipos: string[]; ultimoId: number; version: number; celebracion: number };
 
 async function notificacionesDesde(usuarioId: number | null, desde: number): Promise<{ tipos: string[]; ultimoId: number }> {
   if (usuarioId === null) return { tipos: [], ultimoId: desde };
@@ -46,6 +47,10 @@ export async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
     const desde = entero(params.get("desde"));
     const version = entero(params.get("version"));
+    // Sin el parámetro (navegadores con la versión anterior de la página) no se espera por celebraciones.
+    const celebracionParam = entero(params.get("celebracion"));
+    const celebracionVista = celebracionParam === "invalido" ? null : celebracionParam;
+    const celebracion = () => (usuarioId !== null ? versionDeCelebraciones(usuarioId) : 0);
     if (desde === "invalido" || version === "invalido") {
       return NextResponse.json({ error: "desde y version deben ser enteros positivos" }, { status: 400 });
     }
@@ -56,7 +61,7 @@ export async function GET(request: Request) {
             [usuarioId],
           )
         : { rows: [{ ultimo: 0 }] };
-      return NextResponse.json<Respuesta>({ tipos: [], ultimoId: rows[0].ultimo, version: versionDeCambios() }, sinCache);
+      return NextResponse.json<Respuesta>({ tipos: [], ultimoId: rows[0].ultimo, version: versionDeCambios(), celebracion: celebracion() }, sinCache);
     }
 
     // Se escucha antes de consultar: lo que llegue entre la consulta y la espera no se pierde.
@@ -71,7 +76,8 @@ export async function GET(request: Request) {
     try {
       // Lo que llegó entre una petición y la siguiente se entrega sin esperar.
       const yaHay = await notificacionesDesde(usuarioId, desde);
-      if (yaHay.tipos.length === 0 && versionDeCambios() === version) {
+      const sinCelebracion = celebracionVista === null || celebracion() === celebracionVista;
+      if (yaHay.tipos.length === 0 && versionDeCambios() === version && sinCelebracion) {
         await new Promise<void>((resolver) => {
           const terminar = () => {
             clearTimeout(tiempo);
@@ -85,11 +91,11 @@ export async function GET(request: Request) {
         });
         if (request.signal.aborted) return new Response(null, { status: 204 });
         return NextResponse.json<Respuesta>(
-          { ...(await notificacionesDesde(usuarioId, desde)), version: versionDeCambios() },
+          { ...(await notificacionesDesde(usuarioId, desde)), version: versionDeCambios(), celebracion: celebracion() },
           sinCache,
         );
       }
-      return NextResponse.json<Respuesta>({ ...yaHay, version: versionDeCambios() }, sinCache);
+      return NextResponse.json<Respuesta>({ ...yaHay, version: versionDeCambios(), celebracion: celebracion() }, sinCache);
     } finally {
       dejarDeEscucharAvisos();
       dejarDeEscucharCambios();

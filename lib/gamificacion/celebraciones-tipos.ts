@@ -11,6 +11,9 @@
 // al decidir (POST con `objeto`); cerrarla la deja para la siguiente visita (lib/gamificacion/inventario.ts).
 
 import type { ObjetoDeMision } from "./misiones-reglas";
+import type { CelebracionDeBienvenida } from "./bienvenida-tipos";
+
+export type { CelebracionDeBienvenida };
 import type { CelebracionDelReto, RetoVisto } from "./reto-tipos";
 
 /** Lo que trae un ascenso (rango_ascensos.recompensas, que escribe evaluacion.ts). */
@@ -45,6 +48,10 @@ export type CelebracionDeMedalla = {
   mide: string | null;
   /** Medallas que miden la racha (Llama Constante): su celebración lleva fuego. */
   conFuego: boolean;
+  /** Medalla secreta (2026-12-05, Primeros Pasos): la celebración la anuncia como tal. */
+  secreta: boolean;
+  /** Lo que mide, en una frase («Completaste todas las misiones…»), para las secretas. */
+  descripcion: string;
   /** Nivel antes de los pendientes; 0 si es su primer nivel. */
   nivelAntes: number;
   nivel: number;
@@ -55,6 +62,8 @@ export type CelebracionDeMedalla = {
   /** Ilustración de antes (sin nivel: la del nivel 1, que se dibuja en gris) y la nueva. */
   imagenAntes: string;
   imagen: string;
+  /** Listón del nivel nuevo (color de su marco, 2026-12-05); entra detrás de la medalla después de ella. */
+  liston: string;
   valor: number;
   siguiente: { nombre: string; umbral: number } | null;
 };
@@ -128,6 +137,8 @@ export type SorpresaNueva = {
 };
 
 export type CelebracionesPendientes = {
+  /** Semana de bienvenida (2026-12-05, RF-GAM-106): una sola vez, la primera de la cola. */
+  bienvenida: CelebracionDeBienvenida | null;
   rango: CelebracionDeRango | null;
   medallas: CelebracionDeMedalla[];
   /** Objetos entregados por celebrar; van después de rango y medallas. */
@@ -167,8 +178,11 @@ export type CambioDeRacha = {
   semana: DiaDeLaCelebracion[];
 };
 
+/** Evento de ventana de la señal de celebración en vivo (2026-12-05, components/layout/ActualizacionEnVivo.tsx). */
+export const EVENTO_CELEBRACIONES = "dataforgood:celebraciones";
+
 /** Evento de ventana con el que la pantalla de aportar avisa a las celebraciones de un CambioDeRacha. */
 export const EVENTO_CELEBRAR_RACHA = "dataforgood:celebrar-racha";
 
 /** Lo que se envía a POST /api/progreso/celebraciones para marcar vistas. */
-export type CelebracionesVistas = { rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };
+export type CelebracionesVistas = { bienvenida?: boolean; rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };

@@ -3,7 +3,8 @@
 // Pestaña Medallas (2026-11-15; lienzo aprobado el mismo día; RF-GAM-46 a 49), en /progreso/medallas: encabezado con
 // el resumen y «Más cerca de subir», y las medallas por grupo del catálogo, en el orden del catálogo (decisión del
 // 2026-11-15). Cada tarjeta y cada medalla de «Más cerca de subir» abren FichaDeMedalla.
-// Tarjeta: ilustración del nivel visible (sin nivel, la del nivel 1 en gris), estado, una marca por nivel, qué mide y
+// Tarjeta: ilustración del nivel visible con su listón detrás (2026-12-05; sin nivel, la del nivel 1 en gris), estado,
+// una marca por nivel, qué mide y
 // el avance hacia el siguiente nivel. Movimiento: la tarjeta sube 2 px al pasar el puntero (solo con puntero fino) y se
 // encoge un poco al pulsarla; con movimiento reducido, nada se mueve.
 
@@ -13,7 +14,8 @@ import ProgressBar from "@/components/ui/ProgressBar";
 import { fondoDeAvance } from "@/lib/gamificacion/color-de-avance";
 import { GRUPOS_DE_MEDALLA, type MedallaCercaDeSubir, type MedallaEnPantalla } from "@/lib/gamificacion/medallas";
 import { TEXTOS } from "@/lib/gamificacion/textos";
-import FichaDeMedalla, { TONO_DE_ESTADO, estadoDeMedalla, imagenVisible } from "./FichaDeMedalla";
+import FichaDeMedalla, { TONO_DE_ESTADO, estadoDeMedalla, imagenVisible, listonVisible } from "./FichaDeMedalla";
+import MedallaConListon from "./MedallaConListon";
 
 const T = TEXTOS.medallas;
 
@@ -23,8 +25,9 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
   const pct = proximo ? Math.round((m.valor / proximo.umbral) * 100) : 100;
   const siguiente = proximo ? T.paraConAnimo(proximo.nombre, proximo.umbral - m.valor, pct) : T.completa;
   const avance = proximo ? T.avance(m.valor, proximo.umbral) : m.valor.toLocaleString("es-MX");
-  // Lo que pide el siguiente nivel, como una acción; con todo conseguido, qué mide.
-  const meta = proximo ? T.meta(m.mide, proximo.umbral, T.unidad(m.mide, proximo.umbral)) : m.queMide;
+  // Lo que pide el siguiente nivel, como una acción; con todo conseguido, la línea de abajo ya dice T.completa,
+  // así que aquí no hay nada más que pedir (evitamos repetir qué mide, que ahora va en la etiqueta de estado).
+  const meta = proximo ? T.meta(m.mide, proximo.umbral, T.unidad(m.mide, proximo.umbral)) : null;
   return (
     <button
       type="button"
@@ -36,17 +39,22 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
       <span aria-hidden="true" className="absolute left-3 top-3 rounded-pill bg-system-100 px-2 py-0.5 font-mono text-[11.5px] font-bold text-system-700 max-md:left-2.5 max-md:top-2.5">
         {T.nivelCorto(m.nivel)}
       </span>
-      {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
-      <img
-        src={imagenVisible(m)}
-        alt=""
-        width={112}
-        height={112}
-        className={`h-28 w-28 max-md:row-span-4 max-md:h-[72px] max-md:w-[72px] ${m.nivel === 0 ? "opacity-45 grayscale" : ""}`}
-      />
+      {m.secreta && (
+        <span className="absolute right-3 top-3 rounded-pill bg-warning-100 px-2 py-0.5 text-[11.5px] font-bold text-warning-800 max-md:right-2.5 max-md:top-2.5">
+          {T.secreta}
+        </span>
+      )}
+      <MedallaConListon liston={listonVisible(m)} gris={m.nivel === 0} className="w-28 max-md:row-span-4 max-md:w-[72px]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
+        <img src={imagenVisible(m)} alt="" width={112} height={112} className={`h-full w-full ${m.nivel === 0 ? "opacity-45 grayscale" : ""}`} />
+      </MedallaConListon>
       <span className="flex flex-col items-center gap-1.5 max-md:items-start max-md:gap-1">
         <strong className="text-[17px] font-extrabold text-system-900 max-md:text-[15px]">{m.nombre}</strong>
-        <span className={`rounded-[8px] px-2.5 py-0.5 text-[12.5px] font-bold max-md:px-2 max-md:text-xs ${TONO_DE_ESTADO[estado.tono]}`}>{estado.texto}</span>
+        <span className={`flex flex-col items-center gap-0.5 rounded-[8px] px-2.5 py-1 text-center max-md:items-start max-md:px-2 max-md:text-left ${TONO_DE_ESTADO[estado.tono]}`}>
+          <span className="text-[12.5px] font-bold max-md:text-xs">{estado.texto}</span>
+          {/* Qué evalúa la medalla por completo (no solo lo que falta para el siguiente nivel). */}
+          {m.queMide && <span className="text-[11px] font-medium leading-snug opacity-80 max-md:text-[10.5px]">{m.queMide}</span>}
+        </span>
       </span>
       <span aria-hidden="true" className="flex gap-1 max-md:hidden">
         {m.niveles.map((n) => (

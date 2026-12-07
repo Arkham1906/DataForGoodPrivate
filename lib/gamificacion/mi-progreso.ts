@@ -186,10 +186,12 @@ export async function obtenerMedallasCercaDeSubir(usuarioId: number | string): P
         grupo: string | null;
         enfoque: string | null;
         mide: string | null;
+        secreta: boolean;
         nivel_actual: number;
         valor_actual: number;
       }>(
         `SELECT m.id, m.clave, m.nombre, m.grupo, m.criterio->>'enfoque' AS enfoque, m.mide,
+                COALESCE((m.criterio->>'secreta')::boolean, false) AS secreta,
                 COALESCE(mu.nivel_actual, 0)::int AS nivel_actual, COALESCE(mu.valor_actual, 0)::int AS valor_actual
           FROM medallas m
           LEFT JOIN medallas_usuario mu ON mu.medalla_id = m.id AND mu.usuario_id = $1

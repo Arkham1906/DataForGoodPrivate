@@ -1,6 +1,7 @@
 "use client";
 
 // Pantalla /mis-campanas/[id]/aportes/[aporteId]: detalle de un aporte para el creador.
+// Pantalla de concentración (2026-12-06): las celebraciones esperan con el chip de la barra (lib/gamificacion/celebraciones-en-espera.ts).
 // Componente cliente. Datos: GET /api/aportes/[id]; imagen desde GET /api/aportes/[id]/archivo.
 // Acciones: aceptar/rechazar con PATCH /api/aportes/[id] { status, rejectionReason, inapropiado };
 // banear o desbanear al participante con POST/DELETE /api/campanas/[id]/baneos.
@@ -240,7 +241,7 @@ export default function RevisionAportePage() {
 
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl" data-pantalla-de-concentracion="">
       <Link
         href={`/mis-campanas/${params.id}/aportes`}
         className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900"

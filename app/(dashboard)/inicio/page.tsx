@@ -39,6 +39,8 @@ import { TEXTOS } from "@/lib/gamificacion/textos";
 import { retoDeHoy } from "@/lib/gamificacion/reto-del-dia";
 import { lineaDelPodio } from "@/lib/gamificacion/reto-podio";
 import TarjetaDelReto from "@/components/gamificacion/reto/TarjetaDelReto";
+import FranjaDeBienvenida from "@/components/gamificacion/bienvenida/FranjaDeBienvenida";
+import { obtenerSemanaDeBienvenida } from "@/lib/gamificacion/bienvenida";
 
 export const metadata: Metadata = { title: "Inicio" };
 
@@ -52,14 +54,17 @@ function saludoDeInicio(): string {
 
 export default async function InicioPage() {
   const usuario = await exigirUsuario();
-  const mostrarBienvenida = !usuario.bienvenida_vista && (await marcarBienvenidaVista(usuario.id));
+  const primeraVisita = !usuario.bienvenida_vista && (await marcarBienvenidaVista(usuario.id));
   const zona = await zonaDetectadaDe(Number(usuario.id)).catch(() => null);
-  const [resumen, progreso, reto, podioDelReto] = await Promise.all([
+  const [resumen, progreso, reto, podioDelReto, semanaDeBienvenida] = await Promise.all([
     obtenerResumenDeInicio(usuario, zona),
     obtenerResumenDeProgreso(usuario.id),
     retoDeHoy(Number(usuario.id)),
     lineaDelPodio(Number(usuario.id)),
+    obtenerSemanaDeBienvenida(usuario.id),
   ]);
+  // Con la celebración de la semana de bienvenida por ver, ella da la bienvenida y el título saluda normal (2026-12-05).
+  const mostrarBienvenida = primeraVisita && !(semanaDeBienvenida && !semanaDeBienvenida.celebrada);
   const miProgreso = rutaDePantalla("resumen") ?? "/progreso";
   const conParaTi = usuario.intereses.length > 0 || Boolean(usuario.state?.trim()) || zona !== null;
   const { aportes, campanas } = resumen;
@@ -91,6 +96,8 @@ export default async function InicioPage() {
         </h1>
         <p className="mt-1 text-[13px] text-system-600">Esto es lo que pasa con tu progreso, tus aportes y tus campañas.</p>
       </div>
+
+      <FranjaDeBienvenida semana={semanaDeBienvenida} />
 
       {progreso ? (
         <RangoCompacto

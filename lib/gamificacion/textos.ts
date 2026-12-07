@@ -48,17 +48,19 @@ const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
   rachas_recuperadas: ["racha reavivada", "rachas reavivadas"],
   aportes_en_potenciador: ["aporte en un potenciador", "aportes en un potenciador"],
   tematicas_distintas: ["temática distinta", "temáticas distintas"],
+  campanas_publicadas: ["campaña publicada como datos abiertos", "campañas publicadas como datos abiertos"],
+  primera_semana_completa: ["primera semana completa", "primeras semanas completas"],
   multimedia_aceptados: ["foto, video o audio aceptado", "fotos, videos o audios aceptados"],
   textos_descritos: ["texto o documento bien descrito", "textos o documentos bien descritos"],
   campanas_pioneras: ["campaña pionera", "campañas pioneras"],
   multimedia_en_su_enfoque: ["foto, video o audio aceptado", "fotos, videos o audios aceptados"],
   textos_descritos_en_su_enfoque: ["texto o documento bien descrito", "textos o documentos bien descritos"],
   campanas_pioneras_en_su_enfoque: ["campaña pionera", "campañas pioneras"],
-  logros_de_enfoque: ["logro de enfoque", "logros de enfoque"],
+  logros_de_enfoque: ["medalla de enfoque", "medallas de enfoque"],
 };
 
 /**
- * Logros: la siguiente meta de cada medida, dicha como una acción («Logra 15 aportes aceptados»), al estilo de los logros
+ * Medallas: la siguiente meta de cada medida, dicha como una acción («Logra 15 aportes aceptados»), al estilo de los logros
  * de Duolingo. La clave es el campo `mide` del catálogo; una medida sin entrada usa la unidad («15 aportes aceptados»).
  */
 const META_DE_LOGRO: Record<string, (meta: number) => string> = {
@@ -73,6 +75,8 @@ const META_DE_LOGRO: Record<string, (meta: number) => string> = {
   rachas_recuperadas: (m) => `Reaviva tu racha ${n(m)} ${plural(m, "vez", "veces")}`,
   aportes_en_potenciador: (m) => `Logra ${n(m)} aportes aceptados enviados con un mismo potenciador`,
   tematicas_distintas: (m) => `Logra un aporte aceptado en ${n(m)} ${plural(m, "temática", "temáticas distintas")}`,
+  campanas_publicadas: (m) =>
+    `Ten un aporte aceptado en ${n(m)} ${plural(m, "campaña publicada", "campañas publicadas")} como datos abiertos`,
   multimedia_aceptados: (m) => `Logra ${n(m)} ${plural(m, "foto, video o audio aceptado", "fotos, videos o audios aceptados")}`,
   textos_descritos: (m) =>
     `Logra ${n(m)} ${plural(m, "texto o documento aceptado", "textos o documentos aceptados")} con descripción de 120 caracteres o más`,
@@ -82,7 +86,7 @@ const META_DE_LOGRO: Record<string, (meta: number) => string> = {
     `Logra ${n(m)} ${plural(m, "texto o documento aceptado", "textos o documentos aceptados")} con descripción de 120 caracteres o más`,
   campanas_pioneras_en_su_enfoque: (m) =>
     `Queda entre los 10 primeros aportes aceptados de ${n(m)} ${plural(m, "campaña", "campañas")}`,
-  logros_de_enfoque: () => "Llega al primer nivel de los tres logros de enfoque",
+  logros_de_enfoque: () => "Llega al primer nivel de las tres medallas de enfoque",
 };
 
 /** «una foto», «un audio»: el tipo de dato con su artículo, para «con una foto o un video». */
@@ -116,7 +120,7 @@ export const TEXTOS = {
     },
     rachaMaxima: {
       etiqueta: "Qué es la racha máxima",
-      texto: "Es tu racha más larga. Es la que piden los rangos y el logro Llama Constante.",
+      texto: "Es tu racha más larga. Es la que piden los rangos y la medalla Llama Constante.",
     },
     aportaronHoy: {
       etiqueta: "Qué significa «aportaron hoy»",
@@ -136,7 +140,7 @@ export const TEXTOS = {
       texto: "Quien revisa tu aporte le pone de 1 a 5 estrellas al aceptarlo. Más estrellas, más EXP. Una vez puestas, no cambian.",
     },
     medallas: {
-      etiqueta: "Cómo funcionan los logros",
+      etiqueta: "Cómo funcionan las medallas",
       texto:
         "Suben de nivel con lo que haces en la plataforma, por ejemplo, con tus aportes aceptados. No dan EXP ni te suben de rango. Un nivel que consigues es tuyo para siempre.",
     },
@@ -162,7 +166,7 @@ export const TEXTOS = {
     },    enfoque: {
       etiqueta: "Qué es el enfoque",
       texto:
-        "Tu enfoque dice cómo te gusta aportar. No es tu especialidad (a qué te dedicas o qué estudias). Cambia el estilo de tu avatar, algunos mensajes y te da un logro propio. No cambia la EXP que ganas ni las campañas en las que puedes aportar. Puedes cambiarlo una vez cada 7 días.",
+        "Tu enfoque dice cómo te gusta aportar. No es tu especialidad (a qué te dedicas o qué estudias). Cambia el estilo de tu avatar, algunos mensajes y te da una medalla propia. No cambia la EXP que ganas ni las campañas en las que puedes aportar. Puedes cambiarlo una vez cada 7 días.",
     },
   },
 
@@ -182,9 +186,9 @@ export const TEXTOS = {
       empieza: "Empieza aquí.",
       /** Se pega a textoQueFalta sin su punto final: «Te falta 1 aporte Sobresaliente para subir al rango 7.». */
       subesAl: (numero: number) => `para subir al rango ${n(numero)}.`,
-      completaste: (total: number) => `Completaste los ${n(total)} rangos. Tus logros siguen subiendo de nivel.`,
+      completaste: (total: number) => `Completaste los ${n(total)} rangos. Tus medallas siguen subiendo de nivel.`,
       siguiente: (nombre: string) => `Siguiente: ${nombre}`,
-      verLogros: "Ver tus logros",
+      verLogros: "Ver tus medallas",
       barra: (cumplidos: number, total: number) =>
         `${n(cumplidos)} de ${n(total)} requisitos cumplidos.`,
       racha: {
@@ -217,13 +221,18 @@ export const TEXTOS = {
 
   /** Avisos (notificaciones) del módulo. */
   avisos: {
+    /** Títulos de los avisos que aún vivían en el código (RA-GAM-35, 2026-12-06). */
+    rangoTitulo: "Subiste de rango",
+    misionCompletadaTitulo: "Misión completada",
+    /** «Envía un aporte de foto. Suma a lo que piden los rangos.» (misión sin recompensa propia). */
+    misionSinRecompensa: (nombre: string) => `${nombre}. Suma a lo que piden los rangos.`,
     rango: (numero: number, nombre: string) => `Alcanzaste el rango ${n(numero)}, ${nombre}.`,
     rangos: (cuantos: number, numero: number, nombre: string) =>
       `Subiste ${n(cuantos)} rangos de una vez y llegaste al ${n(numero)}, ${nombre}.`,
-    logroTitulo: (nombre: string) => `Logro: ${nombre}`,
+    logroTitulo: (nombre: string) => `Medalla: ${nombre}`,
     /** Al elegir un enfoque por primera vez aparece su logro, que estaba oculto (decisiones del 26 nov). */
-    logroDesbloqueadoTitulo: "¡Desbloqueaste un logro nuevo!",
-    logroDesbloqueado: (nombre: string, meta: string) => `${nombre} ya está en tus logros. Tu primera meta: ${meta.charAt(0).toLowerCase()}${meta.slice(1)}.`,
+    logroDesbloqueadoTitulo: "¡Desbloqueaste una medalla nueva!",
+    logroDesbloqueado: (nombre: string, meta: string) => `${nombre} ya está en tus medallas. Tu primera meta: ${meta.charAt(0).toLowerCase()}${meta.slice(1)}.`,
     /** «Subiste a Brote: llegaste a 15 aportes aceptados.» */
     medalla: (nivel: string, hecho: string) => `Subiste a ${nivel}${hecho ? `: ${hecho}` : ""}.`,
     rachaTerminadaTitulo: "Tu racha se interrumpió",
@@ -251,7 +260,10 @@ export const TEXTOS = {
     errores: {
       cuerpo: "Elige un cuerpo de la lista.",
       piel: "Elige uno de los tres tonos de piel.",
-      peinado: "Ese peinado no está disponible para el cuerpo que elegiste.",
+      peinado: "Elige uno de los peinados de la lista.",
+      colorPelo: "Elige uno de los colores de pelo de la lista.",
+      bigote: "Elige uno de los bigotes de la lista, o ninguno.",
+      barba: "Elige una de las barbas de la lista, o ninguna.",
       ranura: "Ese lugar del avatar no existe.",
       objeto: "Indica qué objeto quieres ponerle a tu avatar.",
       noLoTienes: "Ese objeto todavía no es tuyo.",
@@ -313,11 +325,24 @@ export const TEXTOS = {
         cerrar: "Cerrar",
       },
       cuerpo: "Cuerpo",
-      cuerpos: { hombre: "Hombre", mujer: "Mujer" } as Record<string, string>,
+      cuerpos: { masculino: "Masculino", mujer: "Mujer", otro: "Otro" } as Record<string, string>,
       piel: "Tono de piel",
       tono: (numero: number) => `Tono ${n(numero)}`,
       peinado: "Peinado",
-      peinados: { lienzo: "Lienzo", fleco: "Fleco", rizado: "Rizado", melena: "Melena", coleta: "Coleta", chongo: "Chongo" } as Record<string, string>,
+      peinados: {
+        lienzo: "Lienzo", fleco: "Fleco", rizado: "Rizado", melena: "Melena", coleta: "Coleta", chongo: "Chongo",
+        largo: "Largo", rizadolargo: "Rizado largo", libro: "Libro", modcut: "Mod cut",
+      } as Record<string, string>,
+      colorDePelo: "Color de pelo",
+      coloresDePelo: {
+        negro: "Negro", "castano-oscuro": "Castaño oscuro", "castano-claro": "Castaño claro", rubio: "Rubio",
+        pelirrojo: "Pelirrojo", canoso: "Canoso",
+      } as Record<string, string>,
+      colorDePeloNota: "También tiñe el bigote y la barba.",
+      bigote: "Bigote",
+      bigotes: { ninguno: "Ninguno", clasico: "Clásico", manubrio: "Manubrio", morsa: "Morsa" } as Record<string, string>,
+      barba: "Barba",
+      barbas: { ninguna: "Ninguna", perilla: "Perilla", corta: "Corta", larga: "Larga" } as Record<string, string>,
       asiSeVe: "Así se ve tu avatar ahora.",
       sinGuardar: "Tienes cambios sin guardar.",
       guardar: "Guardar",
@@ -374,8 +399,8 @@ export const TEXTOS = {
     avatarDetalle: "Tu avatar cambia con tu nuevo rango.",
     completoEtiqueta: "Camino completo",
     completoTitulo: "Llegaste al último rango",
-    completoTexto: (total: number) => `Llegaste al rango ${n(total)}, el último. Tus logros siguen subiendo con cada aporte aceptado.`,
-    verLogros: "Ver tus logros",
+    completoTexto: (total: number) => `Llegaste al rango ${n(total)}, el último. Tus medallas siguen subiendo con cada aporte aceptado.`,
+    verLogros: "Ver tus medallas",
   },
 
   /** «Cómo calificaron tus aportes», en Mis aportes. */
@@ -554,6 +579,19 @@ export const TEXTOS = {
     },
   } as Record<string, Partial<Record<"rango" | "logroSube" | "rachaCrece", string>>>,
   /** Filtro por enfoque en Líderes, categoría Rango (decisión del 26 nov). */
+  /** Aportes destacados de cada campaña (RF-GAM-110 rehecho; lienzo «13. Aportes destacados», 2026-12-06). */
+  destacados: {
+    titulo: "Aportes destacados",
+    subtitulo: "Los mejor calificados de esta campaña",
+    estrellas: (calificacion: number) => `${n(calificacion)} de 5 estrellas`,
+    preferencia: {
+      interruptor: "Mostrar mis aportes destacados en las campañas",
+      encendida: (nombre: string) =>
+        `Cuando un aporte tuyo esté entre los mejor calificados, sale en la campaña con tu nombre (${nombre}).`,
+      apagada: "Tus aportes no salen como destacados en ninguna campaña.",
+      error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
+    },
+  },
   lideres: {
     enfoque: "Enfoque",
     todos: "Todos",
@@ -565,7 +603,7 @@ export const TEXTOS = {
       encendida: ENFOQUE_ACTIVO
         ? "Apareces con tu nombre y la inicial de tu apellido, tu rango y tu enfoque, también en la página principal."
         : "Apareces con tu nombre y la inicial de tu apellido y tu rango, también en la página principal.",
-      apagada: "No apareces en ninguna tabla de líderes. Tu progreso, tus rangos y tus logros siguen igual.",
+      apagada: "No apareces en ninguna tabla de líderes. Tu progreso, tus rangos y tus medallas siguen igual.",
       error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
     },
     ocultoAviso: "No apareces en esta tabla porque elegiste ocultarte.",
@@ -578,7 +616,7 @@ export const TEXTOS = {
     elige: "Elige el que más se parezca a ti. Podrás cambiarlo después en Mi cuenta.",
     noEsEspecialidad: "No es tu especialidad.",
     diferencia: "Tu especialidad es a qué te dedicas o qué estudias; tu enfoque es cómo te gusta aportar en DataForGood.",
-    queCambia: "Cambia el estilo de tu avatar y te da un logro propio. No cambia la EXP que ganas ni las campañas en las que puedes aportar.",
+    queCambia: "Cambia el estilo de tu avatar y te da una medalla propia. No cambia la EXP que ganas ni las campañas en las que puedes aportar.",
     finalizar: "Finalizar y explorar campañas",
     finalizarCorto: "Finalizar",
     guardando: "Guardando…",
@@ -617,7 +655,7 @@ export const TEXTOS = {
   baja: {
     sePierde: (rango: number, nombre: string, exp: number, medallas: number) =>
       `Al borrarse la cuenta se pierden tu rango ${n(rango)} (${nombre}), tus ${n(exp)} EXP` +
-      (medallas > 0 ? `, tus ${n(medallas)} ${plural(medallas, "logro", "logros")}` : "") +
+      (medallas > 0 ? `, tus ${n(medallas)} ${plural(medallas, "medalla", "medallas")}` : "") +
       " y todo tu progreso; no se pueden recuperar.",
     filaEtiqueta: "Rango y experiencia",
     filaValor: (rango: number, exp: number) => `Rango ${n(rango)} y ${n(exp)} EXP se pierden`,
@@ -678,9 +716,10 @@ export const TEXTOS = {
       `${n(base)} EXP ${tipo ? `por ser ${tipo.toLowerCase()}` : "del tipo"} × ${d(multCalidad)} ${nivel ? `por ser ${nivel}` : "por la calificación"}` +
       (factor !== 1 ? ` × ${d(factor)} de extra` : "") +
       ` = ${n(exp)} EXP`,
-    factorAporte: (potenciador: number, multCampana: number) =>
+    factorAporte: (potenciador: number, multCampana: number, bienvenida = 0) =>
       [
         potenciador > 0 ? `${pct(potenciador)} más, porque enviaste con un potenciador activo` : null,
+        bienvenida > 0 ? `${pct(bienvenida)} más de tu semana de bienvenida` : null,
         multCampana !== 1 ? `${d(multCampana - 1)} del multiplicador de la campaña` : null,
       ]
         .filter(Boolean)
@@ -727,6 +766,8 @@ export const TEXTOS = {
     comoCalificacionesEtiqueta: "Extra por estrellas",
     comoMultiplicador: (multiplicador: number) => `×${d(multiplicador)}`,
     comoPotenciador: (bonificacion: number) => `Si envías con un potenciador activo, ganas ${pct(bonificacion)} más.`,
+    comoBienvenida: (bonificacion: number, dias: number) =>
+      `En tus primeros ${n(dias)} días ganas ${pct(bonificacion)} más. Si además tienes un potenciador, se suman.`,
     comoBono: (porcentaje: number, cuotaMinima: number, minimo: number, maximo: number) =>
       `Si completas la meta de aportes de una campaña, recibes ${n(porcentaje)} % de la EXP de esos aportes, entre ${n(minimo)} y ${n(maximo)} EXP. Solo en campañas con meta de ${n(cuotaMinima)} aportes o más.`,
     comoMisiones: "Cada misión da una cantidad fija de EXP.",
@@ -734,15 +775,15 @@ export const TEXTOS = {
     comoPie: "Si estos valores cambian, la EXP que ya ganaste se queda igual.",
   },
   /**
-   * Pestaña «Logros» de Mi progreso (en el código y en la base siguen siendo medallas). Cada logro dice su siguiente
+   * Pestaña «Medallas» de Mi progreso (vuelve a «Medallas» el 2026-12-05, a pedido del Dr.). Cada medalla dice su siguiente
    * meta como una acción y anima cuando falta poco.
    */
   medallas: {
-    titulo: "Logros",
+    titulo: "Medallas",
     introNueva: "Tu primer aporte aceptado ya avanza varios a la vez.",
     /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). */
     franja: {
-      etiqueta: (total: number) => `de ${n(total)} logros`,
+      etiqueta: (total: number) => `de ${n(total)} medallas`,
       niveles: (conseguidos: number, total: number) => `${n(conseguidos)} de ${n(total)} niveles conseguidos`,
       comoFunciona: "Cómo suben de nivel",
     },
@@ -752,9 +793,11 @@ export const TEXTOS = {
     faltanPara: (faltan: number, nivel: string, unidad = "") =>
       `${plural(faltan, "Falta", "Faltan")} ${n(faltan)}${unidad ? ` ${unidad}` : ""} para ${/^nivel \d+$/i.test(nivel.trim()) ? nivel.trim().toLowerCase() : nivel}`,
     grupos: { aportes: "Aportes", calidad: "Calidad", constancia: "Constancia", campanas: "Campañas y causas" } as Record<string, string>,
-    resumenDeGrupo: (con: number, total: number) => `${n(con)} de ${n(total)} conseguidos`,
+    resumenDeGrupo: (con: number, total: number) => `${n(con)} de ${n(total)} conseguidas`,
 
     sinNivel: "Por conseguir",
+    /** Etiqueta de las medallas secretas ya ganadas (2026-12-05, Primeros Pasos). */
+    secreta: "Secreta",
     /** Esquina superior izquierda de cada tarjeta (2026-11-30). */
     nivelCorto: (nivel: number) => `Nivel ${n(nivel)}`,
     /** «Arbusto · nivel 3 de 5»; si el nivel no tiene nombre propio («Nivel 3»), solo «Nivel 3 de 5». */
@@ -778,8 +821,8 @@ export const TEXTOS = {
       `${nombre}, ${estado}. ${siguiente}: ${avance}. Abre su ficha.`,
 
     fichaPosicion: (posicion: number, total: number) => `${n(posicion)} de ${n(total)}`,
-    anterior: (nombre: string) => `Ver el logro anterior: ${nombre}`,
-    siguiente: (nombre: string) => `Ver el logro siguiente: ${nombre}`,
+    anterior: (nombre: string) => `Ver la medalla anterior: ${nombre}`,
+    siguiente: (nombre: string) => `Ver la medalla siguiente: ${nombre}`,
     cerrar: "Cerrar",
     valorHoy: (unidad: string, faltan: number | null, nivel: string | null) =>
       `${unidad}.` +
@@ -801,10 +844,90 @@ export const TEXTOS = {
       return u ? plural(cantidad, u[0], u[1]) : "";
     },
 
-    error: "Todavía no podemos mostrar tus logros. Intenta de nuevo en unos minutos.",
-    cargando: "Cargando tus logros…",
+    error: "Todavía no podemos mostrar tus medallas. Intenta de nuevo en unos minutos.",
+    cargando: "Cargando tus medallas…",
   },
   /** Misiones de inicio en /progreso/misiones (2026-11-18; SRS v1.4: RF-GAM-103). */
+  /**
+   * Semana de bienvenida (2026-12-05; RF-GAM-106; lienzo «9. Semana de bienvenida»): celebración única, tarjeta del
+   * menú lateral y franja de Inicio en teléfono. Sin signos de exclamación (RNF-GAM-15).
+   */
+  bienvenida: {
+    eyebrow: "Tu primera semana",
+    titulo: (bonificacion: number, dias: number) => `Tus aportes valen ${pct(bonificacion)} más de EXP durante ${n(dias)} días`,
+    /** «el domingo 13 a las 18:20», en hora de Tepic. */
+    fin: (iso: string) => {
+      const f = new Date(iso);
+      const dia = f.toLocaleDateString("es-MX", { weekday: "long", day: "numeric", timeZone: "America/Mazatlan" });
+      const hora = f.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "America/Mazatlan" });
+      return `el ${dia} a las ${hora}`;
+    },
+    texto: (fin: string) => `Cuenta todo lo que envíes hasta ${fin}. Si además tienes un potenciador, se suman.`,
+    misionesTitulo: "Misiones de tu primera semana",
+    explorar: "Explorar campañas",
+    verMisiones: "Ver mis misiones",
+    menuTitulo: "Semana de bienvenida",
+    suma: (bonificacion: number) => `+${pct(bonificacion)} de EXP`,
+    conPotenciador: (total: number) => `Con tu potenciador: +${pct(total)} de EXP`,
+    diasAria: (dia: number, dias: number) => `Día ${n(dia)} de ${n(dias)} de tu semana de bienvenida`,
+    franja: (bonificacion: number) => `Semana de bienvenida · +${pct(bonificacion)} de EXP`,
+    franjaDetalle: (quedan: number, completadas: number, total: number) =>
+      `${plural(quedan, "Queda", "Quedan")} ${n(quedan)} ${plural(quedan, "día", "días")}. ${n(completadas)} de ${n(total)} misiones completadas.`,
+  },
+
+  /** Guía de la primera semana (2026-12-05; lienzo «9. Semana de bienvenida», tableros D y E). */
+  /** Chip de la barra superior con las celebraciones en espera (2026-12-06, lienzo «11. Celebraciones en espera»). */
+  celebracionesEnEspera: {
+    texto: (cantidad: number) => `${n(cantidad)} ${plural(cantidad, "celebración", "celebraciones")}`,
+    /** «Tus celebraciones te esperan: racha y Reto del día. Púlsalo para verlas.» */
+    etiqueta: (nombres: string[]) => {
+      const lista = nombres.length <= 1 ? nombres.join("") : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
+      return `Tus celebraciones te esperan${lista ? `: ${lista}` : ""}. Púlsalo para verlas.`;
+    },
+  },
+  /** Resumen en «Aporte enviado» (RF-GAM-105; lienzo «10. Tarjeta al enviar», versión D, 2026-12-06). */
+  resumenDelEnvio: {
+    siLoAceptan: "Si lo aceptan",
+    exp: (minimo: number, maximo: number) => `${n(minimo)} a ${n(maximo)} EXP`,
+    /** Teléfono: «Si lo aceptan ganas de 30 a 60 EXP (incluye…)». */
+    ganasDe: "Si lo aceptan ganas de",
+    bono: (origen: "potenciador" | "bienvenida" | "ambos", bonificacion: number) =>
+      origen === "ambos"
+        ? `Incluye +${pct(bonificacion)} de tu potenciador y bienvenida`
+        : origen === "potenciador"
+          ? `Incluye +${pct(bonificacion)} de tu potenciador`
+          : `Incluye +${pct(bonificacion)} de bienvenida`,
+    racha: (dia: number, crecio: boolean) => (crecio ? `Día ${n(dia)} de tu racha.` : "Ya contaste hoy en tu racha."),
+    reto: "Completaste 3 misiones del reto: elige tu recompensa.",
+    mision: (nombre: string) => `Completaste «${nombre}».`,
+  },
+  guia: {
+    porQue: {
+      i_guarda_campana: "Las campañas que guardas quedan a mano en Explorar, en Favoritas.",
+      i_inscripcion: "Elige una campaña para aportar en ella.",
+      i_primer_aporte: "Tu primer aporte te sube al rango 2, sin esperar la revisión.",
+      i_primer_aceptado: "Quien revisa le pone de 1 a 5 estrellas: más estrellas, más EXP.",
+      i_dos_dias: "Aportar en días distintos enciende tu racha.",
+    } as Record<string, string>,
+    paraTi: "Ver campañas para ti",
+    explorar: "Explorar campañas",
+    verCampana: (nombre: string) => `Ver «${nombre}»`,
+    aportarA: (nombre: string) => `Aportar a «${nombre}»`,
+    aportar: "Aportar",
+    misAportes: "Ver mis aportes",
+    racha: "Ver mi racha",
+    resumen: (completadas: number, total: number, exp: number, expTotal: number) =>
+      `${n(completadas)} de ${n(total)} pasos · ${n(exp)} de ${n(expTotal)} EXP`,
+    paso: (numero: number, total: number) => `Paso ${n(numero)} de ${n(total)}`,
+    pasoCorto: (numero: number) => `Paso ${n(numero)}`,
+    completada: "Completada",
+    avance: (progreso: number, objetivo: number) => `${n(progreso)} de ${n(objetivo)}`,
+    completaTitulo: "Completaste tu primera semana",
+    completaDetalle: (total: number, exp: number) => `${n(total)} de ${n(total)} pasos · ${n(exp)} EXP`,
+    completaBono: (bonificacion: number, fin: string) => `Tus aportes valen +${pct(bonificacion)} hasta ${fin}.`,
+    medallaAlt: "Medalla Primeros Pasos",
+  },
+
   misionesDeInicio: {
     titulo: "Tu primera semana",
     plazo: "Desaparecen en",
@@ -1096,11 +1219,11 @@ export const TEXTOS = {
 
     logros: {
       // Como las demás cifras del Resumen y en el orden que pidió el Dr.: los conseguidos (2026-12-03; antes «por alcanzar»).
-      titulo: "Logros conseguidos",
+      titulo: "Medallas conseguidas",
       deTotal: (total: number) => `de ${n(total)}`,
       aPuntoDeSubir: (cuantos: number) => `${n(cuantos)} a punto de subir`,
-      verTodos: "Todos tus logros →",
-      sinCerca: "Sigue aportando: tus próximos logros aparecerán aquí.",
+      verTodos: "Todas tus medallas →",
+      sinCerca: "Sigue aportando: tus próximas medallas aparecerán aquí.",
       /** Línea de cada tarjeta: el nivel al que va. «Hacia Brote»; con nombres «Nivel 2», «Hacia el nivel 2». */
       hacia: (nivel: string) => (/^nivel \d+$/i.test(nivel.trim()) ? `Hacia el ${nivel.trim().toLowerCase()}` : `Hacia ${nivel}`),
       faltan: (cuantos: number) => `${n(cuantos)} más`,
@@ -1116,6 +1239,49 @@ export const TEXTOS = {
       hoy: "Hoy",
     },
 
+    /**
+     * «Tu impacto» (2026-12-05; el Dr. pidió información nueva en el Resumen; sección, no pestaña). Solo datos verdaderos y
+     * propios: sin ceros, sin «te falta» y sin comparar con otras personas (RF-GAM-91 y 93). Las descargas son del conjunto
+     * completo y el texto lo dice. Sin signos de exclamación (RNF-GAM-15).
+     */
+    impacto: {
+      titulo: "Tu impacto",
+      subtitulo: "Lo que han logrado tus aportes",
+      datos: { etiqueta: "Datos abiertos", detalle: (conjuntos: number) => `${plural(conjuntos, "conjunto", "conjuntos")} con aportes tuyos` },
+      descargas: {
+        etiqueta: "Descargas",
+        detalle: (conjuntos: number) => `${plural(conjuntos, "del conjunto donde participaste", "de los conjuntos donde participaste")}`,
+      },
+      metas: { etiqueta: "Metas cumplidas", detalle: (campanas: number) => `${plural(campanas, "campaña donde aportaste", "campañas donde aportaste")}` },
+      /** Aportes tuyos que hoy salen como destacados (RF-GAM-110 rehecho, CA-GAM-101; 2026-12-06). */
+      destacados: {
+        etiqueta: "Destacados",
+        detalle: (aportes: number, campanas: number) =>
+          `${plural(aportes, "aporte tuyo destacado", "aportes tuyos destacados")} en ${n(campanas)} ${plural(campanas, "campaña", "campañas")}`,
+      },
+      verConjuntos: "Ver los conjuntos en Datos abiertos →",
+      /** Hay aportes aceptados, pero ninguno está en un conjunto publicado ni en una campaña que llegó a su meta. */
+      sinResultados:
+        "Todavía no hay conjuntos publicados con aportes tuyos. Cuando una campaña en la que aportaste cierre y se publiquen sus datos, aquí verás cuántas veces se descargan.",
+      /** Sin aportes aceptados. */
+      nuevo: "Tu impacto aparece con tu primer aporte aceptado. Elige una campaña y manda el primero.",
+      nuevoSubtitulo: "Lo que lograrán tus aportes",
+      explorar: "Explorar campañas",
+      dondeAportas: "Dónde has aportado",
+      verPor: "Ver por",
+      tematicas: "Temáticas",
+      tipos: "Tipos de dato",
+      sinTematica: "Sin temática",
+      aportes: "aportes",
+      /** Lo que lee el lector de pantalla de la dona; la leyenda lleva cada cifra. */
+      donaAria: (aceptados: number, por: string) => `${n(aceptados)} ${plural(aceptados, "aporte aceptado", "aportes aceptados")}, por ${por}`,
+      otrasTematicas: (cuantas: number) => `Otras ${n(cuantas)} temáticas`,
+      otrosTipos: (cuantos: number) => `Otros ${n(cuantos)} tipos`,
+      verEnElMapa: (tematica: string) => `${tematica}: verla en tu mapa de aportes`,
+      verMapa: "Ver tu mapa de aportes →",
+      verTematicas: (cuantas: number) => `Ver las ${n(cuantas)} temáticas →`,
+    },
+
     error: (que: string) => `Todavía no podemos mostrar ${que}. Intenta de nuevo en unos minutos.`,
   },
 
@@ -1126,7 +1292,7 @@ export const TEXTOS = {
     continuar: "Continuar",
     listo: "Listo",
     /** Botón que pasa al siguiente paso de la cola. */
-    siguiente: { avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} logros`) },
+    siguiente: { bienvenida: "Siguiente: tu primera semana", avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} medallas`) },
 
     rangoEyebrow: (numero: number, total: number) => `Nuevo rango · ${n(numero)} de ${n(total)}`,
     rangosEyebrow: (cuantos: number, numero: number, total: number) => `Subiste ${n(cuantos)} rangos · ${n(numero)} de ${n(total)}`,
@@ -1167,14 +1333,16 @@ export const TEXTOS = {
     ultimoRangoDetalle: "Recorriste todo el camino.",
     verTrayectoria: "Ver tus rangos",
 
-    medallaEyebrow: "¡Subiste de nivel en un logro!",
-    medallaPrimera: "¡Nuevo logro!",
+    medallaEyebrow: "¡Subiste de nivel en una medalla!",
+    medallaPrimera: "¡Nueva medalla!",
+    medallaSecreta: "¡Medalla secreta!",
+    medallaSecretaTexto: (queLaDio: string) => `${queLaDio} Esta medalla no aparece en la lista hasta que alguien la gana.`,
     medallaSalto: (cuantos: number) => `¡Subiste ${n(cuantos)} niveles de una vez!`,
-    medallaFuego: "¡Tu racha hizo crecer un logro!",
-    medallasEyebrow: "¡Nuevos logros!",
-    medallasTitulo: (cuantas: number) => `Subiste en ${n(cuantas)} logros`,
+    medallaFuego: "¡Tu racha hizo crecer una medalla!",
+    medallasEyebrow: "¡Nuevas medallas!",
+    medallasTitulo: (cuantas: number) => `Subiste en ${n(cuantas)} medallas`,
     pasastePor: (nombres: readonly string[]) => `Pasaste por ${nombres.join(", ")}.`,
-    verMedallas: "Ver tus logros",
+    verMedallas: "Ver tus medallas",
 
     racha: {
       alarga: { titulo: (dias: number) => `¡Racha de ${n(dias)} días!`, texto: "Tu primer aporte de hoy la mantuvo encendida." },
@@ -1197,8 +1365,30 @@ export const TEXTOS = {
    */
   reto: {
     nombre: "Reto del día",
-    ayuda: (pasos: number, minutos: number) =>
-      `Cumple ${n(pasos)} pasos en ${n(minutos)} minutos y gana un potenciador. El reloj empieza cuando tú lo digas.`,
+    /** v2 (2026-12-06, lienzo «14»): «¿Cuántas misiones logras en 6 horas?». */
+    ayuda: (horas: number) => `¿Cuántas misiones logras en ${n(horas)} horas?`,
+    hasta: (hora: string) => `Hoy, hasta las ${hora}.`,
+    /** Una misión: «Envía una foto a «Árboles de Tepic»». */
+    mision: (tipo: string, campana: string) => `Envía ${TIPOS_DE_PASO[tipo] ?? "un dato"} a «${campana}»`,
+    cambiar: "Cambiar",
+    cambiarAria: "Cambiar esta misión por otra",
+    misiones: (cuantas: number) => (cuantas === 1 ? "misión completada" : "misiones completadas"),
+    recompensaA: (cuantas: number) => `Recompensa a las ${n(cuantas)}`,
+    recompensaLista: "Recompensa lista",
+    /** «Quedan 3 h 42 min». */
+    quedan: (segundos: number) => {
+      const h = Math.floor(segundos / 3600);
+      const m = Math.floor((segundos % 3600) / 60);
+      return h > 0 ? `Quedan ${n(h)} h ${n(m)} min` : m > 0 ? `Quedan ${n(m)} min` : `Quedan ${n(segundos)} s`;
+    },
+    recompensa: {
+      titulo: (cuantas: number) => `Completaste ${n(cuantas)} misiones del reto`,
+      texto: "Elige tu recompensa y sigue sumando.",
+      potenciador: { titulo: "Potenciador", detalle: "+50 % de EXP, 15 min" },
+      protector: { titulo: "Protector", detalle: "Cuida un día de tu racha" },
+      lleno: "Ya tienes el máximo",
+      elegir: (objeto: "potenciador" | "protector") => `Elegir ${objeto}`,
+    },
     /** Un paso: «Aporta una foto en Calles de mi colonia». */
     paso: (tipo: string, campana: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"} en ${campana}`,
     pasoCorto: (tipo: string) => `Aporta ${TIPOS_DE_PASO[tipo] ?? "un dato"}`,
@@ -1209,23 +1399,27 @@ export const TEXTOS = {
       const sg = segundos % 60;
       return m > 0 ? `${n(m)} min ${n(sg)} s` : `${n(sg)} s`;
     },
-    reloj: (segundos: number) => `${String(Math.floor(segundos / 60)).padStart(2, "0")}:${String(segundos % 60).padStart(2, "0")}`,
+    reloj: (segundos: number) => {
+      const h = Math.floor(segundos / 3600);
+      const mm = String(Math.floor((segundos % 3600) / 60)).padStart(2, "0");
+      const ss = String(segundos % 60).padStart(2, "0");
+      return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+    },
     ventana: {
       titulo: "Hoy hay un reto",
       empezar: "Empezar",
       mastarde: "Más tarde",
-      pasosTitulo: (pasos: number) => `Tus ${n(pasos)} pasos`,
     },
     chip: {
       etiqueta: "Reto del día",
-      paso: (cumplidos: number, total: number) => `paso ${n(Math.min(cumplidos + 1, total))} de ${n(total)}`,
-      abrir: "Ver los pasos del reto",
+      paso: (cumplidos: number) => `${n(cumplidos)} ${cumplidos === 1 ? "misión" : "misiones"}`,
+      abrir: "Ver las misiones del reto",
       panelTitulo: "Tu reto de hoy",
       restante: (reloj: string) => `Te quedan ${reloj}`,
     },
     terminado: {
-      titulo: "¡Terminaste el reto!",
-      texto: (tiempo: string) => `Lo lograste en ${tiempo}.`,
+      titulo: (cuantas: number) => `Completaste ${n(cuantas)} ${cuantas === 1 ? "misión" : "misiones"}`,
+      texto: (hora: string) => `El podio sale mañana a las ${hora}.`,
       /** Qué pasó con el potenciador. Pendiente: no cupo y en la siguiente ventana eliges qué hacer. */
       premio: {
         entregada: "Ganaste un potenciador. Ya es tuyo.",
@@ -1236,8 +1430,8 @@ export const TEXTOS = {
       cerrar: "Entendido",
     },
     vencido: {
-      titulo: "Se acabó el tiempo",
-      texto: (cumplidos: number, total: number) => `Cumpliste ${n(cumplidos)} de ${n(total)} pasos. Esos aportes cuentan igual para ti.`,
+      titulo: "Se acabó tu tiempo",
+      texto: "Esta vez no salió ninguna misión.",
       manana: "Mañana hay otro reto.",
       cerrar: "Entendido",
     },
@@ -1270,14 +1464,14 @@ export const TEXTOS = {
         racha: (dias: number) => `Racha de retos: ${n(dias)}.`,
         corona: {
           titulo: (lugar: number) => (lugar === 1 ? "¡Quedaste 1.º en el reto!" : `Quedaste ${n(lugar)}.º en el reto`),
-          sub: (segundos: string, de: number) => (de <= 1 ? `Terminaste en ${segundos} min.` : `Terminaste en ${segundos} min entre ${n(de)} personas.`),
+          sub: (misiones: string, de: number) => (de <= 1 ? `Completaste ${misiones}.` : `Completaste ${misiones} entre ${n(de)} personas.`),
           texto: (hasta: "hoy" | "manana", hora: string) =>
             `Tu corona aparece junto a tu nombre en la tabla de líderes hasta las ${hora} de ${hasta === "hoy" ? "hoy" : "mañana"}.`,
           aria: (lugar: number) => `Corona del lugar ${n(lugar)}`,
         },
       },
       tabla: {
-        ayuda: "Gana quien termina el reto en menos tiempo, con sus tres aportes ya aceptados.",
+        ayuda: "Gana quien completa más misiones con aportes aceptados; si empatan, el mejor promedio de estrellas.",
         resultados: (fecha: string, cierre: string, hora: string) => `Resultados del ${fecha} · cerrado el ${cierre} a las ${hora}`,
         siguiente: (hora: string) => `El siguiente podio se cierra a las ${hora}.`,
         vacio: (hora: string) => `Todavía no se cierra ningún podio del reto. Cada uno se cierra a las ${hora} del día siguiente.`,
@@ -1288,39 +1482,34 @@ export const TEXTOS = {
         periodo: "Periodo",
         ayer: "Ayer",
         seguidos: "Retos seguidos",
-        ayudaSeguidos: "Días seguidos con el reto confirmado, sus tres aportes aceptados. Hay racha desde dos días.",
+        ayudaSeguidos: "Días seguidos con al menos 3 misiones del reto aceptadas. Hay racha desde dos días.",
         tuRacha: (dias: number) => `Tu racha de retos: ${n(dias)} ${dias === 1 ? "día" : "días"}.`,
-        sinRachas: "Todavía nadie tiene una racha viva de retos. Un reto confirmado cada día la empieza.",
+        sinRachas: "Todavía nadie tiene una racha viva de retos. 3 misiones aceptadas cada día la empiezan.",
       },
       linea: {
         en_revision: (cierraHoy: boolean, hora: string) =>
-          `Tu reto está en revisión: si lo aceptan antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"}, entra al podio.`,
+          `Tus misiones del reto están en revisión: las que se acepten antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"} cuentan para el podio.`,
         espera_cierre: (cierraHoy: boolean, hora: string) =>
-          `Tu reto está confirmado. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
-        rechazado: "Uno de tus aportes del reto no se aceptó, así que no entra al podio.",
+          `Tus misiones aceptadas ya cuentan. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
+        rechazado: "Ninguna misión de tu reto se aceptó, así que no entra al podio.",
         en_podio: (lugar: number) => `Ayer quedaste ${n(lugar)}.º en el reto.`,
         /** Top 3: la corona dura hasta que se cierra el siguiente podio. */
         con_corona: (lugar: number, hora: string) => `Ayer quedaste ${n(lugar)}.º. Tu corona dura hasta las ${hora} de mañana.`,
-        tarde: "Tu reto se aceptó después del cierre: cuenta para tu racha y tu medalla, no para el podio.",
-        no_alcanzo: "Tu reto no alcanzó a revisarse antes del cierre, así que no entra al podio de ese día.",
+        tarde: "Tus misiones se aceptaron después del cierre: no cuentan para el podio de ese día.",
+        no_alcanzo: "Tus misiones no alcanzaron a revisarse antes del cierre, así que no entran al podio de ese día.",
         ver: "Ver clasificación",
       },
       aviso: {
         podioTitulo: "Salió el podio del reto",
         podioMensaje: (lugar: number, de: number) => `Quedaste ${n(lugar)}.º entre ${n(de)} ${de === 1 ? "persona" : "personas"} en el reto de ayer.`,
         podioCorona: (lugar: number, hora: string) => `Quedaste ${n(lugar)}.º en el reto de ayer. Tu corona dura hasta las ${hora} de mañana.`,
-        rechazadoTitulo: "Tu reto no se confirmó",
-        rechazadoMensaje: "Uno de los aportes de tu reto no se aceptó, así que no entra al podio ni suma a tu racha de retos.",
+        rechazadoTitulo: "Una misión del reto no se aceptó",
+        rechazadoMensaje: "Ese aporte no cuenta para el podio. Tus demás misiones siguen contando.",
       },
     },
     tarjeta: {
-      disponible: (pasos: number, minutos: number) => `${n(pasos)} pasos en ${n(minutos)} minutos`,
-      disponibleTexto: "Un potenciador te espera al terminar.",
-      enCurso: (cumplidos: number, total: number) => `${n(cumplidos)} de ${n(total)} pasos`,
-      terminado: (tiempo: string) => `Lo terminaste en ${tiempo}`,
-      vencido: "Se acabó el tiempo. Mañana hay otro.",
-      continuar: "Seguir con el reto",
-      empezar: "Empezar el reto",
+      vencido: "Se acabó tu tiempo. Mañana hay otro.",
+      empezar: "Empezar",
     },
   },
 } as const;

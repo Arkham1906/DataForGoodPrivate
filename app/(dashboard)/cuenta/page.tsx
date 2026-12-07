@@ -6,7 +6,8 @@
 // La tarjeta "Eliminar cuenta" (prop `pie`, justo antes de los botones de guardar) lleva a
 // /cuenta/eliminar (baja voluntaria, SCR-WEB-31).
 // «Tu enfoque» (SeccionDeEnfoque.tsx, RF-GAM-116): retirado el 28 nov con ENFOQUE_ACTIVO (enfoque-activo.ts).
-// «Aparecer en la clasificación» (AparecerEnLideres.tsx, RF-GAM-95) va en la ventana de Preferencias.
+// «Aparecer en la clasificación» (AparecerEnLideres.tsx, RF-GAM-95) va en la ventana de Preferencias, y debajo
+// «Mostrar mis aportes destacados en las campañas» (MostrarMisDestacados.tsx, RF-GAM-110 rehecho, 2026-12-06).
 // El lápiz sobre el avatar (EditarAvatar.tsx, 2026-10-13; siempre visible desde el 2026-10-20): iniciales,
 // ícono predefinido o foto propia (PUT /api/usuarios/[id]/avatar); el ícono se pinta con components/ui/Avatar.
 // Experimental (2026-10-07): al llegar con "Ver perfil" de la barra superior, el avatar y el
@@ -34,6 +35,10 @@ import { ENFOQUE_ACTIVO } from "@/lib/gamificacion/enfoque-activo";
 import SeccionDeEnfoque from "./SeccionDeEnfoque";
 import { estaOcultoEnLideres } from "@/lib/gamificacion/clasificacion";
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
+import { mostrarDestacadosDe } from "@/lib/aportes/destacados";
+import { leerAvisosDeProgreso } from "@/lib/usuarios/preferencias-opciones";
+import { pool } from "@/lib/db";
+import { nombreParaMostrar } from "@/lib/gamificacion/tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { Metadata } from "next";
 
@@ -41,11 +46,17 @@ export const metadata: Metadata = { title: "Mi cuenta" };
 
 export default async function CuentaPage() {
   const currentUser = await exigirUsuario();
-  const [zona, rango, enfoque, ocultoEnLideres] = await Promise.all([
+  const [zona, rango, enfoque, ocultoEnLideres, mostrarDestacados, avisosDeProgreso] = await Promise.all([
     zonaDetectadaDe(Number(currentUser.id)).catch(() => null),
     obtenerRangoDeCuenta(currentUser.id),
     ENFOQUE_ACTIVO ? obtenerEstadoDelEnfoque(currentUser.id).catch(() => null) : null,
     estaOcultoEnLideres(Number(currentUser.id)),
+    mostrarDestacadosDe(Number(currentUser.id)).catch(() => true),
+    // Avisos de tu progreso (RF-GAM-61, 2026-12-06): lo que falte vale true.
+    pool
+      .query<{ avisos: unknown }>(`SELECT avisos_gamificacion AS avisos FROM usuario_preferencias WHERE usuario_id = $1`, [currentUser.id])
+      .then((r) => leerAvisosDeProgreso(r.rows[0]?.avisos))
+      .catch(() => leerAvisosDeProgreso(null)),
   ]);
   const rutaDeTrayectoria = rutaDePantalla("trayectoria") ?? "/inicio";
 
@@ -215,7 +226,10 @@ export default async function CuentaPage() {
                 notificaciones: currentUser.notificaciones_activas,
               }}
               zona={zona && { estado: zona.estado, municipio: zona.municipio }}
+              avisosDeProgreso={avisosDeProgreso}
               apareceEnLideres={!ocultoEnLideres}
+              mostrarDestacados={mostrarDestacados}
+              nombreDestacado={nombreParaMostrar(currentUser.nombre, currentUser.apellidos)}
             />
           </div>
         </section>

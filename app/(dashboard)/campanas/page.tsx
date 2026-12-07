@@ -149,6 +149,8 @@ export default function CampanasPage() {
   // persona todavía no eligió qué mostrar.
   const [zona, setZona] = useState<ZonaDetectada | null>(null);
   const eligioVista = useRef(false);
+  // ?pestana=paraTi abre «Campañas para ti» (2026-12-05: el primer paso de la guía de la primera semana). Solo la primera carga.
+  const pestanaDeLaUrl = useRef(true);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
   // Estado declarado en el perfil (Mi cuenta); vacío si no lo ha indicado.
@@ -190,6 +192,10 @@ export default function CampanasPage() {
         const todas = Array.isArray(payload.data) ? (payload.data as Campaign[]) : [];
         // Solo activas: las pausadas salieron de 2026-10-24 a 2026-11-03 y se quitaron a pedido del usuario.
         setCampaigns(todas.filter((campaign) => campaign.status === "activa"));
+        if (pestanaDeLaUrl.current) {
+          pestanaDeLaUrl.current = false;
+          if (new URLSearchParams(window.location.search).get("pestana") === "paraTi") setPestanaActiva("paraTi");
+        }
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "No se pudieron cargar las campañas");
       } finally {

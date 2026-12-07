@@ -1,6 +1,7 @@
 "use client";
 
 // Pantalla /revisiones/[aporteId]: revisar un aporte como revisor.
+// Pantalla de concentración (2026-12-06): las celebraciones esperan con el chip de la barra (lib/gamificacion/celebraciones-en-espera.ts).
 // Componente cliente. Datos: GET /api/aportes/[id].
 // Acciones: aceptar o rechazar (con motivo) con PATCH /api/aportes/[id] { status, rejectionReason, inapropiado? }.
 // La decisión del revisor es final, igual que la del creador (dominio.md § 5).
@@ -174,7 +175,7 @@ export default function RevisionAportePage() {
   const puedeEliminar = !item.canReview && (item.status === "pendiente" || item.status === "espera_final");
 
   return (
-    <div className="mx-auto w-full max-w-6xl">
+    <div className="mx-auto w-full max-w-6xl" data-pantalla-de-concentracion="">
       {desdeMisAportes ? (
         <Link href="/mis-aportes" className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
           ← Volver a mis aportes

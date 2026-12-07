@@ -183,6 +183,18 @@ async function otorgar(client: Consultor, aporteId: number | string): Promise<Nu
     [usuarioId, aporteId],
   );
   const potenciador = potenciadorR.rows[0] ?? null;
+  // Semana de bienvenida (RF-GAM-106): enviado dentro de los primeros días desde el primer inicio de sesión.
+  const bienvenida = parametros.valores.bienvenida;
+  const bienvenidaR = bienvenida
+    ? await client.query<{ dentro: boolean }>(
+        `SELECT (a.submitted_at >= u.primer_inicio_sesion_en
+                 AND a.submitted_at < u.primer_inicio_sesion_en + make_interval(days => $3)) AS dentro
+           FROM aportes a JOIN usuarios u ON u.id = $1
+          WHERE a.id = $2 AND u.primer_inicio_sesion_en IS NOT NULL`,
+        [usuarioId, aporteId, bienvenida.dias],
+      )
+    : { rows: [] };
+  const conBienvenida = Boolean(bienvenida && bienvenidaR.rows[0]?.dentro);
   // Un aceptado sin calificación no debería existir (el PATCH la exige); si aparece, vale ★1, la preseleccionada (RF-GAM-09).
   const calificacion = calificacionDesde(aporte.calificacion) ?? 1;
   const calculo = calcularExpDeAporte(
@@ -190,6 +202,7 @@ async function otorgar(client: Consultor, aporteId: number | string): Promise<Nu
       tipo: aporte.file_type,
       calificacion,
       bonificacionPotenciador: potenciador?.bonificacion ?? 0,
+      bonificacionBienvenida: conBienvenida ? (bienvenida?.bonificacion ?? 0) : 0,
     },
     parametros.valores,
   );
@@ -197,8 +210,8 @@ async function otorgar(client: Consultor, aporteId: number | string): Promise<Nu
   const movimiento = await client.query<{ id: string }>(
     `INSERT INTO exp_movimientos (usuario_id, tipo, exp, motivo, aporte_id, campana_id, exp_base, calificacion,
                                   mult_calidad, mult_campana, potenciador_id, bonificacion_potenciador, factor,
-                                  parametros_version, clave_idempotencia)
-      VALUES ($1, 'aporte', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+                                  parametros_version, clave_idempotencia, bonificacion_bienvenida, origen_bonificacion)
+      VALUES ($1, 'aporte', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
       ON CONFLICT (clave_idempotencia) DO NOTHING
       RETURNING id::text AS id`,
     [
@@ -216,6 +229,8 @@ async function otorgar(client: Consultor, aporteId: number | string): Promise<Nu
       calculo.factor,
       parametros.version,
       `aporte:${aporteId}`,
+      conBienvenida ? calculo.bonificacionBienvenida : null,
+      potenciador && conBienvenida ? "ambos" : potenciador ? "potenciador" : conBienvenida ? "bienvenida" : null,
     ],
   );
   if (movimiento.rows.length === 0) {

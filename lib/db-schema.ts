@@ -16,11 +16,12 @@ import {
   erroresDeRangos,
   type MedallaDelCatalogo,
 } from "@/lib/gamificacion/catalogos";
-import { PARAMETROS_GAMIFICACION_V2 } from "@/lib/gamificacion/exp-reglas";
+import { PARAMETROS_GAMIFICACION_V2, PARAMETROS_GAMIFICACION_V3 } from "@/lib/gamificacion/exp-reglas";
 import { PROPOSITOS } from "@/lib/campanas/proposito";
 import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
 import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
+import { BARBAS, BIGOTES, COLORES_DE_PELO, CUERPOS } from "@/lib/gamificacion/avatar-figura";
 import { erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { OBJETOS_DEL_AVATAR, erroresDeLosArchivosDeObjetos } from "@/lib/gamificacion/objetos-avatar-servidor";
 import { GRUPO_DE_LA_SORPRESA, MISIONES_SORPRESA, erroresDeMisionesSorpresa } from "@/lib/gamificacion/misiones-sorpresa";
@@ -1852,9 +1853,14 @@ const PARAMETROS_GAMIFICACION_V1 = {
 async function ensureGamificacionColumnas(): Promise<void> {
   await pool.query(`
     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS primer_inicio_sesion_en TIMESTAMPTZ;
+    -- Celebración de la semana de bienvenida ya vista (2026-12-05, RF-GAM-106). Solo sale dentro de esa semana, así que
+    -- las cuentas que ya la pasaron no la ven aunque quede en NULL.
+    ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS bienvenida_celebrada_en TIMESTAMPTZ;
     ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS intereses_actualizados_en TIMESTAMPTZ;
     ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS avisos_gamificacion JSONB NOT NULL DEFAULT '{}'::jsonb;
     ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS oculto_en_lideres BOOLEAN NOT NULL DEFAULT false;
+    -- «Mostrar mis aportes destacados en las campañas» (2026-12-06, RF-GAM-110 rehecho): activada por defecto.
+    ALTER TABLE usuario_preferencias ADD COLUMN IF NOT EXISTS mostrar_destacados BOOLEAN NOT NULL DEFAULT true;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS calidad VARCHAR(12);
     -- rev: la asignó un revisor; admin_campana: aceptó el creador (Buena fija, RF-GAM-10).
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS calidad_origen VARCHAR(15);
@@ -1924,6 +1930,15 @@ export async function ensureParametrosGamificacionTable(): Promise<void> {
              COALESCE((SELECT MIN(lanzamiento_en) FROM parametros_gamificacion), NOW()))
      ON CONFLICT (version) DO NOTHING`,
     [JSON.stringify(PARAMETROS_GAMIFICACION_V2)],
+  );
+  // Versión 3 (2026-12-05, RF-GAM-106): semana de bienvenida, +0.5 durante 7 días, sumable al potenciador. Hereda el
+  // lanzamiento de las anteriores.
+  await pool.query(
+    `INSERT INTO parametros_gamificacion (version, valores, nota, lanzamiento_en)
+     VALUES (3, $1::jsonb, 'Semana de bienvenida: +0.5 los primeros 7 días, se suma al potenciador',
+             (SELECT MIN(lanzamiento_en) FROM parametros_gamificacion))
+     ON CONFLICT (version) DO NOTHING`,
+    [JSON.stringify(PARAMETROS_GAMIFICACION_V3)],
   );
 }
 
@@ -2197,9 +2212,12 @@ export async function ensureObjetosTables(): Promise<void> {
     -- lib/gamificacion/avatar.ts. usuario_objetos.equipado no se usa: lo equipado vive aquí.
     CREATE TABLE IF NOT EXISTS usuario_avatar (
       usuario_id INTEGER PRIMARY KEY REFERENCES usuarios(id) ON DELETE CASCADE,
-      cuerpo VARCHAR(10) NOT NULL DEFAULT 'hombre' CHECK (cuerpo IN ('hombre', 'mujer')),
+      cuerpo VARCHAR(10) NOT NULL DEFAULT 'otro',
       piel SMALLINT NOT NULL DEFAULT 1 CHECK (piel BETWEEN 1 AND 3),
       peinado VARCHAR(20) NOT NULL DEFAULT 'lienzo',
+      color_pelo VARCHAR(20) NOT NULL DEFAULT 'castano-oscuro',
+      bigote VARCHAR(10),
+      barba VARCHAR(10),
       cabeza_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
       cuello_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
       espalda_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
@@ -2208,6 +2226,16 @@ export async function ensureObjetosTables(): Promise<void> {
       compania_id INTEGER REFERENCES objetos(id) ON DELETE SET NULL,
       actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+
+    -- Cambio del 6 dic 2026: cuerpos masculino / mujer / otro (el antiguo «hombre» pasa a «otro»), color de pelo y vello
+    -- facial. Primero se suelta la regla vieja del cuerpo para poder reescribir; ensureRestricciones() pone las nuevas
+    -- (cuerpo, color_pelo, bigote y barba). Es idempotente: en los arranques siguientes no cambia nada.
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_pelo VARCHAR(20) NOT NULL DEFAULT 'castano-oscuro';
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS bigote VARCHAR(10);
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS barba VARCHAR(10);
+    ALTER TABLE usuario_avatar DROP CONSTRAINT IF EXISTS usuario_avatar_cuerpo_check;
+    UPDATE usuario_avatar SET cuerpo = 'otro' WHERE cuerpo = 'hombre';
+    ALTER TABLE usuario_avatar ALTER COLUMN cuerpo SET DEFAULT 'otro';
   `);
   await sincronizarObjetosDelAvatar();
 }
@@ -2462,16 +2490,23 @@ export async function ensureExpMovimientosTable(): Promise<void> {
     CREATE INDEX IF NOT EXISTS exp_movimientos_original_idx ON exp_movimientos (movimiento_original_id);
     -- Calificación de 1 a 5 usada en el cálculo (SRS v1.2, anexo A.5; 2026-11-09). calidad queda como histórico.
     ALTER TABLE exp_movimientos ADD COLUMN IF NOT EXISTS calificacion SMALLINT CHECK (calificacion BETWEEN 1 AND 5);
+    -- Semana de bienvenida (2026-12-05, RF-GAM-07, 106): su bonificación y de dónde vino la del movimiento
+    -- (potenciador, bienvenida o ambos). Los movimientos anteriores quedan en NULL.
+    ALTER TABLE exp_movimientos ADD COLUMN IF NOT EXISTS bonificacion_bienvenida NUMERIC(3, 2);
+    ALTER TABLE exp_movimientos ADD COLUMN IF NOT EXISTS origen_bonificacion VARCHAR(12)
+      CHECK (origen_bonificacion IN ('potenciador', 'bienvenida', 'ambos'));
     CREATE OR REPLACE FUNCTION dfg_exp_movimientos_inalterable() RETURNS trigger AS $$
     BEGIN
       IF TG_OP = 'DELETE' THEN
         RAISE EXCEPTION 'exp_movimientos es inalterable: registra un ajuste en vez de borrar';
       END IF;
       IF (OLD.tipo, OLD.exp, OLD.motivo, OLD.exp_base, OLD.calidad, OLD.calificacion, OLD.mult_calidad, OLD.mult_campana,
-          OLD.bonificacion_potenciador, OLD.factor, OLD.parametros_version, OLD.clave_idempotencia, OLD.creado_en)
+          OLD.bonificacion_potenciador, OLD.bonificacion_bienvenida, OLD.origen_bonificacion, OLD.factor,
+          OLD.parametros_version, OLD.clave_idempotencia, OLD.creado_en)
          IS DISTINCT FROM
          (NEW.tipo, NEW.exp, NEW.motivo, NEW.exp_base, NEW.calidad, NEW.calificacion, NEW.mult_calidad, NEW.mult_campana,
-          NEW.bonificacion_potenciador, NEW.factor, NEW.parametros_version, NEW.clave_idempotencia, NEW.creado_en) THEN
+          NEW.bonificacion_potenciador, NEW.bonificacion_bienvenida, NEW.origen_bonificacion, NEW.factor,
+          NEW.parametros_version, NEW.clave_idempotencia, NEW.creado_en) THEN
         RAISE EXCEPTION 'exp_movimientos es inalterable: registra un ajuste en vez de editar';
       END IF;
       RETURN NEW;
@@ -2548,7 +2583,7 @@ async function sincronizarMedallas(): Promise<void> {
 }
 
 // criterio guarda también el enfoque de los logros de enfoque (criterio->>'enfoque'): decide si se muestran y con qué
-// aportes avanzan (lib/gamificacion/evaluacion.ts).
+// aportes avanzan (lib/gamificacion/evaluacion.ts). Y si es secreta (criterio->>'secreta', 2026-12-05): oculta hasta ganarla.
 async function sincronizarMedalla(m: MedallaDelCatalogo, orden: number): Promise<void> {
   await pool.query(
     `UPDATE medallas SET clave = $1
@@ -2561,7 +2596,7 @@ async function sincronizarMedalla(m: MedallaDelCatalogo, orden: number): Promise
      ON CONFLICT (clave) DO UPDATE SET
        nombre = EXCLUDED.nombre, descripcion = EXCLUDED.descripcion, mide = EXCLUDED.mide, grupo = EXCLUDED.grupo,
        orden = EXCLUDED.orden, criterio = EXCLUDED.criterio, activa = EXCLUDED.activa`,
-    [m.clave, m.nombre, m.descripcion, m.mide, m.grupo, orden, JSON.stringify({ mide: m.mide, ...(m.enfoque ? { enfoque: m.enfoque } : {}) }), m.activa],
+    [m.clave, m.nombre, m.descripcion, m.mide, m.grupo, orden, JSON.stringify({ mide: m.mide, ...(m.enfoque ? { enfoque: m.enfoque } : {}), ...(m.secreta ? { secreta: true } : {}) }), m.activa],
   );
   await pool.query(
     `INSERT INTO medalla_niveles (medalla_id, nivel, nombre, umbral, ilustracion_path)
@@ -2737,6 +2772,8 @@ async function sincronizarEnfoques(): Promise<void> {
 /** Todo el esquema de la gamificación, en el orden de sus llaves foráneas. Lo llama ensureCoreSchema(). */
 /**
  * Reto del día (2026-12-04; lienzo «6. Reto del día»): una carrera de 3 pasos y 30 minutos que se arma una vez por día.
+ * v2 (2026-12-06, lienzo «14»): 6 horas desde «Empezar» para completar todas las misiones que se pueda; reto_dia queda como
+ * la fecha del reto (sin pasos compartidos) y cada participación guarda sus misiones en `pasos`.
  *   reto_dia: el reto de la fecha (de Tepic) con los pasos que armó el sorteo; sin pasos = hoy no hay reto.
  *   reto_participaciones: la de cada persona. Se crea al ver la ventana o al empezar; sus pasos se arman al empezar (si un
  *     paso no le sirve se cambia por otro igual) y guardan el aporte que lo cumplió. El reloj es el de la base (RNF-GAM-12).
@@ -2769,7 +2806,12 @@ export async function ensureRetoDelDiaTables(): Promise<void> {
     );
     ALTER TABLE reto_participaciones DROP CONSTRAINT IF EXISTS reto_participaciones_recompensa_check;
     ALTER TABLE reto_participaciones ADD CONSTRAINT reto_participaciones_recompensa_check
-      CHECK (recompensa IN ('entregada', 'pendiente', 'cambiada', 'perdida'));
+      CHECK (recompensa IN ('por_elegir', 'entregada', 'pendiente', 'cambiada', 'perdida'));
+    -- v2 (2026-12-06, lienzo «14. Reto del día v2»): al completar 3 misiones la persona elige potenciador o protector
+    -- (recompensa = 'por_elegir' hasta que elige; recompensa_objeto guarda lo que eligió). El podio ordena por misiones con
+    -- aporte aceptado (reto_podio.misiones); segundos queda en 0 para los podios nuevos.
+    ALTER TABLE reto_participaciones ADD COLUMN IF NOT EXISTS recompensa_objeto VARCHAR(12)
+      CHECK (recompensa_objeto IN ('potenciador', 'protector'));
     CREATE INDEX IF NOT EXISTS reto_participaciones_usuario_idx ON reto_participaciones (usuario_id, fecha DESC);
 
     -- Patch 14 (2026-12-04): confirmación por revisión y podio. confirmado_en: la hora en que el tercer aporte quedó aceptado
@@ -2795,6 +2837,7 @@ export async function ensureRetoDelDiaTables(): Promise<void> {
       PRIMARY KEY (fecha, usuario_id),
       UNIQUE (fecha, orden)
     );
+    ALTER TABLE reto_podio ADD COLUMN IF NOT EXISTS misiones INTEGER;
   `);
 }
 
@@ -2844,6 +2887,11 @@ function restricciones(): ReadonlyArray<[tabla: string, nombre: string, condicio
     ["reportes", "reportes_origen_check", `origen IN ('usuario', 'rechazo', 'supervision')`],
     ["sanciones", "sanciones_tipo_check", `tipo IN (${lista(TIPOS_DE_SANCION)})`],
     ["usuarios", "usuarios_avatar_check", `avatar IN ('masculino', 'femenino', 'otro', 'foto')`],
+    // Apariencia del avatar (2026-12-06, lib/gamificacion/avatar-figura.ts): cuerpo, color de pelo, bigote y barba.
+    ["usuario_avatar", "usuario_avatar_cuerpo_check", `cuerpo IN (${lista(CUERPOS)})`],
+    ["usuario_avatar", "usuario_avatar_color_pelo_check", `color_pelo IN (${lista(COLORES_DE_PELO)})`],
+    ["usuario_avatar", "usuario_avatar_bigote_check", `bigote IS NULL OR bigote IN (${lista(BIGOTES)})`],
+    ["usuario_avatar", "usuario_avatar_barba_check", `barba IS NULL OR barba IN (${lista(BARBAS)})`],
     // racha_recuperada (2026-11-09): un aporte reavivó la racha después de perderla (medalla Fénix, lib/gamificacion/racha.ts).
     // Sin los eventos de la ventana de 72 horas desde el 2026-11-16 (ensureRachaTables los borra).
     ["racha_eventos", "racha_eventos_tipo_check", `tipo IN ('protector_consumido', 'racha_interrumpida', 'racha_recuperada')`],

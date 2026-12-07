@@ -8,9 +8,11 @@
 
 import { Client } from "pg";
 import { pool } from "@/lib/db";
-import { publicarCambio } from "@/lib/en-vivo";
+import { publicarCambio, publicarCelebracion } from "@/lib/en-vivo";
 
 const CANAL = "dfg_cambios";
+/** Señal de celebración por persona (2026-12-05): payload = usuario_id. */
+const CANAL_DE_CELEBRACIONES = "dfg_celebrar";
 
 /** Tablas cuyo contenido se ve en alguna pantalla. No van las de sesiones, bitácora ni notificaciones. */
 const TABLAS_CON_AVISO = [
@@ -77,6 +79,7 @@ export async function ensureAvisosDeCambios(): Promise<void> {
        FOR EACH ROW EXECUTE FUNCTION dfg_avisar_cambio()`,
     );
   }
+  await ensureSenalesDeCelebracion();
   await pool.query(`
     CREATE OR REPLACE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE ON usuarios
       FOR EACH ROW EXECUTE FUNCTION dfg_avisar_cambio();
@@ -89,6 +92,41 @@ export async function ensureAvisosDeCambios(): Promise<void> {
         OR OLD.level IS DISTINCT FROM NEW.level OR OLD.email_verificado IS DISTINCT FROM NEW.email_verificado
         OR OLD.baja_solicitada_en IS DISTINCT FROM NEW.baja_solicitada_en OR OLD.eliminada_en IS DISTINCT FROM NEW.eliminada_en
       ) EXECUTE FUNCTION dfg_avisar_cambio();
+  `);
+}
+
+/**
+ * Señal de celebración (2026-12-05): cada escritura que deja una celebración pendiente avisa a su persona, venga de
+ * donde venga (aceptar un aporte, una tarea periódica, el panel de pruebas). Las celebraciones siguen guardadas en sus
+ * tablas; la señal solo le dice al navegador que vuelva a leerlas (components/layout/ActualizacionEnVivo.tsx).
+ *   - rango_ascensos y medalla_ascensos: cada nivel nuevo.
+ *   - mision_instancias: misión completada, objeto entregado o por decidir, sorpresa que aparece.
+ *   - reto_participaciones: el reto termina o vence.
+ * pg_notify junta los avisos iguales de una transacción y solo sale al confirmarla.
+ */
+async function ensureSenalesDeCelebracion(): Promise<void> {
+  await pool.query(`
+    CREATE OR REPLACE FUNCTION dfg_senal_de_celebracion() RETURNS trigger AS $$
+    BEGIN
+      PERFORM pg_notify('${CANAL_DE_CELEBRACIONES}', NEW.usuario_id::text);
+      RETURN NULL;
+    END;
+    $$ LANGUAGE plpgsql;
+    CREATE OR REPLACE TRIGGER dfg_celebrar AFTER INSERT ON rango_ascensos
+      FOR EACH ROW EXECUTE FUNCTION dfg_senal_de_celebracion();
+    CREATE OR REPLACE TRIGGER dfg_celebrar AFTER INSERT ON medalla_ascensos
+      FOR EACH ROW EXECUTE FUNCTION dfg_senal_de_celebracion();
+    CREATE OR REPLACE TRIGGER dfg_celebrar AFTER INSERT ON mision_instancias
+      FOR EACH ROW WHEN (NEW.recompensa->>'tipo' = 'sorpresa') EXECUTE FUNCTION dfg_senal_de_celebracion();
+    CREATE OR REPLACE TRIGGER dfg_celebrar_cambio AFTER UPDATE ON mision_instancias
+      FOR EACH ROW WHEN (
+        (OLD.completada_en IS NULL AND NEW.completada_en IS NOT NULL)
+        OR OLD.recompensa_resultado IS DISTINCT FROM NEW.recompensa_resultado
+        OR OLD.recompensa_entregada_en IS DISTINCT FROM NEW.recompensa_entregada_en
+      ) EXECUTE FUNCTION dfg_senal_de_celebracion();
+    CREATE OR REPLACE TRIGGER dfg_celebrar_cambio AFTER UPDATE ON reto_participaciones
+      FOR EACH ROW WHEN (OLD.estado IS DISTINCT FROM NEW.estado AND NEW.estado IN ('terminado', 'vencido'))
+      EXECUTE FUNCTION dfg_senal_de_celebracion();
   `);
 }
 
@@ -113,12 +151,14 @@ export function escucharCambiosDeLaBase(): void {
     };
     cliente.on("notification", (mensaje) => {
       if (mensaje.channel === CANAL) publicarCambio(mensaje.payload ?? "");
+      else if (mensaje.channel === CANAL_DE_CELEBRACIONES && mensaje.payload) publicarCelebracion(mensaje.payload);
     });
     cliente.on("error", reintentar);
     cliente.on("end", () => reintentar());
     try {
       await cliente.connect();
       await cliente.query(`LISTEN ${CANAL}`);
+      await cliente.query(`LISTEN ${CANAL_DE_CELEBRACIONES}`);
       // Lo que cambió mientras no se escuchaba: que las pantallas abiertas se pongan al día.
       publicarCambio("reconexion");
     } catch (error) {

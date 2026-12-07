@@ -106,7 +106,8 @@ export function textoDelValor(categoria: CategoriaDeLaTabla, valor: number): str
   // «Reto del día»: el valor son los segundos que tardó («12:34 min»).
   // «Retos seguidos» (patch 15): la racha de retos, en días.
   if (categoria === "retos_seguidos") return `${new Intl.NumberFormat("es-MX").format(valor)} ${valor === 1 ? "reto seguido" : "retos seguidos"}`;
-  if (categoria === "reto") return `${String(Math.floor(valor / 60)).padStart(2, "0")}:${String(valor % 60).padStart(2, "0")} min`;
+  // Reto del día v2 (2026-12-06): misiones con aporte aceptado.
+  if (categoria === "reto") return `${valor.toLocaleString("es-MX")} ${valor === 1 ? "misión" : "misiones"}`;
   const n = new Intl.NumberFormat("es-MX").format(valor);
   if (categoria === "rango") return `Rango ${n}`;
   return `${n} ${valor === 1 ? "aporte" : "aportes"}`;

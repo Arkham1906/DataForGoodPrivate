@@ -8,6 +8,7 @@
 // la persona esté inscrita (aceptó los acuerdos una vez; antes salía una ventana en cada aporte). Si llega
 // sin inscribirse (p. ej. desde /c/[token]), arriba del formulario van las casillas (ui/AcuerdosDeAporte).
 // Con ?enlace=<token> (viene de /c/[token]) lo reenvía para atribuir el aporte a ese enlace.
+// «Aporte enviado» (2026-12-06, RF-GAM-105): la ventana de siempre con un resumen corto debajo (components/aportes/ResumenDelEnvio).
 // Diseño (2026-11-18, a pedido del usuario): encabezado con banner y avance de la cuota, avisos en un recuadro,
 // pasos numerados en tarjetas (Paso, se marcan en verde al quedar listos) y a la derecha "Antes de enviar"
 // con lo que falta y el botón (fijo al bajar en escritorio; al final en móvil). Sin lugar para otro aporte
@@ -26,6 +27,7 @@ import CamposDelAporte, { camposDelAporteCompletos } from "@/components/aportes/
 import type { Campaign } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 import { EVENTO_CELEBRAR_RACHA } from "@/lib/gamificacion/celebraciones-tipos";
+import { EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { respuestasValidas, seccionesParaElAporte } from "@/lib/campanas/checklist";
 import ChecklistsDelAporte from "@/components/aportes/ChecklistsDelAporte";
@@ -33,6 +35,8 @@ import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { AvisoNoEncontrado } from "@/components/ui/AvisoNoEncontrado";
 import IndicadorDeCarga from "@/components/ui/IndicadorDeCarga";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
+import ResumenDelEnvio from "@/components/aportes/ResumenDelEnvio";
+import type { ResumenDelEnvio as DatosDelResumen } from "@/lib/gamificacion/resumen-del-envio-tipos";
 import { InscripcionACampana } from "@/components/ui/AcuerdosDeAporte";
 import VentanaDeInteres from "@/components/campanas/VentanaDeInteres";
 import { textoDelProposito } from "@/lib/campanas/proposito";
@@ -74,6 +78,8 @@ export default function AportarPage() {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [aporteEnviado, setAporteEnviado] = useState(false);
+  // Lo que dejó el envío (RF-GAM-105); null si el servidor no lo pudo armar: entonces solo sale el texto.
+  const [resumen, setResumen] = useState<DatosDelResumen | null>(null);
   const rachaPorCelebrar = useRef<unknown>(null);
 
   // En vivo (2026-10-31): si la campaña se pausa, finaliza o se llena, o banean a la persona, la
@@ -203,6 +209,7 @@ export default function AportarPage() {
       // después de la ventana "Aporte enviado" (Gerard): se guarda aquí y se avisa al cerrarla, para no abrir
       // las dos ventanas a la vez.
       rachaPorCelebrar.current = payload.racha ?? null;
+      setResumen(payload.resumen ?? null);
       setSubmitting(false);
       setAporteEnviado(true);
     } catch (cause) {
@@ -217,6 +224,9 @@ export default function AportarPage() {
     const racha = rachaPorCelebrar.current;
     rachaPorCelebrar.current = null;
     if (racha) window.dispatchEvent(new CustomEvent(EVENTO_CELEBRAR_RACHA, { detail: racha }));
+    // Sin racha nueva (ya habías aportado hoy) nadie pedía las celebraciones: lo que dejó el envío sin aviso propio,
+    // como «Terminaste el reto» con su potenciador, esperaba a la siguiente carga (2026-12-05). Se piden siempre.
+    else window.dispatchEvent(new Event(EVENTO_NOTIFICACIONES));
     if (campaign) router.push(`/campanas/${campaign.id}`);
   }
 
@@ -248,7 +258,8 @@ export default function AportarPage() {
   return (
     // Mientras se envía y mientras está "Aporte enviado", las celebraciones que llegan en vivo con el mismo envío
     // (rango, medalla) esperan a que se salga de aquí (components/gamificacion/celebraciones/Celebraciones.tsx).
-    <div className="mx-auto max-w-5xl" data-pausar-celebraciones={submitting || aporteEnviado ? "" : undefined}>
+    // Pantalla de concentración (2026-12-06): lo que llegue mientras se llena el aporte espera con el chip de la barra.
+    <div className="mx-auto max-w-5xl" data-pantalla-de-concentracion="" data-pausar-celebraciones={submitting || aporteEnviado ? "" : undefined}>
       <Link
         href={`/campanas/${campaign.id}`}
         className="mb-3 inline-flex items-center gap-1.5 rounded-pill px-1 text-[13px] font-semibold text-system-600 hover:text-brand-700"
@@ -425,6 +436,7 @@ export default function AportarPage() {
         <p className="text-[13px] leading-5 text-system-700">
           Tu aporte fue enviado correctamente y quedó pendiente de revisión.
         </p>
+        {resumen && <ResumenDelEnvio resumen={resumen} />}
       </VentanaDeConfirmacion>
     </div>
   );

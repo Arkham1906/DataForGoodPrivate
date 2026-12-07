@@ -19,11 +19,20 @@ import { BASE_PATH } from "@/lib/base-path";
 import { buttonClasses } from "@/components/ui/Button";
 import {
   ANGULOS,
+  BARBAS,
+  BIGOTES,
+  COLORES_DE_PELO,
+  COLOR_DE_PELO_POR_DEFECTO,
+  CUERPOS,
+  MUESTRA_DE_PELO,
   PEINADOS,
   RANURAS,
   TONOS_DE_PIEL,
   type Apariencia,
+  type Barba,
+  type Bigote,
   type CapasDelManifiesto,
+  type ColorDePelo,
   type Cuerpo,
   type Pose,
   type Ranura,
@@ -58,6 +67,9 @@ type Borrador = {
   cuerpo: Cuerpo;
   piel: (typeof TONOS_DE_PIEL)[number];
   peinado: string;
+  colorPelo: ColorDePelo;
+  bigote: Bigote | null;
+  barba: Barba | null;
   equipo: Record<Ranura, string | null>;
   pose: Pose;
 };
@@ -66,6 +78,9 @@ const aBorrador = (a: Apariencia): Borrador => ({
   cuerpo: a.cuerpo,
   piel: a.piel,
   peinado: a.peinado,
+  colorPelo: a.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO,
+  bigote: a.bigote ?? null,
+  barba: a.barba ?? null,
   equipo: { cabeza: a.cabeza ?? null, cuello: a.cuello ?? null, espalda: a.espalda ?? null, mano: a.mano?.objeto ?? null, compania: a.compania ?? null },
   pose: a.mano?.pose ?? "colgado",
 });
@@ -74,6 +89,9 @@ const aApariencia = (b: Borrador): Apariencia => ({
   cuerpo: b.cuerpo,
   piel: b.piel,
   peinado: b.peinado,
+  colorPelo: b.colorPelo,
+  bigote: b.bigote,
+  barba: b.barba,
   cabeza: b.equipo.cabeza,
   cuello: b.equipo.cuello,
   espalda: b.equipo.espalda,
@@ -81,8 +99,9 @@ const aApariencia = (b: Borrador): Apariencia => ({
   compania: b.equipo.compania,
 });
 
-/** ¿Cambió «Cómo te ves»? (cuerpo, piel o peinado) */
-const cambioElAspecto = (a: Borrador, b: Borrador) => a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado;
+/** ¿Cambió «Cómo te ves»? (cuerpo, piel, peinado, color de pelo, bigote o barba) */
+const cambioElAspecto = (a: Borrador, b: Borrador) =>
+  a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado || a.colorPelo !== b.colorPelo || a.bigote !== b.bigote || a.barba !== b.barba;
 const cambioLaRanura = (a: Borrador, b: Borrador, r: Ranura) => a.equipo[r] !== b.equipo[r] || (r === "mano" && !!b.equipo.mano && a.pose !== b.pose);
 
 /** Color del tono de piel, tomado de la propia figura (promedio de la capa de piel de frente). */
@@ -236,7 +255,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const poner = (ranura: Ranura, clave: string | null) => {
     editar((b) => ({ ...b, equipo: { ...b.equipo, [ranura]: clave } }));
   };
-  const cambiarCuerpo = (cuerpo: Cuerpo) => editar((b) => (b.cuerpo === cuerpo ? b : { ...b, cuerpo, peinado: PEINADOS[cuerpo][0] }));
+  const cambiarCuerpo = (cuerpo: Cuerpo) => editar((b) => (b.cuerpo === cuerpo ? b : { ...b, cuerpo }));
 
   const girar = (paso: number) => setIndice((i) => Math.min(ORDEN_DE_ANGULOS.length - 1, Math.max(0, i + paso)));
   const puedeGirar = lista;
@@ -301,7 +320,14 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     // Solo lo que cambió, en una sola petición: «Cómo te ves» (los tres juntos, porque el peinado se valida contra el
     // cuerpo) y las ranuras que cambiaron.
     const cambios: Record<string, unknown> = {};
-    if (cambioElAspecto(guardado, borrador)) Object.assign(cambios, { cuerpo: borrador.cuerpo, piel: borrador.piel, peinado: borrador.peinado });
+    if (cambioElAspecto(guardado, borrador)) Object.assign(cambios, {
+        cuerpo: borrador.cuerpo,
+        piel: borrador.piel,
+        peinado: borrador.peinado,
+        colorPelo: borrador.colorPelo,
+        bigote: borrador.bigote,
+        barba: borrador.barba,
+      });
     const equipar = RANURAS.filter((r) => cambioLaRanura(guardado, borrador, r)).map((ranura) => ({
       ranura,
       objeto: borrador.equipo[ranura],
@@ -552,6 +578,44 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     </div>
   );
 
+  /** Sección de bigote o de barba: «ninguno» y un icono por tipo (cara con piel, rostro y vello, en el color elegido). */
+  const vello = <Tipo extends string>(
+    clase: "bigote" | "barba",
+    titulo: string,
+    nombres: Record<string, string>,
+    tipos: readonly Tipo[],
+    ninguno: string,
+    actual: Tipo | null,
+    elegir: (tipo: Tipo | null) => void,
+  ) => (
+    <section aria-labelledby={`aspecto-${clase}`} className="space-y-2.5">
+      <h3 id={`aspecto-${clase}`} className="text-[15px] font-extrabold text-system-900">
+        {titulo}
+      </h3>
+      <ul className="grid max-w-sm grid-cols-4 gap-2">
+        {([null, ...tipos] as (Tipo | null)[]).map((tipo) => {
+          const nombre = nombres[tipo ?? ninguno] ?? tipo ?? ninguno;
+          return (
+            <li key={tipo ?? ninguno}>
+              <Casilla marcada={actual === tipo} etiqueta={nombre} alPulsar={() => elegir(tipo)}>
+                {/* eslint-disable-next-line @next/next/no-img-element -- icono privado del servidor, ya optimizado (WebP 160x160) */}
+                <img
+                  src={`${BASE_PATH}/api/avatar/iconos/vello-${clase}-${tipo ?? ninguno}-${borrador.cuerpo}-t${borrador.piel}?v=${encodeURIComponent(huella)}&c=${borrador.colorPelo}`}
+                  alt=""
+                  width={44}
+                  height={44}
+                  draggable={false}
+                  className="h-11 w-11 select-none object-contain"
+                />
+                <span>{nombre}</span>
+              </Casilla>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+
   const aspecto = (
     <div className="space-y-6">
       <section aria-labelledby="aspecto-cuerpo" className="space-y-2.5">
@@ -559,7 +623,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           {T.cuerpo}
         </h3>
         <ul className="grid max-w-sm grid-cols-2 gap-2">
-          {(["hombre", "mujer"] as const).map((c) => (
+          {CUERPOS.map((c) => (
             <li key={c}>
               <Casilla marcada={borrador.cuerpo === c} etiqueta={T.cuerpos[c]} alPulsar={() => cambiarCuerpo(c)}>
                 <span className="text-[13.5px]">{T.cuerpos[c]}</span>
@@ -587,14 +651,14 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         <h3 id="aspecto-peinado" className="text-[15px] font-extrabold text-system-900">
           {T.peinado}
         </h3>
-        <ul className="grid max-w-sm grid-cols-3 gap-2">
+        <ul className="grid max-w-sm grid-cols-3 gap-2 sm:max-w-[520px] sm:grid-cols-5">
           {PEINADOS[borrador.cuerpo].map((p) => (
             <li key={p}>
               <Casilla marcada={borrador.peinado === p} etiqueta={T.peinados[p] ?? p} alPulsar={() => editar((b) => ({ ...b, peinado: p }))}>
                 {/* La cabeza con ese peinado y la piel elegida (se recorta de las mismas capas de la figura). */}
                 {/* eslint-disable-next-line @next/next/no-img-element -- icono privado del servidor, ya optimizado (WebP 160x160) */}
                 <img
-                  src={`${BASE_PATH}/api/avatar/iconos/peinado-${borrador.cuerpo}-${p}-t${borrador.piel}?v=${encodeURIComponent(huella)}`}
+                  src={`${BASE_PATH}/api/avatar/iconos/peinado-${borrador.cuerpo}-${p}-t${borrador.piel}?v=${encodeURIComponent(huella)}&c=${borrador.colorPelo}`}
                   alt=""
                   width={48}
                   height={48}
@@ -607,6 +671,24 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           ))}
         </ul>
       </section>
+      <section aria-labelledby="aspecto-color-pelo" className="space-y-2.5">
+        <h3 id="aspecto-color-pelo" className="text-[15px] font-extrabold text-system-900">
+          {T.colorDePelo}
+        </h3>
+        <ul className="grid max-w-sm grid-cols-3 gap-2">
+          {COLORES_DE_PELO.map((color) => (
+            <li key={color}>
+              <Casilla marcada={borrador.colorPelo === color} etiqueta={T.coloresDePelo[color]} alPulsar={() => editar((b) => ({ ...b, colorPelo: color }))}>
+                <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300" style={{ backgroundColor: MUESTRA_DE_PELO[color] }} />
+                <span>{T.coloresDePelo[color]}</span>
+              </Casilla>
+            </li>
+          ))}
+        </ul>
+        <p className="max-w-sm text-[12.5px] text-system-600">{T.colorDePeloNota}</p>
+      </section>
+      {vello("bigote", T.bigote, T.bigotes, BIGOTES, "ninguno", borrador.bigote, (tipo) => editar((b) => ({ ...b, bigote: tipo })))}
+      {vello("barba", T.barba, T.barbas, BARBAS, "ninguna", borrador.barba, (tipo) => editar((b) => ({ ...b, barba: tipo })))}
     </div>
   );
 

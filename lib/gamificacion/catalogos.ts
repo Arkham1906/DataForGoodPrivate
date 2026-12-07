@@ -7,7 +7,7 @@ import datosDeEnfoques from "@/lib/datos/enfoques.json";
 import datosDeMedallas from "@/lib/datos/medallas.json";
 import datosDeMisiones from "@/lib/datos/misiones.json";
 import datosDeRangos from "@/lib/datos/rangos.json";
-import { GRUPOS_DE_MEDALLA, MEDIDAS_DE_MEDALLA, type GrupoDeMedalla, type MedidaDeMedalla } from "./medallas";
+import { GRUPOS_DE_MEDALLA, MARCOS_DE_MEDALLA, MEDIDAS_DE_MEDALLA, type GrupoDeMedalla, type MarcoDeMedalla, type MedidaDeMedalla } from "./medallas";
 import {
   MEDIDAS_DE_MISION,
   OBJETOS_DE_MISION,
@@ -51,7 +51,10 @@ export type MedallaDelCatalogo = {
   descripcion: string;
   /** Solo en el grupo «enfoque»: clave del enfoque con el que avanza y que la hace visible (enfoques.json). */
   enfoque?: string;
-  niveles: { nombre: string; umbral: number; ilustracion?: string }[];
+  /** Secreta (2026-12-05, Primeros Pasos): no se muestra ni cuenta en los totales hasta alcanzar su primer nivel. */
+  secreta?: boolean;
+  /** `marco`: material del marco de la ilustración; elige el listón (MARCOS_DE_MEDALLA, 2026-12-05). */
+  niveles: { nombre: string; umbral: number; ilustracion?: string; marco: MarcoDeMedalla }[];
 };
 
 /** Un enfoque (RF-GAM-121). Su orden en pantalla es el del JSON. */
@@ -166,6 +169,7 @@ export function erroresDeMedallas(medallas: MedallaDelCatalogo[]): string[] {
       errores.push(`${quien}: «mide» debe ser ${MEDIDAS_DE_MEDALLA.join(", ")}. Una medida nueva necesita su cálculo en el código.`);
     }
     if (typeof m.activa !== "boolean") errores.push(`${quien}: activa debe ser true o false.`);
+    if (m.secreta !== undefined && typeof m.secreta !== "boolean") errores.push(`${quien}: secreta debe ser true o false.`);
     if (!esTexto(m.descripcion)) errores.push(`${quien}: falta la descripción.`);
     if (m.enfoque !== undefined) {
       if (!ENFOQUES_DEL_CATALOGO.enfoques?.some((e) => e.clave === m.enfoque)) {
@@ -184,6 +188,9 @@ export function erroresDeMedallas(medallas: MedallaDelCatalogo[]): string[] {
       }
       if (n?.ilustracion !== undefined && !/^[a-z0-9-]+$/.test(String(n.ilustracion))) {
         errores.push(`${quien}, nivel ${i + 1}: «ilustracion» es el nombre del archivo sin «@lado.webp» (minúsculas, números y -).`);
+      }
+      if (!(MARCOS_DE_MEDALLA as readonly string[]).includes(String(n?.marco))) {
+        errores.push(`${quien}, nivel ${i + 1}: «marco» debe ser ${MARCOS_DE_MEDALLA.join(", ")} (el material del marco de su ilustración).`);
       }
     });
   }
@@ -213,6 +220,12 @@ export function erroresDeEnfoques(datos: EnfoquesDelCatalogo): string[] {
 
 export const ENFOQUES_DEL_CATALOGO = datosDeEnfoques as EnfoquesDelCatalogo;
 export const MEDALLAS_DEL_CATALOGO = datosDeMedallas.medallas as MedallaDelCatalogo[];
+
+/** Marco de un nivel según medallas.json; bronce si la medalla o el nivel no están (catálogo inválido o retirado). */
+export function marcoDeNivel(clave: string, nivel: number): MarcoDeMedalla {
+  const marco = MEDALLAS_DEL_CATALOGO.find((m) => m.clave === clave)?.niveles[nivel - 1]?.marco;
+  return marco && (MARCOS_DE_MEDALLA as readonly string[]).includes(marco) ? marco : "bronce";
+}
 export const RANGOS_DEL_CATALOGO = datosDeRangos.rangos as RangoDelCatalogo[];
 export const MISIONES_DEL_CATALOGO = datosDeMisiones.misiones as MisionDelCatalogo[];
 /** Cuántas misiones salen al azar en cada periodo. */
