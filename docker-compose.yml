@@ -28,7 +28,7 @@ services:
       retries: 20
 
   minio:
-    image: quay.io/minio/minio
+    image: quay.io/minio/aistor/minio:latest
     restart: always
     command: server /data --console-address ":9001"
     environment:
@@ -47,7 +47,7 @@ services:
     # La misma imagen del servidor, que ya trae `mc`. MinIO dejó de publicar
     # imágenes (quay.io/minio/* y minio/* responden 401 o "no existe"), así
     # que solo funcionan las que ya están descargadas en la máquina.
-    image: quay.io/minio/minio
+    image: quay.io/minio/aistor/minio:latest
     restart: "no"
     depends_on:
       - minio
@@ -197,7 +197,7 @@ services:
   # Sube al bucket los archivos que dejó restaurar-bd, solo si se acaba de restaurar la base y el bucket
   # está vacío (nunca pisa archivos). Después vacía el paso intermedio.
   restaurar-bucket:
-    image: quay.io/minio/minio
+    image: quay.io/minio/aistor/minio:latest
     restart: "no"
     depends_on:
       minio-init:
