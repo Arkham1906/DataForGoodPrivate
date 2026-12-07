@@ -49,28 +49,23 @@ export type GrupoDeMedalla = (typeof GRUPOS_DE_MEDALLA)[number];
 
 /** Texto de lo que mide cada medalla (columna `medallas.mide`, tabla 4.4). */
 const QUE_MIDE: Record<string, string> = {
-  aportes_aceptados: "Crece con cada aporte que te aceptan.",
+  aportes_aceptados: "Crece con cada aporte que es aceptado.",
   aportes_excepcionales: "Crece con cada aporte que recibe 5 estrellas.",
-  racha_maxima: "Crece con tu racha más larga.",
+  racha_maxima: "Crece con tu racha más extensa.",
   campanas_completadas: "Crece cada vez que completas la meta de aportes de una campaña.",
-  campanas_distintas: "Crece con cada campaña nueva en la que te aceptan un aporte.",
+  campanas_distintas: "Crece con cada campaña nueva en la que un aporte es aceptado",
   exp_total: "Crece con toda la EXP que ganas.",
-  tipos_distintos: "Crece con cada tipo de dato distinto que te aceptan: texto, foto, documento, audio o video.",
+  tipos_distintos: "Crece con cada tipo de dato distinto que te aceptan",
   rachas_recuperadas: "Crece cada vez que vuelves a empezar una racha después de perderla.",
-  aceptados_consecutivos: "Crece con tu mejor serie de aportes aceptados sin un rechazo en medio.",
-  aportes_en_potenciador: "Crece con los aportes aceptados que envías durante un mismo potenciador.",
-  tematicas_distintas: "Crece con cada temática distinta en la que te aceptan un aporte.",
+  aceptados_consecutivos: "Crece con mas aportes aceptados seguidos",
+  aportes_en_potenciador: "Crece con los aportes aceptados que envías con un potenciador activo",
+  tematicas_distintas: "Crece con cada temática distinta en la que un aporte es aceptado",
   retos_seguidos: "Crece con tu racha más larga de días seguidos con el reto del día confirmado.",
   campanas_publicadas: "Crece con cada campaña donde te aceptaron un aporte que se publica como datos abiertos.",
   primera_semana_completa: "Completaste todas las misiones de tu primera semana a tiempo.",
   multimedia_aceptados: "Crece con cada foto, video o audio que te aceptan.",
   textos_descritos: "Crece con cada texto o documento que te aceptan con una descripción de 120 caracteres o más.",
   campanas_pioneras: "Crece cada vez que tu aporte queda entre los 10 primeros aceptados de una campaña.",
-  multimedia_en_su_enfoque: "Crece con cada foto, video o audio que te aceptan. Solo cuenta lo que envías con el enfoque DataTracker.",
-  textos_descritos_en_su_enfoque:
-    "Crece con cada texto o documento que te aceptan con una descripción de 120 caracteres o más. Solo cuenta lo que envías con el enfoque DataCollector.",
-  campanas_pioneras_en_su_enfoque:
-    "Crece cada vez que tu aporte queda entre los 10 primeros aceptados de una campaña. Solo cuenta lo que envías con el enfoque DataExplorer.",
   logros_de_enfoque: "Se consigue al llegar al primer nivel de las tres medallas de enfoque.",
 };
 

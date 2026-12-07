@@ -25,8 +25,9 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
   const pct = proximo ? Math.round((m.valor / proximo.umbral) * 100) : 100;
   const siguiente = proximo ? T.paraConAnimo(proximo.nombre, proximo.umbral - m.valor, pct) : T.completa;
   const avance = proximo ? T.avance(m.valor, proximo.umbral) : m.valor.toLocaleString("es-MX");
-  // Lo que pide el siguiente nivel, como una acción; con todo conseguido, qué mide.
-  const meta = proximo ? T.meta(m.mide, proximo.umbral, T.unidad(m.mide, proximo.umbral)) : m.queMide;
+  // Lo que pide el siguiente nivel, como una acción; con todo conseguido, la línea de abajo ya dice T.completa,
+  // así que aquí no hay nada más que pedir (evitamos repetir qué mide, que ahora va en la etiqueta de estado).
+  const meta = proximo ? T.meta(m.mide, proximo.umbral, T.unidad(m.mide, proximo.umbral)) : null;
   return (
     <button
       type="button"
@@ -49,7 +50,11 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
       </MedallaConListon>
       <span className="flex flex-col items-center gap-1.5 max-md:items-start max-md:gap-1">
         <strong className="text-[17px] font-extrabold text-system-900 max-md:text-[15px]">{m.nombre}</strong>
-        <span className={`rounded-[8px] px-2.5 py-0.5 text-[12.5px] font-bold max-md:px-2 max-md:text-xs ${TONO_DE_ESTADO[estado.tono]}`}>{estado.texto}</span>
+        <span className={`flex flex-col items-center gap-0.5 rounded-[8px] px-2.5 py-1 text-center max-md:items-start max-md:px-2 max-md:text-left ${TONO_DE_ESTADO[estado.tono]}`}>
+          <span className="text-[12.5px] font-bold max-md:text-xs">{estado.texto}</span>
+          {/* Qué evalúa la medalla por completo (no solo lo que falta para el siguiente nivel). */}
+          {m.queMide && <span className="text-[11px] font-medium leading-snug opacity-80 max-md:text-[10.5px]">{m.queMide}</span>}
+        </span>
       </span>
       <span aria-hidden="true" className="flex gap-1 max-md:hidden">
         {m.niveles.map((n) => (
