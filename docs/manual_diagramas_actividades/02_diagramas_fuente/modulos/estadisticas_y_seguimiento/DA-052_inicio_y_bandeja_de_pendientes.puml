@@ -1,0 +1,37 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Interfaz|
+start
+:Abrir inicio o pendientes;
+|Servidor|
+:Resolver el tipo de sesión;
+if (¿Panel raíz?) then ([Sí])
+|PostgreSQL|
+:Reunir tareas administrativas\npendientes;
+else ([No])
+|PostgreSQL|
+:Reunir tareas personales\nsegún rol y relación;
+endif
+|Servidor|
+:Ordenar pendientes por los\ncriterios de urgencia;
+|Interfaz|
+:Presentar accesos a las\ntareas;
+stop
+@enduml

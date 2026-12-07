@@ -1,0 +1,40 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Interfaz|
+start
+:Abrir opciones para compartir;
+if (¿Cambiar configuración o\nregenerar?) then ([Sí])
+|Servidor|
+:Verificar autoría y\nrequisitos de la acción;
+|PostgreSQL|
+:Rotar enlace o guardar\npermiso y porcentaje;
+else ([No])
+|Servidor|
+:Buscar campaña y recurso\nvisible;
+if (¿Recurso disponible?) then ([Sí])
+|Servidor|
+:Entregar enlace, QR o imagen\nsolicitada;
+else ([No])
+|Interfaz|
+:Mostrar indisponibilidad del\nrecurso;
+endif
+endif
+stop
+@enduml

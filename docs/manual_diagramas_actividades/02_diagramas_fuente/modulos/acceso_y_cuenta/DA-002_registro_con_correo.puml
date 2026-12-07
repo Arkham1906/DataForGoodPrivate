@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Visitante|
+start
+:Completar el registro;
+|Servidor|
+:Aplicar límite y validar\ndatos y correo;
+if (¿Datos admisibles?) then ([Sí])
+|Servidor|
+:Calcular hash y buscar correo;
+if (¿Correo existente?) then ([Sí])
+|Servidor|
+:Iniciar verificación señuelo;
+else ([No])
+|PostgreSQL|
+:Insertar usuario;
+|Servidor|
+:Iniciar verificación por\ncorreo;
+endif
+|Interfaz|
+:Solicitar código;
+else ([No])
+|Interfaz|
+:Indicar impedimento para el\nalta;
+endif
+stop
+@enduml
