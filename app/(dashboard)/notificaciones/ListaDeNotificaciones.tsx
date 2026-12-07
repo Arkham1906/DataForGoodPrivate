@@ -12,6 +12,7 @@ import Link from "next/link";
 import Button from "@/components/ui/Button";
 import MenuDeAcciones from "@/components/ui/MenuDeAcciones";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import { BASE_PATH } from "@/lib/base-path";
 import {
   DIAS_PARA_NOTIFICACION_VIEJA,
@@ -185,6 +186,7 @@ export default function ListaDeNotificaciones({
                     className={`text-left text-[14px] text-system-900 hover:underline ${item.readAt ? "font-semibold" : "font-bold"}`}
                   >
                     {item.title}
+                    {item.invitationPending && <MarcaDelUsuario claves={[`invitacion-${item.campaignId}`]} className="ml-2 align-middle" />}
                     {!item.readAt && <span className="sr-only"> (sin leer)</span>}
                     <span className="sr-only">. {CATEGORIAS_DE_NOTIFICACION[categoriaDeNotificacion(item.type)].nombre}</span>
                   </button>

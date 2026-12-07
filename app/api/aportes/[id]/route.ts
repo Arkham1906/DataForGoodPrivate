@@ -22,6 +22,7 @@ import { enviarAvisos } from "@/lib/gamificacion/evaluacion";
 import { LARGO_MAXIMO_TITULO_DEL_TEXTO, normalizarFormatosDeDocumento, type TipoDeArchivo } from "@/lib/aportes/archivo";
 import { archivoDelTexto, cuerpoDemasiadoGrande, errorDeArchivo, guardarArchivoDelAporte, LARGO_MAXIMO_DESCRIPCION } from "@/lib/aportes/comun";
 import { leerFormulario } from "@/lib/formulario";
+import { estaTerminada } from "@/lib/campanas/terminada";
 
 // Una sola instancia (dominio.md § 5): el creador y el revisor aceptado deciden igual, aceptado o rechazado.
 const ALLOWED_STATUS = new Set(["aceptado", "rechazado"]);
@@ -130,6 +131,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         canReview,
         ...(isOwner ? {
           puedeEditar,
+          puedeEliminar: !estaTerminada(row.campaign_status),
           reporteBloqueaEdicion,
           checklistSecciones: seccionesDelTipo(seccionesDesdeFila({
             checklist_secciones: row.campaign_checklist_secciones,
@@ -459,62 +461,75 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   }
 }
 
-// DELETE: quien aportó borra su aporte mientras sigue en revisión y la campaña está activa.
-// Descuenta los contadores y borra también el archivo.
+// DELETE: quien aportó puede eliminarlo hasta que termine la campaña.
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
-  const client = await pool.connect();
+  let client: PoolClient | undefined;
 
   try {
     const { id } = await context.params;
     const user = await getSessionUser();
-    if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
+    if (!user) return NextResponse.json({ error: "Debes iniciar sesión" }, { status: 401 });
+    if (!/^\d+$/.test(id)) return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
 
-    const row = await loadAporteWithCampaign(id);
-    if (!row) return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
+    const { rows: [aporte] } = await pool.query<{ campaign_id: number; user_id: number | null }>(
+      `SELECT campaign_id, user_id FROM aportes WHERE id = $1`,
+      [id]
+    );
+    if (!aporte) return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
 
-    if (Number(row.user_id) !== Number(user.id)) {
+    if (aporte.user_id == null || String(aporte.user_id) !== String(user.id)) {
       return NextResponse.json({ error: "Solo quien envió el aporte puede eliminarlo" }, { status: 403 });
     }
 
-    if (row.status !== "pendiente" && row.status !== "espera_final") {
-      return NextResponse.json({ error: "Solo puedes eliminar un aporte que sigue en revisión" }, { status: 400 });
+    client = await pool.connect();
+    await client.query("BEGIN");
+    const { rows: [campana] } = await client.query<{ status: string }>(
+      `SELECT status FROM campanas WHERE id = $1 FOR NO KEY UPDATE`,
+      [aporte.campaign_id]
+    );
+    if (!campana) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
+    }
+    if (estaTerminada(campana.status)) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "No puedes eliminar aportes de una campaña finalizada" }, { status: 409 });
     }
 
-    await client.query("BEGIN");
-    const campaign = await client.query(
-      `SELECT status FROM campanas WHERE id = $1 FOR NO KEY UPDATE`,
-      [row.campaign_id]
-    );
-    if (campaign.rows[0]?.status !== "activa") {
-      await client.query("ROLLBACK");
-      return NextResponse.json({ error: "Solo puedes eliminar aportes mientras la campaña está activa" }, { status: 400 });
-    }
-    // La condición evita borrar si la revisión decidió el aporte mientras se esperaba el bloqueo.
-    const borrado = await client.query(
-      `DELETE FROM aportes
-      WHERE id = $1 AND user_id = $2 AND status IN ('pendiente', 'espera_final')`,
+    // Se lee el estado y el archivo vigentes bajo el mismo bloqueo que usan la revisión y la edición.
+    const { rows: [vigente] } = await client.query<{ id: number; status: string; file_path: string; archivo_borrado_en: Date | null }>(
+      `SELECT a.id, a.status, ${columnasDeArchivo("a")}
+         FROM aportes a WHERE a.id = $1 AND a.user_id = $2 FOR UPDATE OF a`,
       [id, user.id]
     );
-    if (borrado.rowCount === 0) {
+    if (!vigente) {
       await client.query("ROLLBACK");
-      return NextResponse.json({ error: "Solo puedes eliminar un aporte que sigue en revisión" }, { status: 400 });
+      return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
     }
-    await recalcularContadores(row.campaign_id, client);
+
+    await client.query(`DELETE FROM aportes WHERE id = $1`, [id]);
+    if (vigente.status === "aceptado") {
+      await client.query(
+        `INSERT INTO audit_log (actor_tipo, actor_id, accion, objetivo_tipo, objetivo_id, detalle)
+         VALUES ('usuario', $1, 'aporte.eliminar_aceptado', 'aporte', $2, $3::jsonb)`,
+        [user.id, String(vigente.id), JSON.stringify({ campanaId: aporte.campaign_id })]
+      );
+    }
+    await recalcularContadores(aporte.campaign_id, client);
     await client.query("COMMIT");
 
-    // Ya borrada la fila, también el archivo: antes quedaba huérfano en MinIO para siempre.
-    if (row.file_path && !row.archivo_borrado_en) {
-      await borrarArchivo(String(row.file_path)).catch((error) => {
+    if (vigente.file_path && !vigente.archivo_borrado_en) {
+      await borrarArchivo(vigente.file_path).catch((error) => {
         console.error(`No se pudo borrar de MinIO el archivo del aporte ${id}`, error);
       });
     }
 
     return NextResponse.json({ message: "Aporte eliminado" });
   } catch (error) {
-    await client.query("ROLLBACK").catch(() => undefined);
+    await client?.query("ROLLBACK").catch(() => undefined);
     console.error("Error eliminando aporte", error);
     return NextResponse.json({ error: "No se pudo eliminar el aporte" }, { status: 500 });
   } finally {
-    client.release();
+    client?.release();
   }
 }

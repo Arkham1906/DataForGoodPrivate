@@ -14,6 +14,7 @@ import Link from "next/link";
 import { useState } from "react";
 
 import Tag from "@/components/sistema/Tag";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import { ListaDeRenglones, Renglon, RenglonDesplegable } from "@/components/sistema/Renglones";
 import { ETIQUETA_DE_ESTADO_DE_REPORTE, type EstadoDeReporte, type TipoDeReporte } from "@/lib/reportes/motivos";
 import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
@@ -191,7 +192,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
                   <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-system-500">
                     {g.tipo === "campana" ? "Campaña" : `Aporte en ${g.campana.nombre}`}
                   </span>
-                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{titulo(g)}</span>
+                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{titulo(g)}{zona === "supervision" && <MarcaDePendientes cantidad={g.reportes.filter((r) => r.estado === "pendiente").length} className="ml-2 align-middle" />}</span>
                   <span className="mt-1 block text-[12px] text-system-600">
                     {rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"}
                   </span>
@@ -254,6 +255,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               ]}
               lateral={
                 <>
+                  {zona === "supervision" && <MarcaDePendientes cantidad={g.reportes.filter((r) => r.estado === "pendiente").length} />}
                   <Motivos g={g} />
                   <Link
                     href={

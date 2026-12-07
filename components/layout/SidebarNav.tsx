@@ -1,8 +1,7 @@
 "use client";
 
 // Menú lateral de la zona de usuario. Agrega "Supervisión" (bajo el título "Supervisar") si el usuario tiene rol supervisor
-// y "Revisor de aportes" (bajo "Revisar") si tiene rol revisor. "Supervisión" lleva el número de reportes pendientes
-// (Reportes y Sanciones están dentro, 2026-10-13). La opción activa la marca una pastilla que
+// y "Revisor de aportes" (bajo "Revisar") si tiene rol revisor. La opción activa la marca una pastilla que
 // se desliza entre opciones (components/ui/useIndicadorDeMenu.tsx). Cada opción lleva su ícono, como el
 // menú del SuperUsuario (2026-10-27; mismos íconos de components/sistema/icons.tsx).
 // El recuadro de pendientes enlaza a las categorías de /pendientes con actividad.
@@ -26,6 +25,7 @@ import BienvenidaDelMenu from "@/components/gamificacion/bienvenida/BienvenidaDe
 import type { SemanaDeBienvenida } from "@/lib/gamificacion/bienvenida-tipos";
 import type { ResumenDePotenciadores } from "@/lib/gamificacion/progreso-tipos";
 import type { ResumenDePendientes } from "@/lib/usuarios/aviso-del-menu";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 
 type Opcion = {
   href: string;
@@ -33,6 +33,7 @@ type Opcion = {
   Icono: ComponentType<SVGProps<SVGSVGElement>>;
   /** Abre una sección aparte: línea y título como "Participar" (2026-11-12, a pedido del usuario). */
   seccion?: string;
+  categoriaPendiente?: string;
 };
 
 // Mismo estilo que el título "Participar".
@@ -44,13 +45,11 @@ const NAV_ITEMS: Opcion[] = [
   { href: "/inicio", label: "Inicio", Icono: IconoInicio },
   { href: "/progreso", label: "Mi progreso", Icono: IconoProgreso },
   // "Explorar campañas" desde el 2026-10-27 (antes "Explorar"), a pedido del usuario.
-  { href: "/campanas", label: "Explorar campañas", Icono: IconoBuscar },
+  { href: "/campanas", label: "Explorar campañas", Icono: IconoBuscar, categoriaPendiente: "aportar" },
   { href: "/mis-aportes", label: "Mis aportes", Icono: IconoAportes },
-  { href: "/mis-campanas", label: "Mis campañas", Icono: IconoCampanas },
+  { href: "/mis-campanas", label: "Mis campañas", Icono: IconoCampanas, categoriaPendiente: "campanas" },
 ];
 
-// Sin contador de reportes junto a "Supervisión" (2026-10-15, a pedido del usuario): cada reporte llega
-// como notificación a la campana (lib/notificaciones/avisos-a-supervisores.ts).
 export default function SidebarNav({
   usuario,
   pendientes,
@@ -75,10 +74,11 @@ export default function SidebarNav({
           label: "Revisor de aportes",
           Icono: IconoRevisar,
           seccion: "Revisar",
+          categoriaPendiente: "revision",
         }]
       : []),
     ...(roles.includes("supervisor")
-      ? [{ href: "/supervision", label: "Supervisión", Icono: IconoEscudo, seccion: "Supervisar" }]
+      ? [{ href: "/supervision", label: "Supervisión", Icono: IconoEscudo, seccion: "Supervisar", categoriaPendiente: "supervision" }]
       : []),
   ];
 
@@ -110,6 +110,7 @@ export default function SidebarNav({
               >
                 <item.Icono className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 {item.label}
+                <MarcaDePendientes cantidad={pendientes.find((p) => p.clave === item.categoriaPendiente)?.cantidad} className="ml-auto" />
               </Link>
             </Fragment>
           );

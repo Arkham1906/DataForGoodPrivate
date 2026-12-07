@@ -23,6 +23,7 @@ import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
 import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import { NOMBRE_DE_TIPO, esOrdenPorCierre } from "@/lib/campanas/sistema-opciones";
 import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
@@ -146,7 +147,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
     <div className="mx-auto max-w-5xl lg:mx-0 lg:max-w-none">
       <PestanasDelRevisor />
       <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Revisor de aportes</h1>
+        <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">{completed ? "Revisor de aportes" : "Campañas con aportes para revisar"}</h1>
         <p className="mt-1 text-[13px] text-system-600">Administra las campañas que tienes asignadas para revisar.</p>
       </div>
 
@@ -237,7 +238,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                   )}
                 </div>
                 <div className="flex flex-1 flex-col p-3">
-                  <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>{campaign.name}</h3>
+                  <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>{campaign.name}<MarcaDelUsuario claves={[`revisar-${campaign.id}`]} className="ml-2 align-middle" /></h3>
                   <div className="mt-2 flex h-8 items-start overflow-hidden">
                     <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tematica || "Sin temática"}</Tag>
                   </div>
@@ -272,7 +273,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="line-clamp-2 break-words text-[15px] font-extrabold text-system-900">{campaign.name}</h3>
+                    <h3 className="line-clamp-2 break-words text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario claves={[`revisar-${campaign.id}`]} className="ml-2 align-middle" /></h3>
                     <div className="mt-1">
                       <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tag || campaign.tematica || "Sin temática"}</Tag>
                     </div>

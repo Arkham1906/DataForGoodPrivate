@@ -441,10 +441,10 @@ export const TEXTOS = {
     },
 
     recorteDeCampanas: (ocultas: number) =>
-      `${n(ocultas)} ${plural(ocultas, "campaña con menos aportes no cabe", "campañas con menos aportes no caben")} en el mapa. Las ves en la lista de abajo.`,
+      `${n(ocultas)} ${plural(ocultas, "campaña con menos aportes no cabe", "campañas con menos aportes no caben")} en esta vista. Elige una temática para consultar sus aportes.`,
     recorteDePuntos: (ocultos: number) => `+${n(ocultos)}`,
     recorteAlAcercarse: (ocultas: number) =>
-      `${n(ocultas)} ${plural(ocultas, "campaña con menos aportes no cabe", "campañas con menos aportes no caben")} aquí; están en la lista de abajo.`,
+      `${n(ocultas)} ${plural(ocultas, "campaña con menos aportes no cabe", "campañas con menos aportes no caben")} en esta vista. Puedes consultar sus aportes en el listado de la temática.`,
 
     // Panel de inspección
     recientesTipo: "Tu actividad",
@@ -472,7 +472,9 @@ export const TEXTOS = {
     campanaListaTitulo: (cuantos: number) => `Tus ${n(cuantos)} ${plural(cuantos, "aporte", "aportes")}`,
     campanaListaFiltrada: (filtro: string, cuantos: number) => `Tus aportes ${filtro} aquí: ${n(cuantos)}`,
     campanaSinCoincidencias: "Ninguno de tus aportes en esta campaña coincide con el filtro.",
-    verCampana: "Ver tus aportes en esta campaña",
+    verEnListado: "Ver aportes debajo del mapa",
+    resultadosTitulo: "Aportes seleccionados",
+    resultadosCuenta: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "aporte", "aportes")}`,
     masEnLaLista: (ocultos: number) => `Y ${n(ocultos)} ${plural(ocultos, "aporte más", "aportes más")}.`,
 
     aporteTipo: (tipo: string, campana: string) => `${tipo} en ${campana}`,
@@ -488,7 +490,7 @@ export const TEXTOS = {
     calculo: (base: number, calidad: string, factor: string | null, exp: number, motivoFactor: string) =>
       `${n(base)} EXP del tipo × ${calidad} por la calificación${factor ? ` × ${factor} de extra ${motivoFactor}` : ""} = ${n(exp)} EXP`,
     motivoDelFactor: (potenciador: boolean) => (potenciador ? "(potenciador)" : ""),
-    notaPendiente: "Todavía lo están revisando. Mientras tanto, puedes eliminarlo desde el detalle.",
+    notaPendiente: "Todavía lo están revisando.",
     notaRechazado: "Este aporte no fue aceptado, así que no recibe estrellas ni EXP.",
     verDetalle: "Ver el detalle del aporte",
 

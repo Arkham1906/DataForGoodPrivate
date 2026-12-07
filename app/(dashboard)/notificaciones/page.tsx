@@ -19,15 +19,16 @@ const POR_PAGINA = 20;
 export default async function NotificacionesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ pagina?: string; filtro?: string }>;
+  searchParams: Promise<{ pagina?: string; filtro?: string; invitacion?: string }>;
 }) {
   const usuario = await exigirUsuario();
   const params = await searchParams;
-  const filtro: FiltroDeNotificaciones = params.filtro === "no-leidas" ? "no-leidas" : "todas";
+  const invitacion = typeof params.invitacion === "string" && /^\d{1,10}$/.test(params.invitacion) ? params.invitacion : null;
+  const filtro: FiltroDeNotificaciones = !invitacion && params.filtro === "no-leidas" ? "no-leidas" : "todas";
   const paginaPedida = Number(params.pagina);
-  const pagina = Number.isInteger(paginaPedida) && paginaPedida >= 1 && paginaPedida <= 10_000 ? paginaPedida : 1;
+  const pagina = !invitacion && Number.isInteger(paginaPedida) && paginaPedida >= 1 && paginaPedida <= 10_000 ? paginaPedida : 1;
 
-  const resultado = await listarNotificaciones(usuario.id, { pagina, porPagina: POR_PAGINA, filtro });
+  const resultado = await listarNotificaciones(usuario.id, { pagina, porPagina: invitacion ? 1 : POR_PAGINA, filtro, campanaDeInvitacion: invitacion });
   const paginas = Math.max(1, Math.ceil(resultado.total / POR_PAGINA));
 
   const enlace = (cambios: { pagina?: number; filtro?: FiltroDeNotificaciones }) => {
@@ -54,9 +55,11 @@ export default async function NotificacionesPage({
         </p>
       </div>
 
-      <AvisosEnEsteDispositivo />
+      {invitacion ? (
+        <Link href="/notificaciones" className="inline-block text-[13px] font-semibold text-brand-700 hover:underline">← Ver todas las notificaciones</Link>
+      ) : <AvisosEnEsteDispositivo />}
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar notificaciones">
+      {!invitacion && <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar notificaciones">
         {filtros.map((f) => (
           <Link
             key={f.valor}
@@ -69,16 +72,16 @@ export default async function NotificacionesPage({
             {f.etiqueta}
           </Link>
         ))}
-      </div>
+      </div>}
 
       <ListaDeNotificaciones
         items={resultado.data}
-        noLeidas={resultado.noLeidas}
-        limpiables={resultado.limpiables}
-        vacio={filtro === "no-leidas" ? "No tienes notificaciones sin leer." : "Todavía no tienes notificaciones."}
+        noLeidas={invitacion ? 0 : resultado.noLeidas}
+        limpiables={invitacion ? 0 : resultado.limpiables}
+        vacio={invitacion ? "Esta invitación ya no está disponible." : filtro === "no-leidas" ? "No tienes notificaciones sin leer." : "Todavía no tienes notificaciones."}
       />
 
-      {paginas > 1 && (
+      {!invitacion && paginas > 1 && (
         <nav className="flex items-center justify-between gap-3 text-[13px]" aria-label="Páginas">
           {pagina > 1 ? (
             <Link href={enlace({ pagina: pagina - 1 })} className="font-semibold text-brand-600 hover:underline">

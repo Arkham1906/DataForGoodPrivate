@@ -118,7 +118,12 @@ function condicionLimpiable(dias: string): string {
 /** Página de notificaciones de un usuario, de la más nueva a la más vieja. */
 export async function listarNotificaciones(
   usuarioId: number | string,
-  { pagina = 1, porPagina = 20, filtro = "todas" }: { pagina?: number; porPagina?: number; filtro?: FiltroDeNotificaciones } = {},
+  { pagina = 1, porPagina = 20, filtro = "todas", campanaDeInvitacion = null }: {
+    pagina?: number;
+    porPagina?: number;
+    filtro?: FiltroDeNotificaciones;
+    campanaDeInvitacion?: string | null;
+  } = {},
 ): Promise<PaginaDeNotificaciones> {
   const soloNoLeidas = filtro === "no-leidas";
   const [filas, conteo] = await Promise.all([
@@ -134,18 +139,20 @@ export async function listarNotificaciones(
           ON n.tipo = 'invitacion_revisor' AND cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id
         WHERE n.usuario_id = $1 AND ${CONDICION_DE_REPORTE_DE_APORTE_VISIBLE}
           AND ($2::boolean IS FALSE OR n.leida_en IS NULL)
+          AND ($5::text IS NULL OR (n.tipo = 'invitacion_revisor' AND n.campana_id::text = $5))
         ORDER BY n.created_at DESC, n.id DESC
         LIMIT $3 OFFSET $4`,
-      [usuarioId, soloNoLeidas, porPagina, (pagina - 1) * porPagina],
+      [usuarioId, soloNoLeidas, porPagina, (pagina - 1) * porPagina, campanaDeInvitacion],
     ),
     pool.query<{ total: number; no_leidas: number; limpiables: number }>(
-      `SELECT COUNT(*) FILTER (WHERE $2::boolean IS FALSE OR n.leida_en IS NULL)::int AS total,
+      `SELECT COUNT(*) FILTER (WHERE ($2::boolean IS FALSE OR n.leida_en IS NULL)
+                AND ($4::text IS NULL OR (n.tipo = 'invitacion_revisor' AND n.campana_id::text = $4)))::int AS total,
               COUNT(*) FILTER (WHERE n.leida_en IS NULL)::int AS no_leidas,
               COUNT(*) FILTER (WHERE ${condicionLimpiable("$3")})::int AS limpiables
         FROM notificaciones n
         LEFT JOIN campanas c ON c.id = n.campana_id
         WHERE n.usuario_id = $1 AND ${CONDICION_DE_REPORTE_DE_APORTE_VISIBLE}`,
-      [usuarioId, soloNoLeidas, DIAS_PARA_NOTIFICACION_VIEJA],
+      [usuarioId, soloNoLeidas, DIAS_PARA_NOTIFICACION_VIEJA, campanaDeInvitacion],
     ),
   ]);
 

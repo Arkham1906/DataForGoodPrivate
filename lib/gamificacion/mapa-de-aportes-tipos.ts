@@ -19,6 +19,8 @@ export type AporteEnElMapa = {
   id: number;
   campanaId: number;
   tipo: string;
+  mimeType?: string;
+  sinArchivo: boolean;
   /** Texto corto para la lista (la descripción del aporte, recortada). Vacío si no tiene. */
   descripcion: string;
   estado: EstadoDelAporteEnElMapa;

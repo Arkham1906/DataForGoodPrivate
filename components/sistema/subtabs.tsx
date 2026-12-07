@@ -7,11 +7,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { MarcaDelUsuario, type SeleccionDePendientes } from "@/components/pendientes/PendientesDelUsuario";
 
 /** `tambienEn` (2026-11-13): otras rutas exactas donde la pestaña también se marca (p. ej. "Campañas" del
  * revisor en /revisiones/finalizadas). `numero` (2026-11-28): pendientes, en rojo junto a la etiqueta (Tickets y
  * Apelaciones de la sección Sanciones), con `textoDelNumero` para el lector de pantalla. */
-export type Pestana = { href: string; etiqueta: string; tambienEn?: string[]; numero?: number; textoDelNumero?: string };
+export type Pestana = { href: string; etiqueta: string; tambienEn?: string[]; numero?: number; textoDelNumero?: string; pendientes?: SeleccionDePendientes };
 
 export default function Subtabs({
   pestanas,
@@ -57,7 +58,7 @@ export default function Subtabs({
               : "flex flex-wrap gap-1 border-b border-system-200"
         }`}
       >
-        {pestanas.map(({ href, etiqueta, tambienEn, numero, textoDelNumero }) => {
+        {pestanas.map(({ href, etiqueta, tambienEn, numero, textoDelNumero, pendientes }) => {
           const activa = pathname === href || (tambienEn?.includes(pathname) ?? false);
           const esDirectorioDesdeMenu = menuInicialMovil && href === "/usuarios" && activa;
           return (
@@ -94,6 +95,7 @@ export default function Subtabs({
               }
             >
               {etiqueta}
+              {pendientes && <MarcaDelUsuario {...pendientes} className="ml-1.5" />}
               {(numero ?? 0) > 0 && (
                 <span className="ml-1.5 rounded-pill bg-error-700 px-1.5 py-0.5 font-mono text-[10.5px] font-bold leading-none text-white">
                   {numero! > 99 ? "99+" : numero}

@@ -7,10 +7,16 @@ import { pestanasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/ru
 
 export default function PestanasDeModeracion({ zona }: { zona: ZonaDeModeracion }) {
   const pestanas = pestanasDeModeracion(zona);
+  const pestanasConMarcas = zona === "supervision" ? pestanas.map((pestana) => ({
+    ...pestana,
+    pendientes: pestana.href === "/supervision/campanas" ? { seccion: "supervision", excluirClaves: ["reportes"] }
+      : pestana.href === "/supervision/reportes" ? { claves: ["reportes"] }
+      : undefined,
+  })) : pestanas;
   // Tres caben en una fila del teléfono (Subtabs la arma con 3 columnas).
   return pestanas.length > 3 ? (
-    <Subtabs pestanas={pestanas} etiquetaAria="Secciones de supervisión" distribuidasEnMovil />
+    <Subtabs pestanas={pestanasConMarcas} etiquetaAria="Secciones de supervisión" distribuidasEnMovil />
   ) : (
-    <Subtabs pestanas={pestanas} etiquetaAria="Secciones de supervisión" unaFilaEnMovil />
+    <Subtabs pestanas={pestanasConMarcas} etiquetaAria="Secciones de supervisión" unaFilaEnMovil />
   );
 }

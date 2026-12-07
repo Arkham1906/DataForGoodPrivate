@@ -33,6 +33,7 @@ import { resumenDeLimites } from "@/lib/campanas/limite-por-tipo";
 import { quienOrganiza } from "@/lib/campanas/organizacion";
 import { textoDelProposito } from "@/lib/campanas/proposito";
 import { rutasDeModeracion } from "@/lib/moderacion/rutas";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 
 type Campaign = {
   id: string;
@@ -250,7 +251,7 @@ export default function CampaignDetailPage() {
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
           <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
-          <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}</h1>
+          <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h1>
           <p className="mt-1 text-[13px] text-system-600">
             {campaign.status === "en_revision"
               ? "Revisa lo que pide esta campaña y decide si se acepta o se rechaza."

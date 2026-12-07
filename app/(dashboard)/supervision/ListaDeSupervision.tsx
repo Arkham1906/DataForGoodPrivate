@@ -29,6 +29,7 @@ import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
 import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
 import { esCampanaPorSupervisar, tematicaDeCampana } from "@/lib/supervision/por-supervisar";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 
 type CampaignApiItem = {
   id: string;
@@ -235,7 +236,7 @@ export default function ListaDeSupervision() {
             {vistaCuadricula ? (
               <>
                 <div className="mb-1.5 flex flex-wrap items-start justify-between gap-3">
-                  <h2 className="text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
+                  <h2 className="text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h2>
                   <div className="flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>
                 </div>
                 {campaign.hasBanner && (
@@ -273,7 +274,7 @@ export default function ListaDeSupervision() {
                     <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
                   )}
                   <div className="min-w-0">
-                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
+                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h2>
                     {activeTab !== "pending" && <div className="mt-1 flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>}
                     {(campaign.tag || campaign.tematica) && (
                       <div className="mt-2">

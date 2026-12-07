@@ -5,10 +5,8 @@
 // - Actividad: tus decisiones por día, semana, mes o año (ui/GraficaDeTiempo, con detalle al pasar el cursor) del
 //   periodo que eliges arriba de la gráfica (ui/SelectorDePeriodo, este mes por defecto; 2026-11-22).
 // - Estrellas que das: cuántos aceptados calificaste con cada número de estrellas (una sola serie, sin leyenda).
-// - Campañas con pendientes: las tres con aportes pendientes más recientes y acceso a su bandeja desde la tarjeta.
 // Se actualiza solo: ActualizacionEnVivo refresca la página del servidor cuando cambia algo.
 
-import CampanasPendientesDelRevisor from "@/components/revisiones/CampanasPendientesDelRevisor";
 import MetricCard from "@/components/ui/MetricCard";
 import { Suspense } from "react";
 import GraficaDeTiempo from "@/components/ui/GraficaDeTiempo";
@@ -62,7 +60,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         />
       </div>
 
-      <div className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel titulo={`Tus decisiones ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
           <div className="mb-3">
             <Suspense fallback={null}>
@@ -119,18 +117,6 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         </Panel>
       </div>
 
-      <div className="min-w-0">
-        <h2 id="campanas-con-aportes-por-revisar" className="mb-3 text-xl font-extrabold text-system-900">
-          Campañas con aportes más recientes
-        </h2>
-        <section aria-labelledby="campanas-con-aportes-por-revisar" className="rounded-lg border border-system-200 bg-white p-4">
-          {datos.conPendientes.length === 0 ? (
-            <p className="text-[13px] text-system-600">No tienes aportes pendientes en tus campañas en curso.</p>
-          ) : (
-            <CampanasPendientesDelRevisor campanas={datos.conPendientes} ahora={ahora} />
-          )}
-        </section>
-      </div>
     </section>
   );
 }

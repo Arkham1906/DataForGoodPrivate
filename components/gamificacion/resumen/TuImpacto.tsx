@@ -19,7 +19,7 @@ const nf = new Intl.NumberFormat("es-MX");
 
 /** Ruta pública de los datos abiertos. */
 const RUTA_DE_DATOS = "/datos";
-const RUTA_DEL_MAPA = "/mis-aportes#mapa-de-aportes";
+const RUTA_DEL_MAPA = "/mis-aportes/calificaciones";
 
 /** Colores de la dona: azul, verde, azul claro y gris para «Otras». La leyenda lleva cada cifra: el color no va solo. */
 const COLORES = ["var(--color-brand-600)", "var(--color-success-600)", "var(--color-brand-300)", "var(--color-system-300)"];
@@ -170,7 +170,7 @@ function DondeHasAportado({ datos }: { datos: DatosDeImpacto }) {
               <li key={`${modo}-${nombre}`} className="text-[13.5px] text-system-900">
                 {enlazable ? (
                   <Link
-                    href={`/mis-aportes?tematica=${encodeURIComponent(p.nombre)}#mapa-de-aportes`}
+                    href={`${RUTA_DEL_MAPA}?tematica=${encodeURIComponent(p.nombre)}#mapa-de-aportes`}
                     aria-label={T.verEnElMapa(nombre)}
                     className="-mx-1.5 flex min-h-8 items-center gap-2 rounded px-1.5 hover:bg-system-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                   >
@@ -186,7 +186,7 @@ function DondeHasAportado({ datos }: { datos: DatosDeImpacto }) {
       </div>
 
       {modo === "tematicas" && (
-        <Link href={RUTA_DEL_MAPA} className="w-fit py-1 text-[13px] font-semibold text-brand-700 hover:underline">
+        <Link href={`${RUTA_DEL_MAPA}#mapa-de-aportes`} className="w-fit py-1 text-[13px] font-semibold text-brand-700 hover:underline">
           {datos.porTematica.length > PORCIONES ? T.verTematicas(datos.porTematica.length) : T.verMapa}
         </Link>
       )}

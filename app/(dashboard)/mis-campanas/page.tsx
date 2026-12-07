@@ -29,6 +29,7 @@ import ProgressBar from "@/components/ui/ProgressBar";
 import type { Campaign, CampaignStatus } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 import { EsqueletoDeTarjetas } from "@/components/ui/Esqueletos";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import MenuDeAcciones from "@/components/ui/MenuDeAcciones";
 import CompartirCampana from "@/app/(dashboard)/campanas/[id]/compartir";
@@ -541,6 +542,7 @@ export default function MisCampanasPage() {
                     <p className={`line-clamp-2 min-w-0 break-words font-medium leading-4 text-system-900 ${vistaCuadricula ? "text-[12px] max-md:text-[11.5px]" : "text-[13.5px] max-md:flex-1 max-md:truncate max-md:whitespace-nowrap max-md:text-[13px] md:w-auto md:shrink xl:w-[140px] xl:shrink-0"}`} title={campaign.name}>
                       {campaign.name}
                     </p>
+                    <MarcaDelUsuario claves={["mis-aportes", "ajustar", "corregir", "borrador", "compartir"].map((tarea) => `${tarea}-${campaign.id}`)} />
                     {campaign.especial && campaign.especial.etapa !== "terminada" && <Tag tone="warn">Especial ×{campaign.especial.multiplicador}</Tag>}
                   </div>
                   {/* Mismos colores que el panel (ETIQUETA_DE_CAMPANA, 2026-10-22): aceptada y activa en verde, rechazada en rojo, borrador en gris. */}

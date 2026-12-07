@@ -85,6 +85,7 @@ export type AccionAuditada =
   // "Reportar a supervisión" del revisor (lib/aportes/reporte.ts).
   | "aporte.reportar"
   | "aporte.archivo_borrar"
+  | "aporte.eliminar_aceptado"
   | "campana.anonimos_cambiar"
   // El creador elige cuántos aportes sin cuenta acepta su campaña (2026-11-13).
   | "campana.anonimos_limite"

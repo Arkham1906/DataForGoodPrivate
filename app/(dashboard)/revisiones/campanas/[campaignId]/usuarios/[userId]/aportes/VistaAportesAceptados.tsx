@@ -7,8 +7,9 @@ import { useState, useSyncExternalStore } from "react";
 import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
+import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
-import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
+import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes, type FiltrosDeAportes as ValoresDeFiltros } from "@/components/revisiones/FiltrosDeAportes";
 import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 
 const CLAVE_VISTA = "dfg:revisiones:aportes-aceptados:vista";
@@ -45,10 +46,13 @@ function guardarVistaCuadricula(vistaCuadricula: boolean): void {
 type AporteAceptado = {
   id: string;
   participantId: string;
+  sinCuenta: boolean;
   participantName: string;
   description: string;
   fileType: string;
   fileMimeType?: string;
+  calificacion: number | null;
+  status: "aceptado";
   submittedAt: string;
   acceptedAt: string | null;
   sinArchivo: boolean;
@@ -63,10 +67,10 @@ export default function VistaAportesAceptados({
   aportes: AporteAceptado[];
 }) {
   const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => true);
-  const [filtros, setFiltros] = useState(FILTROS_DE_APORTES_INICIALES);
+  const [filtros, setFiltros] = useState<ValoresDeFiltros>({ ...FILTROS_DE_APORTES_INICIALES, calificacion: "", origen: "" });
   const [pagina, setPagina] = useState(1);
   const tipos = [...new Set(aportes.map((aporte) => aporte.fileType))].sort();
-  const filtrados = filtrarAportes(aportes, filtros, (aporte) => aporte.acceptedAt ?? aporte.submittedAt);
+  const filtrados = filtrarAportes(aportes, filtros, (aporte) => aporte.submittedAt);
   const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(filtrados.length / ELEMENTOS_POR_PAGINA)));
   const paginados = filtrados.slice((paginaActual - 1) * ELEMENTOS_POR_PAGINA, paginaActual * ELEMENTOS_POR_PAGINA);
 
@@ -75,7 +79,7 @@ export default function VistaAportesAceptados({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tag tone="ok">{aportes.length} aceptados</Tag>
         <div className="flex items-center gap-2">
-        <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
+        <OrdenDeAportes conCalificacion valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
         <div role="group" aria-label="Cambiar vista de aportes aceptados" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
           <span
             aria-hidden="true"
@@ -143,21 +147,22 @@ export default function VistaAportesAceptados({
                 className={vistaCuadricula ? "aspect-[4/3] w-full object-cover" : "h-14 w-14 shrink-0"}
               />
             )}
-            <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col gap-2" : "flex min-w-0 flex-1 flex-nowrap items-center gap-4 overflow-hidden"}>
+            <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col gap-2" : "flex min-w-0 flex-1 flex-wrap items-center gap-2 md:flex-nowrap md:gap-4"}>
               <div className={vistaCuadricula ? "flex min-w-0 items-start justify-between gap-2" : "contents"}>
                 <p className="min-w-0 truncate text-[13px] font-bold text-system-900">{aporte.participantName}</p>
                 <Tag tone="ok" className="shrink-0">Aceptado</Tag>
               </div>
               <div className={vistaCuadricula ? "min-h-20" : "contents"}>
                 <h2 className="text-[13px] font-extrabold text-system-900">Aporte #{aporte.id}</h2>
-                <p className={vistaCuadricula ? "mt-1 line-clamp-2 text-[12px] leading-5 text-system-600" : "min-w-0 flex-1 truncate text-[12px] text-system-600"}>
+                <p className={vistaCuadricula ? "mt-1 line-clamp-2 text-[12px] leading-5 text-system-600" : "min-w-0 basis-full truncate text-[12px] text-system-600 md:flex-1"}>
                   {aporte.description || "Sin descripción"}
                 </p>
               </div>
-              <div className={vistaCuadricula ? "mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-system-200 pt-3 text-[11px]" : "flex shrink-0 items-center gap-4 whitespace-nowrap text-[11px]"}>
+              <div className={vistaCuadricula ? "mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-system-200 pt-3 text-[11px]" : "grid w-full grid-cols-2 gap-x-3 gap-y-2 text-[11px] sm:grid-cols-3 md:flex md:w-auto md:shrink-0 md:items-center md:gap-4 md:whitespace-nowrap"}>
                 <p><span className="text-system-500">Tipo</span><br /><span className="font-semibold text-system-700">{NOMBRE_DE_TIPO[aporte.fileType as keyof typeof NOMBRE_DE_TIPO] ?? aporte.fileType}</span></p>
                 <p><span className="text-system-500">Enviado</span><br /><span className="font-mono text-system-600">{new Date(aporte.submittedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</span></p>
                 <p><span className="text-system-500">Aceptado</span><br /><span className="font-mono text-system-600">{aporte.acceptedAt ? new Date(aporte.acceptedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "Sin dato"}</span></p>
+                <div><span className="text-system-500">Calificación</span><br />{aporte.calificacion == null ? <span className="text-system-600">Sin calificación</span> : <EstrellasDeCalificacion valor={aporte.calificacion} className="text-[13px]" />}</div>
                 <span className="col-span-2 border-t border-system-100 pt-2 font-semibold text-brand-600">Ver detalles →</span>
               </div>
             </div>

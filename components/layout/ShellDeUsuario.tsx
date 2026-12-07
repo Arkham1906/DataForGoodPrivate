@@ -25,6 +25,7 @@ import VentanaDeEnfoque from "@/components/gamificacion/enfoque/VentanaDeEnfoque
 import ChipDelReto from "@/components/gamificacion/reto/ChipDelReto";
 import PanelDePruebas from "@/components/gamificacion/PanelDePruebas";
 import { medallasParaPruebas, pruebasHabilitadas } from "@/lib/gamificacion/pruebas";
+import { ProveedorDePendientes } from "@/components/pendientes/PendientesDelUsuario";
 
 export default async function ShellDeUsuario({ usuario, children }: { usuario: SessionUser; children: ReactNode }) {
   // Ambos controles de pendientes se alimentan de la misma consulta.
@@ -37,24 +38,26 @@ export default async function ShellDeUsuario({ usuario, children }: { usuario: S
   // Panel de pruebas (2026-12-05): solo con PRUEBAS_DE_GAMIFICACION=1.
   const medallasDePrueba = pruebasHabilitadas() ? await medallasParaPruebas().catch(() => []) : null;
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-clip bg-system-50">
-      <VigilanteDeSesion />
-      <ActualizacionEnVivo />
-      <DetectorDeUbicacion />
-      {enfoque.opciones ? <VentanaDeEnfoque opciones={enfoque.opciones} /> : <Celebraciones enfoque={enfoque.clave} usuarioId={String(usuario.id)} />}
-      <TopBar usuario={usuario} pendientes={pendientes.total} />
-      <div className="dashboard-shell flex w-full min-w-0 max-w-full overflow-x-clip">
-        <SidebarNav usuario={usuario} pendientes={pendientes.categorias} potenciadores={potenciadores} bienvenida={bienvenida} />
-        <main id="contenido" className="w-full min-w-0 max-w-full flex-1 overflow-x-clip">
-          <div className="dashboard-content mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
-            {children}
-          </div>
-        </main>
-        {/* En teléfono el potenciador va en una burbuja que se puede mover (2026-11-23). */}
-        <BurbujaDelPotenciador potenciadores={potenciadores} />
-        <ChipDelReto />
-        {medallasDePrueba && <PanelDePruebas medallas={medallasDePrueba} />}
+    <ProveedorDePendientes tareas={pendientes.tareas}>
+      <div className="min-h-screen w-full max-w-full overflow-x-clip bg-system-50">
+        <VigilanteDeSesion />
+        <ActualizacionEnVivo />
+        <DetectorDeUbicacion />
+        {enfoque.opciones ? <VentanaDeEnfoque opciones={enfoque.opciones} /> : <Celebraciones enfoque={enfoque.clave} usuarioId={String(usuario.id)} />}
+        <TopBar usuario={usuario} pendientes={pendientes.total} />
+        <div className="dashboard-shell flex w-full min-w-0 max-w-full overflow-x-clip">
+          <SidebarNav usuario={usuario} pendientes={pendientes.categorias} potenciadores={potenciadores} bienvenida={bienvenida} />
+          <main id="contenido" className="w-full min-w-0 max-w-full flex-1 overflow-x-clip">
+            <div className="dashboard-content mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+              {children}
+            </div>
+          </main>
+          {/* En teléfono el potenciador va en una burbuja que se puede mover (2026-11-23). */}
+          <BurbujaDelPotenciador potenciadores={potenciadores} />
+          <ChipDelReto />
+          {medallasDePrueba && <PanelDePruebas medallas={medallasDePrueba} />}
+        </div>
       </div>
-    </div>
+    </ProveedorDePendientes>
   );
 }

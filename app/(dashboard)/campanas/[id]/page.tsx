@@ -31,6 +31,7 @@ import { fechaCorta } from "@/lib/campanas/especial-reglas";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { avisoDePausa } from "@/lib/campanas/pausa";
 import CompartirCampana from "./compartir";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import ReportarCampana from "./reportar";
 import BotonDeIcono, { IconoReportar, IconoCompartir, IconoEstrella } from "@/components/ui/BotonDeIcono";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
@@ -101,6 +102,15 @@ export default function CampaignDetailPage() {
     void loadCampaign();
   }, [params.id, recarga]);
 
+  const campanaCargada = campaign?.id === params.id && conSesion;
+  useEffect(() => {
+    if (!campanaCargada) return;
+    const destino = window.location.hash.slice(1);
+    if (destino === "aportar-a-campana" || destino === "compartir-campana") {
+      document.getElementById(destino)?.scrollIntoView({ block: "start" });
+    }
+  }, [campanaCargada, params.id]);
+
   async function alternarGuardado() {
     if (guardando) return;
     setGuardando(true);
@@ -169,14 +179,17 @@ export default function CampaignDetailPage() {
             </div>
           ) : (
           <div className="flex shrink-0 items-center gap-2">
-            <CompartirCampana
-              campanaId={campaign.id}
-              nombre={campaign.name}
-              tematica={campaign.tematica || campaign.tag}
-              lugar={textoDeUbicacion({ todoElPais: campaign.todoElPais, municipio: campaign.locationCity, estado: campaign.locationState })}
-              fechaFin={campaign.endDate}
-              banner={campaign.hasBanner ? `/api/campanas/${campaign.id}/banner/vista-previa?v=${encodeURIComponent(campaign.bannerVersion ?? "")}` : null}
-            />
+            <div id="compartir-campana" className="relative scroll-mt-24">
+              <CompartirCampana
+                campanaId={campaign.id}
+                nombre={campaign.name}
+                tematica={campaign.tematica || campaign.tag}
+                lugar={textoDeUbicacion({ todoElPais: campaign.todoElPais, municipio: campaign.locationCity, estado: campaign.locationState })}
+                fechaFin={campaign.endDate}
+                banner={campaign.hasBanner ? `/api/campanas/${campaign.id}/banner/vista-previa?v=${encodeURIComponent(campaign.bannerVersion ?? "")}` : null}
+              />
+              <MarcaDelUsuario claves={[`compartir-${campaign.id}`]} className="pointer-events-none absolute -right-1 -top-1" />
+            </div>
             <BotonDeIcono
               etiqueta={saved ? "Quitar de favoritas" : "Marcar como favorita"}
               aria-pressed={saved}
@@ -360,7 +373,8 @@ export default function CampaignDetailPage() {
                 )}
               </div>
 
-              <div className="w-full shrink-0 sm:w-64">
+              <div id="aportar-a-campana" className="relative w-full shrink-0 scroll-mt-24 sm:w-64">
+                <MarcaDelUsuario claves={[`aportar-${campaign.id}`]} className="pointer-events-none absolute -right-1 -top-1" />
                 {!conSesion ? (
                   campaign.status === "activa" ? (
                     <>

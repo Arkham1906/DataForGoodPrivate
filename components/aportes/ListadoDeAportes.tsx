@@ -8,6 +8,7 @@ import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacio
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import type { Contribution } from "@/types";
+import type { BandejaDeRevision } from "@/lib/revisiones/bandejas";
 
 const CLAVE_VISTA_MIS_APORTES = "dfg:mis-aportes:vista";
 const EVENTO_VISTA_MIS_APORTES = "dfg:mis-aportes:vista-cambio";
@@ -66,30 +67,47 @@ export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES }:
 
 }
 
-export type AporteEnListado = Pick<Contribution, "id" | "campaignId" | "campaignName" | "campaignTematica" | "fileType" | "fileMimeType" | "sinArchivo" | "status" | "calificacion" | "expOtorgada" | "submittedAt"> & Partial<Pick<Contribution, "participantName" | "description">>;
+export type AporteEnListado = Pick<Contribution, "id" | "campaignId" | "campaignName" | "campaignTematica" | "fileType" | "fileMimeType" | "sinArchivo" | "archivoBorrado" | "status" | "calificacion" | "expOtorgada" | "submittedAt"> & Partial<Pick<Contribution, "participantName" | "description">>;
 
-export function ListadoDeAportes({ items, vistaDelCreador = false, persistKey = CLAVE_VISTA_MIS_APORTES }: { items: AporteEnListado[]; vistaDelCreador?: boolean; persistKey?: string }) {
-  const vistaCuadricula = useVistaDeAportes(persistKey);
+export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevisor, persistKey = CLAVE_VISTA_MIS_APORTES, formato, marcarPorRevisar = false }: {
+  items: AporteEnListado[];
+  vistaDelCreador?: boolean;
+  vistaDelRevisor?: BandejaDeRevision;
+  persistKey?: string;
+  formato?: "lista" | "cuadricula";
+  marcarPorRevisar?: boolean;
+}) {
+  const vistaGuardada = useVistaDeAportes(persistKey);
+  const vistaCuadricula = formato ? formato === "cuadricula" : vistaGuardada;
   return (<div className={vistaCuadricula ? "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" : "flex flex-col gap-2 sm:gap-3"}>{items.map((item) => {
+        const requiereRevision = marcarPorRevisar && item.status === "pendiente";
         const estadoEtiqueta = item.status === "aceptado" ? "Aceptado" : item.status === "rechazado" ? "Rechazado" : "En revisión";
-        const estadoTono = item.status === "aceptado" ? "ok" : item.status === "rechazado" ? "danger" : "warn";
+        const estadoTono = item.status === "aceptado" ? "ok" : item.status === "rechazado" || requiereRevision ? "danger" : "warn";
         const nombreDeTipo = NOMBRE_DE_TIPO[item.fileType];
-        const href = vistaDelCreador ? `/mis-campanas/${item.campaignId}/aportes/${item.id}` : `/mis-aportes/${item.campaignId}/${item.id}`;
-        const titulo = vistaDelCreador ? item.participantName || "Anónimo" : item.campaignName;
-        const subtitulo = vistaDelCreador ? item.description || "Sin descripción" : item.campaignTematica || "Sin temática";
+        const href = vistaDelRevisor ? `/revisiones/${item.id}?bandeja=${vistaDelRevisor}`
+          : vistaDelCreador ? `/mis-campanas/${item.campaignId}/aportes/${item.id}` : `/mis-aportes/${item.campaignId}/${item.id}`;
+        const titulo = vistaDelCreador || vistaDelRevisor ? item.participantName || "Anónimo" : item.campaignName;
+        const subtitulo = vistaDelRevisor ? [item.campaignName, item.description].filter(Boolean).join(" · ")
+          : vistaDelCreador ? item.description || "Sin descripción" : item.campaignTematica || "Sin temática";
+        const claseDeMiniatura = vistaCuadricula ? "mb-2 h-32 w-full object-cover sm:h-28" : "h-12 w-12 shrink-0";
+        const miniatura = item.archivoBorrado && vistaDelRevisor ? (
+          <div className={`${claseDeMiniatura} grid place-items-center rounded-lg border border-system-200 bg-system-50 text-center text-[9px] text-system-500`}>Archivo eliminado</div>
+        ) : (
+          <MiniaturaDeAporte
+            aporteId={item.id}
+            tipo={item.fileType}
+            sinArchivo={item.sinArchivo}
+            mimeType={item.fileMimeType}
+            alt={`Vista previa de ${nombreDeTipo.toLowerCase()} en ${item.campaignName}`}
+            className={claseDeMiniatura}
+          />
+        );
 
         return (
           <Link key={item.id} href={href} className={vistaCuadricula ? "flex h-full min-w-0 flex-col rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600" : "flex items-center gap-3 rounded-lg border border-system-200 bg-white p-2.5 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2 max-md:p-2.5"}>
               {vistaCuadricula ? (
                 <>
-                  <MiniaturaDeAporte
-                    aporteId={item.id}
-                    tipo={item.fileType}
-                    sinArchivo={item.sinArchivo}
-                    mimeType={item.fileMimeType}
-                    alt={`Vista previa de ${nombreDeTipo.toLowerCase()} en ${item.campaignName}`}
-                    className="mb-2 h-32 w-full object-cover sm:h-28"
-                  />
+                  {miniatura}
                   <div className="flex flex-1 flex-col text-left">
                     <div className="flex flex-wrap items-start gap-1.5">
                       <h2 className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-5 font-bold text-system-900">{titulo}</h2>
@@ -112,7 +130,7 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, persistKey = 
                 </>
               ) : (
                 <>
-                  <MiniaturaDeAporte aporteId={item.id} tipo={item.fileType} sinArchivo={item.sinArchivo} mimeType={item.fileMimeType} alt={`Vista previa de ${nombreDeTipo.toLowerCase()} en ${item.campaignName}`} className="h-12 w-12 shrink-0" />
+                  {miniatura}
                   <div className="min-w-0 flex-1 overflow-hidden text-left">
                     <div className="flex min-w-0 items-center gap-2 overflow-hidden text-[12px]">
                       <span className="truncate font-bold text-system-900">{titulo}</span>
@@ -132,7 +150,7 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, persistKey = 
                       <span className="hidden h-1 w-1 shrink-0 rounded-full bg-system-300 md:inline-block" aria-hidden="true" />
                       <span className="shrink-0">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}</span>
                       <span className="h-1 w-1 shrink-0 rounded-full bg-system-300" aria-hidden="true" />
-                      <span className="shrink-0">{estadoEtiqueta}</span>
+                      <span className={`shrink-0 ${requiereRevision ? "font-semibold text-error-700" : ""}`}>{estadoEtiqueta}</span>
                     </div>
                     <span className="mt-1 flex items-center gap-2 md:hidden">
                       {item.calificacion != null ? (

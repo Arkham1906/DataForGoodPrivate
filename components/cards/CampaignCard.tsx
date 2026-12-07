@@ -14,6 +14,8 @@ import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import type { Campaign } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
+
 function parseDateOnly(value: string | null | undefined) {
   if (!value) return null;
   const [year, month, day] = value.split("-").map(Number);
@@ -67,7 +69,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
           </div>
           <div className="flex flex-1 flex-col p-3">
             <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>
-              {campaign.name}
+              {campaign.name}<MarcaDelUsuario claves={[`aportar-${campaign.id}`]} className="ml-2 align-middle" />
             </h3>
             <div className="mt-2 flex h-8 items-start overflow-hidden">
               <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">
@@ -114,7 +116,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
         )}
         <div className="min-w-0 flex-1">
         <h3 className={`line-clamp-2 break-words font-bold text-system-900 ${compact ? "text-[14px]" : "text-[15px]"} ${mobileCompact ? "max-sm:text-[14px]" : ""}`}>
-          {campaign.name}
+          {campaign.name}<MarcaDelUsuario claves={[`aportar-${campaign.id}`]} className="ml-2 align-middle" />
         </h3>
         <div className="mt-1">
           <Tag>{campaign.tematica || campaign.tag || "Sin temática"}</Tag>

@@ -12,6 +12,7 @@ import ButtonLink from "@/components/ui/ButtonLink";
 import { ListadoDeAportes, SelectorDeVistaAportes } from "@/components/aportes/ListadoDeAportes";
 import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
 import PestanasDeEstado, { idDePestana } from "@/components/ui/PestanasDeEstado";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import type { Campaign, Contribution } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 import BaneadosDeCampana from "./baneados";
@@ -79,7 +80,7 @@ export default function BandejaAportesPage() {
         ← Volver a mis campañas
       </Link>
 
-      <h1 className="text-xl font-extrabold text-system-900">Aportes recibidos</h1>
+      <h1 className="flex items-center gap-2 text-xl font-extrabold text-system-900">Aportes recibidos <MarcaDelUsuario claves={[`mis-aportes-${campaign.id}`]} /></h1>
       <p className="mt-1 text-[13px] text-system-600">
         Los aportes que llegaron a tu campaña. Busca, filtra y abre uno para aceptarlo o rechazarlo.
       </p>
@@ -149,7 +150,7 @@ export default function BandejaAportesPage() {
             {inbox.length === 0 ? "Aún no llegan aportes a esta campaña." : "No hay aportes que coincidan con los filtros."}
           </p>
         ) : (
-          <ListadoDeAportes items={visibles} vistaDelCreador persistKey={CLAVE_VISTA} />
+          <ListadoDeAportes items={visibles} vistaDelCreador marcarPorRevisar={campaign.status !== "finalizada"} persistKey={CLAVE_VISTA} />
         )}
       </div>
 

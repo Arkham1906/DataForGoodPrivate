@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { ETIQUETA_DE_URGENCIA, type Pendiente, type Urgencia } from "@/lib/pendientes/tipos";
+import MarcaDePendientes from "./MarcaDePendientes";
 
 const EVENTO_VISTOS = "dataforgood:pendientes-vistos";
 const vistosEnMemoria = new Set<string>();
@@ -52,7 +53,7 @@ function marcarVisto(clave: string) {
  * `vistosDe`: de quién son los renglones vistos (el id de la cuenta en /pendientes, "root" en /sistema/pendientes desde
  * el 2026-12-01). Sin él, el renglón no se marca como visto.
  */
-export default function RenglonDePendiente({ p, vistosDe }: { p: Pendiente; vistosDe?: number | string }) {
+export default function RenglonDePendiente({ p, vistosDe, marcaRoja = false }: { p: Pendiente; vistosDe?: number | string; marcaRoja?: boolean }) {
   // El instante distingue una tarea nueva de otra anterior de la misma campaña.
   const clave = vistosDe == null ? "" : `dataforgood:pendiente-visto:${vistosDe}:${p.clave}:${p.desde ?? ""}`;
   const visto = useSyncExternalStore(suscribir, () => fueVisto(clave), () => false);
@@ -64,7 +65,9 @@ export default function RenglonDePendiente({ p, vistosDe }: { p: Pendiente; vist
         onClick={() => marcarVisto(clave)}
         className={`notificacion-hover group flex items-start gap-3 px-4 py-3.5 ${visto ? "bg-white" : "bg-brand-50"}`}
       >
-        <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${visto ? "border border-system-300 bg-white" : CLASE_DEL_PUNTO[p.urgencia]}`} />
+        {marcaRoja ? <MarcaDePendientes cantidad={1} /> : (
+          <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${visto ? "border border-system-300 bg-white" : CLASE_DEL_PUNTO[p.urgencia]}`} />
+        )}
         <span className="min-w-0 flex-1">
           <span className="block text-[14px] font-semibold text-system-900 group-hover:text-brand-700 group-hover:underline">
             {p.texto}

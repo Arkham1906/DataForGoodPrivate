@@ -9,6 +9,7 @@
 
 import { pool } from "@/lib/db";
 import { calificacionDesde } from "@/lib/aportes/calificacion";
+import { SIN_TEMATICA_DE_APORTE } from "@/lib/aportes/filtros-de-mis-aportes";
 import { etiquetasDeCampanas } from "@/lib/etiquetas/catalogo";
 import { ordenarTematicas } from "./mapa-de-aportes-geometria";
 import type {
@@ -32,6 +33,8 @@ type FilaDeAporte = {
   id: number;
   campaign_id: number;
   file_type: string;
+  file_mime_type: string | null;
+  sin_archivo: boolean;
   description: string | null;
   status: string;
   calificacion: number | null;
@@ -59,8 +62,11 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
     const [aportesR, campanasR, interesesR, subInteresR] = await Promise.all([
       pool.query<FilaDeAporte>(
         `SELECT a.id, a.campaign_id, a.file_type, a.description, a.status, a.calificacion, a.exp_otorgada, a.submitted_at,
+                ar.mime AS file_mime_type,
+                (COALESCE(ar.ruta, '') = '') AS sin_archivo,
                 m.exp_base, m.mult_calidad::float8 AS mult_calidad, m.factor::float8 AS factor, m.potenciador_id
           FROM aportes a
+          LEFT JOIN archivos ar ON ar.id = a.archivo_id
           LEFT JOIN LATERAL (
             SELECT exp_base, mult_calidad, factor, potenciador_id
               FROM exp_movimientos
@@ -92,13 +98,16 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
 
     const porCampana = new Map<number, AporteEnElMapa[]>();
     for (const f of aportesR.rows) {
-      if (!ESTADOS.has(f.status)) continue;
-      const estado = f.status as EstadoDelAporteEnElMapa;
+      const status = f.status === "espera_final" ? "pendiente" : f.status;
+      if (!ESTADOS.has(status)) continue;
+      const estado = status as EstadoDelAporteEnElMapa;
       const aceptado = estado === "aceptado";
       const aporte: AporteEnElMapa = {
         id: Number(f.id),
         campanaId: Number(f.campaign_id),
         tipo: f.file_type,
+        mimeType: f.file_mime_type ?? undefined,
+        sinArchivo: f.sin_archivo,
         descripcion: recortar(f.description),
         estado,
         calificacion: aceptado ? calificacionDesde(f.calificacion) : null,
@@ -126,7 +135,7 @@ export async function obtenerMapaDeAportes(usuarioId: number | string): Promise<
         return {
           id: Number(c.id),
           nombre: c.name,
-          tematica: c.tematica || "Sin temática",
+          tematica: c.tematica || SIN_TEMATICA_DE_APORTE,
           subtematicas: (subtematicas.get(Number(c.id)) ?? []).map((e) => e.nombre),
           meta: c.goal_contributions != null && c.goal_contributions > 0 ? Number(c.goal_contributions) : null,
           aprobadosDeTodos: Number(c.aprobados_de_todos),

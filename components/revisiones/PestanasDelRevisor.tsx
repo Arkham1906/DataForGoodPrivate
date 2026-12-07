@@ -1,8 +1,7 @@
-// Pestañas de arriba del revisor de aportes (2026-11-13, a pedido del usuario): Dashboard (/revisiones, lo primero
-// que se abre) y Campañas (/revisiones/campanas, las campañas en curso; también se marca en /revisiones/finalizadas,
-// que es la otra mitad de la lista). Las pestañas son components/sistema/subtabs.
+// Pestañas del tablero, las campañas y las bandejas de aportes del revisor.
 
 import Subtabs from "@/components/sistema/subtabs";
+import { BANDEJAS_DE_REVISION, rutaDeBandejaDeRevision, type BandejaDeRevision } from "@/lib/revisiones/bandejas";
 
 export const RUTA_DE_CAMPANAS_DEL_REVISOR = "/revisiones/campanas";
 
@@ -12,6 +11,11 @@ export default function PestanasDelRevisor() {
       pestanas={[
         { href: "/revisiones", etiqueta: "Tablero" },
         { href: RUTA_DE_CAMPANAS_DEL_REVISOR, etiqueta: "Campañas", tambienEn: ["/revisiones/finalizadas"] },
+        ...(["todos", "por-revisar", "revisados", "rechazados"] as const satisfies readonly BandejaDeRevision[]).map((bandeja) => ({
+          href: rutaDeBandejaDeRevision(bandeja),
+          etiqueta: BANDEJAS_DE_REVISION[bandeja].titulo,
+          pendientes: bandeja === "por-revisar" ? { seccion: "revision" } : undefined,
+        })),
       ]}
       etiquetaAria="Secciones del revisor de aportes"
       distribuidasEnMovil

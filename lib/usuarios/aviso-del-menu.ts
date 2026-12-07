@@ -3,11 +3,12 @@
 
 import type { SessionUser } from "@/lib/session";
 import { pendientesDelUsuario } from "@/lib/pendientes/del-usuario";
-import { SECCIONES_DEL_USUARIO } from "@/lib/pendientes/tipos";
+import { SECCIONES_DEL_USUARIO, type Pendiente } from "@/lib/pendientes/tipos";
 
 export type ResumenDePendientes = {
   total: number;
   categorias: { clave: string; titulo: string; cantidad: number }[];
+  tareas: Pick<Pendiente, "clave" | "seccion" | "href">[];
 };
 
 /** Cuenta los mismos renglones que aparecen en cada categoría de /pendientes. */
@@ -21,9 +22,10 @@ export async function contarPendientesParaUsuario(usuario: SessionUser): Promise
     const categorias = SECCIONES_DEL_USUARIO
       .map(({ clave, titulo }) => ({ clave, titulo, cantidad: cantidades.get(clave) ?? 0 }))
       .filter(({ cantidad }) => cantidad > 0);
-    return { total: pendientes.length, categorias };
+    const tareas = pendientes.map(({ clave, seccion, href }) => ({ clave, seccion, href }));
+    return { total: pendientes.length, categorias, tareas };
   } catch (error) {
     console.error("No se pudieron contar los pendientes del usuario", error);
-    return { total: 0, categorias: [] };
+    return { total: 0, categorias: [], tareas: [] };
   }
 }

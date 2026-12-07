@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { pool } from "@/lib/db";
 import { columnasDeArchivo } from "@/lib/aportes/tabla-archivos";
+import { calificacionDesde } from "@/lib/aportes/calificacion";
 import { exigirUsuario } from "@/lib/session";
 import type { Metadata } from "next";
 import VistaAportesAceptados from "./[userId]/aportes/VistaAportesAceptados";
@@ -22,21 +23,24 @@ export default async function ReviewerUsersPage({ params }: { params: Promise<{ 
   // revisor no lo ve, igual que en GET /api/aportes.
   const result = await pool.query(
     `SELECT a.id, a.user_id AS participant_id, a.participant_name,
-            a.description, a.file_type, ${columnasDeArchivo("a")}, a.submitted_at, a.reviewed_at
+            a.description, a.file_type, ${columnasDeArchivo("a")}, a.calificacion, a.submitted_at, a.reviewed_at
      FROM aportes a
      WHERE a.campaign_id = $1 AND a.first_pass_by_user_id = $2
        AND a.status = 'aceptado'
        AND a.user_id IS DISTINCT FROM $2
-     ORDER BY a.reviewed_at DESC`,
+     ORDER BY a.submitted_at DESC, a.id DESC`,
     [campaignId, reviewer.id],
   );
   const contributions = result.rows.map((contribution) => ({
     id: String(contribution.id),
     participantId: contribution.participant_id == null ? ANONIMO : String(contribution.participant_id),
+    sinCuenta: contribution.participant_id == null,
     participantName: contribution.participant_name ?? (contribution.participant_id == null ? "Anónimo" : "Usuario"),
     description: contribution.description ?? "",
     fileType: contribution.file_type,
     fileMimeType: contribution.file_mime_type ?? undefined,
+    calificacion: calificacionDesde(contribution.calificacion),
+    status: "aceptado" as const,
     submittedAt: new Date(contribution.submitted_at).toISOString(),
     acceptedAt: contribution.reviewed_at ? new Date(contribution.reviewed_at).toISOString() : null,
     sinArchivo: !contribution.file_path,

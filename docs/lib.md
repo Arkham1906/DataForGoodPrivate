@@ -306,7 +306,7 @@ Subtemáticas de una temática (Protección animal → Perros, Gatos...).
 
 | Archivo | Qué hace | Lo usan |
 | --- | --- | --- |
-| `dashboard.ts` | `obtenerDashboardDelRevisor(usuarioId, periodo)`: en las campañas donde es revisora aceptada, pendientes (sin los propios, de campañas que no terminaron) y las que más tienen, sus decisiones (`first_pass_by_user_id`: aceptados, rechazados, hoy, 7 días, mediana de respuesta en 30 días, estrellas que dio) y la actividad del periodo que se elige (`serieDeTiempo`, 2026-11-22; antes 14 días); desde el 2026-11-23 (`6e63b7f`), cada una de las 5 campañas con pendientes trae `tarjeta` (`mapCampana` de `lib/campanas/publicas.ts`, con una consulta más) para pintarla con `TarjetaDeCampanaPublica`; solo lectura, `null` si falla | `/revisiones` |
+| `dashboard.ts` | `obtenerDashboardDelRevisor(usuarioId, periodo)`: en las campañas donde es revisora aceptada, cuenta los aportes pendientes y obtiene la fecha del más antiguo (omite los propios y las campañas finalizadas), resume sus decisiones (`first_pass_by_user_id`: aceptados, rechazados, hoy, 7 días, mediana de respuesta en 30 días, estrellas que dio) y calcula la actividad del periodo elegido (`serieDeTiempo`). Solo lectura, `null` si falla | `/revisiones` |
 
 ### `pendientes/` (2026-11-24)
 

@@ -118,7 +118,7 @@ Comprueba además que otro supervisor no puede tomar una campaña ya reservada, 
 - [ ] Confirma que el creador no puede aportar a su propia campaña, que un participante baneado no puede aportar y que la cuota no se puede exceder.
 - [ ] `QA-REVISOR` ve los aportes pendientes de la campaña, pero no los aportes que envió él mismo.
 - [ ] Como revisor, acepta un aporte y rechaza otro con motivo. Como creador, revisa un tercero. El rechazo debe mostrar su motivo al participante.
-- [ ] Una decisión final no se puede cambiar. Un aporte aceptado no se puede borrar; el participante sí puede borrar un aporte rechazado según las reglas actuales.
+- [ ] Quien envió el aporte puede eliminarlo en revisión, rechazado o aceptado antes de que termine la campaña. Al eliminar uno aceptado, comprueba el evento `aporte.eliminar_aceptado` en la bitácora interna. Una campaña finalizada bloquea las tres eliminaciones.
 - [ ] Revisa que el estado y los contadores de pendientes/aceptados/rechazados se actualicen.
 - [ ] Comprueba que una persona sin permiso no puede ver el archivo del aporte.
 

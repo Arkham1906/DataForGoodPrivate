@@ -2,7 +2,7 @@
 // Server-only, solo lectura. Cuenta únicamente las campañas donde la persona es revisora ACEPTADA
 // (campana_revisores.estado = 'aceptado'), igual que la lista de /revisiones:
 // - Por revisar: aportes 'pendiente' de esas campañas que no han terminado, sin los propios (como GET /api/revisiones),
-//   con el más antiguo, y las tres campañas con aportes pendientes más recientes.
+//   con el más antiguo.
 // - Tus decisiones: aportes de esas campañas que decidió ella (aportes.first_pass_by_user_id, reviewed_at):
 //   aceptados, rechazados, hoy y en 7 días (hora de Tepic), mediana del tiempo de respuesta en 30 días y
 //   estrellas que dio (1 a 5; solo los aceptados llevan calificación desde el 2026-11-07).
@@ -15,27 +15,12 @@ import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import type { Periodo, SerieDeTiempo } from "@/lib/periodo";
 import { serieDeTiempo } from "@/lib/series-de-tiempo";
 import { ESTADOS_TERMINADOS } from "@/lib/campanas/terminada";
-import { mapCampana, type CampanaPublica } from "@/lib/campanas/publicas";
-import { columnaDeTipos } from "@/lib/campanas/tipos-de-campana";
-
-/** Campañas con aportes pendientes recientes que se listan en el tablero. */
-const CAMPANAS_CON_PENDIENTES = 3;
-
-export type CampanaConPendientes = {
-  tarjeta: CampanaPublica;
-  id: string;
-  nombre: string;
-  pendientes: number;
-  /** ISO del pendiente más antiguo. */
-  masAntiguo: string;
-};
 
 export type DashboardDelRevisor = {
   campanas: number;
   porRevisar: number;
   /** ISO del pendiente más antiguo de todas sus campañas, o null sin pendientes. */
   pendienteMasAntiguo: string | null;
-  conPendientes: CampanaConPendientes[];
   aceptados: number;
   rechazados: number;
   hoy: number;
@@ -61,15 +46,12 @@ export async function obtenerDashboardDelRevisor(
         `SELECT COUNT(*)::int AS total FROM campana_revisores WHERE usuario_id = $1 AND estado = 'aceptado'`,
         [usuarioId],
       ),
-      pool.query<{ id: number; name: string; pendientes: number; mas_antiguo: Date; mas_reciente: Date }>(
-        `SELECT c.id, c.name, COUNT(a.id)::int AS pendientes,
-                MIN(a.submitted_at) AS mas_antiguo, MAX(a.submitted_at) AS mas_reciente
+      pool.query<{ pendientes: number; mas_antiguo: Date | null }>(
+        `SELECT COUNT(a.id)::int AS pendientes, MIN(a.submitted_at) AS mas_antiguo
            FROM campana_revisores cr
            JOIN campanas c ON c.id = cr.campana_id
            JOIN aportes a ON a.campaign_id = c.id AND a.status = 'pendiente' AND a.user_id IS DISTINCT FROM cr.usuario_id
-          WHERE cr.usuario_id = $1 AND cr.estado = 'aceptado' AND NOT (c.status = ANY($2::text[]))
-          GROUP BY c.id, c.name
-          ORDER BY mas_reciente DESC, c.id DESC`,
+          WHERE cr.usuario_id = $1 AND cr.estado = 'aceptado' AND NOT (c.status = ANY($2::text[]))`,
         [usuarioId, terminados],
       ),
       pool.query<{
@@ -111,30 +93,15 @@ export async function obtenerDashboardDelRevisor(
       }),
     ]);
 
-    const pendientes = pendientesR.rows;
-    const primeras = pendientes.slice(0, CAMPANAS_CON_PENDIENTES);
-    const tarjetasR = primeras.length ? await pool.query(
-      `SELECT c.*, ${columnaDeTipos("c")}, est.approved_contributions, est.participants
-       FROM campanas c JOIN campana_estadisticas est ON est.campana_id = c.id
-       WHERE c.id = ANY($1::bigint[])`, [primeras.map((c) => c.id)],
-    ) : { rows: [] };
-    const tarjetas = new Map(tarjetasR.rows.map((fila) => [String(fila.id), mapCampana(fila)]));
+    const pendientes = pendientesR.rows[0];
     const decisiones = decisionesR.rows[0];
     const porEstrellas = [0, 0, 0, 0, 0];
     for (const fila of estrellasR.rows) porEstrellas[Number(fila.calificacion) - 1] = Number(fila.total);
-    const antiguos = pendientes.map((p) => new Date(p.mas_antiguo).getTime()).filter((t) => !Number.isNaN(t));
 
     return {
       campanas: Number(campanasR.rows[0]?.total ?? 0),
-      porRevisar: pendientes.reduce((suma, p) => suma + Number(p.pendientes), 0),
-      pendienteMasAntiguo: antiguos.length ? new Date(Math.min(...antiguos)).toISOString() : null,
-      conPendientes: primeras.filter((p) => tarjetas.has(String(p.id))).map((p) => ({
-        tarjeta: tarjetas.get(String(p.id))!,
-        id: String(p.id),
-        nombre: String(p.name),
-        pendientes: Number(p.pendientes),
-        masAntiguo: new Date(p.mas_antiguo).toISOString(),
-      })),
+      porRevisar: Number(pendientes?.pendientes ?? 0),
+      pendienteMasAntiguo: pendientes?.mas_antiguo ? new Date(pendientes.mas_antiguo).toISOString() : null,
       aceptados: Number(decisiones?.aceptados ?? 0),
       rechazados: Number(decisiones?.rechazados ?? 0),
       hoy: Number(decisiones?.hoy ?? 0),

@@ -15,6 +15,7 @@ import { useEffect, useState, ViewTransition, type MouseEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import type { DatosDeAvatar } from "@/lib/usuarios/avatar-opciones";
 
 const MARCA = "data-abrir-perfil";
@@ -60,6 +61,7 @@ export default function EnlaceAlPerfil({ avatar, nombre }: { avatar: DatosDeAvat
           <Avatar datos={avatar} tamano="sm" />
         </ViewTransition>
         {ondas > 0 && <span key={ondas} aria-hidden="true" className="perfil-clic-onda" />}
+        <MarcaDelUsuario seccion={["perfil", "apelaciones"]} className="absolute -right-1 -top-1" />
       </span>
       <div className="hidden min-w-0 sm:block">
         <ViewTransition name="perfil-nombre" share="perfil-viaje" default="none">

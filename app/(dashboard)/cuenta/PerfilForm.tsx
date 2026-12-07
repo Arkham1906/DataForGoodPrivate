@@ -18,6 +18,7 @@ import { Field, Input } from "@/components/ui/Input";
 import InteresesDesdeTexto, { type ControlDeIntereses } from "@/components/ui/InteresesDesdeTexto";
 import SubtematicasDelPerfil, { type ControlDeSubtematicas } from "@/components/ui/SubtematicasDelPerfil";
 import UbicacionDelPerfil from "@/components/ui/UbicacionDelPerfil";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import LogoutButton from "@/components/auth/LogoutButton";
 import CampoDeEspecialidad from "@/components/ui/CampoDeEspecialidad";
 import CampoDeOrganizacion from "@/components/ui/CampoDeOrganizacion";
@@ -444,6 +445,8 @@ export default function PerfilForm({
             </Field>
 
             {/* El permiso solo con el botón (2026-11-04); el perfil no cambia hasta dar "Guardar cambios". */}
+            <div id="ubicacion-del-perfil" className="relative scroll-mt-24">
+              <MarcaDelUsuario claves={["ubicacion"]} className="pointer-events-none absolute -right-1 -top-1" />
             <UbicacionDelPerfil
               onZona={(zona) => {
                 setState(zona.estado);
@@ -483,6 +486,7 @@ export default function PerfilForm({
                 </Field>
               </div>
             </UbicacionDelPerfil>
+            </div>
 
             <Field label="¿En qué te especializas?" hint="Elige una de la lista o escribe la tuya.">
               <CampoDeEspecialidad value={specialty} onChange={setSpecialty} />
@@ -507,7 +511,7 @@ export default function PerfilForm({
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">
               Mis intereses
             </p>
-            <h2 className="mt-1 text-lg font-extrabold text-system-900">Temáticas que guían tus aportes</h2>
+            <h2 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-system-900">Temáticas que guían tus aportes <MarcaDelUsuario claves={["tematicas"]} /></h2>
           </div>
 
           <InteresesDesdeTexto

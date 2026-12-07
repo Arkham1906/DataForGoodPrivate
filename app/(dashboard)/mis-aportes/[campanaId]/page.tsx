@@ -2,7 +2,7 @@
 
 // Pantalla /mis-aportes/[campanaId]: tus aportes en una campaña.
 // Componente cliente. Datos: GET /api/campanas?id= y GET /api/aportes?campaignId=&mine=true.
-// Acción: borrar un aporte que sigue en revisión con DELETE /api/aportes/[id], previa confirmación.
+// Acción: borrar un aporte antes de que termine la campaña, previa confirmación.
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -17,6 +17,8 @@ import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { AvisoNoEncontrado } from "@/components/ui/AvisoNoEncontrado";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { TEXTOS } from "@/lib/gamificacion/textos";
+import { ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
+import { estaTerminada } from "@/lib/campanas/terminada";
 
 export default function CampaignContributionsPage() {
   const params = useParams<{ campanaId: string }>();
@@ -65,7 +67,7 @@ export default function CampaignContributionsPage() {
   }, [params.campanaId, recarga]);
 
   if (noEncontrada) return <AvisoNoEncontrado volverA="/mis-aportes" textoVolver="Volver a Mis aportes" />;
-  if (error) return <p className="text-sm text-error-700">{error}</p>;
+  if (error && !campaign) return <p className="text-sm text-error-700">{error}</p>;
   if (!campaign) return <PantallaEsqueleto tipo="tabla" etiqueta="Cargando tus aportes…" />;
 
   const visible = items.filter((item) => !removedIds.includes(item.id));
@@ -85,7 +87,7 @@ export default function CampaignContributionsPage() {
               : item.status === "rechazado"
         );
   const canAdd = campaign.status === "activa" && visible.length < campaign.quotaPerUser;
-  const isActive = campaign.status === "activa";
+  const campanaTerminada = estaTerminada(campaign.status);
   const progress = campaign.quotaPerUser > 0 ? Math.round((visible.length / campaign.quotaPerUser) * 100) : 0;
 
   async function deleteContribution(contributionId: string) {
@@ -101,6 +103,7 @@ export default function CampaignContributionsPage() {
       setPorEliminar(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo eliminar el aporte");
+      setPorEliminar(null);
     } finally {
       setDeletingId(null);
     }
@@ -119,9 +122,9 @@ export default function CampaignContributionsPage() {
         <div>
           <h1 className="text-xl font-extrabold text-system-900">{campaign.name}</h1>
           <p className="mt-1 text-[13px] text-system-600">
-            Los aportes que enviaste a esta campaña y en qué quedó cada uno. Mientras uno siga en revisión y la campaña esté activa, puedes borrarlo.
+            Los aportes que enviaste a esta campaña. Puedes eliminarlos antes de que termine.
           </p>
-          <p className="mt-1 text-[13px] text-system-500">{campaign.tag} · campaña {isActive ? "activa" : "finalizada"}</p>
+          <p className="mt-1 text-[13px] text-system-500">{campaign.tag} · campaña {ETIQUETA_DE_CAMPANA[campaign.status].texto.toLowerCase()}</p>
         </div>
         <div className="flex gap-2">
           <Link href={`/campanas/${campaign.id}`}><Button size="sm">Ver campaña</Button></Link>
@@ -154,6 +157,7 @@ export default function CampaignContributionsPage() {
         ))}
       </div>
 
+      {error && <p role="alert" className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-sm text-error-700">{error}</p>}
       {filteredItems.length === 0 ? (
         <p className="text-sm text-system-600">Aún no has enviado aportes a esta campaña.</p>
       ) : (
@@ -161,12 +165,11 @@ export default function CampaignContributionsPage() {
           {filteredItems.map((item) => (
             <div key={item.id}>
               <ContributionCard contribution={item} />
-              {(item.status === "pendiente" || item.status === "espera_final") && isActive && (
+              {!campanaTerminada && (
                 <div className="-mt-2 rounded-b-lg border border-t-0 border-warning-500 bg-warning-50 px-4 pb-3 pt-4">
                   <Button type="button" variant="danger" size="sm" disabled={deletingId === item.id} onClick={() => setPorEliminar(item)}>
                     Eliminar aporte
                   </Button>
-                  <span className="ml-3 text-[11.5px] text-system-600">Solo puedes eliminar aportes en revisión.</span>
                 </div>
               )}
             </div>

@@ -152,6 +152,7 @@ export interface Contribution {
   contenidoVersion?: number;
   updatedAt?: string;
   puedeEditar?: boolean;
+  puedeEliminar?: boolean;
   reporteBloqueaEdicion?: boolean;
   checklistSecciones?: import("@/lib/campanas/checklist").SeccionDeChecklist[];
   formatosDeDocumento?: import("@/lib/aportes/archivo").FormatoDeDocumento[];

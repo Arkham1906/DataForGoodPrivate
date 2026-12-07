@@ -8,6 +8,7 @@ import { Fragment, type ComponentType, type SVGProps } from "react";
 
 import { claseDeOpcionMarcada, useIndicadorDeMenu } from "@/components/ui/useIndicadorDeMenu";
 import AvisoDelMenu, { type AvisoDelMenu as AvisoDelMenuTipo } from "@/components/layout/AvisoDelMenu";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 
 import {
   IconoAportes,
@@ -144,12 +145,7 @@ export default function Sidebar({
               >
                 <Icono className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 {etiqueta}
-                {(pendientes[href]?.numero ?? 0) > 0 ? (
-                  <span className="ml-auto rounded-pill bg-error-700 px-2 py-0.5 font-mono text-[10.5px] font-bold text-white">
-                    {pendientes[href].numero > 99 ? "99+" : pendientes[href].numero}
-                    <span className="sr-only"> {pendientes[href].texto}</span>
-                  </span>
-                ) : null}
+                <MarcaDePendientes cantidad={pendientes[href]?.numero} texto={pendientes[href]?.texto} className="ml-auto" />
               </Link>
             </Fragment>
           );

@@ -16,7 +16,7 @@
 // regreso de Mis aportes, y si quien aportó abre /revisiones/[aporteId] se le lleva allá.
 
 import Link from "next/link";
-import { useParams, usePathname, useRouter } from "next/navigation";
+import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
 import { buttonClasses } from "@/components/ui/Button";
@@ -37,6 +37,7 @@ import type { CalificacionDeAporte } from "@/lib/aportes/calificacion";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
+import { esBandejaDeRevision, rutaDeBandejaDeRevision } from "@/lib/revisiones/bandejas";
 
 const STATUS_LABELS: Record<string, string> = {
   pendiente: "Sin revisar",
@@ -49,6 +50,8 @@ export default function RevisionAportePage() {
   const { aporteId } = useParams<{ aporteId: string }>();
   const router = useRouter();
   const desdeMisAportes = usePathname().startsWith("/mis-aportes");
+  const bandeja = useSearchParams().get("bandeja");
+  const volverABandeja = !desdeMisAportes && esBandejaDeRevision(bandeja) ? rutaDeBandejaDeRevision(bandeja) : null;
   const [item, setItem] = useState<Contribution | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -114,7 +117,7 @@ export default function RevisionAportePage() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error ?? "No se pudo guardar la decisión");
-      router.push(`/revisiones/campanas/${item.campaignId}`);
+      router.push(volverABandeja ?? `/revisiones/campanas/${item.campaignId}`);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo guardar la decisión");
@@ -172,13 +175,16 @@ export default function RevisionAportePage() {
   const statusTone = item.status === "aceptado" ? "ok" : item.status === "rechazado" ? "danger" : "warn";
   const submittedAt = new Date(item.submittedAt);
   const calificacionVisual = !item.canReview && item.status !== "aceptado" ? null : item.calificacion;
-  const puedeEliminar = !item.canReview && (item.status === "pendiente" || item.status === "espera_final");
 
   return (
     <div className="mx-auto w-full max-w-6xl" data-pantalla-de-concentracion="">
       {desdeMisAportes ? (
         <Link href="/mis-aportes" className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
           ← Volver a mis aportes
+        </Link>
+      ) : volverABandeja ? (
+        <Link href={volverABandeja} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
+          ← Volver a la bandeja
         </Link>
       ) : (
         <button type="button" onClick={() => router.back()} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
@@ -214,7 +220,7 @@ export default function RevisionAportePage() {
               {item.status === "rechazado" ? "Corregir y reenviar" : "Editar aporte"}
             </Link>
           )}
-          {puedeEliminar && (
+          {item.puedeEliminar && (
             <Button variant="danger" size="sm" onClick={() => setConfirmarEliminacion(true)} disabled={eliminando}>
               Eliminar aporte
             </Button>

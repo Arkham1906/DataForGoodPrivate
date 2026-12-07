@@ -21,6 +21,7 @@ import Card from "@/components/ui/Card";
 import { exigirUsuario } from "@/lib/session";
 import { etiquetasDelUsuario } from "@/lib/etiquetas/catalogo";
 import { zonaDetectadaDe } from "@/lib/ubicacion/zona-detectada";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import PerfilForm from "./PerfilForm";
 import CambiarContrasena from "./CambiarContrasena";
 import PreferenciasDeComunicacion from "./PreferenciasDeComunicacion";
@@ -205,7 +206,7 @@ export default async function CuentaPage() {
             <div className="rounded border border-system-200 bg-system-100 p-4">
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <p className="text-sm font-bold text-system-900">Apelaciones</p>
+                  <p className="flex items-center gap-2 text-sm font-bold text-system-900">Apelaciones <MarcaDelUsuario seccion="apelaciones" /></p>
                   <p className="text-[12.5px] text-system-600">
                     Si recibiste una sanción o un baneo en una campaña que crees injusto, puedes apelarlo
                   </p>

@@ -10,26 +10,27 @@ import {
   type Seccion,
 } from "@/lib/pendientes/tipos";
 import RenglonDePendiente from "@/components/pendientes/RenglonDePendiente";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 
 export type GrupoDePendientes = { clave: string; titulo: string; secciones: string[] };
 type SeccionConPendientes = Seccion & { lista: Pendiente[] };
 
-function TarjetaDeSeccion({ s, nivel = "h2", vistosDe }: { s: SeccionConPendientes; nivel?: "h2" | "h3"; vistosDe?: number | string }) {
+function TarjetaDeSeccion({ s, nivel = "h2", vistosDe, marcasRojas }: { s: SeccionConPendientes; nivel?: "h2" | "h3"; vistosDe?: number | string; marcasRojas: boolean }) {
   const Encabezado = nivel;
   return (
     <section aria-labelledby={`pendientes-${s.clave}`} className="space-y-2">
       <header className="border-l-4 border-brand-600 pl-3">
-        <Encabezado id={`pendientes-${s.clave}`} className="flex items-center gap-2 text-[16px] font-bold text-system-900">
+        <Encabezado id={`pendientes-${s.clave}`} className="flex scroll-mt-24 items-center gap-2 text-[16px] font-bold text-system-900">
           {s.titulo}
-          <span className="rounded-pill bg-brand-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-800">
+          {marcasRojas ? <MarcaDePendientes cantidad={s.lista.length} /> : <span className="rounded-pill bg-brand-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-800">
             {s.lista.length}
-          </span>
+          </span>}
         </Encabezado>
         <p className="mt-1 text-[13px] text-system-700">{s.descripcion}</p>
       </header>
       <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white">
         {s.lista.map((p) => (
-          <RenglonDePendiente key={p.clave} p={p} vistosDe={vistosDe} />
+          <RenglonDePendiente key={p.clave} p={p} vistosDe={vistosDe} marcaRoja={marcasRojas} />
         ))}
       </ul>
     </section>
@@ -43,6 +44,7 @@ export default function ListaDePendientes({
   vistosDe,
   sugerencia,
   sinPendientes,
+  marcasRojas = false,
 }: {
   pendientes: Pendiente[];
   secciones: Seccion[];
@@ -54,6 +56,7 @@ export default function ListaDePendientes({
   sugerencia?: Pendiente | null;
   /** Texto de "Todo al día". */
   sinPendientes: string;
+  marcasRojas?: boolean;
 }) {
   const urgentes = pendientes.filter((p) => p.urgencia === "urgente").length;
   const pronto = pendientes.filter((p) => p.urgencia === "pronto").length;
@@ -96,12 +99,12 @@ export default function ListaDePendientes({
                   </span>
                 </div>
                 {seccionesDelGrupo.length > 0
-                  ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" vistosDe={vistosDe} />)
+                  ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" vistosDe={vistosDe} marcasRojas={marcasRojas} />)
                   : <p className="text-[13px] text-system-600">Sin pendientes en este rol.</p>}
               </section>
             );
           })
-        : conPendientes.map((s) => <TarjetaDeSeccion key={s.clave} s={s} vistosDe={vistosDe} />)}
+        : conPendientes.map((s) => <TarjetaDeSeccion key={s.clave} s={s} vistosDe={vistosDe} marcasRojas={marcasRojas} />)}
 
       {sugerencia ? (
         <section aria-labelledby="pendientes-sugerencia" className="space-y-2">

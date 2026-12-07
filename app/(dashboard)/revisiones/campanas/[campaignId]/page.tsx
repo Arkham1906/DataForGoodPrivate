@@ -117,7 +117,7 @@ export default function ReviewerCampaignPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-lg font-extrabold text-system-900">Aportes por evaluar</h2>
           <div className="flex shrink-0 items-center gap-2">
-            <Tag tone="warn">{pending.length}</Tag>
+            <Tag tone={campaign.status === "finalizada" || pending.length === 0 ? "default" : "danger"}>{pending.length}</Tag>
             <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
             <div role="group" aria-label="Cambiar vista de aportes" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
               <span
@@ -189,7 +189,7 @@ export default function ReviewerCampaignPage() {
                 <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col gap-2" : "flex min-w-0 flex-1 flex-nowrap items-center gap-4 overflow-hidden"}>
                   <div className={vistaCuadricula ? "flex min-w-0 items-start justify-between gap-2" : "contents"}>
                     <p className="min-w-0 truncate text-[13px] font-bold text-system-900">{item.participantName}</p>
-                    <Tag tone="warn" className="shrink-0">Pendiente</Tag>
+                    <Tag tone={campaign.status === "finalizada" ? "warn" : "danger"} className="shrink-0">Pendiente</Tag>
                   </div>
                   <div className={vistaCuadricula ? "min-h-20" : "contents"}>
                     <h3 className="text-[13px] font-extrabold text-system-900">Aporte #{item.id}</h3>
