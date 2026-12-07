@@ -1024,6 +1024,21 @@ paths:
                 recordatorioSemanal: { type: boolean, description: "Lunes 9:00: cuota pendiente" }
                 resumenMensual: { type: boolean, description: "Día 1, 9:00: resumen del mes" }
                 notificaciones: { type: boolean, description: "Interruptor general: false = ninguna notificación salvo rol, sanciones e invitación de revisor" }
+                avisosDeProgreso:
+                  type: object
+                  minProperties: 1
+                  additionalProperties: false
+                  description: |
+                    (2026-12-06, Andrey; RF-GAM-61) «Avisos de tu progreso»: cada grupo apaga sus avisos. Se mezcla con lo
+                    guardado en `usuario_preferencias.avisos_gamificacion`. Los de racha ya no dependen de `avisosAportes`.
+                  properties:
+                    rangos: { type: boolean }
+                    medallas: { type: boolean }
+                    misiones: { type: boolean }
+                    racha: { type: boolean }
+                    reto: { type: boolean }
+                    objetos: { type: boolean }
+            example: { avisosDeProgreso: { racha: false } }
       responses:
         "200": { description: Guardado }
         "400": { $ref: "#/components/responses/BadRequest" }
@@ -1295,6 +1310,49 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/campanas/{id}/destacados:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Campañas]
+      summary: Aportes destacados de una campaña
+      security: []
+      description: |
+        (2026-12-06, Andrey; RF-GAM-110; `lib/aportes/destacados.ts`) Los 3 aportes aceptados con la calificación más alta
+        de la campaña (a igual calificación, el más reciente), calculados al pedirlos. Solo campañas visibles
+        (activa, pausada o finalizada); de otra, lista vacía. No entran anónimos, reportados no descartados, cuentas en
+        baja, archivos borrados ni quien apagó «Mostrar mis aportes destacados». **Libre:** el autor sale como «Nombre I.»
+        también sin sesión.
+      responses:
+        "200":
+          description: Hasta 3 aportes
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    maxItems: 3
+                    items:
+                      type: object
+                      properties:
+                        id: { type: string }
+                        tag: { type: string }
+                        description: { type: string }
+                        submittedAt: { type: string, format: date-time }
+                        tipo: { $ref: "#/components/schemas/DataType" }
+                        sinArchivo: { type: boolean }
+                        mimeType: { type: [string, "null"] }
+                        calificacion: { type: integer, minimum: 1, maximum: 5 }
+                        autor: { type: string, example: "Fernanda D." }
+        "400":
+          description: Campaña no válida
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudieron cargar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /api/campanas/{id}/similares:
     get:
@@ -1582,7 +1640,43 @@ paths:
                     Si es el enlace vigente de la campaña, el aporte se le atribuye (aportes.enlace_id);
                     si no, se ignora sin rechazar el aporte.
       responses:
-        "201": { $ref: "#/components/responses/ContributionResult" }
+        "201":
+          description: |
+            Aporte enviado. `racha` es el `CambioDeRacha` que hay que celebrar o `null` (2026-11-16, Andrey). Desde el
+            2026-12-06 (Andrey, RF-GAM-105) también `resumen` para la ventana «Aporte enviado»: la EXP que daría al
+            aceptarse (★1 a ★5, con la bonificación vigente) y hasta 3 líneas (racha, Reto del día, misiones completadas
+            con este envío); `null` si algo falla.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  data: { $ref: "#/components/schemas/Contribution" }
+                  racha: { type: [object, "null"] }
+                  resumen:
+                    type: [object, "null"]
+                    properties:
+                      exp:
+                        type: [object, "null"]
+                        properties:
+                          minimo: { type: number }
+                          maximo: { type: number }
+                          bonificacion: { type: number }
+                          origen: { type: [string, "null"], enum: [potenciador, bienvenida, ambos, null] }
+                      lineas:
+                        type: array
+                        maxItems: 3
+                        items:
+                          type: object
+                          required: [tipo]
+                          properties:
+                            tipo: { type: string, enum: [racha, reto, mision] }
+                            dia: { type: integer, description: Solo racha }
+                            crecio: { type: boolean, description: Solo racha }
+                            id: { type: string, description: Solo misión }
+                            nombre: { type: string, description: Solo misión }
+                            recompensa: { type: [string, "null"], description: Solo misión }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -2608,11 +2702,51 @@ paths:
           description: No se pudo guardar
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
+  /api/progreso/destacados:
+    patch:
+      tags: [Progreso]
+      summary: Mostrar u ocultar mis aportes destacados
+      description: |
+        (2026-12-06, Andrey; RF-GAM-110) El interruptor «Mostrar mis aportes destacados en las campañas» de `/cuenta`.
+        Guarda `usuario_preferencias.mostrar_destacados` (encendido por defecto; crea la fila si faltara).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mostrarDestacados]
+              additionalProperties: false
+              properties:
+                mostrarDestacados: { type: boolean }
+            example: { mostrarDestacados: false }
+      responses:
+        "200":
+          description: Guardado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mostrarDestacados: { type: boolean }
+        "400":
+          description: "Cuerpo inválido: `Manda solo { mostrarDestacados: true | false }`"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudo guardar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /api/progreso/reto:
     get:
       tags: [Progreso]
       summary: Reto del día de la persona con sesión
       description: |
+        **v2 desde el 2026-12-06 (Andrey):** 6 horas desde «Empezar» sin pasar de la medianoche de Tepic, 3 misiones a la
+        vista que se reponen sin fin (`pasos` trae las cumplidas y, al final, las 3 por hacer), `hasta` («22:15») y
+        `recompensa: por_elegir` cada 3 completadas, hasta que la persona elige. `segundosTotales` queda en null.
+        Lo de abajo es la v1.
+
         (2026-12-04, Andrey; `lib/gamificacion/reto-del-dia.ts`) Un reto por día (hora de Tepic), igual para
         todos: aportar en 3 campañas activas distintas, de tipos y temáticas distintos si se puede, en 30
         minutos desde «Empezar» (`lib/datos/reto-del-dia.json`). Al cumplirlo, un potenciador. Los segundos
@@ -2654,7 +2788,9 @@ paths:
               type: object
               required: [accion]
               properties:
-                accion: { type: string, enum: [empezar, mastarde] }
+                accion: { type: string, enum: [empezar, mastarde, cambiar, recompensa] }
+                cual: { type: integer, minimum: 0, maximum: 2, description: "Con `cambiar` (v2): cuál de las 3 misiones a la vista" }
+                objeto: { type: string, enum: [potenciador, protector], description: "Con `recompensa` (v2): el premio elegido tras 3 misiones" }
             example: { accion: empezar }
       responses:
         "200":
@@ -2687,6 +2823,9 @@ paths:
         - `retoPaso` / `retoVencer`: cumple el siguiente paso sin aportar / acaba el reloj.
         - `retoConfirmar` / `retoRechazar`: da por aceptados o rechazados los aportes del reto terminado de hoy.
         - `retoCerrarPodio`: cierra ya el podio de hoy en vez de esperar a las 12:00 del día siguiente.
+        - Desde el 2026-12-05 (panel flotante `PanelDePruebas`): rango, avatar, EXP, potenciadores, protectores, racha,
+          medallas (`medalla`), objetos, semana de bienvenida y `restablecer`. `retoRechazar` ya no existe. Responde
+          `{ ok, mensaje, racha? }`.
       requestBody:
         required: true
         content:
@@ -2697,7 +2836,8 @@ paths:
               properties:
                 accion:
                   type: string
-                  enum: [reiniciar, sorpresa, quitarSorpresas, retoReiniciar, retoPaso, retoVencer, retoConfirmar, retoRechazar, retoCerrarPodio]
+                  enum: [reiniciar, sorpresa, quitarSorpresas, retoReiniciar, retoPaso, retoVencer, retoConfirmar, retoCerrarPodio, rangoSubir, rangoReiniciar, avatarEtapa, expSumar, potenciadorGanar, potenciadorGuardar, potenciadorTerminar, protectorGanar, protectorGastar, rachaMasUno, medallaSubir, primerosPasos, objetosTodos, objetosQuitar, bienvenidaEmpezar, bienvenidaTerminar, bienvenidaCelebracion, restablecer]
+                medalla: { type: string, pattern: "^[a-z0-9_]{1,60}$", description: "Con `medallaSubir` (2026-12-05): la clave de la medalla" }
             example: { accion: retoPaso }
       responses:
         "200":
@@ -2891,12 +3031,13 @@ components:
               campana: { type: string }
               tipo: { $ref: "#/components/schemas/DataType" }
               cumplidoEn: { type: [string, "null"], format: date-time }
-        cumplidos: { type: integer, minimum: 0, maximum: 3 }
+        cumplidos: { type: integer, minimum: 0, description: "v2: sin máximo" }
+        hasta: { type: [string, "null"], description: "v2: hasta qué hora (Tepic) tendría o tiene, «22:15»" }
         segundosRestantes: { type: [integer, "null"], description: Solo en curso }
         segundosTotales: { type: [integer, "null"], description: Lo que tardó; solo terminado }
         recompensa:
           type: [string, "null"]
-          enum: [entregada, pendiente, cambiada, perdida, null]
+          enum: [por_elegir, entregada, pendiente, cambiada, perdida, null]
           description: "Qué pasó con el potenciador; pendiente: no cupo y la persona decide en la ventana de «ya tienes el máximo»"
     Error:
       type: object
