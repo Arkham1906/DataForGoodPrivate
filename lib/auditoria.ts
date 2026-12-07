@@ -1,12 +1,14 @@
 import { headers } from "next/headers";
+import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { ipDelCliente } from "@/lib/ip";
 
 /*
- * Bitácora de acciones sensibles (tabla audit_log). Se llama DESPUÉS de que
+ * Bitácora de acciones sensibles (tabla audit_log). Por defecto se llama después de que
  * la acción se completó. Si el registro falla, se reporta en consola pero no
  * se revierte la acción: perder una fila de bitácora es preferible a dejar
- * a medias un cambio de rol o una sanción.
+ * a medias un cambio de rol o una sanción. Si se pasa la transacción, la acción
+ * y la entrada de bitácora se guardan juntas.
  */
 
 export type ActorDeAuditoria =
@@ -129,7 +131,7 @@ export async function registrarAuditoria(entrada: {
   detalle?: Record<string, unknown>;
   /** false: no guardar la IP. Lo usa el actor anónimo, cuya IP nunca se guarda en claro. */
   guardarIp?: boolean;
-}): Promise<void> {
+}, transaccion?: Pick<PoolClient, "query">): Promise<void> {
   try {
     let ip: string | null = null;
     if (entrada.guardarIp !== false) {
@@ -140,7 +142,7 @@ export async function registrarAuditoria(entrada: {
       }
     }
 
-    await pool.query(
+    await (transaccion ?? pool).query(
       `INSERT INTO audit_log (actor_tipo, actor_id, accion, objetivo_tipo, objetivo_id, detalle, ip)
        VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7)`,
       [
@@ -154,6 +156,7 @@ export async function registrarAuditoria(entrada: {
       ]
     );
   } catch (error) {
+    if (transaccion) throw error;
     console.error(`No se pudo registrar en audit_log (${entrada.accion}):`, error);
   }
 }

@@ -21,13 +21,12 @@ export const ALTO_DEL_BANNER_PREDETERMINADO = 1000;
 
 type Familia = { claro: string; medio: string; linea: string; punto: string; fuerte: string };
 
-// Valores de app/globals.css (@theme): el SVG lo pinta sharp, que no conoce las variables CSS.
-// Si cambia la paleta, cambiar aquí también.
+// Tonos de la paleta del sistema con menos brillo para los banners.
 const FAMILIAS = {
-  success: { claro: "#e4f4ec", medio: "#c1e4d3", linea: "#a1d5bc", punto: "#4aa37e", fuerte: "#0e7a55" },
-  brand: { claro: "#eaf0fa", medio: "#c1d7fb", linea: "#9fbff4", punto: "#4b77c8", fuerte: "#2e5aac" },
-  warning: { claro: "#fefce8", medio: "#fef08a", linea: "#fde047", punto: "#ca8a04", fuerte: "#a16207" },
-  system: { claro: "#fbfaf8", medio: "#e9e6e1", linea: "#d8d4cd", punto: "#686c77", fuerte: "#43464f" },
+  success: { claro: "#dbeae3", medio: "#b3d4c4", linea: "#97c8b1", punto: "#479c79", fuerte: "#0e7652" },
+  brand: { claro: "#e1e6f0", medio: "#b3c8e9", linea: "#95b4e5", punto: "#4872c0", fuerte: "#2d57a7" },
+  warning: { claro: "#f4f2df", medio: "#ecdf80", linea: "#eed343", punto: "#c28404", fuerte: "#9c5f07" },
+  system: { claro: "#f1f0ee", medio: "#d9d6d1", linea: "#cbc7c1", punto: "#646872", fuerte: "#41444d" },
 } satisfies Record<string, Familia>;
 
 // Color por temática (claves de claveDeTematica): verde naturaleza, ámbar seguridad, comida, arte y

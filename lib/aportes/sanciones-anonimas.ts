@@ -112,14 +112,14 @@ export async function marcarInapropiado(
       );
       bloqueoId = rows[0].id;
     }
-    await client.query("COMMIT");
-
     await registrarAuditoria({
       actor: { tipo: "usuario", id: usuarioId },
       accion: "aporte.inapropiado",
       objetivo: { tipo: "aporte", id: aporteId },
       detalle: { campanaId: aporte.campaign_id },
-    });
+    }, client);
+    await client.query("COMMIT");
+
     if (bloqueoId !== null) {
       await registrarAuditoria({
         actor: { tipo: "usuario", id: usuarioId },

@@ -1,5 +1,7 @@
 type Decision = "aceptado" | "rechazado";
 
+export const RUTA_DE_AMONESTACIONES = "/revisiones/amonestaciones";
+
 export const BANDEJAS_DE_REVISION = {
   todos: { titulo: "Todos los aportes", pendientes: true, decisiones: ["aceptado", "rechazado"], vacio: "Aún no tienes aportes en tus campañas de revisión." },
   "por-revisar": { titulo: "Aportes por revisar", pendientes: true, decisiones: [], vacio: "No tienes aportes por revisar." },

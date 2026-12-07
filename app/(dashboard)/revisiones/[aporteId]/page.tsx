@@ -37,7 +37,7 @@ import type { CalificacionDeAporte } from "@/lib/aportes/calificacion";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
-import { esBandejaDeRevision, rutaDeBandejaDeRevision } from "@/lib/revisiones/bandejas";
+import { RUTA_DE_AMONESTACIONES, esBandejaDeRevision, rutaDeBandejaDeRevision } from "@/lib/revisiones/bandejas";
 
 const STATUS_LABELS: Record<string, string> = {
   pendiente: "Sin revisar",
@@ -51,6 +51,7 @@ export default function RevisionAportePage() {
   const router = useRouter();
   const desdeMisAportes = usePathname().startsWith("/mis-aportes");
   const bandeja = useSearchParams().get("bandeja");
+  const desdeAmonestaciones = !desdeMisAportes && bandeja === "amonestaciones";
   const volverABandeja = !desdeMisAportes && esBandejaDeRevision(bandeja) ? rutaDeBandejaDeRevision(bandeja) : null;
   const [item, setItem] = useState<Contribution | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -117,7 +118,7 @@ export default function RevisionAportePage() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error ?? "No se pudo guardar la decisión");
-      router.push(volverABandeja ?? `/revisiones/campanas/${item.campaignId}`);
+      router.push(desdeAmonestaciones ? RUTA_DE_AMONESTACIONES : volverABandeja ?? `/revisiones/campanas/${item.campaignId}`);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo guardar la decisión");
@@ -181,6 +182,10 @@ export default function RevisionAportePage() {
       {desdeMisAportes ? (
         <Link href="/mis-aportes" className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
           ← Volver a mis aportes
+        </Link>
+      ) : desdeAmonestaciones ? (
+        <Link href={RUTA_DE_AMONESTACIONES} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
+          ← Volver a Amonestaciones
         </Link>
       ) : volverABandeja ? (
         <Link href={volverABandeja} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
