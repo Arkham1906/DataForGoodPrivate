@@ -315,7 +315,7 @@ DataForGood conecta organizaciones con personas que aportan información en camp
 | Validación | A mano (`lib/validation.ts`, regex, `Set` de valores permitidos). No hay Zod |
 | Archivos | MinIO con el SDK `minio` (`lib/minio.ts`). El archivo pasa por el servidor (`putObject`), no hay URLs firmadas |
 | Otros | `bcryptjs` (contraseñas), `nodemailer` + Gmail (`lib/correo.ts`: códigos de verificación y de recuperación), `google-auth-library` (OAuth), `archiver` (ZIP de datos abiertos), `sharp` (valida y limpia las fotos de los aportes), `pdf-lib` y `jszip` (quitan metadatos de PDF y .docx), `qrcode` (QR del enlace público) |
-| Infraestructura | Docker Compose con `postgres:16-alpine`, `quay.io/minio/minio` (solo la copia en caché: ya no se puede descargar), `minio-init` (usuario limitado) y la app (Dockerfile multi-stage, `node:24-alpine`). Secretos en `.env` (la plantilla `.env.example` se borró el 2026-12-04 en `8ce42ce` de Andrey, a propósito; `docker-compose.yml` y `docs/README.md` todavía la nombran); Postgres y MinIO sin puertos publicados |
+| Infraestructura | Docker Compose con `postgres:16-alpine`, `pgsty/silo` (S3 compatible, fork AGPL), `minio-init` (usuario limitado) y la app (Dockerfile multi-stage, `node:24-alpine`). Secretos en `.env` (la plantilla `.env.example` se borró el 2026-12-04 en `8ce42ce` de Andrey, a propósito; `docker-compose.yml` y `docs/README.md` todavía la nombran); Postgres y MinIO sin puertos publicados |
 
 ## Qué leer según la tarea
 

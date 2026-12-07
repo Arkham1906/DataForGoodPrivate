@@ -30,9 +30,8 @@ El servidor no construye la imagen: recibe una carpeta `despliegue/dataforgood-<
 Primera vez, en una carpeta propia del servidor (p. ej. `~/dataforgood/`) con los archivos del paquete:
 
 ```bash
-# 1. Cargar las imágenes (la de MinIO ya no se puede descargar de internet)
+# 1. Cargar la imagen de la app (MinIO/Silo se descarga con `docker compose pull` o en el primer `up`)
 docker load -i dataforgood-app-<commit>.tar
-docker load -i minio.tar            # solo si `docker image ls | grep minio` no muestra quay.io/minio/minio
 
 # 2. Configuración: copiar la plantilla y cambiar TODOS los valores
 cp .env.example .env
@@ -66,7 +65,7 @@ Las credenciales viejas estaban escritas en `docker-compose.yml` y quedaron en e
    - **Credenciales:** el root sí toma las credenciales nuevas de `.env` al reiniciar. Los datos se conservan si el volumen es el mismo.
    - **Carpeta de datos:** si los datos estaban en una carpeta del host, define `MINIO_DATA=/ruta/a/esa/carpeta` en `.env`; si no, se crea un volumen nuevo y vacío.
    - **Nombres de contenedor:** los contenedores ya no tienen nombre fijo (`postgres_local`, `minio`, `app`). Usa `docker compose exec <servicio>`.
-3. **Imagen de MinIO.** MinIO dejó de publicar imágenes: `quay.io/minio/minio` y `minio/minio` ya no se pueden descargar. Solo funciona si la imagen ya está en la máquina (`docker image ls | grep minio`). No borres esa imagen del servidor.
+3. **Imagen de MinIO.** El stack usa `pgsty/silo` (fork AGPL compatible con S3). No uses `quay.io/minio/aistor/minio`: exige licencia y bloquea operaciones S3 sin ella.
 4. **Levantar:** `docker compose up -d --build`, y comprobar con `docker compose ps` que `minio-init` terminó con `Exited (0)`.
 
 ## Verificación

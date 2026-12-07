@@ -108,7 +108,7 @@ Actualización en vivo: todas las pantallas usan `components/layout/Actualizacio
 
 Críticos resueltos el 2026-09-25: puertos, credenciales en el compose, usuario limitado de MinIO, volumen de Windows y límite de intentos de `/root`. Siguen pendientes:
 
-- **Imagen de MinIO:** ya no se puede descargar (MinIO dejó de publicar en `quay.io/minio/*` y en Docker Hub); solo sirve la que está en caché (`RELEASE.2025-09-07T16-13-09Z`), y no recibe parches. Hay que decidir el reemplazo (compilar desde el código fuente o migrar a otro almacenamiento compatible con S3).
+- **Imagen de MinIO:** `pgsty/silo:latest` en `docker-compose.yml` (fork AGPL). No usar `quay.io/minio/aistor/minio` en local ni en producción sin licencia AIStor.
 - ~~La app publica `APP_PORT` en todas las interfaces~~: desde el 2026-11-20 solo en `127.0.0.1`. Si el proxy pasa a otra máquina o a un contenedor (ahí 127.0.0.1 es el del contenedor), cambiar `APP_HOST` a la IP interna o a la del puente de Docker; nunca `0.0.0.0`.
 - Sin `/api/health` y sin respaldos (`pg_dump` + copia del volumen de MinIO).
 
