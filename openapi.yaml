@@ -1881,6 +1881,8 @@ paths:
         rechazado) mientras la campaña no esté `finalizada`; antes, solo en revisión y con la campaña activa.
         Borra el archivo de MinIO y recalcula los contadores; borrar uno aceptado queda en la bitácora
         (`aporte.eliminar_aceptado`). La EXP que ya dio se conserva. `GET` devuelve `puedeEliminar` a quien aportó.
+        Desde el 2026-12-06 cada borrado deja un registro en `aportes_eliminados` (quién, campaña, tipo, estado,
+        fechas y resumen; sin el archivo) que solo ve el SuperUsuario en `/aportes?etapa=eliminados`.
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "409":
