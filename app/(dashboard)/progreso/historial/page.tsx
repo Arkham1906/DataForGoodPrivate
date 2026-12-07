@@ -138,7 +138,7 @@ export default async function HistorialDeExpPage() {
             </span>
             <h2 className="text-[15px] font-bold text-system-900">{T.vacioTitulo}</h2>
             <p className="max-w-sm text-[13.5px] text-system-600">{T.vacioTexto}</p>
-            <ButtonLink href="/explorar" variant="primary">{T.vacioCta}</ButtonLink>
+            <ButtonLink href="/campanas" variant="primary">{T.vacioCta}</ButtonLink>
           </div>
         </Card>
       )}
