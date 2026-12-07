@@ -82,9 +82,8 @@ export default function SidebarNav({
       : []),
   ];
 
-  const activo = pathname.startsWith("/progreso")
-    ? "/inicio"
-    : (opciones.find((o) => pathname.startsWith(o.href))?.href ?? null);
+  // /progreso tiene su propia opción desde b30fa597 (Andrey, 2026-12-06); antes se marcaba "Inicio".
+  const activo = opciones.find((o) => pathname.startsWith(o.href))?.href ?? null;
   const { navRef, visual, indicador, alElegir } = useIndicadorDeMenu(activo);
 
   return (

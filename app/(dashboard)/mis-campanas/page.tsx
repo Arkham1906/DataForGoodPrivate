@@ -555,7 +555,9 @@ export default function MisCampanasPage() {
                     </Tag>
                   </span>
                 </div>
-                <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col justify-center" : "min-h-0 min-w-0 md:col-start-2 md:row-start-2 md:translate-y-10 md:max-h-full md:overflow-hidden md:border-l md:border-system-100 md:pl-4"}>
+                {/* En lista, margen y no translate-y (2026-12-07): el desplazamiento no contaba en el alto y el aviso
+                    de pausa por la supervisión (y la línea de la izquierda) se salían de la tarjeta. */}
+                <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col justify-center" : "min-h-0 min-w-0 md:col-start-2 md:row-start-2 md:mt-3 md:max-h-full md:overflow-hidden md:border-l md:border-system-100 md:pl-4"}>
                 {campaign.status === "rechazada" ? (
                   // Por qué se rechazó (2026-10-22, a pedido del usuario; antes solo en la notificación).
                   // Ocupa el lugar de fechas, barra y números con la misma altura (65 px + margen = los
