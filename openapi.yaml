@@ -1801,6 +1801,9 @@ paths:
     get:
       tags: [Aportes]
       summary: Detalle de aporte
+      description: |
+        `canReview` dice si la sesión puede revisarlo. A quien aportó también `puedeEditar`, `puedeEliminar`
+        (la campaña no ha finalizado; desde el 2026-12-06), `reporteBloqueaEdicion` y lo necesario para editarlo.
       responses:
         "200":
           description: Aporte
@@ -1872,11 +1875,17 @@ paths:
         "409": { description: Aporte ya decidido }
     delete:
       tags: [Aportes]
-      summary: Eliminar mi aporte en revisión
-      description: Solo quien aportó puede eliminarlo mientras siga en revisión y la campaña esté activa (400 en otro estado). Borra el archivo de MinIO y recalcula los contadores.
+      summary: Eliminar mi aporte
+      description: |
+        Solo quien aportó. **Desde `bb9c391` (Gerard, 2026-12-06):** en cualquier estado (pendiente, aceptado o
+        rechazado) mientras la campaña no esté `finalizada`; antes, solo en revisión y con la campaña activa.
+        Borra el archivo de MinIO y recalcula los contadores; borrar uno aceptado queda en la bitácora
+        (`aporte.eliminar_aceptado`). La EXP que ya dio se conserva. `GET` devuelve `puedeEliminar` a quien aportó.
       responses:
         "200": { $ref: "#/components/responses/Message" }
-        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: La campaña ya finalizó
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
