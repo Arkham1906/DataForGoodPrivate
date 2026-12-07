@@ -731,6 +731,34 @@ paths:
         "403": { $ref: "#/components/responses/Forbidden" }
 
   # ---------------------------------------------------------------- Campañas
+  /api/explorar/campanas:
+    get:
+      tags: [Campañas]
+      summary: Buscar campañas activas por nombre (público)
+      description: |
+        (2026-12-06) Buscador de la portada, /explorar y /explorar/tematica/{slug}. Campañas activas cuyo
+        nombre contiene `q`, sin importar acentos, mayúsculas ni espacios de más; las más recientes primero.
+        Sin `q`, lista vacía. Antes de buscar activa las programadas cuya hora llegó y finaliza las vencidas.
+      security: []
+      parameters:
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Parte del nombre }
+        - { name: tematica, in: query, schema: { type: string }, description: Solo campañas de esta temática }
+        - { name: estado, in: query, schema: { type: string }, description: "Nombre de un estado de la República; también salen las de todo el país. Otro valor se ignora" }
+      responses:
+        "200":
+          description: Campañas que coinciden (forma `CampanaPublica` de lib/campanas/publicas.ts)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { type: object } }
+        "503":
+          description: No se pudo consultar la base de datos
+          content:
+            application/json:
+              schema: { type: object, properties: { error: { type: string } } }
+
   /api/campanas:
     get:
       tags: [Campañas]
@@ -1053,6 +1081,8 @@ paths:
         aprueba, se publica como dato abierto CC BY 4.0 sin nombre ni correo). POST /api/aportes
         lo exige. Campaña activa o pausada; no su creador ni alguien baneado. Repetirla no cambia
         nada. Bitácora `campana.inscribirse`. Sin el rol de aportador (2026-11-22, lo quita el SuperUsuario), 403.
+        Desde el 2026-12-06 `data` trae `{ inscrito: true, interesSugerido }`: el nombre de la temática de la
+        campaña si no está en los intereses de la persona, existe en el catálogo y aún tiene lugar; si no, null.
       requestBody:
         required: true
         content:
@@ -1069,6 +1099,39 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+    patch:
+      tags: [Campañas]
+      summary: Agregar la temática de la campaña a mis intereses
+      description: |
+        (2026-12-06) Después de inscribirse, agrega a los intereses de la persona la temática de esa
+        campaña y ninguna otra. Si ya la tenía, responde igual. 403 si no está inscrita; 409 si la
+        temática de la campaña cambió, ya no está en el catálogo o llegó al máximo de intereses.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tematica]
+              properties:
+                tematica: { type: string, description: "La que devolvió `interesSugerido`" }
+      responses:
+        "200":
+          description: Temática agregada (o ya estaba)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, properties: { agregada: { type: boolean, enum: [true] } } }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "409":
+          description: La temática cambió, ya no existe o no caben más intereses
+          content:
+            application/json:
+              schema: { type: object, properties: { error: { type: string } } }
 
   /api/campanas/{id}/guardar:
     parameters:
