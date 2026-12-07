@@ -161,6 +161,12 @@ function Reportado({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion }) {
   );
 }
 
+/** Reportes pendientes del caso que se deciden aquí: los que esperan un reporte de supervisor (`enTicket`) no, porque se
+ * resuelven en «Reportes y apelaciones» y ya cuentan ahí (2026-12-06); así la marca cuadra con la pestaña Reportes. */
+function porAtender(g: GrupoParaLista): number {
+  return g.enTicket ? 0 : g.reportes.filter((r) => r.estado === "pendiente").length;
+}
+
 export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLista[]; zona: ZonaDeModeracion }) {
   const rutas = rutasDeModeracion(zona);
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
@@ -192,7 +198,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
                   <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-system-500">
                     {g.tipo === "campana" ? "Campaña" : `Aporte en ${g.campana.nombre}`}
                   </span>
-                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{titulo(g)}{zona === "supervision" && <MarcaDePendientes cantidad={g.reportes.filter((r) => r.estado === "pendiente").length} className="ml-2 align-middle" />}</span>
+                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{titulo(g)}<MarcaDePendientes cantidad={porAtender(g)} className="ml-2 align-middle" /></span>
                   <span className="mt-1 block text-[12px] text-system-600">
                     {rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"}
                   </span>
@@ -255,7 +261,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               ]}
               lateral={
                 <>
-                  {zona === "supervision" && <MarcaDePendientes cantidad={g.reportes.filter((r) => r.estado === "pendiente").length} />}
+                  <MarcaDePendientes cantidad={porAtender(g)} />
                   <Motivos g={g} />
                   <Link
                     href={

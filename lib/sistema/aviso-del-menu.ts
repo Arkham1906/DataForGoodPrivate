@@ -1,22 +1,20 @@
 // Pendientes del SuperUsuario para el recuadro azul del menú lateral del panel y el número del botón "Pendientes" de la barra superior.
-// Desde el 2026-11-24 (a pedido del usuario) salen de lib/pendientes/del-panel.ts, la misma fuente de la pantalla
-// /sistema/pendientes.
-// Desde el 2026-12-01 (a pedido del usuario: "solo deja las urgentes de cada tipo") el recuadro solo cuenta los urgentes,
-// un renglón por sección con su número ("Urgente Tickets: 2", "Urgente Supervisión: 1"), en el orden de
-// SECCIONES_DEL_PANEL; cada renglón lleva a su sección de /sistema/pendientes. Las secciones sin urgentes no salen. Al
-// final, "Ver todos (N)" con el total de pendientes (urgentes o no). Sin ninguno urgente, solo el total y "Ver todos".
-// Historia: del 2026-11-24 al 2026-12-01, los 3 pendientes más urgentes uno por uno (avisoConPendientes, ya borrada);
-// del 2026-11-10 al 2026-11-24, un renglón por tipo de pendiente ("3 campañas por supervisar"); antes, la frase fija de
-// FRASE_DEL_PANEL, que sigue saliendo sin pendientes.
+// Salen de lib/pendientes/del-panel.ts, la misma fuente de la pantalla /sistema/pendientes (2026-11-24).
+// Desde el 2026-12-06 (a pedido del usuario: "ya muestra muchas veces que está pendiente"), el recuadro tiene el estilo
+// del de la zona de usuario (components/layout/SidebarNav): un renglón por sección con pendientes, «N pendientes en
+// moderación», que lleva a su sección de /sistema/pendientes, o «Sin pendientes». Sin las etiquetas rojas «Urgente»: el
+// rojo queda en los números del menú y, el mismo día, en las marcas de lo pendiente dentro de cada sección (`tareas`).
+// Historia: del 2026-12-01 al 2026-12-06, solo los urgentes por sección («Urgente Tickets: 2») y «Ver todos (N)»; del
+// 2026-11-24 al 2026-12-01, los 3 pendientes más urgentes uno por uno; del 2026-11-10 al 2026-11-24, un renglón por tipo
+// de pendiente; antes, una frase fija.
 
-import type { AvisoDelMenu } from "@/components/layout/AvisoDelMenu";
 import { pendientesDelPanel } from "@/lib/pendientes/del-panel";
-import { SECCIONES_DEL_PANEL, plural, type Pendiente } from "@/lib/pendientes/tipos";
+import { SECCIONES_DEL_PANEL, type Pendiente } from "@/lib/pendientes/tipos";
+import type { ResumenDePendientes } from "@/lib/usuarios/aviso-del-menu";
 
-const FRASE_DEL_PANEL: AvisoDelMenu = {
-  texto: "Revisa con criterio: cada validación sostiene la calidad de los datos.",
-  cierre: "Gracias por moderar",
-};
+export type CategoriaDelPanel = { clave: string; titulo: string; cantidad: number };
+/** Cada pendiente (clave, sección, enlace y cuántas cosas abarca): las marcas rojas dentro del panel (2026-12-06). */
+export type TareasDelPanel = ResumenDePendientes["tareas"];
 
 /** Nombre corto de cada sección para el recuadro (el largo está en SECCIONES_DEL_PANEL). */
 const NOMBRE_EN_EL_MENU: Record<string, string> = {
@@ -26,33 +24,30 @@ const NOMBRE_EN_EL_MENU: Record<string, string> = {
   catalogo: "Temáticas y organizaciones",
 };
 
-/** El recuadro: los urgentes por sección y "Ver todos (N)". Sin pendientes, la frase de siempre. */
-export function avisoConUrgentesPorSeccion(pendientes: Pendiente[]): AvisoDelMenu {
-  const total = pendientes.length;
-  if (total === 0) return FRASE_DEL_PANEL;
-  const renglones = SECCIONES_DEL_PANEL.flatMap((s) => {
-    const urgentes = pendientes.filter((p) => p.seccion === s.clave && p.urgencia === "urgente").length;
-    return urgentes > 0
-      ? [{ texto: `${NOMBRE_EN_EL_MENU[s.clave] ?? s.titulo}: ${urgentes}`, href: `/sistema/pendientes#pendientes-${s.clave}`, urgencia: "urgente" as const }]
-      : [];
-  });
-  return {
-    texto:
-      renglones.length > 0
-        ? `${plural(total, "pendiente", "pendientes")} del panel. Urgentes:`
-        : `${plural(total, "pendiente", "pendientes")} del panel, ninguno urgente.`,
-    renglones,
-    enlace: { href: "/sistema/pendientes", etiqueta: `Ver todos (${total})` },
-  };
+/** Las secciones con al menos un pendiente, en el orden de SECCIONES_DEL_PANEL. */
+export function categoriasDelPanel(pendientes: Pendiente[]): CategoriaDelPanel[] {
+  return SECCIONES_DEL_PANEL.map((s) => ({
+    clave: s.clave,
+    titulo: NOMBRE_EN_EL_MENU[s.clave] ?? s.titulo,
+    cantidad: pendientes.filter((p) => p.seccion === s.clave).length,
+  })).filter(({ cantidad }) => cantidad > 0);
 }
 
-/** Nunca lanza: si algo falla, la frase de siempre y 0. */
-export async function avisoDelMenuParaRoot(): Promise<{ aviso: AvisoDelMenu; pendientes: number }> {
+/**
+ * Nunca lanza: si algo falla, sin categorías, sin tareas y 0. `tareas` alimenta ProveedorDePendientes en el layout del
+ * panel: el número de cada opción del menú y las marcas rojas de pestañas, tarjetas y renglones salen de ahí, así que
+ * siempre cuadran con /sistema/pendientes.
+ */
+export async function pendientesDelMenuParaRoot(): Promise<{ categorias: CategoriaDelPanel[]; tareas: TareasDelPanel; total: number }> {
   try {
     const pendientes = await pendientesDelPanel();
-    return { aviso: avisoConUrgentesPorSeccion(pendientes), pendientes: pendientes.length };
+    return {
+      categorias: categoriasDelPanel(pendientes),
+      tareas: pendientes.map(({ clave, seccion, href, cantidad }) => ({ clave, seccion, href, cantidad })),
+      total: pendientes.length,
+    };
   } catch (error) {
-    console.error("No se pudo armar el aviso del menú del panel", error);
-    return { aviso: FRASE_DEL_PANEL, pendientes: 0 };
+    console.error("No se pudieron contar los pendientes del menú del panel", error);
+    return { categorias: [], tareas: [], total: 0 };
   }
 }

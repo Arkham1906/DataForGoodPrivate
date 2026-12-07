@@ -258,6 +258,14 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
       destino === "autoria" ? [usuarioId] : [usuarioId, NOMBRE_ANONIMO]
     );
     aportesConservados = conservados.rowCount ?? 0;
+    // El registro de los que borró él mismo (aportes_eliminados, 2026-12-06) sigue la misma regla: sin su autoría,
+    // ni su nombre ni lo que escribió.
+    if (destino !== "autoria") {
+      await client.query(
+        `UPDATE aportes_eliminados SET participante = $2, resumen = NULL WHERE usuario_id = $1`,
+        [usuarioId, NOMBRE_ANONIMO]
+      );
+    }
 
     await client.query(`DELETE FROM notificaciones WHERE usuario_id = $1`, [usuarioId]);
     await client.query(`DELETE FROM push_suscripciones WHERE usuario_id = $1`, [usuarioId]);

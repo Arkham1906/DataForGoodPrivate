@@ -351,13 +351,152 @@ export async function contarPorEtapa(f: FiltrosDeAportes): Promise<Record<Filtro
   }
 }
 
-/** Campañas que han recibido al menos un aporte, para el filtro. */
+/* ── Aportes eliminados (2026-12-06) ─────────────────────────────────────── */
+
+/** Un aporte que borró quien lo envió, tal como quedó en aportes_eliminados (lib/db-schema.ts). */
+export type AporteEliminado = {
+  id: string;
+  /** El id que tenía el aporte. */
+  aporteId: string;
+  participante: string;
+  /** Para "Ver ficha"; null si la cuenta ya no existe. */
+  usuarioId: string | null;
+  campanaId: string | null;
+  campana: string;
+  tipo: string;
+  /** Estado que tenía al borrarlo. */
+  etapa: { texto: string; tono: "default" | "ok" | "warn" | "danger" };
+  resumen: string | null;
+  conArchivo: boolean;
+  /** "YYYY-MM-DDTHH:MI" en hora de Tepic. */
+  enviadoEn: string;
+  eliminadoEn: string;
+};
+
+/**
+ * Los mismos filtros de la bandeja sobre aportes_eliminados (`e`, con la campaña en `c` por LEFT JOIN): búsqueda por
+ * participante o campaña, campaña, tipo, temática y día de envío. Solo borra quien tiene cuenta: «sin cuenta» no
+ * encuentra ninguno.
+ */
+function filtrosDeEliminados(f: FiltrosDeAportes): { condiciones: string[]; valores: unknown[] } {
+  const condiciones: string[] = [];
+  const valores: unknown[] = [];
+  if (f.campanaId && /^\d{1,9}$/.test(f.campanaId)) {
+    valores.push(Number(f.campanaId));
+    condiciones.push(`e.campana_id = $${valores.length}`);
+  }
+  const q = f.q?.trim();
+  if (q) {
+    valores.push(`%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%`);
+    const p = `$${valores.length}`;
+    condiciones.push(`(e.participante ILIKE ${p} OR e.campana_nombre ILIKE ${p})`);
+  }
+  const tipo = esTipo(f.tipo);
+  if (tipo) {
+    valores.push(tipo);
+    condiciones.push(`e.tipo = $${valores.length}`);
+  }
+  const tematica = f.tematica?.trim();
+  if (tematica) {
+    valores.push(tematica.slice(0, 120));
+    condiciones.push(`c.tematica = $${valores.length}`);
+  }
+  if (f.origen === "anonimo") condiciones.push(`false`);
+  let desde = fechaDelFiltro(f.desde);
+  let hasta = fechaDelFiltro(f.hasta);
+  if (desde && hasta && desde > hasta) [desde, hasta] = [hasta, desde];
+  const diaDeEnvio = `(e.enviado_en AT TIME ZONE 'America/Mazatlan')::date`;
+  if (desde) {
+    valores.push(desde);
+    condiciones.push(`${diaDeEnvio} >= $${valores.length}::date`);
+  }
+  if (hasta) {
+    valores.push(hasta);
+    condiciones.push(`${diaDeEnvio} <= $${valores.length}::date`);
+  }
+  return { condiciones, valores };
+}
+
+const DESDE_ELIMINADOS = `FROM aportes_eliminados e LEFT JOIN campanas c ON c.id = e.campana_id`;
+
+/** Los aportes borrados por quien los envió, del más reciente al más viejo, de POR_PAGINA en POR_PAGINA. */
+export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ eliminados: AporteEliminado[]; total: number }> {
+  await exigirRoot();
+  const { condiciones, valores } = filtrosDeEliminados(f);
+  const pagina = Math.max(1, f.pagina ?? 1);
+  try {
+    const [filas, total] = await Promise.all([
+      pool.query<{
+        id: number;
+        aporte_id: number;
+        participante: string;
+        usuario_id: number | null;
+        campana_id: number | null;
+        campana_nombre: string;
+        tipo: string;
+        estado: string;
+        resumen: string | null;
+        con_archivo: boolean;
+        enviado_en: string;
+        eliminado_en: string;
+      }>(
+        `SELECT e.id, e.aporte_id, e.participante, e.usuario_id, e.campana_id, e.campana_nombre, e.tipo, e.estado,
+                e.resumen, e.con_archivo,
+                to_char(e.enviado_en AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS enviado_en,
+                to_char(e.eliminado_en AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS eliminado_en
+         ${DESDE_ELIMINADOS} ${donde(condiciones)}
+         ORDER BY e.eliminado_en DESC, e.id DESC
+         LIMIT ${POR_PAGINA} OFFSET ${(pagina - 1) * POR_PAGINA}`,
+        valores,
+      ),
+      pool.query<{ n: string }>(`SELECT COUNT(*) AS n ${DESDE_ELIMINADOS} ${donde(condiciones)}`, valores),
+    ]);
+    return {
+      total: Number(total.rows[0]?.n ?? 0),
+      eliminados: filas.rows.map((r) => {
+        const tipo = esTipo(r.tipo);
+        return {
+          id: String(r.id),
+          aporteId: String(r.aporte_id),
+          participante: r.participante,
+          usuarioId: r.usuario_id != null ? String(r.usuario_id) : null,
+          campanaId: r.campana_id != null ? String(r.campana_id) : null,
+          campana: r.campana_nombre,
+          tipo: tipo ? NOMBRE_DE_TIPO[tipo] : r.tipo,
+          etapa: ETIQUETA_DE_ETAPA[r.estado as Etapa] ?? { texto: r.estado, tono: "default" as const },
+          resumen: r.resumen?.trim() || null,
+          conArchivo: r.con_archivo,
+          enviadoEn: r.enviado_en,
+          eliminadoEn: r.eliminado_en,
+        };
+      }),
+    };
+  } catch (error) {
+    console.error("Error listando aportes eliminados", error);
+    return { eliminados: [], total: 0 };
+  }
+}
+
+/** Cuántos aportes eliminados hay con los filtros actuales (número de la pestaña «Eliminados»). */
+export async function contarAportesEliminados(f: FiltrosDeAportes): Promise<number> {
+  await exigirRoot();
+  const { condiciones, valores } = filtrosDeEliminados(f);
+  try {
+    const { rows } = await pool.query<{ n: string }>(`SELECT COUNT(*) AS n ${DESDE_ELIMINADOS} ${donde(condiciones)}`, valores);
+    return Number(rows[0]?.n ?? 0);
+  } catch {
+    return 0;
+  }
+}
+
+/** Campañas que han recibido al menos un aporte (o tienen alguno eliminado, 2026-12-06), para el filtro. */
 export async function listarCampanasConAportes(): Promise<{ id: string; nombre: string }[]> {
   await exigirRoot();
   try {
     const { rows } = await pool.query<{ id: number; name: string }>(
       `SELECT c.id, c.name FROM campanas c
        WHERE EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = c.id)
+          OR EXISTS (SELECT 1 FROM aportes_eliminados e WHERE e.campana_id = c.id)
        ORDER BY c.name`,
     );
     return rows.map((r) => ({ id: String(r.id), nombre: r.name }));
@@ -373,7 +512,8 @@ export async function listarTematicasConAportes(): Promise<string[]> {
     const { rows } = await pool.query<{ tematica: string }>(
       `SELECT DISTINCT c.tematica FROM campanas c
        WHERE c.tematica IS NOT NULL AND c.tematica <> ''
-         AND EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = c.id)
+         AND (EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = c.id)
+              OR EXISTS (SELECT 1 FROM aportes_eliminados e WHERE e.campana_id = c.id))
        ORDER BY c.tematica`,
     );
     return rows.map((r) => r.tematica);

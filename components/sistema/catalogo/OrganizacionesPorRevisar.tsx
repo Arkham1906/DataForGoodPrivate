@@ -14,6 +14,7 @@ import { useRef } from "react";
 import Button from "@/components/sistema/Button";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import type { ResultadoDeAccion } from "@/lib/catalogos/acciones-de-catalogo";
 import type { ElementoDelPanel } from "@/lib/catalogos/catalogo-de-perfil";
 import {
@@ -99,7 +100,7 @@ export default function OrganizacionesPorRevisar({
         {elementos.map((e) => (
           <Renglon
             key={e.id}
-            titulo={e.nombre}
+            titulo={<>{e.nombre}<MarcaDelUsuario claves={[`organizacion-${e.id}`]} className="ml-2 align-middle" /></>}
             rotulo="En revisión"
             detalles={[
               `Desde el ${fecha.format(new Date(e.creadaEl))}`,

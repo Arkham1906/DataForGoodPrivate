@@ -19,6 +19,7 @@
 import type { Metadata } from "next";
 
 import Tag from "@/components/sistema/Tag";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { Encabezado, formatearNumero } from "@/components/sistema/ui";
@@ -80,7 +81,16 @@ export default async function TematicasPage({ searchParams }: { searchParams: Pr
           {tematicas.map((t) => (
             <Renglon
               key={t.id}
-              titulo={<span className={t.oculta ? "text-system-500 line-through" : undefined}>{t.nombre}</span>}
+              titulo={
+                <>
+                  <span className={t.oculta ? "text-system-500 line-through" : undefined}>{t.nombre}</span>
+                  {/* La suya y las de sus subtemáticas por revisar (2026-12-06): se ve aunque las etiquetas estén plegadas. */}
+                  <MarcaDelUsuario
+                    claves={[`tematica-${t.id}`, ...(etiquetas.get(t.id) ?? []).map((e) => `subtematica-${e.id}`)]}
+                    className="ml-2 align-middle"
+                  />
+                </>
+              }
               rotulo={t.origen === "base" ? "Base" : t.origen === "panel" ? "Creada aquí" : t.aprobada ? "De un usuario" : "Propuesta por un usuario"}
               detalles={[
                 t.origen === "base" ? null : fecha.format(new Date(t.creadaEl)),

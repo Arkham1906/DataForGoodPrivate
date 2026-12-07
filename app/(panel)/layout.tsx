@@ -11,14 +11,9 @@ import RastroDelPanel from "@/components/sistema/RastroDelPanel";
 import Sidebar from "@/components/sistema/Sidebar";
 import Topbar from "@/components/sistema/Topbar";
 import { hasRootSession } from "@/lib/rootSession";
-import { contarReportesPendientes } from "@/lib/reportes/reportes";
-import { contarTematicasPendientes } from "@/lib/tematicas/catalogo";
-import { contarEtiquetasPendientes } from "@/lib/etiquetas/catalogo";
-import { contarApelacionesPendientes } from "@/lib/apelaciones/apelaciones";
-import { contarTicketsPendientes } from "@/lib/tickets/consultas";
-import { contarOrganizacionesPorRevisar } from "@/lib/usuarios/organizaciones";
+import { ProveedorDePendientes } from "@/components/pendientes/PendientesDelUsuario";
 import { tituloDeSeccion } from "@/lib/titulo";
-import { avisoDelMenuParaRoot } from "@/lib/sistema/aviso-del-menu";
+import { pendientesDelMenuParaRoot } from "@/lib/sistema/aviso-del-menu";
 
 export const dynamic = "force-dynamic";
 
@@ -33,21 +28,13 @@ export default async function PanelLayout({ children }: { children: ReactNode })
   if (!sesionValida) {
     redirect("/root");
   }
-  // "Temáticas" cuenta también las etiquetas que propusieron los creadores (2026-10-27): se revisan en la misma pantalla.
-  // Recuadro azul del menú y número del botón "Pendientes" de la barra superior (2026-11-24): lib/pendientes/del-panel.ts, la misma fuente
-  // que /sistema/pendientes.
-  const [{ reportes }, tematicasPendientes, etiquetasPendientes, apelaciones, tickets, organizaciones, { aviso, pendientes }] = await Promise.all([
-    contarReportesPendientes(),
-    contarTematicasPendientes(),
-    contarEtiquetasPendientes(),
-    contarApelacionesPendientes(),
-    contarTicketsPendientes(),
-    contarOrganizacionesPorRevisar(),
-    avisoDelMenuParaRoot(),
-  ]);
-  const tematicas = tematicasPendientes + etiquetasPendientes;
+  // Una sola consulta (lib/pendientes/del-panel.ts, la fuente de /sistema/pendientes) para el número del botón
+  // "Pendientes" de la barra superior (2026-11-24), el recuadro azul del menú (2026-12-06) y, por ProveedorDePendientes,
+  // los números del menú lateral y las marcas rojas dentro de cada sección (2026-12-06; antes cada número tenía su consulta).
+  const { categorias, tareas, total: pendientes } = await pendientesDelMenuParaRoot();
 
   return (
+    <ProveedorDePendientes tareas={tareas}>
     <div className="min-h-screen bg-system-50">
       <ActualizacionEnVivo />
       {/* Rastro de navegación para "Volver" (2026-11-23): regresa a la pantalla de donde se llegó. */}
@@ -56,7 +43,7 @@ export default async function PanelLayout({ children }: { children: ReactNode })
       </Suspense>
       <Topbar identificador={process.env.ROOT_USER_ID ?? "raíz"} pendientes={pendientes} />
       <div className="dashboard-shell flex min-w-0">
-        <Sidebar reportesPendientes={reportes} tematicasPendientes={tematicas} apelacionesPendientes={apelaciones} ticketsPendientes={tickets} organizacionesPendientes={organizaciones} aviso={aviso} />
+        <Sidebar categorias={categorias} />
         <main id="contenido" className="min-w-0 flex-1">
           <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
             {children}
@@ -64,5 +51,6 @@ export default async function PanelLayout({ children }: { children: ReactNode })
         </main>
       </div>
     </div>
+    </ProveedorDePendientes>
   );
 }

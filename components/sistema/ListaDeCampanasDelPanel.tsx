@@ -10,6 +10,7 @@
 import Link from "next/link";
 
 import Tag from "@/components/ui/Tag";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import { BASE_PATH } from "@/lib/base-path";
 import { ETIQUETA_DE_CAMPANA, NOMBRE_DE_TIPO, formatearFechaCampana, type FilaDeCampana } from "@/lib/campanas/sistema-opciones";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
@@ -43,7 +44,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
             <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
           )}
           <div className="min-w-0">
-            <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{c.nombre}</h2>
+            <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{c.nombre}<MarcaDelUsuario ruta={`/supervisar/${c.id}`} className="ml-2 align-middle" /></h2>
             <div className="mt-1 flex flex-wrap gap-1.5">
               <Tag tone={estado.tono}>{estado.texto}</Tag>
             </div>

@@ -8,7 +8,8 @@ import { SECCIONES_DEL_USUARIO, type Pendiente } from "@/lib/pendientes/tipos";
 export type ResumenDePendientes = {
   total: number;
   categorias: { clave: string; titulo: string; cantidad: number }[];
-  tareas: Pick<Pendiente, "clave" | "seccion" | "href">[];
+  /** `cantidad` (opcional, 2026-12-06): cuántas cosas abarca la tarea; la usa el panel del SuperUsuario («reportes»). */
+  tareas: Pick<Pendiente, "clave" | "seccion" | "href" | "cantidad">[];
 };
 
 /** Cuenta los mismos renglones que aparecen en cada categoría de /pendientes. */

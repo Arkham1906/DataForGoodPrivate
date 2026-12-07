@@ -2,14 +2,13 @@
 // (Supervisores y Especialidades pasaron al menú lateral el 2026-12-05) (PESTANAS_USUARIOS de lib/usuarios/dashboard.ts), con el número de tickets y de
 // apelaciones por resolver junto a sus pestañas. Por orden del PM todo lo de sanciones vive aquí, en una sola fila:
 // el mismo día Sanciones fue una opción del menú lateral con Tickets y Apelaciones como sub-pestañas.
-// Server Component: cuenta los pendientes y se los pasa a sistema/subtabs, con las mismas opciones de móvil.
+// Desde el 2026-12-06 el número de «Reportes y apelaciones» sale de los pendientes del panel (ProveedorDePendientes
+// del layout), como el del menú lateral; antes contaba aquí con su propia consulta.
 
 import Subtabs from "@/components/sistema/subtabs";
-import { contarApelacionesPendientes } from "@/lib/apelaciones/apelaciones";
-import { contarTicketsPendientes } from "@/lib/tickets/consultas";
 import { PESTANAS_USUARIOS } from "@/lib/usuarios/dashboard";
 
-export default async function PestanasDeUsuarios({
+export default function PestanasDeUsuarios({
   listaEnMovil = false,
   menuInicialMovil = false,
   volverAlMenuEnMovil = true,
@@ -19,17 +18,14 @@ export default async function PestanasDeUsuarios({
   menuInicialMovil?: boolean;
   volverAlMenuEnMovil?: boolean;
 }) {
-  const [tickets, apelaciones] = await Promise.all([
-    contarTicketsPendientes().catch(() => 0),
-    contarApelacionesPendientes().catch(() => 0),
-  ]);
-  const numeros: Record<string, { numero: number; textoDelNumero: string }> = {
-    "/reportes-y-apelaciones": { numero: tickets + apelaciones, textoDelNumero: "reportes de supervisores y apelaciones por resolver" },
-  };
   return (
     <Subtabs
       etiquetaAria="Secciones de usuarios"
-      pestanas={PESTANAS_USUARIOS.map((p) => ({ ...p, ...numeros[p.href] }))}
+      pestanas={PESTANAS_USUARIOS.map((p) =>
+        p.href === "/reportes-y-apelaciones"
+          ? { ...p, pendientes: { seccion: ["tickets", "moderacion"], excluirClaves: ["reportes"] } }
+          : p,
+      )}
       listaEnMovil={listaEnMovil}
       menuInicialMovil={menuInicialMovil}
       volverAlMenuEnMovil={volverAlMenuEnMovil}

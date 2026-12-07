@@ -16,6 +16,7 @@ import Button from "@/components/sistema/Button";
 import { CajaDeRespuesta, Contexto, Conversacion, Mensaje } from "@/components/sistema/Conversacion";
 import { ListaDeRenglones, RenglonDesplegable } from "@/components/sistema/Renglones";
 import Tag from "@/components/sistema/Tag";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
 import { resolverApelacionDelPanel } from "@/lib/apelaciones/acciones";
 import {
@@ -379,7 +380,7 @@ export default function ListaDeReportesYApelaciones({ casos }: { casos: CasoPara
             abierto={abierto(c)}
             alAlternar={() => alternar(clave(c))}
             idPanel={`caso-${clave(c)}`}
-            titulo={c.pedido}
+            titulo={<>{c.pedido}<MarcaDelUsuario claves={[`ticket-${c.id}`]} className="ml-2 align-middle" /></>}
             rotulo="Reporte de supervisor"
             detalles={[
               c.tipo === "sancion" ? "Sanción" : "Datos abiertos",
@@ -398,7 +399,7 @@ export default function ListaDeReportesYApelaciones({ casos }: { casos: CasoPara
             abierto={abierto(c)}
             alAlternar={() => alternar(clave(c))}
             idPanel={`caso-${clave(c)}`}
-            titulo={`${c.persona.nombre} apela: ${tituloDeDecision(c.decision)}`}
+            titulo={<>{`${c.persona.nombre} apela: ${tituloDeDecision(c.decision)}`}<MarcaDelUsuario claves={[`apelacion-${c.id}`]} className="ml-2 align-middle" /></>}
             rotulo="Apelación"
             detalles={[NOMBRE_DE_DECISION[c.decision.clase], `El ${c.fechaTexto}`]}
             lateral={<Tag tone={TONO[c.estado]}>{NOMBRE_DE_ESTADO[c.estado]}</Tag>}

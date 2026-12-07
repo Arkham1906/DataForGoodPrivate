@@ -461,7 +461,8 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
   }
 }
 
-// DELETE: quien aportó puede eliminarlo hasta que termine la campaña.
+// DELETE: quien aportó puede eliminarlo hasta que termine la campaña. Desde el 2026-12-06 queda un registro en
+// aportes_eliminados (quién, de qué campaña, tipo, estado, fechas y resumen) que solo ve el SuperUsuario en /aportes.
 export async function DELETE(_request: Request, context: { params: Promise<{ id: string }> }) {
   let client: PoolClient | undefined;
 
@@ -507,6 +508,16 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
       return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
     }
 
+    await client.query(
+      `INSERT INTO aportes_eliminados
+         (aporte_id, campana_id, campana_nombre, usuario_id, participante, tipo, estado, resumen, con_archivo, enviado_en)
+       SELECT a.id, a.campaign_id, c.name, a.user_id, a.participant_name, a.file_type, a.status,
+              LEFT(a.description, 90) || CASE WHEN char_length(a.description) > 90 THEN '…' ELSE '' END,
+              a.archivo_id IS NOT NULL, a.submitted_at
+         FROM aportes a JOIN campanas c ON c.id = a.campaign_id
+        WHERE a.id = $1`,
+      [id]
+    );
     await client.query(`DELETE FROM aportes WHERE id = $1`, [id]);
     if (vigente.status === "aceptado") {
       await client.query(

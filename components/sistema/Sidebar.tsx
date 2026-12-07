@@ -7,8 +7,9 @@ import { usePathname } from "next/navigation";
 import { Fragment, type ComponentType, type SVGProps } from "react";
 
 import { claseDeOpcionMarcada, useIndicadorDeMenu } from "@/components/ui/useIndicadorDeMenu";
-import AvisoDelMenu, { type AvisoDelMenu as AvisoDelMenuTipo } from "@/components/layout/AvisoDelMenu";
 import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
+import { useTareasDePendientes } from "@/components/pendientes/PendientesDelUsuario";
+import type { CategoriaDelPanel, TareasDelPanel } from "@/lib/sistema/aviso-del-menu";
 
 import {
   IconoAportes,
@@ -73,37 +74,39 @@ const MENU: Entrada[] = [
   },
 ];
 
+type Tarea = TareasDelPanel[number];
+
 /**
- * reportesPendientes y tematicasPendientes los cuenta el layout de (panel) (contarReportesPendientes,
- * contarTematicasPendientes); cada uno va como número junto a su opción.
+ * Qué pendientes cuenta cada opción del menú (2026-12-06): los mismos de /sistema/pendientes (ProveedorDePendientes del
+ * layout), así que cada número suma las marcas rojas que hay dentro de esa opción. Antes, cada número tenía su consulta
+ * y «Modo supervisor» contaba solo los reportes, no las campañas por supervisar.
  */
+const PENDIENTES_DEL_MENU: Record<string, { cuenta: (t: Tarea) => boolean; texto: string }> = {
+  // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes y apelaciones» (2026-11-28).
+  "/usuarios?movil=menu": {
+    cuenta: (t) => t.seccion === "tickets" || t.clave.startsWith("apelacion-"),
+    texto: "reportes de supervisores y apelaciones por resolver",
+  },
+  "/usuarios/supervisores": { cuenta: (t) => t.clave === "sin-supervisores", texto: "falta asignar un supervisor" },
+  // Campañas por supervisar, datos abiertos por decidir y reportes (la tarea «reportes» cuenta cada reporte).
+  "/supervisar/dashboard": {
+    cuenta: (t) => (t.seccion === "supervision" && t.clave !== "sin-supervisores") || t.clave === "reportes",
+    texto: "campañas, datos abiertos o reportes por atender",
+  },
+  // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
+  "/sistema/tematicas": { cuenta: (t) => t.href === "/sistema/tematicas", texto: "temáticas o subtemáticas por revisar" },
+  "/sistema/organizaciones": { cuenta: (t) => t.clave.startsWith("organizacion-"), texto: "organizaciones por revisar" },
+};
+
 export default function Sidebar({
-  reportesPendientes = 0,
-  tematicasPendientes = 0,
-  apelacionesPendientes = 0,
-  ticketsPendientes = 0,
-  organizacionesPendientes = 0,
-  aviso,
+  categorias,
 }: {
-  reportesPendientes?: number;
-  tematicasPendientes?: number;
-  /** contarApelacionesPendientes() de lib/apelaciones/apelaciones.ts (2026-11-22). */
-  apelacionesPendientes?: number;
-  /** Tickets de supervisores por resolver (2026-11-24, contarTicketsPendientes). */
-  ticketsPendientes?: number;
-  /** Organizaciones que escribieron las personas y esperan revisión (2026-11-29, contarOrganizacionesPorRevisar). */
-  organizacionesPendientes?: number;
-  /** Recuadro azul del pie (2026-11-10): lo arma el layout con avisoDelMenuParaRoot(). */
-  aviso: AvisoDelMenuTipo;
+  /** Recuadro azul del pie: secciones de /sistema/pendientes con algo pendiente (pendientesDelMenuParaRoot()). */
+  categorias: CategoriaDelPanel[];
 }) {
-  const pendientes: Record<string, { numero: number; texto: string }> = {
-    "/supervisar/dashboard": { numero: reportesPendientes, texto: "reportes pendientes" },
-    // Tickets y apelaciones por resolver, en Usuarios, donde está Sanciones (2026-11-28).
-    "/usuarios?movil=menu": { numero: ticketsPendientes + apelacionesPendientes, texto: "reportes de supervisores y apelaciones por resolver" },
-    // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
-    "/sistema/tematicas": { numero: tematicasPendientes, texto: "temáticas o subtemáticas por revisar" },
-    "/sistema/organizaciones": { numero: organizacionesPendientes, texto: "organizaciones por revisar" },
-  };
+  const tareas = useTareasDePendientes();
+  const numeroDe = (href: string) =>
+    tareas.filter((t) => PENDIENTES_DEL_MENU[href]?.cuenta(t)).reduce((total, t) => total + (t.cantidad ?? 1), 0);
   const pathname = usePathname();
   // Gana la ruta más larga que coincide: /usuarios/supervisores/3 es Supervisores, no Usuarios (2026-12-05).
   let activo: string | null = null;
@@ -145,7 +148,7 @@ export default function Sidebar({
               >
                 <Icono className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 {etiqueta}
-                <MarcaDePendientes cantidad={pendientes[href]?.numero} texto={pendientes[href]?.texto} className="ml-auto" />
+                <MarcaDePendientes cantidad={numeroDe(href)} texto={PENDIENTES_DEL_MENU[href]?.texto} className="ml-auto" />
               </Link>
             </Fragment>
           );
@@ -153,8 +156,25 @@ export default function Sidebar({
       </nav>
 
       {/* Nota, no botón: fondo claro y franja lateral para no confundirse con la opción activa del menú. Desde el
-          2026-11-10, los pendientes del panel (lib/sistema/aviso-del-menu.ts); sin pendientes, la frase de siempre. */}
-      <AvisoDelMenu aviso={aviso} className="mt-5" />
+          2026-12-06 con el mismo estilo que el de la zona de usuario (components/layout/SidebarNav): «N pendientes en
+          moderación» por sección, o «Sin pendientes» (lib/sistema/aviso-del-menu.ts). En móvil no se ve. */}
+      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-[13px] font-semibold text-brand-800">
+        {categorias.length > 0 ? (
+          <ul aria-label="Pendientes por categoría" className="space-y-1.5">
+            {categorias.map(({ clave, titulo, cantidad }) => (
+              <li key={clave}>
+                <Link href={`/sistema/pendientes#pendientes-${clave}`} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                  {cantidad} {cantidad === 1 ? "pendiente" : "pendientes"} en {titulo.toLocaleLowerCase("es-MX")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Link href="/sistema/pendientes" aria-current={pathname === "/sistema/pendientes" ? "page" : undefined} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+            Sin pendientes
+          </Link>
+        )}
+      </div>
     </aside>
   );
 }

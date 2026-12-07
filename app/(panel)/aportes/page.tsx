@@ -8,6 +8,8 @@
 // (pestanas.tsx, contarPorEtapa); escriben ?etapa= y reemplazan el select "Estado" de la barra.
 // Solo consulta: origen, etapa y miniaturas de cada aporte, sin la descripción completa.
 // Agrupada por persona (2026-10-08): la lista desplegable está en lista.tsx (cliente).
+// «Eliminados» (2026-12-06, a pedido del usuario): ?etapa=eliminados lista los aportes que borró quien los envió
+// (eliminados.tsx, tabla aportes_eliminados), con los mismos filtros. No cuentan en «Todos»: ya no son aportes.
 // "Volver a la campaña" (2026-11-23) solo si se llegó desde la ficha de una campaña (components/sistema/Volver).
 
 import type { Metadata } from "next";
@@ -18,6 +20,8 @@ import {
   PESTANAS_APORTES,
   POR_PAGINA,
   buscarAportesPorParticipante,
+  contarAportesEliminados,
+  listarAportesEliminados,
   ORIGENES_DE_APORTE,
   campanaTieneRevisor,
   contarPorEtapa,
@@ -28,6 +32,7 @@ import {
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
+import AportesEliminados from "./eliminados";
 import ListaDeAportes from "./lista";
 import PestanasDeEtapa from "./pestanas";
 
@@ -52,6 +57,7 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
   await exigirSesionRoot();
   const sp = await searchParams;
   const etapa = esFiltroDeEtapa(sp.etapa);
+  const verEliminados = sp.etapa === "eliminados";
   const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
   // Todos los filtros menos la etapa: con ellos sale el número de cada pestaña.
   const sinEtapa = {
@@ -64,21 +70,27 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
     hasta: sp.hasta,
   };
 
-  const [{ grupos, totalDeGrupos: total }, campanas, tematicas, cuantos] = await Promise.all([
-    buscarAportesPorParticipante({ ...sinEtapa, etapa, pagina }),
-    listarCampanasConAportes(),
-    listarTematicasConAportes(),
-    contarPorEtapa(sinEtapa),
-  ]);
+  const [{ grupos, totalDeGrupos }, campanas, tematicas, cuantos, cuantosEliminados, { eliminados, total: totalEliminados }] =
+    await Promise.all([
+      verEliminados ? Promise.resolve({ grupos: [], totalDeGrupos: 0 }) : buscarAportesPorParticipante({ ...sinEtapa, etapa, pagina }),
+      listarCampanasConAportes(),
+      listarTematicasConAportes(),
+      contarPorEtapa(sinEtapa),
+      contarAportesEliminados(sinEtapa),
+      verEliminados ? listarAportesEliminados({ ...sinEtapa, pagina }) : Promise.resolve({ eliminados: [], total: 0 }),
+    ]);
+  const total = verEliminados ? totalEliminados : totalDeGrupos;
   const pestanas = [
     { clave: "todos", titulo: "Todos", cantidad: cuantos.todos },
     // "En revisión" junta la primera instancia y la espera del creador (pendiente y espera_final).
     { clave: "pendientes", titulo: "En revisión", cantidad: cuantos.pendientes, punto: "bg-brand-300" },
     { clave: "aceptado", titulo: "Aprobados", cantidad: cuantos.aceptado, punto: "bg-success-500" },
     { clave: "rechazado", titulo: "Rechazados", cantidad: cuantos.rechazado, punto: "bg-error-500" },
+    // Los que borró quien los envió (2026-12-06): solo los ve el SuperUsuario.
+    { clave: "eliminados", titulo: "Eliminados", cantidad: cuantosEliminados, punto: "bg-system-400" },
   ];
-  const elegida = etapa ?? "todos";
-  const nombreDeLaPestana = { todos: "", pendientes: " en revisión", aceptado: " aprobados", rechazado: " rechazados" }[elegida];
+  const elegida = verEliminados ? "eliminados" : etapa ?? "todos";
+  const nombreDeLaPestana = { todos: "", pendientes: " en revisión", aceptado: " aprobados", rechazado: " rechazados", eliminados: " eliminados" }[elegida];
 
   const campana = campanas.find((c) => c.id === sp.campana);
   const conRevisor = campana ? await campanaTieneRevisor(campana.id) : null;
@@ -92,7 +104,8 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
     for (const [k, v] of Object.entries(sp)) {
       if (v && k !== "pagina" && k !== "etapa") params.set(k, v);
     }
-    if (etapa) params.set("etapa", etapa);
+    if (verEliminados) params.set("etapa", "eliminados");
+    else if (etapa) params.set("etapa", etapa);
     if (numero > 1) params.set("pagina", String(numero));
     const qs = params.toString();
     return qs ? `${BASE}?${qs}` : BASE;
@@ -152,7 +165,25 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
       ) : null}
 
       <PestanasDeEtapa pestanas={pestanas} elegida={elegida}>
-        {grupos.length === 0 ? (
+        {verEliminados ? (
+          eliminados.length === 0 ? (
+            <p className="py-7 text-[13px] text-system-600">
+              {cuantosEliminados === 0 && Object.values(sinEtapa).every((v) => !v)
+                ? "Nadie ha eliminado un aporte todavía."
+                : "Ningún aporte eliminado coincide con estos filtros."}
+            </p>
+          ) : (
+            <>
+              <p className="mb-3 text-[12.5px] text-system-600">
+                {formatearNumero(total)} {total === 1 ? "aporte eliminado" : "aportes eliminados"} por quien{" "}
+                {total === 1 ? "lo envió" : "los envió"}, del más reciente al más viejo. Solo tú ves este registro; los
+                archivos ya se borraron.
+              </p>
+              <AportesEliminados eliminados={eliminados} />
+              <Paginacion desde={desde} hasta={hasta} total={total} pagina={pagina} paginas={paginas} href={enlaceDePagina} />
+            </>
+          )
+        ) : grupos.length === 0 ? (
           <p className="py-7 text-[13px] text-system-600">
             {cuantos.todos > 0 && etapa
               ? `No hay aportes${nombreDeLaPestana} con estos filtros.`

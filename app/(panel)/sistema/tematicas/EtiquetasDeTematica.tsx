@@ -12,6 +12,7 @@ import Button from "@/components/sistema/Button";
 import { Input } from "@/components/sistema/Input";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import Tag from "@/components/sistema/Tag";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import EditarOBorrarDelCatalogo from "@/components/sistema/catalogo/EditarOBorrarDelCatalogo";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
 import {
@@ -72,7 +73,7 @@ export default function EtiquetasDeTematica({
             {etiquetas.map((e) => (
               <Renglon
                 key={e.id}
-                titulo={<span className={e.oculta ? "text-system-500 line-through" : undefined}>#{e.nombre}</span>}
+                titulo={<><span className={e.oculta ? "text-system-500 line-through" : undefined}>#{e.nombre}</span><MarcaDelUsuario claves={[`subtematica-${e.id}`]} className="ml-2 align-middle" /></>}
                 rotulo={e.origen === "panel" ? "Creada aquí" : "Propuesta por un usuario"}
                 detalles={[
                   e.origen === "panel" ? null : "En su campaña o su perfil",

@@ -1329,6 +1329,37 @@ export async function ensureAuditLogTable(): Promise<void> {
 }
 
 /**
+ * Registro de los aportes que borró quien los envió (2026-12-06, a pedido del usuario: "debe haber un registro de que
+ * borró el aporte, que solo vea el SuperUsuario en Aportes"). Lo escribe DELETE /api/aportes/[id] en la misma
+ * transacción que el borrado; lo lee la pestaña «Eliminados» de /aportes (lib/aportes/bandeja.ts). Es una foto de lo
+ * que mostraba la bandeja (nombre, campaña, tipo, estado, fecha y los primeros 90 caracteres), sin el archivo, que sí
+ * se borra de MinIO. Si la cuenta se elimina por completo y no conserva su autoría, el nombre queda «Anónimo» y el
+ * resumen se borra (lib/usuarios/baja.ts). Solo se inserta.
+ */
+export async function ensureAportesEliminadosTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS aportes_eliminados (
+      id SERIAL PRIMARY KEY,
+      -- El id que tenía el aporte (ya no existe en aportes).
+      aporte_id INTEGER NOT NULL,
+      campana_id INTEGER REFERENCES campanas(id) ON DELETE SET NULL,
+      campana_nombre VARCHAR(255) NOT NULL,
+      usuario_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      participante VARCHAR(160) NOT NULL,
+      tipo VARCHAR(20) NOT NULL,
+      estado VARCHAR(20) NOT NULL CHECK (estado IN ('pendiente', 'espera_final', 'aceptado', 'rechazado')),
+      resumen VARCHAR(100),
+      con_archivo BOOLEAN NOT NULL DEFAULT false,
+      enviado_en TIMESTAMPTZ NOT NULL,
+      eliminado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    );
+    CREATE INDEX IF NOT EXISTS aportes_eliminados_eliminado_en_idx ON aportes_eliminados (eliminado_en DESC);
+    CREATE INDEX IF NOT EXISTS aportes_eliminados_campana_idx ON aportes_eliminados (campana_id);
+    CREATE INDEX IF NOT EXISTS aportes_eliminados_usuario_idx ON aportes_eliminados (usuario_id);
+  `);
+}
+
+/**
  * Renombra una temática base (2026-10-27, RENOMBRES_DE_TEMATICAS_BASE de lib/intereses.ts) en el
  * catálogo, en los intereses de los perfiles (sin repetir, en el mismo lugar) y en las campañas
  * (`tematica` y su copia `tag`). Sus etiquetas la siguen por id. Si el nombre nuevo ya existía
@@ -2954,6 +2985,7 @@ export async function ensureCoreSchema(): Promise<void> {
   await ensureTicketsTable(); // después de reportes, usuarios y campanas: los referencia (2026-11-24)
   await ensureListaNegraTable();
   await ensureAuditLogTable();
+  await ensureAportesEliminadosTable(); // después de campanas y usuarios: las referencia (2026-12-06)
   await ensureTematicasTable(); // después de usuarios: creada_por la referencia
   await ensureEtiquetasTables(); // después de tematicas, campanas y usuarios: las referencian
   await ensureEspecialidadesTable(); // después de usuarios: creada_por la referencia

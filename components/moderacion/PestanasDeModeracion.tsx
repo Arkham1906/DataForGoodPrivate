@@ -7,12 +7,15 @@ import { pestanasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/ru
 
 export default function PestanasDeModeracion({ zona }: { zona: ZonaDeModeracion }) {
   const pestanas = pestanasDeModeracion(zona);
-  const pestanasConMarcas = zona === "supervision" ? pestanas.map((pestana) => ({
+  // Marcas rojas con los pendientes del proveedor de cada zona: los de la persona en /supervision y, desde el
+  // 2026-12-06, los del SuperUsuario en /supervisar (layout del panel; ahí «reportes» cuenta cada reporte).
+  const pestanasConMarcas = pestanas.map((pestana) => ({
     ...pestana,
     pendientes: pestana.href === "/supervision/campanas" ? { seccion: "supervision", excluirClaves: ["reportes"] }
-      : pestana.href === "/supervision/reportes" ? { claves: ["reportes"] }
+      : pestana.href === "/supervisar" ? { seccion: "supervision", excluirClaves: ["reportes", "sin-supervisores"] }
+      : pestana.href === "/supervision/reportes" || pestana.href === "/supervisar/reportes" ? { claves: ["reportes"] }
       : undefined,
-  })) : pestanas;
+  }));
   // Tres caben en una fila del teléfono (Subtabs la arma con 3 columnas).
   return pestanas.length > 3 ? (
     <Subtabs pestanas={pestanasConMarcas} etiquetaAria="Secciones de supervisión" distribuidasEnMovil />

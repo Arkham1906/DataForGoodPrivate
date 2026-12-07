@@ -11,6 +11,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import Tag from "@/components/ui/Tag";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
 import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import { avisoSinResultados, etiquetasPorTematica, filtrarCampanas, opcionesDeTematica } from "@/lib/campanas/filtro-local";
@@ -121,7 +122,7 @@ export default function PestanasDeSupervision({
             {vistaCuadricula ? (
               <>
                 <div className="mb-1.5 flex flex-wrap items-start justify-between gap-3">
-                  <h2 className="text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
+                  <h2 className="text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervisar/${campaign.id}`} className="ml-2 align-middle" /></h2>
                   <div className="flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>
                 </div>
                 {campaign.hasBanner && (
@@ -159,7 +160,7 @@ export default function PestanasDeSupervision({
                     <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
                   )}
                   <div className="min-w-0">
-                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
+                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervisar/${campaign.id}`} className="ml-2 align-middle" /></h2>
                     {activeTab !== "pending" && <div className="mt-1 flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>}
                     {(campaign.tag) && (
                       <div className="mt-2">

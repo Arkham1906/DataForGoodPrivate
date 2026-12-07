@@ -100,10 +100,3 @@ export function plural(n: number, uno: string, varios: string): string {
   return `${n} ${n === 1 ? uno : varios}`;
 }
 
-/** Lo que pinta el recuadro azul del menú lateral (components/layout/AvisoDelMenu). */
-export type AvisoDePendientes = {
-  texto: string;
-  renglones?: { texto: string; href: string; urgencia?: Urgencia }[];
-  enlace?: { href: string; etiqueta: string };
-  cierre?: string;
-};

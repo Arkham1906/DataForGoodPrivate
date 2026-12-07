@@ -12,15 +12,23 @@ export function ProveedorDePendientes({ tareas, children }: { tareas: ResumenDeP
 
 export type SeleccionDePendientes = { claves?: readonly string[]; excluirClaves?: readonly string[]; seccion?: string | readonly string[]; ruta?: string };
 
+/** Las tareas del proveedor más cercano: las de la persona o, en el panel, las del SuperUsuario (2026-12-06). */
+export function useTareasDePendientes(): ResumenDePendientes["tareas"] {
+  return useContext(PendientesDelUsuario);
+}
+
+/** Cuántas cosas pendientes coinciden; una tarea con `cantidad` (los reportes del panel) cuenta por ese número. */
 export function useCantidadDePendientes({ claves, excluirClaves, seccion, ruta }: SeleccionDePendientes): number {
   const tareas = useContext(PendientesDelUsuario);
   const secciones = typeof seccion === "string" ? [seccion] : seccion;
-  return tareas.filter((tarea) =>
-    (claves == null || claves.includes(tarea.clave)) &&
-    !excluirClaves?.includes(tarea.clave) &&
-    (secciones == null || secciones.includes(tarea.seccion)) &&
-    (ruta == null || ruta === tarea.href),
-  ).length;
+  return tareas
+    .filter((tarea) =>
+      (claves == null || claves.includes(tarea.clave)) &&
+      !excluirClaves?.includes(tarea.clave) &&
+      (secciones == null || secciones.includes(tarea.seccion)) &&
+      (ruta == null || ruta === tarea.href),
+    )
+    .reduce((total, tarea) => total + (tarea.cantidad ?? 1), 0);
 }
 
 export function MarcaDelUsuario({ className, ...seleccion }: SeleccionDePendientes & { className?: string }) {
