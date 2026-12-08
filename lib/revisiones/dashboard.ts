@@ -6,6 +6,9 @@
 // - Tus decisiones: aportes de esas campañas que decidió ella (aportes.first_pass_by_user_id, reviewed_at):
 //   aceptados, rechazados, hoy y en 7 días (hora de Tepic), mediana del tiempo de respuesta en 30 días y
 //   estrellas que dio (1 a 5; solo los aceptados llevan calificación desde el 2026-11-07).
+// - Aportes revisados (2026-12-08, a pedido del usuario): los que ACEPTÓ, como la pestaña «Aportes revisados» de
+//   Gerard (BANDEJAS_DE_REVISION.revisados), en total y en el periodo elegido (por reviewed_at, días de Tepic;
+//   condicionDePeriodo de lib/series-de-tiempo.ts). Los rechazados tienen su propia pestaña y no cuentan aquí.
 // - Actividad: sus decisiones (aceptados y rechazados) por día, semana, mes o año del periodo que elige en la pantalla
 //   (2026-11-22; antes, siempre los últimos 14 días): serieDeTiempo() de lib/series-de-tiempo.ts, en hora de Tepic.
 // Si una consulta falla devuelve null y la pantalla muestra la lista sin el dashboard.
@@ -13,7 +16,7 @@
 import { pool } from "@/lib/db";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import type { Periodo, SerieDeTiempo } from "@/lib/periodo";
-import { serieDeTiempo } from "@/lib/series-de-tiempo";
+import { condicionDePeriodo, parametrosDelPeriodo, serieDeTiempo } from "@/lib/series-de-tiempo";
 import { ESTADOS_TERMINADOS } from "@/lib/campanas/terminada";
 
 export type DashboardDelRevisor = {
@@ -23,6 +26,10 @@ export type DashboardDelRevisor = {
   pendienteMasAntiguo: string | null;
   aceptados: number;
   rechazados: number;
+  /** Aportes que aceptó, de siempre (la pestaña «Aportes revisados» cuenta lo mismo). */
+  revisados: number;
+  /** Aportes que aceptó dentro del periodo elegido en la pantalla. */
+  revisadosEnPeriodo: number;
   hoy: number;
   semana: number;
   /** Mediana, en segundos, de envío → decisión en los últimos 30 días; null sin decisiones. */
@@ -57,6 +64,7 @@ export async function obtenerDashboardDelRevisor(
       pool.query<{
         aceptados: number;
         rechazados: number;
+        en_periodo: number;
         hoy: number;
         semana: number;
         mediana: number | null;
@@ -64,6 +72,7 @@ export async function obtenerDashboardDelRevisor(
       }>(
         `SELECT COUNT(*) FILTER (WHERE a.status = 'aceptado')::int AS aceptados,
                 COUNT(*) FILTER (WHERE a.status = 'rechazado')::int AS rechazados,
+                COUNT(*) FILTER (WHERE a.status = 'aceptado' AND ${condicionDePeriodo("a.reviewed_at", "$3", "$4")})::int AS en_periodo,
                 COUNT(*) FILTER (WHERE (a.reviewed_at AT TIME ZONE $2)::date = (NOW() AT TIME ZONE $2)::date)::int AS hoy,
                 COUNT(*) FILTER (WHERE a.reviewed_at >= NOW() - INTERVAL '7 days')::int AS semana,
                 percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM a.reviewed_at - a.submitted_at))
@@ -72,7 +81,7 @@ export async function obtenerDashboardDelRevisor(
            FROM aportes a
            JOIN campana_revisores cr ON cr.campana_id = a.campaign_id AND cr.usuario_id = $1 AND cr.estado = 'aceptado'
           WHERE a.first_pass_by_user_id = $1 AND a.status IN ('aceptado', 'rechazado') AND a.reviewed_at IS NOT NULL`,
-        [usuarioId, ZONA_DE_CAMPANAS],
+        [usuarioId, ZONA_DE_CAMPANAS, ...parametrosDelPeriodo(periodo)],
       ),
       pool.query<{ calificacion: number; total: number }>(
         `SELECT a.calificacion, COUNT(*)::int AS total
@@ -104,6 +113,8 @@ export async function obtenerDashboardDelRevisor(
       pendienteMasAntiguo: pendientes?.mas_antiguo ? new Date(pendientes.mas_antiguo).toISOString() : null,
       aceptados: Number(decisiones?.aceptados ?? 0),
       rechazados: Number(decisiones?.rechazados ?? 0),
+      revisados: Number(decisiones?.aceptados ?? 0),
+      revisadosEnPeriodo: Number(decisiones?.en_periodo ?? 0),
       hoy: Number(decisiones?.hoy ?? 0),
       semana: Number(decisiones?.semana ?? 0),
       medianaDeRespuesta: decisiones?.mediana == null ? null : Number(decisiones.mediana),
