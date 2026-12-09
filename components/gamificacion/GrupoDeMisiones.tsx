@@ -195,7 +195,10 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
       ) : (
         <>
           <h3 className="mt-1.5 text-[15px] font-extrabold text-system-900">{mision.nombre}</h3>
-          <p className="mt-1 text-[13.5px] italic text-system-800">«{datos.pista}»</p>
+          <p className="mt-1.5 text-[13.5px] text-system-800">
+            <span className="block text-[12.5px] font-semibold text-warning-900">{S.pistaDelObjeto}</span>
+            <span className="italic">«{datos.pista}»</span>
+          </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-[12.5px] font-semibold text-warning-900">{S.lugar[datos.ranura]}</span>
             <div className="flex min-w-[120px] flex-1 items-center gap-2.5">

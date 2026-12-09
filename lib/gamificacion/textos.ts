@@ -986,6 +986,7 @@ export const TEXTOS = {
     /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
     sorpresa: {
       etiqueta: "Misión sorpresa",
+      pistaDelObjeto: "Pista del objeto",
       /** Chip de la tarjeta: lo que queda de la semana. */
       quedan: (tiempo: string) => `Quedan ${tiempo}`,
       /** Dónde irá en el avatar, sin decir cuál es. */
@@ -1012,7 +1013,7 @@ export const TEXTOS = {
       aparicion: {
         eyebrow: "Misión sorpresa",
         titulo: "¡Esta semana tienes una sorpresa!",
-        texto: "Es una misión con premio escondido: un objeto para tu avatar. Esta es la pista.",
+        texto: "Completa la misión para ganar un objeto para tu avatar.",
         ver: "Ver la misión",
         mastarde: "Más tarde",
       },
