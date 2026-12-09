@@ -28,6 +28,7 @@ import {
   textoDelMotivoDeRechazo,
 } from "@/lib/reportes/motivos";
 import { obtenerCampanasSimilares } from "@/lib/supervision/similares";
+import { similaresQueSePuedenNombrar } from "@/lib/supervision/parecido";
 import { validarDatosDeAceptacion } from "@/lib/supervision/aceptacion";
 
 export type AccionDeSupervision = "aceptada" | "rechazada";
@@ -149,7 +150,8 @@ type CampanaParecida = { id: number; nombre: string };
 /**
  * Las campañas similares que eligió la supervisión, comprobadas contra las que de verdad se le parecen
  * ahora: no se puede nombrar cualquier campaña. Si hay similares, hay que elegir al menos una; si no hay
- * ninguna (se parece a una pausada o en revisión, que no salen en la lista), basta la explicación.
+ * ninguna (se parece a una pausada, que no sale en la lista, o solo a otras en revisión, que salen pero no se
+ * nombran ante el creador desde el 2026-12-08), basta la explicación.
  */
 async function elegirCampanasParecidas(
   campanaId: number | string,
@@ -159,7 +161,7 @@ async function elegirCampanasParecidas(
   if (pedidas.some((id) => !/^\d{1,9}$/.test(id))) return { ok: false, error: "Campaña similar inválida" };
   const ids = Array.from(new Set(pedidas));
 
-  const disponibles = (await obtenerCampanasSimilares(campanaId))?.campanas ?? [];
+  const disponibles = similaresQueSePuedenNombrar((await obtenerCampanasSimilares(campanaId))?.campanas ?? []);
   if (disponibles.length === 0) return { ok: true, campanas: [] };
   if (ids.length === 0) return { ok: false, error: "Elige a qué campaña o campañas se parece" };
 
@@ -243,7 +245,7 @@ export async function registrarDecisionDeCampana(
   if (accion === "rechazada") return rechazar(campana, entrada, autor, tomarAlDecidir);
 
   const disponibles = entrada.campanaRelacionadaId != null && entrada.campanaRelacionadaId !== ""
-    ? (await obtenerCampanasSimilares(campana.id))?.campanas ?? []
+    ? similaresQueSePuedenNombrar((await obtenerCampanasSimilares(campana.id))?.campanas ?? [])
     : [];
   const datos = validarDatosDeAceptacion(entrada, disponibles);
   if (!datos.ok) return { ok: false, status: 400, error: datos.error };

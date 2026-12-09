@@ -15,7 +15,8 @@ registerHooks({
   },
 });
 
-const { medirSimilitud, esCoincidenciaUtil, PESOS_DEL_INDICE } = await import("../lib/supervision/parecido.ts");
+const { medirSimilitud, esCoincidenciaUtil, nivelDeSimilitud, similaresQueSePuedenNombrar, PESOS_DEL_INDICE } =
+  await import("../lib/supervision/parecido.ts");
 
 const campana = {
   tematica: "Medio ambiente",
@@ -196,4 +197,59 @@ test("dos propósitos Otro se comparan por su texto, no solo por la opción", ()
   const diferente = medirSimilitud(actual, { ...actual, propositoOtro: "Reparar caminos" });
   assert.equal(igual.porAspecto.proposito, 100);
   assert.equal(diferente.porAspecto.proposito, 0);
+});
+
+// 2026-12-08: "muy alta" desde el 60 %. Dos campañas de la base local sobre el mismo asunto, escritas por
+// personas distintas (descripciones con pocas palabras en común), antes quedaban en "alta" (66 %).
+const alumbrado = {
+  tematica: "Infraestructura",
+  name: "Alumbrado público apagado",
+  description: "Toma una foto o un video de las lámparas apagadas o dañadas de tu calle para pedir su reparación.",
+  proposito: "monitoreo",
+  etiquetas: ["Alumbrado"],
+  dataTypes: ["foto", "video"],
+  locationState: "Nayarit",
+  locationCity: "Tepic",
+};
+
+test("la misma campaña escrita por otra persona tiene similitud muy alta", () => {
+  // Como 294 y 315 de la base local: el mismo título; descripción, propósito y tipos distintos.
+  const otra = {
+    ...alumbrado,
+    description: "Ubica las calles y parques con luminarias fundidas o apagadas. Las calles oscuras preocupan a los vecinos.",
+    proposito: "toma_de_decisiones",
+    dataTypes: ["foto"],
+  };
+  const similitud = medirSimilitud(alumbrado, otra);
+  assert.equal(nivelDeSimilitud(similitud.indice)?.nivel, "muy_alta", JSON.stringify(similitud));
+  assert.equal(esCoincidenciaUtil(similitud), true);
+});
+
+test("compartir temática, contexto y una palabra del título no llega a similitud alta", () => {
+  const a = { ...alumbrado, name: "Basura en ríos", description: "Reporta basura en el río" };
+  const b = { ...a, name: "Basura en parques", description: "Fotografía los parques sucios" };
+  const similitud = medirSimilitud(a, b);
+  assert.ok(similitud.indice < 50, JSON.stringify(similitud));
+  assert.equal(nivelDeSimilitud(similitud.indice)?.nivel, "media");
+});
+
+test("los niveles empiezan en 60, 50, 35 y 20 %", () => {
+  assert.equal(nivelDeSimilitud(60)?.nivel, "muy_alta");
+  assert.equal(nivelDeSimilitud(59)?.nivel, "alta");
+  assert.equal(nivelDeSimilitud(50)?.nivel, "alta");
+  assert.equal(nivelDeSimilitud(49)?.nivel, "media");
+  assert.equal(nivelDeSimilitud(35)?.nivel, "media");
+  assert.equal(nivelDeSimilitud(34)?.nivel, "baja");
+  assert.equal(nivelDeSimilitud(20)?.nivel, "baja");
+  assert.equal(nivelDeSimilitud(19), null);
+});
+
+test("las similares en revisión no se pueden nombrar ante el creador", () => {
+  const lista = [
+    { id: "1", status: "activa" },
+    { id: "2", status: "en_revision" },
+    { id: "3", status: "aceptada" },
+    { id: "4", status: "finalizada" },
+  ];
+  assert.deepEqual(similaresQueSePuedenNombrar(lista).map((c) => c.id), ["1", "3", "4"]);
 });

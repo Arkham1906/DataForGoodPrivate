@@ -1,7 +1,9 @@
 // "Campañas similares" (2026-11-04): las que se parecen a la campaña en revisión, para decidir si se acepta
 // o se rechaza. Los porcentajes de los siete criterios van en una línea, seguidos por una tarjeta enlazada a
 // la campaña. Compartido por /supervision/[campaignId] y /supervisar/[campaignId] (`rutaBase`).
-// `similarDe` autoriza la consulta de una programada ajena.
+// `similarDe` autoriza la consulta de una programada ajena o de otra en revisión fuera de su alcance.
+// Desde el 2026-12-08 también salen las otras en revisión, con su aviso: no se pueden nombrar al aceptar ni
+// al rechazar (el creador vería el nombre de una campaña que aún no es pública).
 
 import Tag from "@/components/ui/Tag";
 import ProgressBar from "@/components/ui/ProgressBar";
@@ -21,6 +23,10 @@ import {
 } from "@/lib/supervision/parecido";
 import type { CampanasSimilares as Similares } from "@/lib/supervision/similares";
 import type { DataType } from "@/types";
+
+/** Para las similares que siguen en revisión: el creador no puede ver su nombre. */
+const AVISO_EN_REVISION =
+  "También está en revisión: decide cuál de las dos aceptar. Si rechazas la que revisas porque se parece a esta, explícalo en el texto: no aparece en la lista para elegir porque aún no es pública.";
 
 function diasRestantes(fecha: string | null): number | null {
   if (!fecha) return null;
@@ -76,9 +82,10 @@ export default function CampanasSimilares({
       {masParecida && nivelMaximo?.nivel === "muy_alta" && (
         <div className="mt-3 rounded-lg border border-error-700/30 border-l-4 border-l-error-700 bg-error-50 p-3 text-[13px] text-error-700">
           <p className="font-semibold">
-            «{masParecida.name}» tiene una similitud de {masParecida.similitud.indice} % con esta campaña.
+            «{masParecida.name}» tiene una similitud de {masParecida.similitud.indice} % con esta campaña
+            {masParecida.status === "en_revision" ? " y también está en revisión." : "."}
           </p>
-          <p className="mt-0.5">{nivelMaximo.mensaje}</p>
+          <p className="mt-0.5">{masParecida.status === "en_revision" ? AVISO_EN_REVISION : nivelMaximo.mensaje}</p>
         </div>
       )}
 
@@ -89,10 +96,21 @@ export default function CampanasSimilares({
             const etiqueta = ETIQUETA_DE_CAMPANA[campana.status as keyof typeof ETIQUETA_DE_CAMPANA];
             const estado = campana.status === "aceptada" ? "Programada" : etiqueta?.texto ?? campana.status;
             const avance = porcentajeDeMeta(campana.approvedContributions, campana.goalContributions);
-            const cierre = campana.status === "finalizada" ? "Finalizada" : campana.status === "aceptada" ? "Programada" : etiquetaDeCierre(diasRestantes(campana.endDate));
+            const cierre = campana.status === "finalizada"
+              ? "Finalizada"
+              : campana.status === "aceptada"
+                ? "Programada"
+                : campana.status === "en_revision"
+                  ? "Sin publicar"
+                  : etiquetaDeCierre(diasRestantes(campana.endDate));
             return (
               <li key={campana.id} className="flex min-w-0 flex-col rounded-lg border border-system-200 bg-system-50 p-3 sm:p-4">
                 <IndiceDeSimilitud similitud={campana.similitud} />
+                {campana.status === "en_revision" && (
+                  <p className="mt-2 rounded-md border border-warning-200 bg-warning-50 px-2.5 py-1.5 text-[12px] text-system-800">
+                    {AVISO_EN_REVISION}
+                  </p>
+                )}
                 <Link href={href} className="mt-3 flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white transition-colors hover:border-brand-600">
                   <div data-campana-banner className="mx-3 mt-3 aspect-[16/10] overflow-hidden rounded-lg border border-system-300 bg-system-100">
                     {/* El banner se sirve por una API y conserva el encuadre de la campaña. */}

@@ -253,6 +253,8 @@ export async function GET(request: Request) {
       let soloConsultaSimilar = false;
       // Una programada ajena aún no es pública. Se permite consultarla desde otra campaña en revisión
       // únicamente si ambas figuran como similares y el supervisor puede revisar la campaña de origen.
+      // Desde el 2026-12-08 también otra en revisión fuera de su alcance (las similares la incluyen):
+      // solo consulta, sin dictaminarla.
       if (result.rowCount === 0 && user?.role.includes("supervisor") && similarDe && /^\d{1,15}$/.test(similarDe)) {
         const alcance = await clavesVisiblesPara(Number(user.id));
         const origen = await pool.query(
@@ -263,10 +265,12 @@ export async function GET(request: Request) {
         );
         if (origen.rowCount) {
           const similares = await obtenerCampanasSimilares(similarDe);
-          const esSimilarProgramada = similares?.campanas.some((campana) => campana.id === campaignId && campana.status === "aceptada");
-          if (esSimilarProgramada) {
+          const esSimilarSinPublicar = similares?.campanas.some(
+            (campana) => campana.id === campaignId && (campana.status === "aceptada" || campana.status === "en_revision"),
+          );
+          if (esSimilarSinPublicar) {
             result = await pool.query(
-              `SELECT *, ${columnasCalculadas()} FROM campanas WHERE id = $1 AND status = 'aceptada' LIMIT 1`,
+              `SELECT *, ${columnasCalculadas()} FROM campanas WHERE id = $1 AND status IN ('aceptada', 'en_revision') LIMIT 1`,
               [campaignId],
             );
             soloConsultaSimilar = result.rowCount !== 0;

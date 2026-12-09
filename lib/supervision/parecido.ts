@@ -8,6 +8,10 @@
 //     En el título también cuenta una errata ("potabel" = "potable").
 //   - Subtemática, propósito, tipos y lugar afinan el índice; compartir solo temática no basta para aparecer.
 //   - Índice: promedio ponderado de los siete aspectos (PESOS_DEL_INDICE) y su nivel (NIVELES_DE_SIMILITUD).
+//   - Niveles (2026-12-08, a pedido del usuario): "muy alta" desde el 60 % y no desde el 80 %. Dos personas que
+//     proponen lo mismo escriben descripciones distintas (comparten 20-40 % de las palabras clave) y sin la
+//     descripción el índice llega a 75 %: con el 80 % solo avisaba si la descripción estaba copiada. En la base
+//     local las campañas casi iguales dan 63-100 % y las que solo comparten temática o una palabra, 49 % o menos.
 // Sin imports de servidor: es lógica pura y la usan lib/supervision/similares.ts y
 // components/supervision/CampanasSimilares.
 
@@ -43,11 +47,16 @@ export type DescripcionDeNivel = {
   tono: "danger" | "warn" | "info" | "default";
 };
 
-/** De mayor a menor. Por debajo del último nivel la campaña no se muestra como similar. */
+/**
+ * De mayor a menor. Por debajo del último nivel la campaña no se muestra como similar.
+ * Referencias con los pesos actuales: el mismo título con la misma temática, subtemática, tipos y lugar da 68 %
+ * aunque la descripción y el propósito sean otros (muy alta); la mitad del título con todo el contexto, 58 %
+ * (alta); una sola palabra del título con todo el contexto, 49 % (media).
+ */
 export const NIVELES_DE_SIMILITUD: DescripcionDeNivel[] = [
   {
     nivel: "muy_alta",
-    desde: 80,
+    desde: 60,
     nombre: "Similitud muy alta",
     mensaje:
       "Es muy probable que sea la misma campaña. Revísala antes de aceptar: si está repetida, recházala con «Ya existe una campaña similar».",
@@ -55,14 +64,14 @@ export const NIVELES_DE_SIMILITUD: DescripcionDeNivel[] = [
   },
   {
     nivel: "alta",
-    desde: 60,
+    desde: 50,
     nombre: "Similitud alta",
     mensaje: "Se parecen mucho. Compara su objetivo, su lugar y sus fechas antes de decidir.",
     tono: "warn",
   },
   {
     nivel: "media",
-    desde: 40,
+    desde: 35,
     nombre: "Similitud media",
     mensaje: "Comparten parte del tema o del texto. Puede ser complementaria: revisa si piden los mismos datos.",
     tono: "info",
@@ -81,6 +90,15 @@ export const INDICE_MINIMO = NIVELES_DE_SIMILITUD[NIVELES_DE_SIMILITUD.length - 
 
 export function nivelDeSimilitud(indice: number): DescripcionDeNivel | null {
   return NIVELES_DE_SIMILITUD.find((n) => indice >= n.desde) ?? null;
+}
+
+/**
+ * Las similares que se pueden nombrar ante el creador (2026-12-08): como campaña relacionada al aceptar o en
+ * "¿A cuál se parece?" al rechazar. Las que siguen en revisión salen en la lista de la supervisión, pero aún no
+ * son públicas y su nombre no debe llegarle a otra persona.
+ */
+export function similaresQueSePuedenNombrar<T extends { status: string }>(campanas: T[]): T[] {
+  return campanas.filter((campana) => campana.status !== "en_revision");
 }
 
 export type Similitud = {

@@ -877,12 +877,12 @@ paths:
           para decidir. Al rechazar: `motivoDeLista` (uno de los motivos de reportar campaña u "Otro") y/o `motivo`
           (explicación, hasta 500; obligatoria con "Otro" y con "Ya existe una campaña similar"). Con "Ya existe una
           campaña similar" (2026-11-11), `similares`: ids de las campañas a las que se parece, de las de
-          `GET /api/campanas/{id}/similares` (al menos una si hay; 400 si alguna no está entre ellas); el motivo
+          `GET /api/campanas/{id}/similares` que no estén en revisión (al menos una si hay; 400 si alguna no está entre ellas); el motivo
           las nombra y el creador las ve en el rechazo. `sancion` es opcional: `STRIKE` (aviso, sigue la escala),
           `SUSPENSION_TEMPORAL` con `dias` 2 o 7, o `BANEO_DE_CAMPANA`; deja un reporte ya resuelto en la
           bandeja de la supervisión. `reportada` ya no se acepta (2026-10-16).
           Al aceptar (2026-11-30): `notaParaCreador` (opcional, hasta 1000; llega al creador en el aviso) y
-          `campanaRelacionadaId` (opcional; debe estar entre `GET /api/campanas/{id}/similares`, si no 400).
+          `campanaRelacionadaId` (opcional; debe estar entre `GET /api/campanas/{id}/similares` y no estar en revisión, si no 400).
           409 si la campaña dejó de estar en revisión mientras tanto.
         - **Supervisor que la supervisa (2026-10-15):** `{ "action": "pausar" | "finalizar", "motivo": "..." }`
           (motivo obligatorio, hasta 500 caracteres) sobre una activa (pausar) o activa/pausada (finalizar), y
@@ -1359,11 +1359,15 @@ paths:
       tags: [Campañas]
       summary: Campañas similares a una en revisión
       description: |
-        Las campañas parecidas, con un índice de similitud (2026-11-28, `lib/supervision/parecido.ts`): temática
-        (misma o no), título y descripción (palabras clave en común), con pesos 25 %, 40 % y 35 %. Cada una trae
-        `similitud: { indice, porAspecto: { tematica, titulo, descripcion } }` (enteros de 0 a 100) y `etiquetas`.
-        Solo las de índice 20 % o más, hasta 12, de la más parecida a la menos; solo activas, programadas (`aceptada`) y finalizadas.
-        Niveles: 80 % o más muy alta, 60 % alta, 40 % media, 20 % baja.
+        Las campañas parecidas, con un índice de similitud (2026-11-28, `lib/supervision/parecido.ts`) que pondera
+        siete aspectos: título 35 %, descripción 25 %, temática 15 %, subtemática 10 %, propósito 7 %, tipos de
+        dato 5 % y lugar 3 % (las fechas no cuentan). Cada una trae `similitud: { indice, porAspecto:
+        { tematica, subtematica, titulo, descripcion, proposito, tipos, lugar }, subtematicaConDatos }` (enteros
+        de 0 a 100) y `etiquetas`. Solo las de índice 20 % o más que además comparten título, descripción o una
+        subtemática real, hasta 12, de la más parecida a la menos. Estados: activas, programadas (`aceptada`),
+        finalizadas y, desde el 2026-12-08, las otras en revisión (`en_revision`; no se pueden usar en
+        `similares` del rechazo ni en `campanaRelacionadaId`). Niveles (desde el 2026-12-08): 60 % o más muy
+        alta, 50 % alta, 35 % media, 20 % baja.
         Para decidir si una campaña en revisión se acepta. Solo el rol de supervisor. Fuera de
         revisión responde una lista vacía.
       parameters:

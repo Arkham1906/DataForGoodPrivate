@@ -24,7 +24,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     `SELECT banner_path, tematica FROM campanas WHERE id = $1 AND ${visible.sql} LIMIT 1`,
     [id, ...visible.params],
   );
-  // Una programada ajena puede verse como similar solo desde una revisión a cargo del supervisor.
+  // Una programada ajena (o, desde el 2026-12-08, otra en revisión fuera de su alcance) puede verse como similar
+  // solo desde una revisión a cargo del supervisor.
   const similarDe = new URL(request.url).searchParams.get("similarDe");
   if (!result.rowCount && usuario?.role.includes("supervisor") && similarDe && /^\d{1,15}$/.test(similarDe)) {
     const alcance = await clavesVisiblesPara(Number(usuario.id));
@@ -36,9 +37,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     );
     if (origen.rowCount) {
       const similares = await obtenerCampanasSimilares(similarDe);
-      if (similares?.campanas.some((campana) => campana.id === id && campana.status === "aceptada")) {
+      if (similares?.campanas.some((campana) => campana.id === id && (campana.status === "aceptada" || campana.status === "en_revision"))) {
         result = await pool.query<{ banner_path: string | null; tematica: string | null }>(
-          "SELECT banner_path, tematica FROM campanas WHERE id = $1 AND status = 'aceptada' LIMIT 1",
+          "SELECT banner_path, tematica FROM campanas WHERE id = $1 AND status IN ('aceptada', 'en_revision') LIMIT 1",
           [id],
         );
       }
