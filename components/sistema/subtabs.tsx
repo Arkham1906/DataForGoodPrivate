@@ -7,12 +7,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import { MarcaDelUsuario, type SeleccionDePendientes } from "@/components/pendientes/PendientesDelUsuario";
 
 /** `tambienEn` (2026-11-13): otras rutas exactas donde la pestaña también se marca (p. ej. "Campañas" del
- * revisor en /revisiones/finalizadas). `numero` (2026-11-28): pendientes, en rojo junto a la etiqueta (Tickets y
- * Apelaciones de la sección Sanciones), con `textoDelNumero` para el lector de pantalla. */
-export type Pestana = { href: string; etiqueta: string; tambienEn?: string[]; numero?: number; textoDelNumero?: string; pendientes?: SeleccionDePendientes };
+ * revisor en /revisiones/finalizadas). `numero` indica cuántos pendientes representa el aviso junto a la etiqueta;
+ * `textoDelNumero` describe el conteo para el lector de pantalla. */
+export type Pestana = {
+  href: string;
+  etiqueta: string;
+  tambienEn?: string[];
+  cantidad?: number;
+  numero?: number;
+  textoDelNumero?: string;
+  pendientes?: SeleccionDePendientes;
+};
 
 export default function Subtabs({
   pestanas,
@@ -58,7 +67,7 @@ export default function Subtabs({
               : "flex flex-wrap gap-1 border-b border-system-200"
         }`}
       >
-        {pestanas.map(({ href, etiqueta, tambienEn, numero, textoDelNumero, pendientes }) => {
+        {pestanas.map(({ href, etiqueta, tambienEn, cantidad, numero, textoDelNumero, pendientes }) => {
           const activa = pathname === href || (tambienEn?.includes(pathname) ?? false);
           const esDirectorioDesdeMenu = menuInicialMovil && href === "/usuarios" && activa;
           return (
@@ -66,7 +75,7 @@ export default function Subtabs({
               key={href}
               href={href}
               aria-current={activa && !esDirectorioDesdeMenu ? "page" : undefined}
-              className={
+              className={`${cantidad !== undefined ? "max-md:flex-wrap" : ""} ${
                 listaEnMovil
                   ? esDirectorioDesdeMenu
                     ? "flex items-center rounded-lg border border-system-200 bg-white px-5 py-5 text-base font-medium text-system-600 transition-colors hover:bg-system-100 hover:text-system-900 md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:border-brand-600 md:bg-transparent md:px-4 md:py-2.5 md:text-[13px] md:font-bold md:text-brand-600"
@@ -92,16 +101,12 @@ export default function Subtabs({
                         ? "border-brand-600 font-bold text-brand-600"
                         : "border-transparent text-system-600 hover:bg-system-100 hover:text-system-900"
                     }`
-              }
+              }`}
             >
               {etiqueta}
+              {cantidad !== undefined && <span className="ml-1.5 font-mono text-[12px] text-system-500">({cantidad})</span>}
               {pendientes && <MarcaDelUsuario {...pendientes} className="ml-1.5" />}
-              {(numero ?? 0) > 0 && (
-                <span className="ml-1.5 rounded-pill bg-error-700 px-1.5 py-0.5 font-mono text-[10.5px] font-bold leading-none text-white">
-                  {numero! > 99 ? "99+" : numero}
-                  <span className="sr-only"> {textoDelNumero ?? "pendientes"}</span>
-                </span>
-              )}
+              <MarcaDePendientes cantidad={numero} texto={textoDelNumero} className="ml-1.5" />
             </Link>
           );
         })}

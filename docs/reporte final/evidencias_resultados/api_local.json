@@ -1,0 +1,84 @@
+[
+  {
+    "id": "HTTP-01",
+    "ruta": "/api/auth/sesion",
+    "metodo": "GET",
+    "esperado": 401,
+    "obtenido": 401,
+    "respuesta": {
+      "error": "No hay sesión activa"
+    },
+    "cabeceras": {
+      "Content-Type": "application/json",
+      "X-Frame-Options": "DENY",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "estado": "Aprobada"
+  },
+  {
+    "id": "HTTP-02",
+    "ruta": "/api/docs/spec",
+    "metodo": "GET",
+    "esperado": 200,
+    "obtenido": 200,
+    "respuesta": {
+      "marcador": true
+    },
+    "cabeceras": {
+      "Content-Type": "application/yaml; charset=utf-8",
+      "X-Frame-Options": "DENY",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "estado": "Aprobada"
+  },
+  {
+    "id": "HTTP-03",
+    "ruta": "/api/progreso/enfoque",
+    "metodo": "GET",
+    "esperado": 404,
+    "obtenido": 404,
+    "respuesta": {
+      "error": "No encontrado"
+    },
+    "cabeceras": {
+      "Content-Type": "application/json",
+      "X-Frame-Options": "DENY",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "estado": "Aprobada"
+  },
+  {
+    "id": "HTTP-04",
+    "ruta": "/entrar",
+    "metodo": "GET",
+    "esperado": 200,
+    "obtenido": 200,
+    "respuesta": {
+      "marcador": true
+    },
+    "cabeceras": {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "presente",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "estado": "Aprobada"
+  },
+  {
+    "id": "HTTP-05",
+    "ruta": "/sobre-nosotros",
+    "metodo": "GET",
+    "esperado": 200,
+    "obtenido": 200,
+    "respuesta": {
+      "marcador": true
+    },
+    "cabeceras": {
+      "Content-Type": "text/html; charset=utf-8",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "presente",
+      "X-Content-Type-Options": "nosniff"
+    },
+    "estado": "Aprobada"
+  }
+]

@@ -1,0 +1,410 @@
+{
+  "rf": 107,
+  "rnf": 17,
+  "rn": 21,
+  "routeFiles": 73,
+  "operations": 109,
+  "documented": 97,
+  "matched": 97,
+  "insomnia": 64,
+  "insMatch": 59,
+  "tables": 70,
+  "created": 70,
+  "indexes": 104,
+  "pk": 70,
+  "fk": 123,
+  "checks": 96,
+  "diagrams": 73,
+  "totals": {
+    "Implementado": 97,
+    "Parcialmente implementado": 9,
+    "Retirado": 1
+  },
+  "test_rf": 9,
+  "summary": {
+    "GLB": {
+      "Implementado": 24,
+      "Parcialmente implementado": 1
+    },
+    "WEB": {
+      "Implementado": 51,
+      "Retirado": 1
+    },
+    "MOV": {
+      "Implementado": 22,
+      "Parcialmente implementado": 8
+    }
+  },
+  "test": {
+    "fecha": "2026-12-10 02:15 MST",
+    "entorno": "Windows AMD64 · v24.11.0",
+    "bateria": {
+      "tests": 32,
+      "pass": 32,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "duration_ms": 272.7347
+    },
+    "archivos": [
+      [
+        "alcance-tematico.test.mjs",
+        3
+      ],
+      [
+        "supervision-aceptacion.test.mjs",
+        5
+      ],
+      [
+        "supervision-parecido.test.mjs",
+        23
+      ],
+      [
+        "supervision-por-supervisar.test.mjs",
+        1
+      ]
+    ],
+    "catalogo": "Diccionario válido: 28 temáticas, 186 subtemáticas y 1167 variantes.",
+    "validaciones": [
+      {
+        "id": "UNI-01",
+        "entrada": "JPEG sintético de 10 000 001 bytes",
+        "esperado": "Rechazo por tamaño",
+        "obtenido": "Rechazo por tamaño",
+        "src": "lib/aportes/archivo.ts",
+        "estado": "Aprobada",
+        "ms": 4.47
+      },
+      {
+        "id": "UNI-02",
+        "entrada": "JPEG declarado en campaña que acepta audio",
+        "esperado": "Rechazo de modalidad",
+        "obtenido": "Rechazo de modalidad",
+        "src": "lib/aportes/archivo.ts",
+        "estado": "Aprobada",
+        "ms": 0.16
+      },
+      {
+        "id": "UNI-03",
+        "entrada": "MP4 declarado, 50 000 000 y 50 000 001 bytes",
+        "esperado": "Acepta el límite, rechaza un byte adicional",
+        "obtenido": "Coincide en ambos límites",
+        "src": "lib/aportes/archivo.ts",
+        "estado": "Aprobada",
+        "ms": 34.82
+      },
+      {
+        "id": "UNI-04",
+        "entrada": "WAV declarado de 20 000 001 bytes",
+        "esperado": "Rechazo por tamaño",
+        "obtenido": "Rechazo por tamaño",
+        "src": "lib/aportes/archivo.ts",
+        "estado": "Aprobada",
+        "ms": 7.3
+      },
+      {
+        "id": "UNI-05",
+        "entrada": "JPEG de 8 × 8 con EXIF sintético",
+        "esperado": "Salida JPEG sin EXIF",
+        "obtenido": "JPEG válido sin EXIF",
+        "src": "lib/aportes/limpiar-archivo.ts; lib/aportes/imagen.ts",
+        "estado": "Aprobada",
+        "ms": 35.45
+      },
+      {
+        "id": "UNI-06",
+        "entrada": "Texto ordinario seleccionado con extensión JPEG",
+        "esperado": "Rechaza contenido no decodificable como imagen",
+        "obtenido": "Rechazo de imagen",
+        "src": "lib/aportes/limpiar-archivo.ts",
+        "estado": "Aprobada",
+        "ms": 0.27
+      },
+      {
+        "id": "UNI-07",
+        "entrada": "TXT seleccionado en campaña configurada solo para PDF",
+        "esperado": "Rechazo por formato de campaña",
+        "obtenido": "Rechazo de formato",
+        "src": "lib/aportes/archivo.ts",
+        "estado": "Aprobada",
+        "ms": 0.26
+      },
+      {
+        "id": "UNI-08",
+        "entrada": "PDF declarado de 20 000 001 bytes",
+        "esperado": "Rechazo por tamaño",
+        "obtenido": "Rechazo por tamaño",
+        "src": "lib/aportes/archivo.ts",
+        "estado": "Aprobada",
+        "ms": 9.61
+      },
+      {
+        "id": "UNI-09",
+        "entrada": "Dos filas sintéticas de una misma cuenta y una anónima",
+        "esperado": "Seudónimo consistente y encabezado sin datos identificativos",
+        "obtenido": "Dos seudónimos iguales y una fila anónima",
+        "src": "lib/open-data-csv.ts",
+        "estado": "Aprobada",
+        "ms": 0.49
+      },
+      {
+        "id": "UNI-10",
+        "entrada": "PDF de una página con autor sintético",
+        "esperado": "Salida PDF sin autor ni título del original",
+        "obtenido": "PDF de una página sin autor ni título",
+        "src": "lib/aportes/limpiar-archivo.ts",
+        "estado": "Aprobada",
+        "ms": 25.3
+      },
+      {
+        "id": "UNI-11",
+        "entrada": "Dos entradas sintéticas con distinta fortaleza",
+        "esperado": "Distingue una entrada válida y una corta",
+        "obtenido": "Aceptación y rechazo coinciden",
+        "src": "lib/reglas-contrasena.ts",
+        "estado": "Aprobada",
+        "ms": 0.35
+      }
+    ],
+    "codigos": [
+      0,
+      0,
+      0
+    ]
+  },
+  "http": [
+    {
+      "id": "HTTP-01",
+      "ruta": "/api/auth/sesion",
+      "metodo": "GET",
+      "esperado": 401,
+      "obtenido": 401,
+      "respuesta": {
+        "error": "No hay sesión activa"
+      },
+      "cabeceras": {
+        "Content-Type": "application/json",
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "estado": "Aprobada"
+    },
+    {
+      "id": "HTTP-02",
+      "ruta": "/api/docs/spec",
+      "metodo": "GET",
+      "esperado": 200,
+      "obtenido": 200,
+      "respuesta": {
+        "marcador": true
+      },
+      "cabeceras": {
+        "Content-Type": "application/yaml; charset=utf-8",
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "estado": "Aprobada"
+    },
+    {
+      "id": "HTTP-03",
+      "ruta": "/api/progreso/enfoque",
+      "metodo": "GET",
+      "esperado": 404,
+      "obtenido": 404,
+      "respuesta": {
+        "error": "No encontrado"
+      },
+      "cabeceras": {
+        "Content-Type": "application/json",
+        "X-Frame-Options": "DENY",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "estado": "Aprobada"
+    },
+    {
+      "id": "HTTP-04",
+      "ruta": "/entrar",
+      "metodo": "GET",
+      "esperado": 200,
+      "obtenido": 200,
+      "respuesta": {
+        "marcador": true
+      },
+      "cabeceras": {
+        "Content-Type": "text/html; charset=utf-8",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "presente",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "estado": "Aprobada"
+    },
+    {
+      "id": "HTTP-05",
+      "ruta": "/sobre-nosotros",
+      "metodo": "GET",
+      "esperado": 200,
+      "obtenido": 200,
+      "respuesta": {
+        "marcador": true
+      },
+      "cabeceras": {
+        "Content-Type": "text/html; charset=utf-8",
+        "X-Frame-Options": "DENY",
+        "Content-Security-Policy": "presente",
+        "X-Content-Type-Options": "nosniff"
+      },
+      "estado": "Aprobada"
+    }
+  ],
+  "moduleSummary": [
+    [
+      "Acceso",
+      8,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Administración",
+      8,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Campañas",
+      11,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Captura",
+      2,
+      5,
+      0,
+      0,
+      0,
+      4
+    ],
+    [
+      "Comunicación",
+      5,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Cuenta",
+      12,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Datos abiertos",
+      2,
+      0,
+      0,
+      0,
+      0,
+      1
+    ],
+    [
+      "Gamificación",
+      8,
+      2,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      "Interfaz",
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Moderación",
+      9,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Operación",
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Participación",
+      12,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Participación anónima",
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Revisión",
+      5,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Seguimiento",
+      2,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      "Supervisión",
+      10,
+      0,
+      0,
+      0,
+      0,
+      4
+    ]
+  ],
+  "cases": {
+    "Bloqueada": 25,
+    "Aprobada": 17
+  },
+  "modules": 16
+}

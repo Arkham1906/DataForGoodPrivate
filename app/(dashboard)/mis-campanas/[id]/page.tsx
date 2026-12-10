@@ -12,6 +12,7 @@ import Button from "@/components/ui/Button";
 import ButtonLink from "@/components/ui/ButtonLink";
 import ProgressBar from "@/components/ui/ProgressBar";
 import MetricCard from "@/components/ui/MetricCard";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import RutaDeTematica from "@/components/ui/RutaDeTematica";
 import Tag from "@/components/ui/Tag";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
@@ -227,7 +228,7 @@ export default function DetalleDeMisCampanasPage() {
         </div>
         {!sinAportes && (
           <ButtonLink href={`/mis-campanas/${campana.id}/aportes`} variant="primary" size="sm" className="w-full text-center sm:w-auto">
-            Ver aportes{campana.pendingContributions > 0 && <span className="font-mono"> ({campana.pendingContributions} por revisar)</span>}
+            Ver aportes <MarcaDePendientes cantidad={campana.pendingContributions} />
           </ButtonLink>
         )}
       </div>

@@ -16,7 +16,7 @@ import { ETIQUETA_DE_CAMPANA, NOMBRE_DE_TIPO, formatearFechaCampana, type FilaDe
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 
 const CLASE_TARJETA =
-  "grid min-w-0 grid-cols-1 items-center gap-x-5 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md md:grid-cols-[minmax(0,1.3fr)_minmax(160px,1.2fr)_minmax(96px,0.7fr)_minmax(140px,1fr)] md:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(200px,1.2fr)_minmax(110px,0.7fr)_minmax(160px,1fr)] xl:gap-x-5";
+  "relative grid min-w-0 grid-cols-1 items-center gap-x-5 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md has-[>.aviso-pendiente]:pr-8 md:grid-cols-[minmax(0,1.3fr)_minmax(160px,1.2fr)_minmax(96px,0.7fr)_minmax(140px,1fr)] md:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(200px,1.2fr)_minmax(110px,0.7fr)_minmax(160px,1fr)] xl:gap-x-5";
 
 function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
   const estado = ETIQUETA_DE_CAMPANA[c.estado];
@@ -28,6 +28,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
   return (
     <li className="grid min-w-0">
       <Link href={`/sistema/campanas/${c.id}`} className={CLASE_TARJETA}>
+        <MarcaDelUsuario ruta={`/supervisar/${c.id}`} enEsquina />
         <div className="flex min-w-0 items-center justify-start gap-3 md:pr-8 xl:pr-14">
           {c.hasBanner ? (
             <div data-campana-banner className="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-system-100 md:flex">
@@ -44,7 +45,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
             <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
           )}
           <div className="min-w-0">
-            <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{c.nombre}<MarcaDelUsuario ruta={`/supervisar/${c.id}`} className="ml-2 align-middle" /></h2>
+            <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{c.nombre}</h2>
             <div className="mt-1 flex flex-wrap gap-1.5">
               <Tag tone={estado.tono}>{estado.texto}</Tag>
             </div>

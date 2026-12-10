@@ -380,7 +380,8 @@ export default function ListaDeReportesYApelaciones({ casos }: { casos: CasoPara
             abierto={abierto(c)}
             alAlternar={() => alternar(clave(c))}
             idPanel={`caso-${clave(c)}`}
-            titulo={<>{c.pedido}<MarcaDelUsuario claves={[`ticket-${c.id}`]} className="ml-2 align-middle" /></>}
+            titulo={c.pedido}
+            aviso={<MarcaDelUsuario claves={[`ticket-${c.id}`]} enEsquina />}
             rotulo="Reporte de supervisor"
             detalles={[
               c.tipo === "sancion" ? "Sanción" : "Datos abiertos",
@@ -399,7 +400,8 @@ export default function ListaDeReportesYApelaciones({ casos }: { casos: CasoPara
             abierto={abierto(c)}
             alAlternar={() => alternar(clave(c))}
             idPanel={`caso-${clave(c)}`}
-            titulo={<>{`${c.persona.nombre} apela: ${tituloDeDecision(c.decision)}`}<MarcaDelUsuario claves={[`apelacion-${c.id}`]} className="ml-2 align-middle" /></>}
+            titulo={`${c.persona.nombre} apela: ${tituloDeDecision(c.decision)}`}
+            aviso={<MarcaDelUsuario claves={[`apelacion-${c.id}`]} enEsquina />}
             rotulo="Apelación"
             detalles={[NOMBRE_DE_DECISION[c.decision.clase], `El ${c.fechaTexto}`]}
             lateral={<Tag tone={TONO[c.estado]}>{NOMBRE_DE_ESTADO[c.estado]}</Tag>}

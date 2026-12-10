@@ -63,9 +63,9 @@ export default function RenglonDePendiente({ p, vistosDe, marcaRoja = false }: {
       <Link
         href={p.href}
         onClick={() => marcarVisto(clave)}
-        className={`notificacion-hover group flex items-start gap-3 px-4 py-3.5 ${visto ? "bg-white" : "bg-brand-50"}`}
+        className={`notificacion-hover group relative flex items-start gap-3 px-4 py-3.5 has-[>.aviso-pendiente]:pr-9 ${visto ? "bg-white" : "bg-brand-50"}`}
       >
-        {marcaRoja ? <MarcaDePendientes cantidad={1} /> : (
+        {marcaRoja ? <MarcaDePendientes cantidad={1} enEsquina /> : (
           <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${visto ? "border border-system-300 bg-white" : CLASE_DEL_PUNTO[p.urgencia]}`} />
         )}
         <span className="min-w-0 flex-1">

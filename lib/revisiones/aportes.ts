@@ -26,6 +26,39 @@ type Fila = {
   submitted_at: Date;
 };
 
+const APORTES_DEL_REVISOR = `FROM campana_revisores cr
+       JOIN campanas c ON c.id = cr.campana_id
+       JOIN aportes a ON a.campaign_id = c.id
+      WHERE cr.usuario_id = $1 AND cr.estado = 'aceptado'
+        AND a.user_id IS DISTINCT FROM cr.usuario_id`;
+const PENDIENTE_DE_REVISION = "a.status = 'pendiente' AND NOT (c.status = ANY($2::text[]))";
+const DECISION_DEL_REVISOR = "a.first_pass_by_user_id = cr.usuario_id";
+
+export async function contarBandejasDelRevisor(usuarioId: string | number): Promise<Record<BandejaDeRevision, number>> {
+  const { rows: [totales] } = await pool.query<{ pendientes: number; aceptados: number; rechazados: number }>(
+    `SELECT COUNT(*) FILTER (WHERE a.status = 'pendiente')::int AS pendientes,
+            COUNT(*) FILTER (WHERE a.status = 'aceptado')::int AS aceptados,
+            COUNT(*) FILTER (WHERE a.status = 'rechazado')::int AS rechazados
+     ${APORTES_DEL_REVISOR}
+      AND ((${PENDIENTE_DE_REVISION}) OR (${DECISION_DEL_REVISOR} AND a.status IN ('aceptado', 'rechazado')))`,
+    [usuarioId, ESTADOS_TERMINADOS],
+  );
+  return {
+    todos: totales.pendientes + totales.aceptados + totales.rechazados,
+    "por-revisar": totales.pendientes,
+    revisados: totales.aceptados,
+    rechazados: totales.rechazados,
+  };
+}
+
+export async function contarCampanasDelRevisor(usuarioId: string | number): Promise<number> {
+  const { rows: [fila] } = await pool.query<{ total: number }>(
+    "SELECT COUNT(*)::int AS total FROM campana_revisores WHERE usuario_id = $1 AND estado = 'aceptado'",
+    [usuarioId],
+  );
+  return fila.total;
+}
+
 export async function listarAportesDelRevisor(usuarioId: string | number, bandeja: BandejaDeRevision): Promise<AporteDeRevision[]> {
   const { pendientes, decisiones } = BANDEJAS_DE_REVISION[bandeja];
   // La cola pertenece a las campañas asignadas. El historial contiene las decisiones de ese revisor.
@@ -33,15 +66,11 @@ export async function listarAportesDelRevisor(usuarioId: string | number, bandej
     `SELECT a.id, a.campaign_id, c.name AS campaign_name, COALESCE(NULLIF(c.tematica, ''), c.tag) AS tematica,
             a.user_id, a.participant_name, a.description, a.file_type, a.status, a.calificacion, a.submitted_at,
             ${columnasDeArchivo("a")}
-       FROM campana_revisores cr
-       JOIN campanas c ON c.id = cr.campana_id
-       JOIN aportes a ON a.campaign_id = c.id
-      WHERE cr.usuario_id = $1 AND cr.estado = 'aceptado'
-        AND a.user_id IS DISTINCT FROM cr.usuario_id
-        AND (($2::boolean AND a.status = 'pendiente' AND NOT (c.status = ANY($3::text[])))
-          OR (a.first_pass_by_user_id = cr.usuario_id AND a.status = ANY($4::text[])))
+       ${APORTES_DEL_REVISOR}
+        AND (($3::boolean AND ${PENDIENTE_DE_REVISION})
+          OR (${DECISION_DEL_REVISOR} AND a.status = ANY($4::text[])))
       ORDER BY a.submitted_at DESC, a.id DESC`,
-    [usuarioId, pendientes, ESTADOS_TERMINADOS, decisiones],
+    [usuarioId, ESTADOS_TERMINADOS, pendientes, decisiones],
   );
 
   return rows.map((fila) => ({

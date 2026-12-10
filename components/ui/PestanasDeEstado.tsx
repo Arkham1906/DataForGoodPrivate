@@ -7,7 +7,8 @@
 // solo la elegida entra con Tab; flechas, Inicio y Fin mueven y eligen.
 
 import Link from "next/link";
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent, type ReactNode } from "react";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 
 // La sombra interna subraya la fila sin provocar desplazamiento vertical.
 export const CLASE_DE_BARRA_DE_PESTANAS = "mb-4 flex gap-x-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-system-200)]";
@@ -23,6 +24,8 @@ export type PestanaDeEstado = {
   clave: string;
   titulo: string;
   cantidad?: number;
+  avisoPendiente?: boolean;
+  aviso?: ReactNode;
   /** Punto opcional para las pantallas que distinguen estados con color. */
   punto?: string;
 };
@@ -96,7 +99,10 @@ export default function PestanasDeEstado({
             >
               {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
               {p.titulo}
-              {p.cantidad !== undefined && <span className="font-mono text-[12px] text-system-500">({p.cantidad})</span>}
+              {p.avisoPendiente
+                ? <MarcaDePendientes cantidad={p.cantidad} />
+                : p.cantidad !== undefined && <span className="font-mono text-[12px] text-system-500">({p.cantidad})</span>}
+              {p.aviso}
             </button>
           );
         })}

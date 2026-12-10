@@ -31,7 +31,7 @@ export function useCantidadDePendientes({ claves, excluirClaves, seccion, ruta }
     .reduce((total, tarea) => total + (tarea.cantidad ?? 1), 0);
 }
 
-export function MarcaDelUsuario({ className, ...seleccion }: SeleccionDePendientes & { className?: string }) {
+export function MarcaDelUsuario({ className, enEsquina, ...seleccion }: SeleccionDePendientes & { className?: string; enEsquina?: boolean }) {
   const cantidad = useCantidadDePendientes(seleccion);
-  return <MarcaDePendientes cantidad={cantidad} className={className} />;
+  return <MarcaDePendientes cantidad={cantidad} enEsquina={enEsquina} className={className} />;
 }

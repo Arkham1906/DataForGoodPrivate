@@ -506,12 +506,13 @@ export default function PerfilForm({
         {children}
 
         {/* id: destino del aviso "Agrega tus temáticas" de /campanas (2026-11-02). */}
-        <section id="mis-intereses" className="scroll-mt-24 rounded-lg border border-system-200 bg-white p-5 md:col-span-2">
-          <div className="mb-4">
+        <section id="mis-intereses" className="relative scroll-mt-24 rounded-lg border border-system-200 bg-white p-5 md:col-span-2">
+          <div className="mb-4 has-[>.aviso-pendiente]:pr-3">
+            <MarcaDelUsuario claves={["tematicas"]} enEsquina />
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">
               Mis intereses
             </p>
-            <h2 className="mt-1 flex items-center gap-2 text-lg font-extrabold text-system-900">Temáticas que guían tus aportes <MarcaDelUsuario claves={["tematicas"]} /></h2>
+            <h2 className="mt-1 text-lg font-extrabold text-system-900">Temáticas que guían tus aportes</h2>
           </div>
 
           <InteresesDesdeTexto

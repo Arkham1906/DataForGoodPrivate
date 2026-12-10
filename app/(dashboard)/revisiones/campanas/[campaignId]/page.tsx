@@ -8,6 +8,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import type { Campaign, Contribution } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
@@ -169,9 +170,12 @@ export default function ReviewerCampaignPage() {
                 key={item.id}
                 href={`/revisiones/${item.id}`}
                 className={vistaCuadricula
-                  ? "flex h-full min-w-0 flex-col gap-4 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600"
-                  : "flex min-w-0 items-center gap-4 overflow-hidden rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 max-md:items-start max-md:gap-3"}
+                  ? "relative flex h-full min-w-0 flex-col gap-4 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600"
+                  : "relative flex min-w-0 items-center gap-4 overflow-hidden rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 max-md:items-start max-md:gap-3 has-[>.aviso-pendiente]:pr-9"}
               >
+                {campaign.status !== "finalizada" && (
+                  <MarcaDePendientes cantidad={1} texto="aporte por revisar" enEsquina />
+                )}
                 {item.archivoBorrado ? (
                   <div className={vistaCuadricula ? "flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12px] text-system-500" : "flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-[9px] text-system-500"}>
                     Archivo eliminado

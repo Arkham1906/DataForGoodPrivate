@@ -6,6 +6,7 @@ import Tag from "@/components/ui/Tag";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import type { Contribution } from "@/types";
 import type { BandejaDeRevision } from "@/lib/revisiones/bandejas";
@@ -104,7 +105,20 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
         );
 
         return (
-          <Link key={item.id} href={href} className={vistaCuadricula ? "flex h-full min-w-0 flex-col rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600" : "flex items-center gap-3 rounded-lg border border-system-200 bg-white p-2.5 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2 max-md:p-2.5"}>
+          <Link
+            key={item.id}
+            href={href}
+            className={`relative flex rounded-lg border border-system-200 bg-white shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${vistaCuadricula
+              ? "h-full min-w-0 flex-col p-3"
+              : "items-center gap-3 p-2.5 max-md:gap-2 has-[>.aviso-pendiente]:pr-9"}`}
+          >
+              {requiereRevision && (
+                <MarcaDePendientes
+                  cantidad={1}
+                  texto="aporte por revisar"
+                  enEsquina
+                />
+              )}
               {vistaCuadricula ? (
                 <>
                   {miniatura}

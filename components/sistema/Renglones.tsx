@@ -9,10 +9,10 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
 
-const CLASE_TARJETA = "rounded-lg border border-system-200 bg-white shadow-sm transition-colors";
+const CLASE_TARJETA = "relative rounded-lg border border-system-200 bg-white shadow-sm transition-colors";
 const CLASE_ENLACE =
   "hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const CLASE_FILA = "flex items-center gap-3 p-2.5";
+const CLASE_FILA = "flex items-center gap-3 p-2.5 has-[.aviso-pendiente]:pr-9";
 
 /** La lista de renglones (`<ul>`). `soloEscritorio`: oculta en el teléfono, donde la pantalla tiene sus tarjetas. */
 export function ListaDeRenglones({
@@ -50,6 +50,8 @@ type PropsDeRenglon = Textos & {
   miniatura?: ReactNode;
   /** Etiquetas y acciones, a la derecha. */
   lateral?: ReactNode;
+  /** Marca de pendientes en la esquina superior derecha. */
+  aviso?: ReactNode;
   /** Toda la tarjeta es este enlace (entonces nada dentro puede ser otro enlace o botón). */
   href?: string;
   /**
@@ -94,9 +96,10 @@ function Lateral({ children }: { children: ReactNode }) {
 }
 
 /** Un renglón. Con `href`, toda la tarjeta es el enlace (como en Mis aportes); sin él, las acciones van en `lateral`. */
-export function Renglon({ href, lateral, pie, miniatura, ...textos }: PropsDeRenglon) {
+export function Renglon({ href, lateral, aviso, pie, miniatura, ...textos }: PropsDeRenglon) {
   const contenido = (
     <>
+      {aviso}
       {miniatura ? <span className="shrink-0">{miniatura}</span> : null}
       <TextosDelRenglon {...textos} />
       {lateral ? <Lateral>{lateral}</Lateral> : null}
@@ -129,6 +132,7 @@ export function RenglonDesplegable({
   alAlternar,
   idPanel,
   lateral,
+  aviso,
   children,
   ...textos
 }: Textos & {
@@ -137,6 +141,7 @@ export function RenglonDesplegable({
   /** id del panel que se despliega (para `aria-controls`). */
   idPanel: string;
   lateral?: ReactNode;
+  aviso?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -149,6 +154,7 @@ export function RenglonDesplegable({
           aria-controls={idPanel}
           className="flex min-w-0 flex-1 items-center gap-3 rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
+          {aviso}
           <svg
             aria-hidden="true"
             viewBox="0 0 24 24"

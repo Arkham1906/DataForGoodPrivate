@@ -9,6 +9,7 @@ import { ListadoDeAportes, SelectorDeVistaAportes, useVistaDeAportes } from "@/c
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Button from "@/components/ui/Button";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import PestanasDeEstado, { idDePestana } from "@/components/ui/PestanasDeEstado";
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
 import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
@@ -163,6 +164,9 @@ export default function ListaDeMisAportes() {
         clave: p.clave,
         titulo: p.titulo,
         cantidad: cargando || error ? undefined : porPestana[p.estado].length,
+        aviso: !cargando && !error && (p.estado === "todos" || p.estado === "pendiente")
+          ? <MarcaDePendientes cantidad={porPestana.pendiente.length} />
+          : undefined,
       }))}
       enlaceFinal={ENLACE_A_CALIFICACIONES}
     />

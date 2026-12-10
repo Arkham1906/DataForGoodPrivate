@@ -120,6 +120,10 @@ const PESTANAS_DE_CAMPANA: {
 
 type CampanaDeMisCampanas = Campaign & { canDelete: boolean };
 
+function clavesDePendientesDeCampana(id: string): string[] {
+  return ["mis-aportes", "ajustar", "corregir", "borrador", "compartir"].map((tarea) => `${tarea}-${id}`);
+}
+
 function tematicaDe(campana: Campaign): string {
   return campana.tematica || campana.tag;
 }
@@ -443,11 +447,15 @@ export default function MisCampanasPage() {
             idPanel="panel-de-mis-campanas"
             elegida={actual.clave}
             onElegir={elegirPestana}
-            pestanas={pestanas.map((p) => ({
-              clave: p.clave,
-              titulo: p.titulo,
-              cantidad: filtrarCampanas(delEstado(p.estado), filtros, tematicaDe, "alguno").length,
-            }))}
+            pestanas={pestanas.map((p) => {
+              const campanasDeLaPestana = filtrarCampanas(delEstado(p.estado), filtros, tematicaDe, "alguno");
+              return {
+                clave: p.clave,
+                titulo: p.titulo,
+                cantidad: campanasDeLaPestana.length,
+                aviso: <MarcaDelUsuario claves={campanasDeLaPestana.flatMap((campana) => clavesDePendientesDeCampana(campana.id))} />,
+              };
+            })}
           />
           <div className="mb-2 flex items-center justify-end gap-2">
             <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
@@ -505,13 +513,17 @@ export default function MisCampanasPage() {
                 className={
                   vistaCuadricula
                     ? "relative flex h-full min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-3 transition-colors hover:border-brand-600 max-md:p-2.5"
-                    : "relative flex min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-4 transition-colors hover:border-brand-600 max-md:p-3 md:min-h-[100px] md:grid md:grid-cols-[96px_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)] md:items-stretch md:gap-x-4 md:overflow-hidden lg:h-auto lg:min-h-0 lg:grid-rows-[auto_auto] lg:overflow-visible xl:min-h-[100px] xl:grid-cols-[96px_minmax(0,1fr)_auto] xl:grid-rows-[auto_minmax(0,1fr)] xl:gap-x-4"
+                    : "relative flex min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-4 transition-colors hover:border-brand-600 max-md:p-3 md:min-h-[100px] md:grid md:grid-cols-[96px_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)] md:items-stretch md:gap-x-4 md:overflow-hidden md:has-[>.aviso-pendiente]:pr-8 lg:h-auto lg:min-h-0 lg:grid-rows-[auto_auto] lg:overflow-visible xl:min-h-[100px] xl:grid-cols-[96px_minmax(0,1fr)_auto] xl:grid-rows-[auto_minmax(0,1fr)] xl:gap-x-4"
                 }
               >
                 <Link
                   href={`/mis-campanas/${campaign.id}`}
                   aria-label={`Ver la información de ${campaign.name}`}
                   className="absolute inset-0 z-10 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                />
+                <MarcaDelUsuario
+                  claves={clavesDePendientesDeCampana(campaign.id)}
+                  enEsquina
                 />
                 <div
                   className={vistaCuadricula
@@ -542,7 +554,6 @@ export default function MisCampanasPage() {
                     <p className={`line-clamp-2 min-w-0 break-words font-medium leading-4 text-system-900 ${vistaCuadricula ? "text-[12px] max-md:text-[11.5px]" : "text-[13.5px] max-md:flex-1 max-md:truncate max-md:whitespace-nowrap max-md:text-[13px] md:w-auto md:shrink xl:w-[140px] xl:shrink-0"}`} title={campaign.name}>
                       {campaign.name}
                     </p>
-                    <MarcaDelUsuario claves={["mis-aportes", "ajustar", "corregir", "borrador", "compartir"].map((tarea) => `${tarea}-${campaign.id}`)} />
                     {campaign.especial && campaign.especial.etapa !== "terminada" && <Tag tone="warn">Especial ×{campaign.especial.multiplicador}</Tag>}
                   </div>
                   {/* Mismos colores que el panel (ETIQUETA_DE_CAMPANA, 2026-10-22): aceptada y activa en verde, rechazada en rojo, borrador en gris. */}
@@ -621,7 +632,6 @@ export default function MisCampanasPage() {
                   ) : puedeVerAportes ? (
                     <ButtonLink href={`/mis-campanas/${campaign.id}/aportes`} variant="primary" size="sm" aria-label={`Aportes de ${campaign.name}`} className={vistaCuadricula ? "min-w-0 whitespace-nowrap max-md:px-0.5 max-md:py-1 max-md:text-[8px] max-lg:w-full lg:w-auto" : "md:w-[190px] md:whitespace-nowrap md:justify-center max-md:w-full max-md:justify-center"}>
                       Aportes
-                      {campaign.pendingContributions > 0 && <span className="font-mono">({campaign.pendingContributions})</span>}
                     </ButtonLink>
                   ) : null}
                   </div>

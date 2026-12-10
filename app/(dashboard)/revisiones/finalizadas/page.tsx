@@ -2,10 +2,11 @@
 // Solo monta CampaignList.tsx con completed = true.
 
 import CampaignList from "../CampaignList";
+import PestanasDelRevisor from "@/components/revisiones/PestanasDelRevisor";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Revisiones finalizadas" };
 
 export default function RevisionesFinalizadasPage() {
-  return <CampaignList completed />;
+  return <CampaignList completed pestanas={<PestanasDelRevisor />} />;
 }

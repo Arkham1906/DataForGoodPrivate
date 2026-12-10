@@ -1,0 +1,202 @@
+TAP version 13
+# Subtest: el perfil Educación solo recibe las temáticas marcadas por SuperUsuario
+ok 1 - el perfil Educación solo recibe las temáticas marcadas por SuperUsuario
+  ---
+  duration_ms: 23.1758
+  type: 'test'
+  ...
+# Subtest: Educación solo cubre las temáticas asignadas
+ok 2 - Educación solo cubre las temáticas asignadas
+  ---
+  duration_ms: 0.3824
+  type: 'test'
+  ...
+# Subtest: la condición SQL solo acepta las temáticas del grupo
+ok 3 - la condición SQL solo acepta las temáticas del grupo
+  ---
+  duration_ms: 0.4557
+  type: 'test'
+  ...
+# Subtest: permite aceptar sin mensaje ni campaña relacionada
+ok 4 - permite aceptar sin mensaje ni campaña relacionada
+  ---
+  duration_ms: 0.29
+  type: 'test'
+  ...
+# Subtest: conserva un mensaje opcional y una campaña de la lista
+ok 5 - conserva un mensaje opcional y una campaña de la lista
+  ---
+  duration_ms: 0.2584
+  type: 'test'
+  ...
+# Subtest: la campaña relacionada no exige escribir mensaje
+ok 6 - la campaña relacionada no exige escribir mensaje
+  ---
+  duration_ms: 0.2249
+  type: 'test'
+  ...
+# Subtest: rechaza referencias ajenas a las campañas similares
+ok 7 - rechaza referencias ajenas a las campañas similares
+  ---
+  duration_ms: 0.1644
+  type: 'test'
+  ...
+# Subtest: limita y valida el mensaje opcional
+ok 8 - limita y valida el mensaje opcional
+  ---
+  duration_ms: 0.1571
+  type: 'test'
+  ...
+# Subtest: compartir solo temática y contexto no sugiere un duplicado
+ok 9 - compartir solo temática y contexto no sugiere un duplicado
+  ---
+  duration_ms: 1.5327
+  type: 'test'
+  ...
+# Subtest: un contenido casi idéntico se muestra con porcentaje alto
+ok 10 - un contenido casi idéntico se muestra con porcentaje alto
+  ---
+  duration_ms: 0.6466
+  type: 'test'
+  ...
+# Subtest: las palabras genéricas en plural no crean parecido entre asuntos distintos
+ok 11 - las palabras genéricas en plural no crean parecido entre asuntos distintos
+  ---
+  duration_ms: 1.3461
+  type: 'test'
+  ...
+# Subtest: una sola palabra compartida entre títulos con varios conceptos pesa menos
+ok 12 - una sola palabra compartida entre títulos con varios conceptos pesa menos
+  ---
+  duration_ms: 0.9166
+  type: 'test'
+  ...
+# Subtest: una errata en el título cuenta, pero palabras distintas de una letra no
+ok 13 - una errata en el título cuenta, pero palabras distintas de una letra no
+  ---
+  duration_ms: 0.8648
+  type: 'test'
+  ...
+# Subtest: reconoce sinónimos del diccionario en título y descripción
+ok 14 - reconoce sinónimos del diccionario en título y descripción
+  ---
+  duration_ms: 0.669
+  type: 'test'
+  ...
+# Subtest: una errata no pierde la coincidencia al usar el diccionario de la temática
+ok 15 - una errata no pierde la coincidencia al usar el diccionario de la temática
+  ---
+  duration_ms: 0.4035
+  type: 'test'
+  ...
+# Subtest: las campañas de perros grandes y perros enormes de las capturas aparecen como similares
+ok 16 - las campañas de perros grandes y perros enormes de las capturas aparecen como similares
+  ---
+  duration_ms: 0.5596
+  type: 'test'
+  ...
+# Subtest: perros no se descarta como la palabra común pero
+ok 17 - perros no se descarta como la palabra común pero
+  ---
+  duration_ms: 0.3044
+  type: 'test'
+  ...
+# Subtest: reconoce objetivo y tema equivalentes sin confundir objetivos diferentes
+ok 18 - reconoce objetivo y tema equivalentes sin confundir objetivos diferentes
+  ---
+  duration_ms: 0.5272
+  type: 'test'
+  ...
+# Subtest: no usa sinónimos de otra temática para cambiar el sentido de un texto
+ok 19 - no usa sinónimos de otra temática para cambiar el sentido de un texto
+  ---
+  duration_ms: 0.2692
+  type: 'test'
+  ...
+# Subtest: un texto idéntico sigue siendo parecido aunque cambie la temática
+ok 20 - un texto idéntico sigue siendo parecido aunque cambie la temática
+  ---
+  duration_ms: 0.3939
+  type: 'test'
+  ...
+# Subtest: la subtemática y los datos de contexto afinan el porcentaje
+ok 21 - la subtemática y los datos de contexto afinan el porcentaje
+  ---
+  duration_ms: 0.6551
+  type: 'test'
+  ...
+# Subtest: sin subtemáticas y con alcance nacional en ambas campañas, los dos aspectos coinciden
+ok 22 - sin subtemáticas y con alcance nacional en ambas campañas, los dos aspectos coinciden
+  ---
+  duration_ms: 0.3864
+  type: 'test'
+  ...
+# Subtest: una subtemática vacía no basta para sugerir campañas con distinto contenido
+ok 23 - una subtemática vacía no basta para sugerir campañas con distinto contenido
+  ---
+  duration_ms: 0.3473
+  type: 'test'
+  ...
+# Subtest: un lugar nacional y uno local no coinciden; una subtemática ausente en una sola campaña tampoco
+ok 24 - un lugar nacional y uno local no coinciden; una subtemática ausente en una sola campaña tampoco
+  ---
+  duration_ms: 0.4116
+  type: 'test'
+  ...
+# Subtest: el propósito de catálogo suma al índice cuando coincide y no cuando es diferente
+ok 25 - el propósito de catálogo suma al índice cuando coincide y no cuando es diferente
+  ---
+  duration_ms: 0.8785
+  type: 'test'
+  ...
+# Subtest: cambiar las fechas no altera la similitud ni agrega un porcentaje de periodo
+ok 26 - cambiar las fechas no altera la similitud ni agrega un porcentaje de periodo
+  ---
+  duration_ms: 1.1484
+  type: 'test'
+  ...
+# Subtest: dos propósitos Otro se comparan por su texto, no solo por la opción
+ok 27 - dos propósitos Otro se comparan por su texto, no solo por la opción
+  ---
+  duration_ms: 1.1096
+  type: 'test'
+  ...
+# Subtest: la misma campaña escrita por otra persona tiene similitud muy alta
+ok 28 - la misma campaña escrita por otra persona tiene similitud muy alta
+  ---
+  duration_ms: 0.772
+  type: 'test'
+  ...
+# Subtest: compartir temática, contexto y una palabra del título no llega a similitud alta
+ok 29 - compartir temática, contexto y una palabra del título no llega a similitud alta
+  ---
+  duration_ms: 0.3643
+  type: 'test'
+  ...
+# Subtest: los niveles empiezan en 60, 50, 35 y 20 %
+ok 30 - los niveles empiezan en 60, 50, 35 y 20 %
+  ---
+  duration_ms: 0.126
+  type: 'test'
+  ...
+# Subtest: las similares en revisión no se pueden nombrar ante el creador
+ok 31 - las similares en revisión no se pueden nombrar ante el creador
+  ---
+  duration_ms: 0.1849
+  type: 'test'
+  ...
+# Subtest: Educación no muestra Deporte aunque la campaña ya esté asignada
+ok 32 - Educación no muestra Deporte aunque la campaña ya esté asignada
+  ---
+  duration_ms: 0.226
+  type: 'test'
+  ...
+1..32
+# tests 32
+# suites 0
+# pass 32
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 272.7347

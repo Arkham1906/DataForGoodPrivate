@@ -22,7 +22,7 @@ import type { Moderador } from "@/lib/moderacion/moderador";
 import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import { ETIQUETA_DE_ESTADO, buscarUsuarios, formatearFecha, formatearFechaYHora, listarSanciones } from "@/lib/usuarios/directorio";
 import ListaDeSanciones from "./ListaDeSanciones";
-import PestanasDeModeracion from "./PestanasDeModeracion";
+import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import PestanasDeUsuarios from "@/components/sistema/PestanasDeUsuarios";
 import { listarListaNegra } from "@/lib/usuarios/lista-negra";
 import { AVISOS_PARA_BANEO } from "@/lib/usuarios/escala-de-avisos";
@@ -82,7 +82,7 @@ export default async function PantallaDeSanciones({
 
   return (
     <div>
-      {zona === "supervisar" ? <PestanasDeUsuarios /> : <PestanasDeModeracion zona={zona} />}
+      {zona === "supervisar" ? <PestanasDeUsuarios /> : <PestanasDeSupervision />}
 
       <Encabezado
         titulo="Sanciones"

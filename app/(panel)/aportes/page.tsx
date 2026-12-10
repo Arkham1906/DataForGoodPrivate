@@ -83,7 +83,7 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
   const pestanas = [
     { clave: "todos", titulo: "Todos", cantidad: cuantos.todos },
     // "En revisión" junta la primera instancia y la espera del creador (pendiente y espera_final).
-    { clave: "pendientes", titulo: "En revisión", cantidad: cuantos.pendientes, punto: "bg-brand-300" },
+    { clave: "pendientes", titulo: "En revisión", cantidad: cuantos.pendientes, avisoPendiente: true },
     { clave: "aceptado", titulo: "Aprobados", cantidad: cuantos.aceptado, punto: "bg-success-500" },
     { clave: "rechazado", titulo: "Rechazados", cantidad: cuantos.rechazado, punto: "bg-error-500" },
     // Los que borró quien los envió (2026-12-06): solo los ve el SuperUsuario.

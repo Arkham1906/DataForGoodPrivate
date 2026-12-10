@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import PestanasDeModeracion from "@/components/moderacion/PestanasDeModeracion";
+import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import DashboardDelSupervisor from "@/components/supervision/DashboardDelSupervisor";
 import { rutasDeModeracion } from "@/lib/moderacion/rutas";
 import { obtenerDashboardDelSupervisor } from "@/lib/supervision/dashboard";
@@ -33,7 +33,7 @@ export default async function SupervisionPage({
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
-      <PestanasDeModeracion zona="supervision" />
+      <PestanasDeSupervision />
       {/* h1 con aspecto de etiqueta, como en la pestaña Campañas (WCAG 1.3.1). */}
       <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
       {/* Qué se ve (2026-11-25, a pedido del usuario: todo título lleva su descripción). */}

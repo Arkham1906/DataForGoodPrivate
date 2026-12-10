@@ -129,6 +129,7 @@ export default function BandejaAportesPage() {
           clave: opcion.id,
           titulo: opcion.etiqueta,
           cantidad: filtrados.filter((item) => EN_FILTRO[opcion.id](item.status)).length,
+          avisoPendiente: opcion.id === "pendientes",
         }))}
       />
       <div className="mb-3 flex items-center justify-end gap-2">

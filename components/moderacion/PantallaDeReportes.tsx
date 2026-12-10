@@ -15,6 +15,7 @@ import { nombreDeReporte, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import { formatearFechaYHora } from "@/lib/usuarios/directorio";
 import ListaDeReportes, { type GrupoParaLista } from "./ListaDeReportes";
 import PestanasDeModeracion from "./PestanasDeModeracion";
+import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { busquedaDeLaUrl, coincideConLaBusqueda, cuantosDeCuantos, opcionDeLaUrl } from "@/lib/filtros-en-la-url";
 
@@ -85,7 +86,7 @@ export default async function PantallaDeReportes({
 
   return (
     <div>
-      <PestanasDeModeracion zona={zona} />
+      {esAmonestacion ? <PestanasDeSupervision /> : <PestanasDeModeracion zona={zona} />}
 
       <Encabezado
         titulo={zona === "supervision" ? "Amonestaciones" : "Reportes"}

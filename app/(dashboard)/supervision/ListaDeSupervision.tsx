@@ -8,7 +8,7 @@
 // (components/moderacion/PestanasDeModeracion).
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Tag from "@/components/ui/Tag";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
@@ -21,7 +21,6 @@ import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import { FILTROS_VACIOS, avisoSinResultados, etiquetasPorTematica, filtrarCampanas } from "@/lib/campanas/filtro-local";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
-import PestanasDeModeracion from "@/components/moderacion/PestanasDeModeracion";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { DESCRIPCION_DE_PESTANA, VISTAS_DE_SUPERVISION, pestanaDeSupervision, type PestanaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
@@ -78,7 +77,7 @@ function coincideConVigencia(fin: string | null | undefined, vigencia: string | 
   return dias > 30;
 }
 
-export default function ListaDeSupervision() {
+export default function ListaDeSupervision({ pestanas }: { pestanas: ReactNode }) {
   const [pendingCampaigns, setPendingCampaigns] = useState<CampaignApiItem[]>([]);
   const [supervisedCampaigns, setSupervisedCampaigns] = useState<CampaignApiItem[]>([]);
   const [finishedCampaigns, setFinishedCampaigns] = useState<CampaignApiItem[]>([]);
@@ -211,6 +210,7 @@ export default function ListaDeSupervision() {
           {avisoSinResultados(campanas.length, vacio)}
         </div>
       ) : visibles.map((campaign) => {
+        const href = `/supervision/${campaign.id}`;
         const etiquetaDeEstado = activeTab === "pending"
           ? campaign.supervisorId ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>
           : activeTab === "supervised"
@@ -228,15 +228,19 @@ export default function ListaDeSupervision() {
         return (
           <Link
             key={campaign.id}
-            href={`/supervision/${campaign.id}`}
+            href={href}
             className={vistaCuadricula
-              ? "block rounded-lg border border-system-200 bg-white p-5 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md"
-              : "grid min-w-0 grid-cols-1 items-center gap-x-5 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md md:grid-cols-[minmax(0,1.3fr)_minmax(160px,1.2fr)_minmax(96px,0.7fr)_minmax(140px,1fr)] md:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(200px,1.2fr)_minmax(110px,0.7fr)_minmax(160px,1fr)] xl:gap-x-5"}
+              ? "relative block rounded-lg border border-system-200 bg-white p-5 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md"
+              : "relative grid min-w-0 grid-cols-1 items-center gap-x-5 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md has-[>.aviso-pendiente]:pr-8 md:grid-cols-[minmax(0,1.3fr)_minmax(160px,1.2fr)_minmax(96px,0.7fr)_minmax(140px,1fr)] md:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(200px,1.2fr)_minmax(110px,0.7fr)_minmax(160px,1fr)] xl:gap-x-5"}
           >
+            <MarcaDelUsuario
+              ruta={href}
+              enEsquina
+            />
             {vistaCuadricula ? (
               <>
-                <div className="mb-1.5 flex flex-wrap items-start justify-between gap-3">
-                  <h2 className="text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h2>
+                <div className="mb-1.5 flex flex-wrap items-start justify-between gap-3 [.aviso-pendiente+&]:pr-3">
+                  <h2 className="text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
                   <div className="flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>
                 </div>
                 {campaign.hasBanner && (
@@ -274,7 +278,7 @@ export default function ListaDeSupervision() {
                     <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
                   )}
                   <div className="min-w-0">
-                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h2>
+                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
                     {activeTab !== "pending" && <div className="mt-1 flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>}
                     {(campaign.tag || campaign.tematica) && (
                       <div className="mt-2">
@@ -312,26 +316,23 @@ export default function ListaDeSupervision() {
     />
   );
 
-  if (loading) {
-    return (
-      <PantallaEsqueleto tipo="tabla" etiqueta="Cargando campañas por supervisar…" className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none" />
-    );
-  }
-
-  if (error) {
-    return <div className="mx-auto max-w-4xl rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700 lg:mx-0 lg:max-w-none">{error}</div>;
-  }
-
   return (
     <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
-      <PestanasDeModeracion zona="supervision" />
-      <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
-      {/* Qué muestra la categoría elegida (2026-11-25, a pedido del usuario). */}
-      <p className="mb-3 mt-1 text-[13px] text-system-600">{activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}</p>
-      {alcance && activeTab === "pending" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
-      <p className="sr-only" role="status">{visibles.length} {resumen}</p>
-
-      {renderCampaignList()}
+      {pestanas}
+      {loading ? (
+        <PantallaEsqueleto tipo="tabla" etiqueta="Cargando campañas por supervisar…" />
+      ) : error ? (
+        <div className="rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{error}</div>
+      ) : (
+        <>
+          <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
+          {/* Qué muestra la categoría elegida (2026-11-25, a pedido del usuario). */}
+          <p className="mb-3 mt-1 text-[13px] text-system-600">{activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}</p>
+          {alcance && activeTab === "pending" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
+          <p className="sr-only" role="status">{visibles.length} {resumen}</p>
+          {renderCampaignList()}
+        </>
+      )}
     </div>
   );
 }

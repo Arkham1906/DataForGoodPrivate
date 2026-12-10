@@ -203,10 +203,11 @@ export default async function CuentaPage() {
             </div>
 
             {/* Apelaciones (2026-11-22): sanciones de la cuenta y baneos en una campaña. */}
-            <div className="rounded border border-system-200 bg-system-100 p-4">
-              <div className="flex items-center justify-between gap-4">
+            <div className="relative rounded border border-system-200 bg-system-100 p-4">
+              <div className="flex items-center justify-between gap-4 has-[>.aviso-pendiente]:pr-4">
+                <MarcaDelUsuario seccion="apelaciones" enEsquina />
                 <div>
-                  <p className="flex items-center gap-2 text-sm font-bold text-system-900">Apelaciones <MarcaDelUsuario seccion="apelaciones" /></p>
+                  <p className="text-sm font-bold text-system-900">Apelaciones</p>
                   <p className="text-[12.5px] text-system-600">
                     Si recibiste una sanción o un baneo en una campaña que crees injusto, puedes apelarlo
                   </p>

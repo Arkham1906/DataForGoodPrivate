@@ -3,14 +3,16 @@
 // Rutas en lib/moderacion/rutas.ts; las pestañas son components/sistema/subtabs.
 
 import Subtabs from "@/components/sistema/subtabs";
-import { pestanasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { pestanasDeModeracion, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 
-export default function PestanasDeModeracion({ zona }: { zona: ZonaDeModeracion }) {
+export default function PestanasDeModeracion({ zona, totales }: { zona: ZonaDeModeracion; totales?: { campanas?: number; reportes?: number } }) {
   const pestanas = pestanasDeModeracion(zona);
+  const rutas = rutasDeModeracion(zona);
   // Marcas rojas con los pendientes del proveedor de cada zona: los de la persona en /supervision y, desde el
   // 2026-12-06, los del SuperUsuario en /supervisar (layout del panel; ahí «reportes» cuenta cada reporte).
   const pestanasConMarcas = pestanas.map((pestana) => ({
     ...pestana,
+    cantidad: pestana.href === rutas.campanas ? totales?.campanas : pestana.href === rutas.reportes ? totales?.reportes : undefined,
     pendientes: pestana.href === "/supervision/campanas" ? { seccion: "supervision", excluirClaves: ["reportes"] }
       : pestana.href === "/supervisar" ? { seccion: "supervision", excluirClaves: ["reportes", "sin-supervisores"] }
       : pestana.href === "/supervision/reportes" || pestana.href === "/supervisar/reportes" ? { claves: ["reportes"] }

@@ -1,0 +1,137 @@
+{
+  "fecha": "2026-12-10 02:15 MST",
+  "entorno": "Windows AMD64 · v24.11.0",
+  "bateria": {
+    "tests": 32,
+    "pass": 32,
+    "fail": 0,
+    "cancelled": 0,
+    "skipped": 0,
+    "duration_ms": 272.7347
+  },
+  "archivos": [
+    [
+      "alcance-tematico.test.mjs",
+      3
+    ],
+    [
+      "supervision-aceptacion.test.mjs",
+      5
+    ],
+    [
+      "supervision-parecido.test.mjs",
+      23
+    ],
+    [
+      "supervision-por-supervisar.test.mjs",
+      1
+    ]
+  ],
+  "catalogo": "Diccionario válido: 28 temáticas, 186 subtemáticas y 1167 variantes.",
+  "validaciones": [
+    {
+      "id": "UNI-01",
+      "entrada": "JPEG sintético de 10 000 001 bytes",
+      "esperado": "Rechazo por tamaño",
+      "obtenido": "Rechazo por tamaño",
+      "src": "lib/aportes/archivo.ts",
+      "estado": "Aprobada",
+      "ms": 4.47
+    },
+    {
+      "id": "UNI-02",
+      "entrada": "JPEG declarado en campaña que acepta audio",
+      "esperado": "Rechazo de modalidad",
+      "obtenido": "Rechazo de modalidad",
+      "src": "lib/aportes/archivo.ts",
+      "estado": "Aprobada",
+      "ms": 0.16
+    },
+    {
+      "id": "UNI-03",
+      "entrada": "MP4 declarado, 50 000 000 y 50 000 001 bytes",
+      "esperado": "Acepta el límite, rechaza un byte adicional",
+      "obtenido": "Coincide en ambos límites",
+      "src": "lib/aportes/archivo.ts",
+      "estado": "Aprobada",
+      "ms": 34.82
+    },
+    {
+      "id": "UNI-04",
+      "entrada": "WAV declarado de 20 000 001 bytes",
+      "esperado": "Rechazo por tamaño",
+      "obtenido": "Rechazo por tamaño",
+      "src": "lib/aportes/archivo.ts",
+      "estado": "Aprobada",
+      "ms": 7.3
+    },
+    {
+      "id": "UNI-05",
+      "entrada": "JPEG de 8 × 8 con EXIF sintético",
+      "esperado": "Salida JPEG sin EXIF",
+      "obtenido": "JPEG válido sin EXIF",
+      "src": "lib/aportes/limpiar-archivo.ts; lib/aportes/imagen.ts",
+      "estado": "Aprobada",
+      "ms": 35.45
+    },
+    {
+      "id": "UNI-06",
+      "entrada": "Texto ordinario seleccionado con extensión JPEG",
+      "esperado": "Rechaza contenido no decodificable como imagen",
+      "obtenido": "Rechazo de imagen",
+      "src": "lib/aportes/limpiar-archivo.ts",
+      "estado": "Aprobada",
+      "ms": 0.27
+    },
+    {
+      "id": "UNI-07",
+      "entrada": "TXT seleccionado en campaña configurada solo para PDF",
+      "esperado": "Rechazo por formato de campaña",
+      "obtenido": "Rechazo de formato",
+      "src": "lib/aportes/archivo.ts",
+      "estado": "Aprobada",
+      "ms": 0.26
+    },
+    {
+      "id": "UNI-08",
+      "entrada": "PDF declarado de 20 000 001 bytes",
+      "esperado": "Rechazo por tamaño",
+      "obtenido": "Rechazo por tamaño",
+      "src": "lib/aportes/archivo.ts",
+      "estado": "Aprobada",
+      "ms": 9.61
+    },
+    {
+      "id": "UNI-09",
+      "entrada": "Dos filas sintéticas de una misma cuenta y una anónima",
+      "esperado": "Seudónimo consistente y encabezado sin datos identificativos",
+      "obtenido": "Dos seudónimos iguales y una fila anónima",
+      "src": "lib/open-data-csv.ts",
+      "estado": "Aprobada",
+      "ms": 0.49
+    },
+    {
+      "id": "UNI-10",
+      "entrada": "PDF de una página con autor sintético",
+      "esperado": "Salida PDF sin autor ni título del original",
+      "obtenido": "PDF de una página sin autor ni título",
+      "src": "lib/aportes/limpiar-archivo.ts",
+      "estado": "Aprobada",
+      "ms": 25.3
+    },
+    {
+      "id": "UNI-11",
+      "entrada": "Dos entradas sintéticas con distinta fortaleza",
+      "esperado": "Distingue una entrada válida y una corta",
+      "obtenido": "Aceptación y rechazo coinciden",
+      "src": "lib/reglas-contrasena.ts",
+      "estado": "Aprobada",
+      "ms": 0.35
+    }
+  ],
+  "codigos": [
+    0,
+    0,
+    0
+  ]
+}

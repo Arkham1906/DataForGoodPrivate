@@ -5,10 +5,11 @@
 // Acceso: el layout de /supervision exige sesión y rol "supervisor"; las APIs que lee lo vuelven a comprobar.
 
 import type { Metadata } from "next";
+import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import ListaDeSupervision from "../ListaDeSupervision";
 
 export const metadata: Metadata = { title: "Campañas · Supervisión" };
 
 export default function CampanasDeSupervisionPage() {
-  return <ListaDeSupervision />;
+  return <ListaDeSupervision pestanas={<PestanasDeSupervision />} />;
 }

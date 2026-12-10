@@ -186,19 +186,20 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
           const abierto = abiertos.has(g.clave);
           const idPanel = `reportes-movil-${g.clave}`;
           return (
-            <article key={g.clave} className="rounded-lg border border-system-200 bg-white shadow-sm">
+            <article key={g.clave} className="relative rounded-lg border border-system-200 bg-white shadow-sm">
               <button
                 type="button"
                 onClick={() => alternar(g.clave)}
                 aria-expanded={abierto}
                 aria-controls={idPanel}
-                className="flex w-full items-start justify-between gap-3 p-4 text-left"
+                className="flex w-full items-start justify-between gap-3 p-4 text-left has-[>.aviso-pendiente]:pr-9"
               >
+                <MarcaDePendientes cantidad={porAtender(g)} enEsquina />
                 <span className="min-w-0">
                   <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-system-500">
                     {g.tipo === "campana" ? "Campaña" : `Aporte en ${g.campana.nombre}`}
                   </span>
-                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{titulo(g)}<MarcaDePendientes cantidad={porAtender(g)} className="ml-2 align-middle" /></span>
+                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{titulo(g)}</span>
                   <span className="mt-1 block text-[12px] text-system-600">
                     {rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"}
                   </span>
@@ -252,6 +253,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               alAlternar={() => alternar(g.clave)}
               idPanel={`reportes-${g.clave}`}
               titulo={titulo(g)}
+              aviso={<MarcaDePendientes cantidad={porAtender(g)} enEsquina />}
               rotulo={g.tipo === "campana" ? "Campaña" : null /* "Aporte #55" ya lo dice */}
               detalles={[
                 g.tipo === "aporte" ? `En ${g.campana.nombre}` : null,
@@ -261,7 +263,6 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               ]}
               lateral={
                 <>
-                  <MarcaDePendientes cantidad={porAtender(g)} />
                   <Motivos g={g} />
                   <Link
                     href={

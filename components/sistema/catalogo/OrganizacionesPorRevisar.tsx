@@ -100,7 +100,8 @@ export default function OrganizacionesPorRevisar({
         {elementos.map((e) => (
           <Renglon
             key={e.id}
-            titulo={<>{e.nombre}<MarcaDelUsuario claves={[`organizacion-${e.id}`]} className="ml-2 align-middle" /></>}
+            titulo={e.nombre}
+            aviso={<MarcaDelUsuario claves={[`organizacion-${e.id}`]} enEsquina />}
             rotulo="En revisión"
             detalles={[
               `Desde el ${fecha.format(new Date(e.creadaEl))}`,

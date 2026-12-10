@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import Subtabs from "@/components/sistema/subtabs";
 import Tag from "@/components/sistema/Tag";
 import ListaDeCampanasDelPanel from "@/components/sistema/ListaDeCampanasDelPanel";
+import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import { Encabezado, EnlaceBoton, Paginacion, formatearNumero } from "@/components/sistema/ui";
 import {
   ETIQUETA_DE_CAMPANA,
@@ -131,8 +132,9 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
               const et = ETIQUETA_DE_CAMPANA[c.estado];
               const dias = diasRestantes(c.venceEn);
               return (
-                <article key={c.id} className="flex min-w-0 flex-col rounded-lg border border-system-200 bg-white p-4 shadow-sm">
-                  <div className="flex items-start justify-between gap-3">
+                <article key={c.id} className="relative flex min-w-0 flex-col rounded-lg border border-system-200 bg-white p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3 has-[>.aviso-pendiente]:pr-4">
+                    <MarcaDelUsuario ruta={`/supervisar/${c.id}`} enEsquina />
                     <div className="min-w-0">
                       <p className="break-words text-[14px] font-bold leading-snug text-system-900">
                         {c.nombre}

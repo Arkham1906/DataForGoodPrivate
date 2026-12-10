@@ -48,7 +48,6 @@ export default async function PendientesPage() {
           secciones={SECCIONES_DEL_USUARIO}
           grupos={grupos}
           vistosDe={usuario.id}
-          marcasRojas
           sugerencia={datos.sugerencia}
           sinPendientes="No tienes nada pendiente por ahora. Aquí aparecerá lo que necesite tu atención."
         />

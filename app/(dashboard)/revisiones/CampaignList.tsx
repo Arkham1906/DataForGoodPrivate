@@ -9,8 +9,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import PestanasDelRevisor from "@/components/revisiones/PestanasDelRevisor";
+import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
 import ProgressBar from "@/components/ui/ProgressBar";
@@ -40,7 +39,6 @@ type ReviewCampaign = {
   bannerPositionY: number;
   participants: number;
   status: string;
-  pendingContributions: number;
   currentContributions: number;
   goalContributions: number;
   approvedContributions: number;
@@ -88,7 +86,7 @@ function guardarVistaCuadricula(vistaCuadricula: boolean): void {
   window.dispatchEvent(new Event(EVENTO_VISTA_REVISIONES));
 }
 
-export default function CampaignList({ completed: finalizadasPorDefecto = false }: { completed?: boolean }) {
+export default function CampaignList({ pestanas, completed: finalizadasPorDefecto = false }: { pestanas: ReactNode; completed?: boolean }) {
   const estado = useSearchParams().get("estado");
   const completed = estado === "finalizadas" || (estado !== "curso" && finalizadasPorDefecto);
   const [campaigns, setCampaigns] = useState<ReviewCampaign[]>([]);
@@ -145,7 +143,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
 
   return (
     <div className="mx-auto max-w-5xl lg:mx-0 lg:max-w-none">
-      <PestanasDelRevisor />
+      {pestanas}
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">{completed ? "Revisor de aportes" : "Campañas con aportes para revisar"}</h1>
         <p className="mt-1 text-[13px] text-system-600">Administra las campañas que tienes asignadas para revisar.</p>
@@ -225,7 +223,8 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
         <div className={vistaCuadricula ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "flex flex-col gap-3"}>
           {campanasPaginadas.map((campaign) => (
             vistaCuadricula ? (
-              <Link key={campaign.id} href={`/revisiones/campanas/${campaign.id}`} className="flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white transition-colors hover:border-brand-600">
+              <Link key={campaign.id} href={`/revisiones/campanas/${campaign.id}`} className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white transition-colors hover:border-brand-600">
+                <MarcaDelUsuario claves={[`revisar-${campaign.id}`]} enEsquina />
                 <div data-campana-banner className="aspect-[16/10] overflow-hidden bg-system-100">
                   {campaign.hasBanner && (
                     <img
@@ -238,7 +237,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                   )}
                 </div>
                 <div className="flex flex-1 flex-col p-3">
-                  <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>{campaign.name}<MarcaDelUsuario claves={[`revisar-${campaign.id}`]} className="ml-2 align-middle" /></h3>
+                  <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>{campaign.name}</h3>
                   <div className="mt-2 flex h-8 items-start overflow-hidden">
                     <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tematica || "Sin temática"}</Tag>
                   </div>
@@ -246,7 +245,6 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                     <ProgressBar pct={campaign.goalContributions > 0 ? (campaign.approvedContributions / campaign.goalContributions) * 100 : 0} tone="ok" conPorcentaje />
                     <div className="mt-3 flex min-h-14 flex-wrap content-start gap-1.5 overflow-hidden">
                       {campaign.dataTypes.map((type) => <Tag key={type}>{NOMBRE_DE_TIPO[type as keyof typeof NOMBRE_DE_TIPO] ?? type}</Tag>)}
-                      {!completed && <Tag tone="warn">{campaign.pendingContributions} pendientes</Tag>}
                     </div>
                     <div className="mt-2 flex min-h-8 flex-wrap items-start justify-between gap-x-2 border-t border-system-200 pt-2 text-[12px] text-system-600">
                       <span>{etiquetaDeCierre(campaign.daysRemaining)}</span>
@@ -256,7 +254,8 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                 </div>
               </Link>
             ) : (
-              <Link key={campaign.id} href={`/revisiones/campanas/${campaign.id}`} className="grid min-w-0 grid-cols-1 items-center gap-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600 md:grid-cols-[minmax(240px,1.6fr)_minmax(170px,1fr)_minmax(140px,0.8fr)_minmax(190px,1.1fr)] md:gap-x-5">
+              <Link key={campaign.id} href={`/revisiones/campanas/${campaign.id}`} className="relative grid min-w-0 grid-cols-1 items-center gap-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600 has-[>.aviso-pendiente]:pr-8 md:grid-cols-[minmax(240px,1.6fr)_minmax(170px,1fr)_minmax(140px,0.8fr)_minmax(190px,1.1fr)] md:gap-x-5">
+                <MarcaDelUsuario claves={[`revisar-${campaign.id}`]} enEsquina />
                 <div className="flex min-w-0 items-center gap-3">
                   <div className="h-12 w-20 shrink-0 overflow-hidden rounded-md bg-system-100">
                     {campaign.hasBanner ? (
@@ -273,7 +272,7 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="line-clamp-2 break-words text-[15px] font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario claves={[`revisar-${campaign.id}`]} className="ml-2 align-middle" /></h3>
+                    <h3 className="line-clamp-2 break-words text-[15px] font-extrabold text-system-900">{campaign.name}</h3>
                     <div className="mt-1">
                       <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tag || campaign.tematica || "Sin temática"}</Tag>
                     </div>
@@ -286,7 +285,6 @@ export default function CampaignList({ completed: finalizadasPorDefecto = false 
                 <div className="min-w-0 text-[11px] text-system-600">
                   <p className="font-semibold text-system-700">Meta total:</p>
                   <p className="font-mono">{campaign.goalContributions.toLocaleString("es-MX")} aportes</p>
-                  {!completed && <Tag tone="warn" className="mt-1">{campaign.pendingContributions} pendientes</Tag>}
                 </div>
                 <div className="min-w-0">
                   <p className="mb-1 text-[11px] font-semibold text-system-700">Tipo de dato:</p>

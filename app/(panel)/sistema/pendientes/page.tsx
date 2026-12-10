@@ -45,7 +45,6 @@ export default async function PendientesDelPanelPage() {
           secciones={SECCIONES_DEL_PANEL}
           grupos={GRUPOS}
           vistosDe="root"
-          marcasRojas
           sinPendientes="No hay campañas, reportes, apelaciones ni propuestas esperando tu decisión."
         />
       ) : (

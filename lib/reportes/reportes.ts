@@ -134,6 +134,19 @@ export type GrupoDeReportes = {
 
 export type FiltroDeReportes = "pendientes" | "resueltos";
 
+const REPORTES_VISIBLES = `($1::int IS NULL OR r.reportado_id IS DISTINCT FROM $1)
+         AND ${sqlReporteVisibleParaSupervisor("r", "c", "$2")}`;
+
+export async function contarReportesVisiblesDelSupervisor(usuarioId: number): Promise<number> {
+  const { rows: [fila] } = await pool.query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total
+       FROM reportes r JOIN campanas c ON c.id = r.campana_id
+      WHERE ${REPORTES_VISIBLES}`,
+    [usuarioId, usuarioId],
+  );
+  return fila.total;
+}
+
 /**
  * Los reportes de aportes solo los consulta el supervisor asignado a su campaña, o todos si la campaña no
  * tiene un supervisor activo ni la supervisa el SuperUsuario (lib/reportes/alcance.ts).
@@ -193,8 +206,7 @@ export async function listarReportes(
        LEFT JOIN usuarios q ON q.id = r.reportado_por
        LEFT JOIN sanciones s ON s.id = r.sancion_id
        WHERE ${filtro === "pendientes" ? "r.estado = 'pendiente'" : "r.estado <> 'pendiente'"}
-         AND ($1::int IS NULL OR r.reportado_id IS DISTINCT FROM $1)
-         AND ${sqlReporteVisibleParaSupervisor("r", "c", "$2")}
+         AND ${REPORTES_VISIBLES}
        ORDER BY ${filtro === "pendientes" ? "r.created_at" : "r.resuelto_en"} DESC, r.id DESC
        ${filtro === "resueltos" ? "LIMIT 300" : ""}`,
       [sinContraCuenta, supervisorId],
@@ -251,8 +263,7 @@ export async function contarReportesPendientes(
               MIN(r.created_at) AS "masViejo"
        FROM reportes r JOIN campanas c ON c.id = r.campana_id
        WHERE r.estado = 'pendiente' AND r.ticket_id IS NULL -- los de un ticket esperan al SuperUsuario (2026-11-24)
-         AND ($1::int IS NULL OR r.reportado_id IS DISTINCT FROM $1)
-         AND ${sqlReporteVisibleParaSupervisor("r", "c", "$2")}`,
+         AND ${REPORTES_VISIBLES}`,
       [sinContraCuenta, supervisorId],
     );
     return rows[0] ?? { reportes: 0, casos: 0 };

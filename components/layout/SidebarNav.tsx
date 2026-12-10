@@ -109,7 +109,10 @@ export default function SidebarNav({
               >
                 <item.Icono className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 {item.label}
-                <MarcaDePendientes cantidad={pendientes.find((p) => p.clave === item.categoriaPendiente)?.cantidad} className="ml-auto" />
+                <MarcaDePendientes
+                  cantidad={pendientes.find((p) => p.clave === item.categoriaPendiente)?.cantidad}
+                  className="ml-auto"
+                />
               </Link>
             </Fragment>
           );

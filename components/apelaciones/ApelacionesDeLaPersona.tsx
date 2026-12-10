@@ -168,8 +168,9 @@ export default function ApelacionesDeLaPersona({
         ) : (
           <ul className="mt-3 flex flex-col gap-3">
             {apelaciones.map((a) => (
-              <li key={a.id} id={`apelacion-${a.id}`} className="scroll-mt-24 rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
+              <li key={a.id} id={`apelacion-${a.id}`} className="relative scroll-mt-24 rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5">
+                <div className="flex flex-wrap items-start justify-between gap-2 has-[>.aviso-pendiente]:pr-4">
+                  {a.estado !== "pendiente" && <MarcaDelUsuario claves={[`apelacion-${a.id}`]} enEsquina />}
                   <div className="min-w-0">
                     <p className="text-[15px] font-bold text-system-900">{tituloDeDecision(a.decision)}</p>
                     <p className="mt-0.5 text-[12.5px] text-system-500">
@@ -188,7 +189,6 @@ export default function ApelacionesDeLaPersona({
                   <div className={`mt-3 rounded-lg border-l-4 px-3.5 py-2.5 ${a.estado === "aceptada" ? "border-success-700 bg-success-50" : "border-error-700 bg-error-50"}`}>
                     <p className="flex flex-wrap items-center gap-2 text-[12.5px] font-semibold text-system-900">
                       Respuesta de la administración{a.resueltaTexto ? ` · ${a.resueltaTexto}` : ""}
-                      <MarcaDelUsuario claves={[`apelacion-${a.id}`]} />
                     </p>
                     <p className="mt-1 whitespace-pre-line text-[13.5px] leading-relaxed text-system-900">{a.respuesta}</p>
                     <p className="mt-1.5 text-[12.5px] text-system-600">

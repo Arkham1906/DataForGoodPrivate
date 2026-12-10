@@ -15,22 +15,20 @@ import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 export type GrupoDePendientes = { clave: string; titulo: string; secciones: string[] };
 type SeccionConPendientes = Seccion & { lista: Pendiente[] };
 
-function TarjetaDeSeccion({ s, nivel = "h2", vistosDe, marcasRojas }: { s: SeccionConPendientes; nivel?: "h2" | "h3"; vistosDe?: number | string; marcasRojas: boolean }) {
+function TarjetaDeSeccion({ s, nivel = "h2", vistosDe }: { s: SeccionConPendientes; nivel?: "h2" | "h3"; vistosDe?: number | string }) {
   const Encabezado = nivel;
   return (
     <section aria-labelledby={`pendientes-${s.clave}`} className="space-y-2">
       <header className="border-l-4 border-brand-600 pl-3">
         <Encabezado id={`pendientes-${s.clave}`} className="flex scroll-mt-24 items-center gap-2 text-[16px] font-bold text-system-900">
           {s.titulo}
-          {marcasRojas ? <MarcaDePendientes cantidad={s.lista.length} /> : <span className="rounded-pill bg-brand-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-brand-800">
-            {s.lista.length}
-          </span>}
+          <MarcaDePendientes cantidad={s.lista.length} />
         </Encabezado>
         <p className="mt-1 text-[13px] text-system-700">{s.descripcion}</p>
       </header>
       <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white">
         {s.lista.map((p) => (
-          <RenglonDePendiente key={p.clave} p={p} vistosDe={vistosDe} marcaRoja={marcasRojas} />
+          <RenglonDePendiente key={p.clave} p={p} vistosDe={vistosDe} marcaRoja />
         ))}
       </ul>
     </section>
@@ -44,7 +42,6 @@ export default function ListaDePendientes({
   vistosDe,
   sugerencia,
   sinPendientes,
-  marcasRojas = false,
 }: {
   pendientes: Pendiente[];
   secciones: Seccion[];
@@ -56,7 +53,6 @@ export default function ListaDePendientes({
   sugerencia?: Pendiente | null;
   /** Texto de "Todo al día". */
   sinPendientes: string;
-  marcasRojas?: boolean;
 }) {
   const urgentes = pendientes.filter((p) => p.urgencia === "urgente").length;
   const pronto = pendientes.filter((p) => p.urgencia === "pronto").length;
@@ -94,17 +90,15 @@ export default function ListaDePendientes({
               <section key={grupo.clave} aria-labelledby={`pendientes-grupo-${grupo.clave}`} className="space-y-3">
                 <div className="flex items-center gap-2 border-b border-system-300 pb-2">
                   <h2 id={`pendientes-grupo-${grupo.clave}`} className="text-[18px] font-bold text-system-900">{grupo.titulo}</h2>
-                  <span className="rounded-pill bg-system-100 px-2 py-0.5 font-mono text-[11px] font-semibold text-system-700">
-                    {seccionesDelGrupo.reduce((total, s) => total + s.lista.length, 0)}
-                  </span>
+                  <MarcaDePendientes cantidad={seccionesDelGrupo.reduce((total, s) => total + s.lista.length, 0)} />
                 </div>
                 {seccionesDelGrupo.length > 0
-                  ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" vistosDe={vistosDe} marcasRojas={marcasRojas} />)
+                  ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" vistosDe={vistosDe} />)
                   : <p className="text-[13px] text-system-600">Sin pendientes en este rol.</p>}
               </section>
             );
           })
-        : conPendientes.map((s) => <TarjetaDeSeccion key={s.clave} s={s} vistosDe={vistosDe} marcasRojas={marcasRojas} />)}
+        : conPendientes.map((s) => <TarjetaDeSeccion key={s.clave} s={s} vistosDe={vistosDe} />)}
 
       {sugerencia ? (
         <section aria-labelledby="pendientes-sugerencia" className="space-y-2">

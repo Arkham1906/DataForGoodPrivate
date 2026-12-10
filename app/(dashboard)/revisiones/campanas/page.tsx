@@ -6,11 +6,12 @@
 
 import type { Metadata } from "next";
 import CampaignList from "../CampaignList";
+import PestanasDelRevisor from "@/components/revisiones/PestanasDelRevisor";
 import { exigirUsuario } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Campañas · Revisiones" };
 
 export default async function CampanasDelRevisorPage() {
   await exigirUsuario();
-  return <CampaignList />;
+  return <CampaignList pestanas={<PestanasDelRevisor />} />;
 }

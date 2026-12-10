@@ -13,6 +13,7 @@ import { Input } from "@/components/sistema/Input";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import Tag from "@/components/sistema/Tag";
 import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
+import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import EditarOBorrarDelCatalogo from "@/components/sistema/catalogo/EditarOBorrarDelCatalogo";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
 import {
@@ -59,10 +60,10 @@ export default function EtiquetasDeTematica({
   }
 
   return (
-    <details className="group w-full rounded border border-system-200 bg-system-50" open={porRevisar > 0}>
-      <summary className="cursor-pointer select-none px-3 py-2 text-[12.5px] font-semibold text-system-600">
+    <details className="group relative w-full rounded border border-system-200 bg-system-50" open={porRevisar > 0}>
+      <summary className="cursor-pointer select-none px-3 py-2 text-[12.5px] font-semibold text-system-600 has-[>.aviso-pendiente]:pr-9">
         Etiquetas · {etiquetas.length}
-        {porRevisar > 0 ? <span className="ml-1 text-warning-800">({porRevisar} por revisar)</span> : null}
+        <MarcaDePendientes cantidad={porRevisar} enEsquina />
       </summary>
       <div className="border-t border-system-200 px-3 py-3">
         {etiquetas.length === 0 ? (
@@ -73,7 +74,8 @@ export default function EtiquetasDeTematica({
             {etiquetas.map((e) => (
               <Renglon
                 key={e.id}
-                titulo={<><span className={e.oculta ? "text-system-500 line-through" : undefined}>#{e.nombre}</span><MarcaDelUsuario claves={[`subtematica-${e.id}`]} className="ml-2 align-middle" /></>}
+                titulo={<span className={e.oculta ? "text-system-500 line-through" : undefined}>#{e.nombre}</span>}
+                aviso={<MarcaDelUsuario claves={[`subtematica-${e.id}`]} enEsquina />}
                 rotulo={e.origen === "panel" ? "Creada aquí" : "Propuesta por un usuario"}
                 detalles={[
                   e.origen === "panel" ? null : "En su campaña o su perfil",
