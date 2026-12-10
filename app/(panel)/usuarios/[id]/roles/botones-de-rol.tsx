@@ -5,11 +5,18 @@
 // BotonDePermiso (2026-11-22): quita o devuelve creador de campaña y aportador.
 // Desde el 2026-11-22 (a pedido del usuario) todos piden confirmación con "¿Seguro que quieres…?" y lo que pasa
 // (components/sistema/useConfirmacion); antes, solo revocar y quitar, con un "Confirmar" sin explicación.
+// BotonInvitarASupervisar y BotonCancelarInvitacion (2026-12-09, a pedido del usuario: "invitar a supervisar en vez
+// de obligarlo"): llaman a invitarASupervisar y cancelarInvitacionASupervisar.
 
 import Button from "@/components/sistema/Button";
 import Tag from "@/components/sistema/Tag";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
-import { asignarRol, revocarRol } from "@/lib/usuarios/acciones-usuarios";
+import {
+  asignarRol,
+  cancelarInvitacionASupervisar,
+  invitarASupervisar,
+  revocarRol,
+} from "@/lib/usuarios/acciones-usuarios";
 import { AL_QUITAR, NOMBRE_DE_ROL, type PermisoDeUsuario, type RolAsignable } from "@/lib/usuarios/rol-asignable";
 
 /** Qué pasa al dar cada rol (lo que no es un permiso del usuario común). */
@@ -48,7 +55,13 @@ export function BotonAsignar({
         onClick={() =>
           pedirConfirmacion({
             pregunta: `¿Seguro que quieres hacer ${NOMBRE_DE_ROL[rol].toLowerCase()} a ${usuario}?`,
-            detalle: <p>{AL_ASIGNAR[rol] ?? "Le llega un aviso."} Puedes revocarlo después desde esta pantalla.</p>,
+            detalle: (
+              <p>
+                {AL_ASIGNAR[rol] ?? "Le llega un aviso."}
+                {rol === "SUPERVISOR" && " Recibe el rol sin que tenga que aceptarlo; si tenía una invitación pendiente, se retira."}{" "}
+                Puedes revocarlo después desde esta pantalla.
+              </p>
+            ),
             textoConfirmar: "Sí, asignar",
             textoOcupado: "Asignando…",
             accion: () => asignarRol(usuarioId, rol),
@@ -60,6 +73,68 @@ export function BotonAsignar({
       </Button>
       {ventana}
     </div>
+  );
+}
+
+/** Invitar a ser supervisor: el rol llega solo si la persona acepta desde su notificación. */
+export function BotonInvitarASupervisar({ usuarioId, usuario }: { usuarioId: string; usuario: string }) {
+  const { pedirConfirmacion, ventana, ocupado } = useConfirmacion();
+
+  return (
+    <>
+      <Button
+        variant="primary"
+        size="sm"
+        disabled={ocupado}
+        onClick={() =>
+          pedirConfirmacion({
+            pregunta: `¿Invitar a ${usuario} a ser supervisor?`,
+            detalle: (
+              <p>
+                Le llega una notificación para aceptar o rechazar. Si acepta, podrá tomar campañas en revisión,
+                aceptarlas o rechazarlas, moderar reportes y sancionar. Puedes cancelar la invitación mientras no
+                responda.
+              </p>
+            ),
+            textoConfirmar: "Sí, invitar",
+            textoOcupado: "Invitando…",
+            accion: () => invitarASupervisar(usuarioId),
+          })
+        }
+      >
+        Invitar
+        <span className="sr-only"> a ser supervisor</span>
+      </Button>
+      {ventana}
+    </>
+  );
+}
+
+/** Retira la invitación a supervisar que aún no responde. */
+export function BotonCancelarInvitacion({ usuarioId, usuario }: { usuarioId: string; usuario: string }) {
+  const { pedirConfirmacion, ventana, ocupado } = useConfirmacion();
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        disabled={ocupado}
+        onClick={() =>
+          pedirConfirmacion({
+            pregunta: `¿Cancelar la invitación de ${usuario} para ser supervisor?`,
+            detalle: <p>La invitación desaparece de sus notificaciones y ya no podrá aceptarla. Puedes volver a invitarle después.</p>,
+            textoConfirmar: "Sí, cancelar invitación",
+            textoOcupado: "Cancelando…",
+            peligro: true,
+            accion: () => cancelarInvitacionASupervisar(usuarioId),
+          })
+        }
+      >
+        Cancelar invitación
+      </Button>
+      {ventana}
+    </>
   );
 }
 

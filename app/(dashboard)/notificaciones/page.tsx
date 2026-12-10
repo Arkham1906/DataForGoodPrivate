@@ -7,7 +7,7 @@
 
 import Link from "next/link";
 import { exigirUsuario } from "@/lib/session";
-import { listarNotificaciones, type FiltroDeNotificaciones } from "@/lib/notificaciones/notificaciones";
+import { INVITACION_A_SUPERVISAR, listarNotificaciones, type FiltroDeNotificaciones } from "@/lib/notificaciones/notificaciones";
 import ListaDeNotificaciones from "./ListaDeNotificaciones";
 import AvisosEnEsteDispositivo from "@/components/notificaciones/AvisosEnEsteDispositivo";
 import type { Metadata } from "next";
@@ -23,7 +23,12 @@ export default async function NotificacionesPage({
 }) {
   const usuario = await exigirUsuario();
   const params = await searchParams;
-  const invitacion = typeof params.invitacion === "string" && /^\d{1,10}$/.test(params.invitacion) ? params.invitacion : null;
+  // ?invitacion=<id de campaña> (la de revisor) o ?invitacion=supervisor (2026-12-09): solo esa invitación.
+  const invitacion =
+    typeof params.invitacion === "string" &&
+    (/^\d{1,10}$/.test(params.invitacion) || params.invitacion === INVITACION_A_SUPERVISAR)
+      ? params.invitacion
+      : null;
   const filtro: FiltroDeNotificaciones = !invitacion && params.filtro === "no-leidas" ? "no-leidas" : "todas";
   const paginaPedida = Number(params.pagina);
   const pagina = !invitacion && Number.isInteger(paginaPedida) && paginaPedida >= 1 && paginaPedida <= 10_000 ? paginaPedida : 1;

@@ -2,13 +2,16 @@
 // 2026-11-11, a pedido del usuario: antes solo se podía aceptar). Deja campana_revisores en 'rechazado'
 // (el creador lo ve como "Rechazó la invitación" en /mis-campanas/[id]/aportes/revisores), borra la
 // notificación de la invitación (como al cancelarla el creador: si la vuelve a invitar llega una nueva),
-// lo registra en audit_log y avisa al creador con revisor_rechazo.
+// lo registra en audit_log y avisa al creador con revisor_rechazo. Desde el 2026-12-09 también la invitación a
+// supervisar (tipo invitacion_supervisor, lib/usuarios/invitacion-supervisor.ts): la deja 'rechazado', borra la
+// notificación y lo registra en audit_log (el SuperUsuario lo ve en /usuarios/[id]/roles y puede volver a invitar).
 
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { notificar } from "@/lib/notificaciones/notificaciones";
+import { responder } from "@/lib/usuarios/invitacion-supervisor";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -16,6 +19,22 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
     const { id } = await context.params;
+    const tipo = await pool.query<{ tipo: string }>(
+      `SELECT tipo FROM notificaciones WHERE id = $1 AND usuario_id = $2 LIMIT 1`,
+      [id, user.id],
+    );
+    if (tipo.rows[0]?.tipo === "invitacion_supervisor") {
+      const resultado = await responder(Number(id), Number(user.id), "rechazar");
+      if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: resultado.status });
+      await registrarAuditoria({
+        actor: { tipo: "usuario", id: Number(user.id) },
+        accion: "supervisor.rechazar_invitacion",
+        objetivo: { tipo: "usuario", id: Number(user.id) },
+        detalle: { invitacionId: resultado.invitacionId },
+      });
+      return NextResponse.json({ message: "Rechazaste la invitación" });
+    }
+
     const notification = await pool.query<{ campana_id: number | null }>(
       `SELECT campana_id FROM notificaciones
        WHERE id = $1 AND usuario_id = $2 AND tipo = 'invitacion_revisor'

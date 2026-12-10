@@ -28,7 +28,8 @@ export const NOMBRE_DE_ROL: Record<RolAsignable, string> = {
 };
 
 export const QUIEN_ASIGNA: Record<RolAsignable, string> = {
-  SUPERVISOR: "Solo lo asigna el SuperUsuario",
+  // 2026-12-09: también por invitación que la persona acepta.
+  SUPERVISOR: "Solo lo da el SuperUsuario: directo o por invitación que la persona acepta",
   REVISOR_DE_APORTES:
     "Lo asigna el creador de una campaña al invitar; el SuperUsuario solo puede revocarlo",
   CREADOR_DE_CAMPANAS:

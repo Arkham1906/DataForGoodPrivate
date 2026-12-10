@@ -5,6 +5,7 @@
 //   - Supervisión (rol supervisor): campañas por dictaminar, reportes por resolver, datos abiertos por decidir y
 //     pausadas por la supervisión que el creador ya ajustó (las reglas del dashboard de /supervision).
 //   - Revisión: invitaciones de revisor sin responder (con el nombre de la campaña) y aportes por revisar, por campaña.
+//   - Invitación a supervisar sin responder (2026-12-09), en la misma sección "invitaciones" que las de revisor.
 //   - Tus campañas: aportes por revisar, rechazadas por corregir, pausadas por la supervisión por ajustar, borradores
 //     y, nuevo, las activas que cierran en 7 días sin llegar a su meta (para compartirlas).
 //   - Tus apelaciones: las que se respondieron en los últimos 7 días (nuevo).
@@ -126,6 +127,26 @@ async function deSupervisor(usuarioId: number): Promise<Pendiente[]> {
     });
   }
   return lista;
+}
+
+/** La invitación del SuperUsuario a ser supervisor, si no la ha respondido (2026-12-09). */
+async function invitacionASupervisar(usuarioId: number): Promise<Pendiente[]> {
+  const { rows } = await pool.query<{ id: number; desde: Date }>(
+    `SELECT id, invitado_en AS desde FROM invitaciones_supervisor WHERE usuario_id = $1 AND estado = 'invitado'`,
+    [usuarioId],
+  );
+  return rows.map((r): Pendiente => {
+    const dias = diasDesde(r.desde);
+    return {
+      clave: `invitacion-supervisor-${r.id}`,
+      seccion: "invitaciones",
+      texto: "Responder la invitación para ser supervisor",
+      href: "/notificaciones?invitacion=supervisor",
+      urgencia: alMenosPronto(urgenciaPorEspera(dias)),
+      detalle: `Te invitaron ${haceCuanto(dias)}`,
+      desde: iso(r.desde),
+    };
+  });
 }
 
 async function deRevisor(usuarioId: number, terminados: string[]): Promise<Pendiente[]> {
@@ -343,7 +364,7 @@ export async function pendientesDelUsuario(
   const id = Number(usuario.id);
   const aporta = puedeAportar(roles);
   const grupos = await Promise.all([
-    roles.includes("supervisor") ? deSupervisor(id) : Promise.resolve([]),
+    roles.includes("supervisor") ? deSupervisor(id) : invitacionASupervisar(id),
     deRevisor(id, terminados),
     deCreador(id, terminados, puedeCrearCampanas(roles), hoy),
     deApelaciones(id),

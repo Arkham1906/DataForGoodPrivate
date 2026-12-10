@@ -1,6 +1,7 @@
 "use server";
 
-// Server actions del panel sobre usuarios: asignarRol y revocarRol. Cada una verifica la sesión raíz
+// Server actions del panel sobre usuarios: asignarRol y revocarRol y, desde el 2026-12-09, invitarASupervisar y
+// cancelarInvitacionASupervisar (el rol de Supervisor se puede dar directo o por invitación). Cada una verifica la sesión raíz
 // (exigirSuperUsuario), aplica la regla, registra en audit_log y notifica a la persona.
 // Desde el 2026-11-22 también dan y quitan los permisos del usuario común (creador de campaña y aportador,
 // lib/usuarios/rol-asignable.ts). Quitar el de creador no toca sus campañas: las sigue administrando.
@@ -22,6 +23,7 @@ import {
 import { retirarComoRevisorDeTodasLasCampanas } from "@/lib/usuarios/revisor";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { notificar } from "@/lib/notificaciones/notificaciones";
+import { cancelarPendiente, invitar } from "@/lib/usuarios/invitacion-supervisor";
 
 export type ResultadoDeAccion = { ok: true } | { ok: false; error: string };
 
@@ -103,6 +105,8 @@ export async function asignarRol(
     const codigo = CODIGO_DE_ROL[rol];
     const teniaElRol = (actual.rows[0].role ?? []).includes(codigo);
     await agregarRol(pool, numericId, codigo);
+    // Con el rol dado directo, una invitación a supervisar pendiente ya no tiene caso (2026-12-09).
+    if (rol === "SUPERVISOR") await cancelarPendiente(numericId);
 
     await registrarAuditoria({
       actor: { tipo: "superusuario" },
@@ -127,6 +131,62 @@ export async function asignarRol(
   } catch (error) {
     console.error("Error asignando rol", error);
     return { ok: false, error: "No se pudo asignar el rol." };
+  }
+}
+
+function revalidarRoles(usuarioId: string): void {
+  revalidatePath(`/usuarios/${usuarioId}/roles`);
+  revalidatePath(`/usuarios/${usuarioId}`);
+  revalidatePath("/usuarios");
+}
+
+/**
+ * Invita a la persona a ser supervisor en lugar de darle el rol (2026-12-09, a pedido del usuario: "invitar a
+ * supervisar en vez de obligarlo"). Le llega la notificación con Aceptar y Rechazar; el rol llega solo si acepta
+ * (lib/usuarios/invitacion-supervisor.ts).
+ */
+export async function invitarASupervisar(usuarioId: string): Promise<ResultadoDeAccion> {
+  await exigirSuperUsuario();
+  const numericId = Number(usuarioId);
+  if (!Number.isInteger(numericId)) return { ok: false, error: "ID de usuario inválido." };
+
+  try {
+    const resultado = await invitar(numericId);
+    if (!resultado.ok) return resultado;
+    await registrarAuditoria({
+      actor: { tipo: "superusuario" },
+      accion: "supervisor.invitar",
+      objetivo: { tipo: "usuario", id: numericId },
+      detalle: { invitacionId: resultado.invitacionId },
+    });
+    revalidarRoles(usuarioId);
+    return { ok: true };
+  } catch (error) {
+    console.error("Error invitando a supervisar", error);
+    return { ok: false, error: "No se pudo enviar la invitación." };
+  }
+}
+
+/** Retira la invitación a supervisar que la persona no ha respondido; su notificación desaparece. */
+export async function cancelarInvitacionASupervisar(usuarioId: string): Promise<ResultadoDeAccion> {
+  await exigirSuperUsuario();
+  const numericId = Number(usuarioId);
+  if (!Number.isInteger(numericId)) return { ok: false, error: "ID de usuario inválido." };
+
+  try {
+    if (!(await cancelarPendiente(numericId))) {
+      return { ok: false, error: "Ya no tiene una invitación pendiente: quizá la acaba de responder." };
+    }
+    await registrarAuditoria({
+      actor: { tipo: "superusuario" },
+      accion: "supervisor.cancelar_invitacion",
+      objetivo: { tipo: "usuario", id: numericId },
+    });
+    revalidarRoles(usuarioId);
+    return { ok: true };
+  } catch (error) {
+    console.error("Error cancelando la invitación a supervisar", error);
+    return { ok: false, error: "No se pudo cancelar la invitación." };
   }
 }
 

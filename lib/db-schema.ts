@@ -571,6 +571,30 @@ export async function ensureCampanaRevisoresTable(): Promise<void> {
   `);
 }
 
+/**
+ * Invitaciones del SuperUsuario para ser supervisor (2026-12-09, a pedido del usuario: "invitar a supervisar en
+ * vez de obligarlo"; lib/usuarios/invitacion-supervisor.ts). La persona la acepta o la rechaza desde su
+ * notificación (`invitacion_supervisor`, que guarda el id en metadata.invitacionId); al aceptarla recibe el rol.
+ * Una sola pendiente por persona (índice único parcial). 'cancelado': la retiró el SuperUsuario o le dio el rol
+ * directamente con "Asignar". Las respondidas se conservan para mostrar en el panel cuándo la rechazó.
+ */
+export async function ensureInvitacionesSupervisorTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS invitaciones_supervisor (
+      id SERIAL PRIMARY KEY,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      estado VARCHAR(20) NOT NULL DEFAULT 'invitado'
+        CHECK (estado IN ('invitado', 'aceptado', 'rechazado', 'cancelado')),
+      invitado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      respondido_en TIMESTAMPTZ
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS invitaciones_supervisor_pendiente_idx
+      ON invitaciones_supervisor (usuario_id) WHERE estado = 'invitado';
+    CREATE INDEX IF NOT EXISTS invitaciones_supervisor_usuario_idx
+      ON invitaciones_supervisor (usuario_id, invitado_en DESC);
+  `);
+}
+
 export async function ensureCampanaBaneadosTable(): Promise<void> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS campana_baneados (
@@ -2958,6 +2982,7 @@ export async function ensureCoreSchema(): Promise<void> {
   await ensureUsuariosTable();
   await ensureUsuarioPreferenciasTable(); // después de usuarios: copia sus preferencias y borra esas columnas
   await ensureUsuarioRolesTable(); // después de usuarios: copia sus roles y borra la columna
+  await ensureInvitacionesSupervisorTable();
   await ensureCodigosUsuarioTable(); // después de usuarios: copia sus códigos y borra esas columnas
   await ensureSessionsTable();
   await ensureRootSessionsTable();

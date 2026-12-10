@@ -19,12 +19,20 @@ export type ActorDeAuditoria =
 export type AccionAuditada =
   | "rol.asignar"
   | "rol.revocar"
+  // Invitación a supervisar (2026-12-09, lib/usuarios/invitacion-supervisor.ts): el SuperUsuario invita o la
+  // retira; la persona la acepta (recibe el rol) o la rechaza.
+  | "supervisor.invitar"
+  | "supervisor.cancelar_invitacion"
+  | "supervisor.aceptar_invitacion"
+  | "supervisor.rechazar_invitacion"
   | "sancion.aplicar"
   | "sancion.restaurar"
   | "supervision.revertir"
   | "supervision.tomar"
   // El SuperUsuario asignó una campaña en revisión libre a un supervisor (lib/supervision/asignacion.ts, 2026-11-30).
   | "supervision.asignar"
+  // El SuperUsuario pasó la campaña a otro supervisor, con motivo (lib/supervision/asignacion.ts, 2026-12-09).
+  | "supervision.cambiar"
   | "supervision.dictaminar"
   // Pausar, reanudar o finalizar una campaña desde la supervisión (lib/supervision/estado-por-supervision.ts).
   | "supervision.pausar"

@@ -2,6 +2,8 @@
 // Server Component. Datos: obtenerUsuario(). Botones en botones-de-rol.tsx.
 // Arriba, "Permisos de usuario común" (2026-11-22, a pedido del usuario): creador de campaña y aportador, que
 // toda cuenta tiene; aquí se quitan o se devuelven (lib/usuarios/rol-asignable.ts).
+// Supervisor (2026-12-09, a pedido del usuario): "Invitar" (la persona acepta o rechaza desde su notificación;
+// lib/usuarios/invitacion-supervisor.ts) o "Asignar" directo. Con la invitación pendiente se puede cancelar.
 
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -25,8 +27,15 @@ import {
   obtenerUsuario,
   type RolAsignable,
 } from "@/lib/usuarios/directorio";
-import { BotonAsignar, BotonDePermiso, BotonRevocar } from "./botones-de-rol";
+import {
+  BotonAsignar,
+  BotonCancelarInvitacion,
+  BotonDePermiso,
+  BotonInvitarASupervisar,
+  BotonRevocar,
+} from "./botones-de-rol";
 import { exigirSesionRoot } from "@/lib/supervision/root";
+import { ultimaInvitacionDeSupervisor } from "@/lib/usuarios/invitacion-supervisor";
 
 export const dynamic = "force-dynamic";
 
@@ -55,6 +64,21 @@ export default async function RolesPage({
 
   const esSupervisor = u.rolesVigentes.includes("SUPERVISOR");
   const esRevisor = u.rolesVigentes.includes("REVISOR_DE_APORTES");
+  // La última invitación a supervisar (2026-12-09): pendiente, rechazada o aceptada.
+  const invitacion = await ultimaInvitacionDeSupervisor(Number(u.id)).catch((error) => {
+    console.error("No se pudo leer la invitación a supervisar", error);
+    return null;
+  });
+  const invitacionPendiente = !esSupervisor && invitacion?.estado === "invitado";
+  const textoDeInvitacion = !invitacion
+    ? null
+    : invitacion.estado === "invitado" && !esSupervisor
+      ? `Le enviaste la invitación el ${formatearFecha(invitacion.invitadoEn)}; aún no responde.`
+      : invitacion.estado === "rechazado" && !esSupervisor && invitacion.respondidoEn
+        ? `Rechazó la invitación el ${formatearFecha(invitacion.respondidoEn)}. Puedes volver a invitarle.`
+        : invitacion.estado === "aceptado" && esSupervisor && invitacion.respondidoEn
+          ? `Aceptó la invitación el ${formatearFecha(invitacion.respondidoEn)}.`
+          : null;
   const detalle =
     u.rolesVigentes.length > 0
       ? `${u.correo} · ${u.rolesVigentes.map((r) => NOMBRE_DE_ROL[r]).join(" y ")}${
@@ -71,8 +95,8 @@ export default async function RolesPage({
         <div>
           <h1 className="text-xl font-extrabold text-system-900">Roles de {u.nombre}</h1>
           <p className="mt-1 text-[13px] text-system-600">
-            Los roles y permisos de esta cuenta. Asigna o quita el de Supervisor, o los permisos de crear campañas y de
-            aportar.
+            Los roles y permisos de esta cuenta. Invita a supervisar, asigna o quita el rol de Supervisor, o los permisos
+            de crear campañas y de aportar.
           </p>
           <p className="mt-1 font-mono text-[13px] text-system-600">{detalle}{retirados}</p>
         </div>
@@ -113,20 +137,36 @@ export default async function RolesPage({
               return (
                 <Tarjeta
                   key={rol}
-                  className={`flex items-center justify-between gap-3 ${
+                  className={`flex flex-wrap items-center justify-between gap-3 ${
                     asignado ? "border-brand-600" : ""
                   }`}
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-[13.5px] font-semibold text-system-900">{NOMBRE_DE_ROL[rol]}</p>
                     <p className="text-[12.5px] text-system-500">{QUIEN_ASIGNA[rol]}</p>
+                    {rol === "SUPERVISOR" && textoDeInvitacion && (
+                      <p className="mt-1 text-[12.5px] text-system-600">{textoDeInvitacion}</p>
+                    )}
                   </div>
                   {rol === "REVISOR_DE_APORTES" ? (
                     <Tag tone={asignado ? "ok" : "default"}>
                       {asignado ? "Asignado" : "Por invitación"}
                     </Tag>
+                  ) : asignado ? (
+                    <BotonAsignar usuarioId={u.id} usuario={u.nombre} rol={rol} asignado />
                   ) : (
-                    <BotonAsignar usuarioId={u.id} usuario={u.nombre} rol={rol} asignado={asignado} />
+                    // Supervisor (2026-12-09): invitar (lo acepta o lo rechaza) o asignar directo.
+                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                      {invitacionPendiente ? (
+                        <>
+                          <Tag tone="warn">Invitación enviada</Tag>
+                          <BotonCancelarInvitacion usuarioId={u.id} usuario={u.nombre} />
+                        </>
+                      ) : (
+                        <BotonInvitarASupervisar usuarioId={u.id} usuario={u.nombre} />
+                      )}
+                      <BotonAsignar usuarioId={u.id} usuario={u.nombre} rol={rol} asignado={false} />
+                    </div>
                   )}
                 </Tarjeta>
               );

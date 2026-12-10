@@ -62,7 +62,7 @@ export type Supervisor = {
   correo: string;
   /** false si ya no tiene el rol: sigue en la lista porque su historial puede revertirse. */
   conRol: boolean;
-  /** Último rol.asignar en la bitácora: null si se asignó antes de que existiera. */
+  /** Último rol.asignar (o aceptación de la invitación) en la bitácora: null si se asignó antes de que existiera. */
   desde: Date | null;
   campanasACargo: number;
   /** Campañas que aceptó, rechazó o reportó (cada dictamen cuenta). */
@@ -319,8 +319,9 @@ export const formatearFechaHoraSup = (f: Date | null) =>
  *     campañas o dejó acciones en la bitácora): sus decisiones siguen pudiendo
  *     revertirse. `conRol` dice cuál es cuál; "Con rol activo" cuenta solo los
  *     primeros.
- *   - desde: el último `rol.asignar` de SUPERVISOR en audit_log. Roles dados
- *     antes de que existiera la bitácora salen "sin registrar".
+ *   - desde: el último `rol.asignar` de SUPERVISOR en audit_log o, desde el
+ *     2026-12-09, el último `supervisor.aceptar_invitacion` (aceptó la invitación
+ *     a supervisar). Roles dados antes de que existiera la bitácora salen "sin registrar".
  *   - Campañas a su cargo: `campanas.supervisor_id` (quien la tomó; se queda
  *     con ella aunque ya haya terminado).
  *   - Acciones: `supervision.tomar` y `supervision.dictaminar` en audit_log con
@@ -364,8 +365,9 @@ const COLUMNAS_DE_SUPERVISOR = `
   u.id, u.nombre, u.apellidos, u.email,
   ${condicionDeRol("u", "'supervisor'")} AS con_rol,
   (SELECT MAX(a.created_at) FROM audit_log a
-    WHERE a.accion = 'rol.asignar' AND a.objetivo_tipo = 'usuario'
-      AND a.objetivo_id = u.id::text AND a.detalle->>'rol' = 'SUPERVISOR') AS desde,
+    WHERE a.objetivo_tipo = 'usuario' AND a.objetivo_id = u.id::text
+      AND ((a.accion = 'rol.asignar' AND a.detalle->>'rol' = 'SUPERVISOR')
+        OR a.accion = 'supervisor.aceptar_invitacion')) AS desde,
   (SELECT COUNT(*) FROM campanas c WHERE c.supervisor_id = u.id) AS campanas,
   (SELECT COUNT(*) FROM audit_log a
     WHERE a.actor_tipo = 'usuario' AND a.actor_id = u.id

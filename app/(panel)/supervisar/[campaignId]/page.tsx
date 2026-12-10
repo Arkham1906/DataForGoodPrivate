@@ -3,6 +3,8 @@
 // Participantes y panel de cualquier campaña que ya recolecta, la haya aceptado él u otro supervisor.
 // Activa o pausada: pausar (con motivo), reanudar y finalizar (con motivo), en EstadoComoSuperUsuario.
 // En revisión y libre: "Asignar a un supervisor" (asignar.tsx, 2026-11-30), con opcionesDeAsignacion().
+// Si ya la supervisa alguien, en cualquier estado: "Cambiar supervisor" con motivo (cambiar-supervisor.tsx, 2026-12-09),
+// con opcionesDeCambio().
 
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import Link from "next/link";
@@ -19,7 +21,8 @@ import { quienOrganiza } from "@/lib/campanas/organizacion";
 import { textoDelProposito } from "@/lib/campanas/proposito";
 import AccionesDeSupervision, { DatosAbiertosComoSuperUsuario, EstadoComoSuperUsuario } from "./acciones";
 import AsignarSupervisor from "./asignar";
-import { opcionesDeAsignacion } from "@/lib/supervision/asignacion";
+import CambiarSupervisor from "./cambiar-supervisor";
+import { opcionesDeAsignacion, opcionesDeCambio } from "@/lib/supervision/asignacion";
 import type { Metadata } from "next";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { BASE_PATH } from "@/lib/base-path";
@@ -57,9 +60,10 @@ export default async function SupervisarCampanaPage({
   if (!campaign) notFound();
   const claveDeReporte = reportes === `campana-${campaignId}` ? reportes : null;
   const enRevisionLibre = campaign.status === "en_revision" && campaign.supervision === "libre";
-  const [similares, asignacion] = await Promise.all([
+  const [similares, asignacion, cambio] = await Promise.all([
     campaign.status === "en_revision" ? obtenerCampanasSimilares(campaign.id) : null,
     enRevisionLibre ? opcionesDeAsignacion(campaign.id) : null,
+    campaign.supervision !== "libre" ? opcionesDeCambio(campaign.id) : null,
   ]);
 
   const currentStatus = statusMap[campaign.status as keyof typeof statusMap] ?? { label: "En revisión", tone: "warn" };
@@ -138,6 +142,17 @@ export default async function SupervisarCampanaPage({
           nombre={campaign.name}
           tematica={asignacion.tematica}
           supervisores={asignacion.supervisores}
+        />
+      )}
+
+      {cambio?.cambiable && (
+        <CambiarSupervisor
+          campaignId={campaign.id}
+          nombre={campaign.name}
+          status={campaign.status}
+          tematica={cambio.tematica}
+          actual={cambio.actual}
+          supervisores={cambio.supervisores}
         />
       )}
 

@@ -55,6 +55,8 @@ export type TipoDeNotificacion =
   | "aportes_recibidos"
   // Supervisión y revisión
   | "invitacion_revisor"
+  // El SuperUsuario lo invita a ser supervisor; al aceptar recibe el rol (lib/usuarios/invitacion-supervisor.ts, 2026-12-09).
+  | "invitacion_supervisor"
   // El creador lo quitó como revisor de su campaña (lib/campanas/revisores.ts, 2026-10-22).
   | "revisor_quitado"
   | "rol_asignado"
@@ -66,6 +68,8 @@ export type TipoDeNotificacion =
   | "campana_por_revisar"
   // Al supervisor: el SuperUsuario le asignó una campaña en revisión (lib/supervision/asignacion.ts, 2026-11-30).
   | "campana_asignada"
+  // Al supervisor anterior: el SuperUsuario pasó su campaña a otro supervisor, con motivo (lib/supervision/asignacion.ts, 2026-12-09).
+  | "supervision_cambiada"
   // Al supervisor de la campaña: el creador guardó ajustes en la campaña que pausó la supervisión.
   | "campana_editada"
   // Datos abiertos (lib/supervision/datos-abiertos.ts): al supervisor, por decidir; al creador, el resultado.
@@ -122,7 +126,7 @@ export type Notificacion = {
   href: string | null;
   /** Solo cuando el destinatario puede abrir la campaña relacionada en este momento. */
   relatedCampaignHref: string | null;
-  /** Solo en invitacion_revisor: true mientras la invitación siga sin aceptar. */
+  /** Solo en invitacion_revisor e invitacion_supervisor: true mientras la invitación siga sin responder. */
   invitationPending: boolean;
   readAt: string | null;
   createdAt: string;
@@ -173,6 +177,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
       return "problema";
     // Necesitas hacer algo (revisar, aceptar o atender tu campaña).
     case "invitacion_revisor":
+    case "invitacion_supervisor":
     case "campana_por_revisar":
     case "campana_asignada":
     case "datos_por_decidir":
@@ -212,7 +217,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "resumen_mensual":
       return "novedad";
     // Solo para que lo sepas: campana_finalizada, rol_revocado, revisor_quitado, revisor_rechazo, campana_en_revision,
-    // supervision_revertida, etiqueta_rechazada, tematica_rechazada, organizacion_rechazada y los que ya no se crean (campana_reportada, aporte_reportado).
+    // supervision_revertida, supervision_cambiada, etiqueta_rechazada, tematica_rechazada, organizacion_rechazada y los que ya no se crean (campana_reportada, aporte_reportado).
     default:
       return "aviso";
   }

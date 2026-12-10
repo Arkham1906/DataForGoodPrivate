@@ -1,14 +1,15 @@
 "use server";
 
 // Server actions del SuperUsuario en /supervisar: dictaminar campañas (las toma al hacerlo), asignar una libre a un
-// supervisor (2026-11-30, ./asignacion.ts), y pausarlas, reanudarlas o finalizarlas.
+// supervisor (2026-11-30, ./asignacion.ts), cambiar el supervisor de una que ya tiene, con motivo (2026-12-09, el
+// mismo archivo), y pausarlas, reanudarlas o finalizarlas.
 // Cada una verifica la sesión raíz; la lógica está en ./decision.ts.
 
 import { revalidatePath } from "next/cache";
 import { DECISIONES_DE_DATOS_ABIERTOS, decidirDatosAbiertos, type DecisionDeDatosAbiertos } from "@/lib/supervision/datos-abiertos";
 
 import { hasRootSession } from "@/lib/rootSession";
-import { asignarCampanaASupervisor } from "@/lib/supervision/asignacion";
+import { asignarCampanaASupervisor, cambiarSupervisorDeCampana } from "@/lib/supervision/asignacion";
 import {
   ACCIONES_DE_SUPERVISION,
   registrarDecisionDeCampana,
@@ -67,6 +68,29 @@ export async function asignarSupervisorComoSuperUsuario(
 
   revalidatePath("/supervisar", "layout");
   revalidatePath("/sistema/pendientes");
+  return { ok: true, mensaje: resultado.mensaje };
+}
+
+/**
+ * Pasar a otro supervisor una campaña que ya supervisa alguien (un supervisor o el SuperUsuario), con motivo
+ * (2026-12-09, a pedido del usuario). Reglas en ./asignacion.ts.
+ */
+export async function cambiarSupervisorComoSuperUsuario(
+  campanaId: string,
+  supervisorId: number,
+  motivo: string,
+): Promise<ResultadoDeSupervision> {
+  if (!(await hasRootSession())) throw new Error("No autorizado");
+  if (!/^\d{1,9}$/.test(campanaId) || !Number.isInteger(supervisorId) || supervisorId <= 0 || typeof motivo !== "string") {
+    return { ok: false, error: "Petición inválida." };
+  }
+
+  const resultado = await cambiarSupervisorDeCampana(campanaId, supervisorId, motivo);
+  if (!resultado.ok) return resultado;
+
+  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/pendientes");
+  revalidatePath("/usuarios/supervisores", "layout");
   return { ok: true, mensaje: resultado.mensaje };
 }
 

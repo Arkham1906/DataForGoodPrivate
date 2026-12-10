@@ -2402,7 +2402,12 @@ paths:
       - $ref: "#/components/parameters/Id"
     post:
       tags: [Revisiones y notificaciones]
-      summary: Aceptar una invitación para ser revisor
+      summary: Aceptar una invitación para ser revisor o supervisor
+      description: |
+        Con una notificación `invitacion_revisor`, deja a la persona como revisora de la campaña y avisa al
+        creador (`revisor_acepto`). Desde el 2026-12-09, con una `invitacion_supervisor` (la manda el
+        SuperUsuario desde /usuarios/{id}/roles), le da el rol de supervisor y lo registra en la bitácora
+        (`supervisor.aceptar_invitacion`).
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2416,10 +2421,12 @@ paths:
       - $ref: "#/components/parameters/Id"
     post:
       tags: [Revisiones y notificaciones]
-      summary: Rechazar una invitación para ser revisor
+      summary: Rechazar una invitación para ser revisor o supervisor
       description: |
         (2026-11-11) Deja la invitación como rechazada, borra su notificación y avisa al creador
-        (`revisor_rechazo`). El creador puede volver a invitar a la persona.
+        (`revisor_rechazo`). El creador puede volver a invitar a la persona. Desde el 2026-12-09 también
+        rechaza una `invitacion_supervisor`: queda como rechazada (el SuperUsuario lo ve en
+        /usuarios/{id}/roles y puede volver a invitar) y se registra `supervisor.rechazar_invitacion`.
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "401": { $ref: "#/components/responses/Unauthorized" }

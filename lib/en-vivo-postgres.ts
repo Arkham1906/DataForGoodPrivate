@@ -49,6 +49,8 @@ const TABLAS_CON_AVISO = [
   "campana_etiquetas",
   "usuario_etiquetas",
   "usuario_roles",
+  // Invitaciones a supervisar (2026-12-09): /usuarios/[id]/roles ve al momento si la aceptó o la rechazó.
+  "invitaciones_supervisor",
   "medallas",
   "medallas_usuario",
   // Gamificación (2026-11-02): lo que muestran /inicio y /progreso.

@@ -3,7 +3,8 @@
 // Lista de /notificaciones con sus acciones. Abrir una notificación la marca como leída y lleva a su enlace;
 // cada una se puede marcar como leída o no leída (PATCH /api/notificaciones/[id]) o borrar (DELETE).
 // "Marcar todas como leídas": PATCH /api/notificaciones. "Limpiar leídas y viejas" (con confirmación): DELETE /api/notificaciones.
-// Invitación de revisor: POST /api/notificaciones/[id]/aceptar o, desde el 2026-11-11, /rechazar (borra la invitación).
+// Invitación de revisor (y, desde el 2026-12-09, a supervisar): POST /api/notificaciones/[id]/aceptar o, desde el
+// 2026-11-11, /rechazar (borra la invitación).
 // Tras cada cambio refresca la página y avisa a la campana (EVENTO_NOTIFICACIONES) para que actualice su contador.
 // Sin marcas rojas de pendientes junto a las invitaciones (2026-12-08, a pedido del usuario): ya tienen su contador.
 
@@ -153,8 +154,8 @@ export default function ListaDeNotificaciones({
       >
         <p>
           Se borrarán {limpiables === 1 ? "1 notificación" : `${limpiables} notificaciones`}: las que ya leíste y las
-          que tienen más de {DIAS_PARA_NOTIFICACION_VIEJA} días, aunque no las hayas leído. Una invitación de revisor sin
-          aceptar se conserva. No se puede deshacer.
+          que tienen más de {DIAS_PARA_NOTIFICACION_VIEJA} días, aunque no las hayas leído. Una invitación que no has
+          respondido se conserva. No se puede deshacer.
         </p>
       </VentanaDeConfirmacion>
 

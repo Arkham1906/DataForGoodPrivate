@@ -5,6 +5,13 @@
 // lib/supervision/alcance-tematico.ts): fuera de él no podría abrirla ni dictaminarla. Queda como si él la hubiera
 // tomado (campanas.supervisor_id), con bitácora supervision.asignar y aviso campana_asignada al supervisor.
 // La usan /supervisar/[campaignId] (lista y botón) y asignarSupervisorComoSuperUsuario (lib/supervision/acciones-root.ts).
+//
+// Cambiar el supervisor (2026-12-09, a pedido del usuario: "el superusuario puede cambiar al supervisor de una campaña
+// con motivo"): en cualquier campaña que ya tiene quien la supervise (un supervisor o el SuperUsuario), en cualquier
+// estado, se pasa a otro supervisor activo con las mismas reglas de arriba (no su creador, con la temática en su
+// alcance) y un motivo obligatorio. El nuevo recibe campana_asignada y el anterior supervision_cambiada, los dos con
+// el motivo; bitácora supervision.cambiar. Lo que dependía del anterior (reportes, datos abiertos por decidir,
+// reanudar lo que pausó, el dictamen si sigue en revisión) pasa al nuevo, porque todo se lee de campanas.supervisor_id.
 
 import { pool } from "@/lib/db";
 import { registrarAuditoria } from "@/lib/auditoria";
@@ -16,6 +23,7 @@ import {
   sqlSupervisorActivo,
 } from "@/lib/supervision/alcance-tematico";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
+import { MAXIMO_MOTIVO_DE_SUPERVISION } from "@/lib/campanas/pausa";
 
 export type SupervisorElegible = {
   id: number;
@@ -43,18 +51,15 @@ async function campanaLibre(campanaId: string | number): Promise<CampanaLibre | 
   return fila ? { tematica: fila.tematica, creatorId: fila.creator_id == null ? null : Number(fila.creator_id) } : null;
 }
 
-/** A quién se le puede asignar la campaña: supervisores activos con su temática en el alcance, sin el creador. */
-export async function opcionesDeAsignacion(campanaId: string | number): Promise<OpcionesDeAsignacion> {
-  const campana = await campanaLibre(campanaId);
-  if (!campana) return { asignable: false };
-
+/** Supervisores activos con la temática en su alcance, sin los de `excluir` (el creador y, al cambiar, el actual). */
+async function supervisoresElegibles(tematica: string, excluir: (number | null)[]): Promise<SupervisorElegible[]> {
   const alcances = await alcancesDeSupervisores();
   const ids = [...alcances.entries()]
     .filter(([id, alcance]) =>
-      id !== campana.creatorId && campanaEnAlcance(campana.tematica, { propias: alcance.tematicas.map(claveDeTematica) }),
+      !excluir.includes(id) && campanaEnAlcance(tematica, { propias: alcance.tematicas.map(claveDeTematica) }),
     )
     .map(([id]) => id);
-  if (ids.length === 0) return { asignable: true, tematica: campana.tematica, supervisores: [] };
+  if (ids.length === 0) return [];
 
   const { rows } = await pool.query<{ id: number; nombre: string; apellidos: string | null; specialty: string | null; en_revision: string }>(
     `SELECT u.id, u.nombre, u.apellidos, u.specialty,
@@ -63,7 +68,7 @@ export async function opcionesDeAsignacion(campanaId: string | number): Promise<
       WHERE u.id = ANY($1::int[])`,
     [ids],
   );
-  const supervisores = rows
+  return rows
     .map((f) => ({
       id: Number(f.id),
       nombre: `${f.nombre ?? ""} ${f.apellidos ?? ""}`.trim() || "Supervisor",
@@ -72,7 +77,13 @@ export async function opcionesDeAsignacion(campanaId: string | number): Promise<
     }))
     // Primero quien tiene menos a su cargo; luego por nombre.
     .sort((a, b) => a.enRevision - b.enRevision || a.nombre.localeCompare(b.nombre, "es"));
-  return { asignable: true, tematica: campana.tematica, supervisores };
+}
+
+/** A quién se le puede asignar la campaña: supervisores activos con su temática en el alcance, sin el creador. */
+export async function opcionesDeAsignacion(campanaId: string | number): Promise<OpcionesDeAsignacion> {
+  const campana = await campanaLibre(campanaId);
+  if (!campana) return { asignable: false };
+  return { asignable: true, tematica: campana.tematica, supervisores: await supervisoresElegibles(campana.tematica, [campana.creatorId]) };
 }
 
 export type ResultadoDeAsignacion = { ok: true; mensaje: string } | { ok: false; error: string };
@@ -86,17 +97,8 @@ export async function asignarCampanaASupervisor(
   if (!campana) return { ok: false, error: "Esta campaña ya no está libre: ya la tomó alguien o ya no está en revisión." };
   if (campana.creatorId === supervisorId) return { ok: false, error: "No se le puede asignar a quien la creó." };
 
-  const supervisor = await pool.query<{ nombre: string; apellidos: string | null }>(
-    `SELECT u.nombre, u.apellidos FROM usuarios u WHERE u.id = $1 AND ${sqlSupervisorActivo("u")}`,
-    [supervisorId],
-  );
-  if (!supervisor.rows[0]) {
-    return { ok: false, error: "Esa persona no es un supervisor activo (sin el rol, suspendida, baneada o con baja)." };
-  }
-  const fuera = await errorDeAlcance(supervisorId, campana.tematica);
-  if (fuera) {
-    return { ok: false, error: `No es acorde a sus preferencias: la campaña es de «${campana.tematica || "sin temática"}» y no está entre las temáticas de su especialidad.` };
-  }
+  const elegido = await validarSupervisor(supervisorId, campana.tematica);
+  if (!elegido.ok) return elegido;
 
   // Atómico: si en el mismo momento alguien la tomó, no se pisa.
   const asignada = await pool.query<{ name: string }>(
@@ -109,8 +111,7 @@ export async function asignarCampanaASupervisor(
   const nombreDeCampana = asignada.rows[0]?.name;
   if (!nombreDeCampana) return { ok: false, error: "Esta campaña ya no está libre: alguien la tomó mientras tanto." };
 
-  const fila = supervisor.rows[0];
-  const nombreDelSupervisor = `${fila.nombre ?? ""} ${fila.apellidos ?? ""}`.trim() || "el supervisor";
+  const nombreDelSupervisor = elegido.nombre;
   await registrarAuditoria({
     actor: { tipo: "superusuario" },
     accion: "supervision.asignar",
@@ -126,4 +127,156 @@ export async function asignarCampanaASupervisor(
     enlace: `/supervision/${campanaId}`,
   });
   return { ok: true, mensaje: `Se asignó a ${nombreDelSupervisor}.` };
+}
+
+/** Que sea un supervisor activo y que la temática esté en su alcance; devuelve su nombre. */
+async function validarSupervisor(
+  supervisorId: number,
+  tematica: string,
+): Promise<{ ok: true; nombre: string } | { ok: false; error: string }> {
+  const supervisor = await pool.query<{ nombre: string; apellidos: string | null }>(
+    `SELECT u.nombre, u.apellidos FROM usuarios u WHERE u.id = $1 AND ${sqlSupervisorActivo("u")}`,
+    [supervisorId],
+  );
+  const fila = supervisor.rows[0];
+  if (!fila) {
+    return { ok: false, error: "Esa persona no es un supervisor activo (sin el rol, suspendida, baneada o con baja)." };
+  }
+  const fuera = await errorDeAlcance(supervisorId, tematica);
+  if (fuera) {
+    return { ok: false, error: `No es acorde a sus preferencias: la campaña es de «${tematica || "sin temática"}» y no está entre las temáticas de su especialidad.` };
+  }
+  return { ok: true, nombre: `${fila.nombre ?? ""} ${fila.apellidos ?? ""}`.trim() || "el supervisor" };
+}
+
+// ── Cambiar el supervisor de una campaña (2026-12-09) ──────────────────────────────────────────────────────────
+
+type CampanaSupervisada = {
+  nombre: string;
+  tematica: string;
+  status: string;
+  creatorId: number | null;
+  /** null si la supervisa el SuperUsuario. */
+  supervisorId: number | null;
+  porSuperUsuario: boolean;
+  /** "el SuperUsuario" o el nombre del supervisor. */
+  actual: string;
+};
+
+async function campanaSupervisada(campanaId: string | number): Promise<CampanaSupervisada | null> {
+  const { rows } = await pool.query<{
+    name: string;
+    tematica: string;
+    status: string;
+    creator_id: number | null;
+    supervisor_id: number | null;
+    supervisado_por_root: boolean;
+    supervisor_nombre: string | null;
+  }>(
+    `SELECT c.name, COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica, c.status, c.creator_id, c.supervisor_id,
+            COALESCE(c.supervisado_por_root, false) AS supervisado_por_root,
+            NULLIF(TRIM(CONCAT_WS(' ', u.nombre, u.apellidos)), '') AS supervisor_nombre
+       FROM campanas c
+       LEFT JOIN usuarios u ON u.id = c.supervisor_id
+      WHERE c.id = $1 AND (c.supervisor_id IS NOT NULL OR COALESCE(c.supervisado_por_root, false))`,
+    [campanaId],
+  );
+  const fila = rows[0];
+  if (!fila) return null;
+  const porSuperUsuario = Boolean(fila.supervisado_por_root);
+  return {
+    nombre: fila.name,
+    tematica: fila.tematica,
+    status: fila.status,
+    creatorId: fila.creator_id == null ? null : Number(fila.creator_id),
+    supervisorId: porSuperUsuario || fila.supervisor_id == null ? null : Number(fila.supervisor_id),
+    porSuperUsuario,
+    actual: porSuperUsuario ? "el SuperUsuario" : fila.supervisor_nombre ?? "un supervisor",
+  };
+}
+
+export type OpcionesDeCambio =
+  /** Ya la supervisa alguien: a quién más se le puede pasar (puede estar vacía). */
+  | { cambiable: true; tematica: string; actual: string; supervisores: SupervisorElegible[] }
+  /** Nadie la supervisa todavía (para eso está "Asignar") o no existe. */
+  | { cambiable: false };
+
+/** A quién se le puede pasar una campaña que ya tiene supervisor: los elegibles, sin el creador ni el actual. */
+export async function opcionesDeCambio(campanaId: string | number): Promise<OpcionesDeCambio> {
+  const campana = await campanaSupervisada(campanaId);
+  if (!campana) return { cambiable: false };
+  const supervisores = await supervisoresElegibles(campana.tematica, [campana.creatorId, campana.supervisorId]);
+  return { cambiable: true, tematica: campana.tematica, actual: campana.actual, supervisores };
+}
+
+/**
+ * Pasa la campaña a otro supervisor, con motivo. El SuperUsuario es quien cambia (la guardia está en la server
+ * action). Atómico: si en el mismo momento cambió quién la supervisa, no se pisa.
+ */
+export async function cambiarSupervisorDeCampana(
+  campanaId: string | number,
+  supervisorId: number,
+  motivoEntrada: unknown,
+): Promise<ResultadoDeAsignacion> {
+  const motivo = String(motivoEntrada ?? "").trim();
+  if (!motivo) return { ok: false, error: "Escribe el motivo del cambio." };
+  if (motivo.length > MAXIMO_MOTIVO_DE_SUPERVISION) {
+    return { ok: false, error: `El motivo admite hasta ${MAXIMO_MOTIVO_DE_SUPERVISION} caracteres.` };
+  }
+
+  const campana = await campanaSupervisada(campanaId);
+  if (!campana) return { ok: false, error: "Esta campaña no tiene quien la supervise: asígnala en vez de cambiarla." };
+  if (campana.supervisorId === supervisorId) return { ok: false, error: "Esa persona ya la supervisa." };
+  if (campana.creatorId === supervisorId) return { ok: false, error: "No se le puede asignar a quien la creó." };
+
+  const elegido = await validarSupervisor(supervisorId, campana.tematica);
+  if (!elegido.ok) return elegido;
+
+  const cambiada = await pool.query<{ name: string }>(
+    `UPDATE campanas SET supervisor_id = $2, supervisado_por_root = false, updated_at = NOW()
+      WHERE id = $1 AND supervisor_id IS NOT DISTINCT FROM $3::int AND COALESCE(supervisado_por_root, false) = $4
+        AND (creator_id IS NULL OR creator_id <> $2)
+      RETURNING name`,
+    [campanaId, supervisorId, campana.supervisorId, campana.porSuperUsuario],
+  );
+  const nombreDeCampana = cambiada.rows[0]?.name;
+  if (!nombreDeCampana) return { ok: false, error: "Quién la supervisa cambió mientras tanto. Vuelve a cargar la página." };
+
+  await registrarAuditoria({
+    actor: { tipo: "superusuario" },
+    accion: "supervision.cambiar",
+    objetivo: { tipo: "campana", id: campanaId },
+    detalle: {
+      anteriorId: campana.supervisorId,
+      anterior: campana.porSuperUsuario ? "SuperUsuario" : campana.actual,
+      supervisorId,
+      supervisor: elegido.nombre,
+      estado: campana.status,
+      motivo,
+    },
+  });
+
+  const enRevision = campana.status === "en_revision";
+  await notificar({
+    usuarioId: supervisorId,
+    tipo: "campana_asignada",
+    titulo: "Te asignaron una campaña para supervisar",
+    mensaje: enRevision
+      ? `El SuperUsuario te pasó "${nombreDeCampana}". Revísala y dictamina si se acepta o se rechaza. Motivo: ${motivo}`
+      : `El SuperUsuario te pasó "${nombreDeCampana}": desde ahora la supervisas tú. Motivo: ${motivo}`,
+    campanaId,
+    enlace: `/supervision/${campanaId}`,
+    metadata: { motivo },
+  });
+  if (campana.supervisorId != null) {
+    await notificar({
+      usuarioId: campana.supervisorId,
+      tipo: "supervision_cambiada",
+      titulo: "Ya no supervisas una campaña",
+      mensaje: `El SuperUsuario pasó "${nombreDeCampana}" a otro supervisor. Motivo: ${motivo}`,
+      campanaId,
+      metadata: { motivo },
+    });
+  }
+  return { ok: true, mensaje: `Ahora la supervisa ${elegido.nombre}.` };
 }

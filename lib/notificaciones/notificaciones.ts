@@ -41,9 +41,13 @@ export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Se
   "ticket_rechazado",
   // El SuperUsuario le asignó una campaña para supervisar (2026-11-30): también es trabajo del supervisor.
   "campana_asignada",
+  // Y que se la pasó a otro supervisor (2026-12-09): deja de ser su trabajo, con el motivo.
+  "supervision_cambiada",
   "campana_baneo",
   "campana_desbaneo",
   "invitacion_revisor",
+  // Invitación del SuperUsuario a supervisar (2026-12-09): como la de revisor, solo se responde desde la notificación.
+  "invitacion_supervisor",
   "revisor_quitado",
   // Rechazar una organización la quita del perfil o de la campaña (2026-11-29): la persona debe saberlo y por qué.
   "organizacion_rechazada",
@@ -104,15 +108,34 @@ export async function notificar(n: NuevaNotificacion): Promise<void> {
 export type FiltroDeNotificaciones = "todas" | "no-leidas";
 
 /**
+ * Condición SQL (alias `n`): es una invitación todavía sin responder, de revisor (campana_revisores) o, desde el
+ * 2026-12-09, a supervisar (invitaciones_supervisor, con su id en metadata.invitacionId). No se borran: la
+ * notificación es el único lugar desde donde se responden.
+ */
+const INVITACION_PENDIENTE = `((n.tipo = 'invitacion_revisor' AND EXISTS (
+      SELECT 1 FROM campana_revisores cr
+      WHERE cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id AND cr.estado = 'invitado'))
+    OR (n.tipo = 'invitacion_supervisor' AND EXISTS (
+      SELECT 1 FROM invitaciones_supervisor isup
+      WHERE isup.id::text = n.metadata->>'invitacionId' AND isup.usuario_id = n.usuario_id AND isup.estado = 'invitado')))`;
+
+/** Valor de `?invitacion=` de /notificaciones que muestra solo la invitación a supervisar (las de revisor van por id de campaña). */
+export const INVITACION_A_SUPERVISAR = "supervisor";
+
+/**
  * Las que borra "Limpiar" (alias `n`; `dias` es el parámetro con DIAS_PARA_NOTIFICACION_VIEJA):
- * leídas o más viejas que esos días, salvo una invitación de revisor sin aceptar (es el único
- * lugar desde donde se acepta, como en borrarNotificacion).
+ * leídas o más viejas que esos días, salvo una invitación sin responder (como en borrarNotificacion).
  */
 function condicionLimpiable(dias: string): string {
   return `(n.leida_en IS NOT NULL OR n.created_at < NOW() - make_interval(days => ${dias}::int))
-    AND NOT (n.tipo = 'invitacion_revisor' AND EXISTS (
-      SELECT 1 FROM campana_revisores cr
-      WHERE cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id AND cr.estado = 'invitado'))`;
+    AND NOT ${INVITACION_PENDIENTE}`;
+}
+
+/** Filtro de `?invitacion=` (alias `n`; `param` es el parámetro): la de revisor de esa campaña o la de supervisor. */
+function condicionDeInvitacion(param: string): string {
+  return `(${param}::text IS NULL
+    OR (n.tipo = 'invitacion_revisor' AND n.campana_id::text = ${param})
+    OR (${param} = '${INVITACION_A_SUPERVISAR}' AND n.tipo = 'invitacion_supervisor'))`;
 }
 
 /** Página de notificaciones de un usuario, de la más nueva a la más vieja. */
@@ -129,24 +152,22 @@ export async function listarNotificaciones(
   const [filas, conteo] = await Promise.all([
     pool.query(
       `SELECT n.id, n.tipo, n.titulo, n.mensaje, n.campana_id, n.metadata, n.leida_en, n.created_at,
-              c.name AS campana_nombre, cr.estado AS invitacion_estado,
+              c.name AS campana_nombre, ${INVITACION_PENDIENTE} AS invitacion_pendiente,
               relacionada.id AS relacionada_abrible_id
         FROM notificaciones n
         LEFT JOIN campanas c ON c.id = n.campana_id
         LEFT JOIN campanas relacionada ON relacionada.id::text = n.metadata->>'campanaRelacionadaId'
           AND (relacionada.status IN ('activa', 'pausada', 'finalizada') OR relacionada.creator_id = n.usuario_id)
-        LEFT JOIN campana_revisores cr
-          ON n.tipo = 'invitacion_revisor' AND cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id
         WHERE n.usuario_id = $1 AND ${CONDICION_DE_REPORTE_DE_APORTE_VISIBLE}
           AND ($2::boolean IS FALSE OR n.leida_en IS NULL)
-          AND ($5::text IS NULL OR (n.tipo = 'invitacion_revisor' AND n.campana_id::text = $5))
+          AND ${condicionDeInvitacion("$5")}
         ORDER BY n.created_at DESC, n.id DESC
         LIMIT $3 OFFSET $4`,
       [usuarioId, soloNoLeidas, porPagina, (pagina - 1) * porPagina, campanaDeInvitacion],
     ),
     pool.query<{ total: number; no_leidas: number; limpiables: number }>(
       `SELECT COUNT(*) FILTER (WHERE ($2::boolean IS FALSE OR n.leida_en IS NULL)
-                AND ($4::text IS NULL OR (n.tipo = 'invitacion_revisor' AND n.campana_id::text = $4)))::int AS total,
+                AND ${condicionDeInvitacion("$4")})::int AS total,
               COUNT(*) FILTER (WHERE n.leida_en IS NULL)::int AS no_leidas,
               COUNT(*) FILTER (WHERE ${condicionLimpiable("$3")})::int AS limpiables
         FROM notificaciones n
@@ -177,7 +198,7 @@ function mapearNotificacion(row: Record<string, unknown>): Notificacion {
     campaignName: row.campana_nombre ? String(row.campana_nombre) : null,
     href: typeof metadata.enlace === "string" && metadata.enlace.startsWith("/") ? metadata.enlace : null,
     relatedCampaignHref: row.relacionada_abrible_id ? `/campanas/${row.relacionada_abrible_id}` : null,
-    invitationPending: row.tipo === "invitacion_revisor" && row.invitacion_estado === "invitado",
+    invitationPending: row.invitacion_pendiente === true,
     readAt: row.leida_en ? new Date(String(row.leida_en)).toISOString() : null,
     createdAt: new Date(String(row.created_at)).toISOString(),
   };
@@ -203,8 +224,8 @@ export async function marcarTodasComoLeidas(usuarioId: number | string): Promise
 }
 
 /**
- * Borra una notificación de la persona. Una invitación de revisor sin aceptar no se borra:
- * es el único lugar desde donde se acepta.
+ * Borra una notificación de la persona. Una invitación sin responder (de revisor o a supervisar) no se borra:
+ * es el único lugar desde donde se responde.
  */
 export async function borrarNotificacion(
   id: number | string,
@@ -212,10 +233,7 @@ export async function borrarNotificacion(
 ): Promise<"borrada" | "no-existe" | "invitacion-pendiente"> {
   const result = await pool.query(
     `DELETE FROM notificaciones n
-      WHERE n.id = $1 AND n.usuario_id = $2
-        AND NOT (n.tipo = 'invitacion_revisor' AND EXISTS (
-          SELECT 1 FROM campana_revisores cr
-          WHERE cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id AND cr.estado = 'invitado'))`,
+      WHERE n.id = $1 AND n.usuario_id = $2 AND NOT ${INVITACION_PENDIENTE}`,
     [id, usuarioId],
   );
   if ((result.rowCount ?? 0) > 0) return "borrada";

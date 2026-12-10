@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict hvAA1upoQfsi10YJTtP0ahkltXQc0iDl6MDcejdBmeXgV2vPidC3gnXugVJVtbB
+\restrict pDAeWa7iWZD374ThtaB3pyicmC7fDtCfmGsMMbOQdcyMHuv8is3KrUwcTPwu3tP
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -1118,6 +1118,40 @@ CREATE SEQUENCE public.exp_movimientos_id_seq
 --
 
 ALTER SEQUENCE public.exp_movimientos_id_seq OWNED BY public.exp_movimientos.id;
+
+
+--
+-- Name: invitaciones_supervisor; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.invitaciones_supervisor (
+    id integer NOT NULL,
+    usuario_id integer NOT NULL,
+    estado character varying(20) DEFAULT 'invitado'::character varying NOT NULL,
+    invitado_en timestamp with time zone DEFAULT now() NOT NULL,
+    respondido_en timestamp with time zone,
+    CONSTRAINT invitaciones_supervisor_estado_check CHECK (((estado)::text = ANY ((ARRAY['invitado'::character varying, 'aceptado'::character varying, 'rechazado'::character varying, 'cancelado'::character varying])::text[])))
+);
+
+
+--
+-- Name: invitaciones_supervisor_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.invitaciones_supervisor_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: invitaciones_supervisor_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.invitaciones_supervisor_id_seq OWNED BY public.invitaciones_supervisor.id;
 
 
 --
@@ -2448,6 +2482,13 @@ ALTER TABLE ONLY public.exp_movimientos ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: invitaciones_supervisor id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_supervisor ALTER COLUMN id SET DEFAULT nextval('public.invitaciones_supervisor_id_seq'::regclass);
+
+
+--
 -- Name: medalla_ascensos id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2903,6 +2944,14 @@ ALTER TABLE ONLY public.exp_movimientos
 
 ALTER TABLE ONLY public.exp_movimientos
     ADD CONSTRAINT exp_movimientos_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: invitaciones_supervisor invitaciones_supervisor_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_supervisor
+    ADD CONSTRAINT invitaciones_supervisor_pkey PRIMARY KEY (id);
 
 
 --
@@ -3802,6 +3851,20 @@ CREATE INDEX exp_movimientos_usuario_idx ON public.exp_movimientos USING btree (
 
 
 --
+-- Name: invitaciones_supervisor_pendiente_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX invitaciones_supervisor_pendiente_idx ON public.invitaciones_supervisor USING btree (usuario_id) WHERE ((estado)::text = 'invitado'::text);
+
+
+--
+-- Name: invitaciones_supervisor_usuario_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX invitaciones_supervisor_usuario_idx ON public.invitaciones_supervisor USING btree (usuario_id, invitado_en DESC);
+
+
+--
 -- Name: lideres_posiciones_usuario_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4289,6 +4352,13 @@ CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.espe
 --
 
 CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.etiquetas FOR EACH ROW EXECUTE FUNCTION public.dfg_avisar_cambio();
+
+
+--
+-- Name: invitaciones_supervisor dfg_avisar_cambio; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.invitaciones_supervisor FOR EACH ROW EXECUTE FUNCTION public.dfg_avisar_cambio();
 
 
 --
@@ -4991,6 +5061,14 @@ ALTER TABLE ONLY public.exp_movimientos
 
 
 --
+-- Name: invitaciones_supervisor invitaciones_supervisor_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_supervisor
+    ADD CONSTRAINT invitaciones_supervisor_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
 -- Name: lideres_posiciones_semanales lideres_posiciones_semanales_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5482,5 +5560,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict hvAA1upoQfsi10YJTtP0ahkltXQc0iDl6MDcejdBmeXgV2vPidC3gnXugVJVtbB
+\unrestrict pDAeWa7iWZD374ThtaB3pyicmC7fDtCfmGsMMbOQdcyMHuv8is3KrUwcTPwu3tP
 
