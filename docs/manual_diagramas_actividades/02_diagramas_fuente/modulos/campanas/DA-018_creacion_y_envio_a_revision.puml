@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Creador|
+start
+:Completar pasos de campaña;
+|Servidor|
+:Interpretar formulario o JSON\ny validar rol;
+if (¿Enviar a revisión?) then ([Sí])
+|Servidor|
+:Comprobar cola, propósito,\nvigencia, metas y cobertura;
+else ([No])
+|Servidor|
+:Aplicar requisitos de\nborrador;
+endif
+|Servidor|
+:Resolver temática,\norganización y listas;
+if (¿Validación\nsatisfactoria?) then ([Sí])
+|PostgreSQL|
+:Insertar campaña y relaciones\nen transacción;
+|Servidor|
+:Confirmar alta y comunicar\nresultado;
+else ([No])
+|Interfaz|
+:Mostrar validación pendiente;
+endif
+stop
+@enduml

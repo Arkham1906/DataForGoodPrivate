@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 import Tag from "@/components/ui/Tag";
 import { obtenerCampanaParaRoot } from "@/lib/supervision/root";
 import { obtenerCampanasSimilares } from "@/lib/supervision/similares";
+import { similaresQueSePuedenNombrar } from "@/lib/supervision/parecido";
 import CampanasSimilares from "@/components/supervision/CampanasSimilares";
 import { repartoSugerido } from "@/lib/campanas/reparto-sugerido";
 import { resumenDeCuotaPorTipo } from "@/lib/campanas/cuota-por-tipo";
@@ -109,7 +110,8 @@ export default async function SupervisarCampanaPage({
         nombre={campaign.name}
         status={campaign.status}
         supervision={campaign.supervision}
-        similares={similares?.campanas.map(({ id, name, status, similitud }) => ({ id, name, status, similitud })) ?? []}
+        // Las que siguen en revisión no se nombran ante el creador (2026-12-08).
+        similares={similaresQueSePuedenNombrar(similares?.campanas ?? []).map(({ id, name, status, similitud }) => ({ id, name, status, similitud }))}
         encabezado={
           <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
             <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>

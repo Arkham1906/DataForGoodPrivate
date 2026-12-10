@@ -2,9 +2,11 @@
 // que se le parecen en el sistema y decide si se acepta o se rechaza; si la rechaza por eso, tiene que
 // explicar el motivo (MOTIVO_CAMPANA_SIMILAR de lib/reportes/motivos.ts). Desde el 2026-11-07 no solo por
 // temática: también subtemática, nombre, descripción y tipos de dato; con un índice de similitud en porcentaje
-// que considera siete aspectos (lib/supervision/parecido.ts), de la más parecida a la menos. Solo activas,
-// programadas (aceptada) y finalizadas (2026-11-07, decisión del
-// usuario): ni pausadas, ni en revisión. Lo leen GET /api/campanas/[id]/similares (supervisor) y
+// que considera siete aspectos (lib/supervision/parecido.ts), de la más parecida a la menos. Activas,
+// programadas (aceptada) y finalizadas (2026-11-07, decisión del usuario; las pausadas no salen) y, desde el
+// 2026-12-08 (a pedido del usuario), también las otras en revisión: dos campañas iguales enviadas a la vez no
+// se veían entre sí y se aceptaron las dos (346 y 347 en la base local). Las en revisión no se pueden nombrar
+// ante el creador (similaresQueSePuedenNombrar). Lo leen GET /api/campanas/[id]/similares (supervisor) y
 // /supervisar/[campaignId] (SuperUsuario, en el servidor); se muestra en components/supervision/CampanasSimilares.
 
 import { pool } from "@/lib/db";
@@ -16,12 +18,12 @@ import { esCoincidenciaUtil, medirSimilitud, type Similitud } from "@/lib/superv
 export const MAXIMO_DE_SIMILARES = 12;
 
 /** Estados que salen, en el orden en que se muestran a igual parecido. */
-const ESTADOS_SIMILARES = ["activa", "aceptada", "finalizada"];
+const ESTADOS_SIMILARES = ["activa", "aceptada", "en_revision", "finalizada"];
 
 export type CampanaSimilar = {
   id: string;
   name: string;
-  status: "activa" | "aceptada" | "finalizada";
+  status: "activa" | "aceptada" | "en_revision" | "finalizada";
   tematica: string;
   /** Subtemáticas de la campaña, por nombre. */
   etiquetas: string[];

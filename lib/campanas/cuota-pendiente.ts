@@ -1,7 +1,7 @@
 // Campañas activas donde a una persona le faltan aportes para su cuota (2026-11-10: salió de
 // lib/notificaciones/periodicas.ts para no repetir la regla). Cuentan las campañas donde ya aportó y las
 // favoritas que cierran a más tardar en `favoritasQueCierranAntesDe`; nunca las propias ni las que la banearon.
-// La usan el recordatorio semanal y el aviso del menú lateral (lib/usuarios/aviso-del-menu.ts).
+// La usa el recordatorio semanal (lib/notificaciones/periodicas.ts).
 
 import { pool } from "@/lib/db";
 

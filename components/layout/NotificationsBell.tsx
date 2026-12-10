@@ -10,14 +10,14 @@
 // sesión (sincronizarPush) y se actualiza en cuanto llega un push (mensaje de public/sw.js).
 // Las notificaciones nuevas llegan al instante: ActualizacionEnVivo (GET /api/eventos) lanza
 // EVENTO_NOTIFICACIONES y la campana vuelve a leer.
+// Sin marcas rojas de pendientes (2026-12-08, a pedido del usuario): la campana ya tiene su contador de no leídas;
+// las invitaciones por responder siguen contando en el botón Pendientes y en /pendientes.
 
 import { startTransition, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BASE_PATH } from "@/lib/base-path";
 import { sincronizarPush } from "@/lib/notificaciones/registro-push";
-import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
-import { MarcaDelUsuario, useCantidadDePendientes } from "@/components/pendientes/PendientesDelUsuario";
 import {
   EVENTO_NOTIFICACIONES,
   haceCuanto,
@@ -34,7 +34,6 @@ const EN_LA_CAMPANA = 8;
 
 export default function NotificationsBell() {
   const router = useRouter();
-  const invitacionesPendientes = useCantidadDePendientes({ seccion: "invitaciones" });
   const [items, setItems] = useState<Notificacion[]>([]);
   const [noLeidas, setNoLeidas] = useState(0);
   const [open, setOpen] = useState(false);
@@ -151,14 +150,13 @@ export default function NotificationsBell() {
     <div ref={contenedor} className="relative">
       <button
         type="button"
-        aria-label={`Notificaciones${noLeidas > 0 ? `: ${noLeidas} sin leer` : ""}${invitacionesPendientes > 0 ? `. ${invitacionesPendientes} ${invitacionesPendientes === 1 ? "invitación pendiente" : "invitaciones pendientes"}` : ""}`}
+        aria-label={`Notificaciones${noLeidas > 0 ? `: ${noLeidas} sin leer` : ""}`}
         aria-expanded={open}
         aria-haspopup="dialog"
         onClick={alternar}
         className="relative flex h-9 w-9 items-center justify-center rounded-full text-system-600 hover:bg-system-100"
       >
         <BellIcon />
-        <MarcaDePendientes cantidad={invitacionesPendientes} className={`${noLeidas > 0 ? "-bottom-0.5 -right-0.5" : "-right-0.5 -top-0.5"} absolute !min-w-4 !px-1 !py-0 !text-[10px]`} />
         {noLeidas > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
             {noLeidas > 9 ? "9+" : noLeidas}
@@ -202,7 +200,7 @@ export default function NotificationsBell() {
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
                         <span className={`min-w-0 flex-1 break-words text-[12.5px] text-system-900 ${item.readAt ? "font-semibold" : "font-bold"}`}>
-                          {item.title}{item.invitationPending && <MarcaDelUsuario claves={[`invitacion-${item.campaignId}`]} className="ml-2 align-middle" />}
+                          {item.title}
                         </span>
                         <span className="shrink-0 text-[10.5px] text-system-500">{haceCuanto(item.createdAt, ahora)}</span>
                       </span>

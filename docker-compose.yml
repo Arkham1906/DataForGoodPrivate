@@ -28,7 +28,9 @@ services:
       retries: 20
 
   minio:
-    image: quay.io/minio/minio
+    # Fork AGPL mantenido (PGSTY Silo). No usar quay.io/minio/aistor/minio: exige licencia
+    # y bloquea S3 (p. ej. `mc mb` falla con "No license is installed").
+    image: pgsty/silo:latest
     restart: always
     command: server /data --console-address ":9001"
     environment:
@@ -44,10 +46,8 @@ services:
   # usuario limitado a ese bucket, que es el único que conoce la app.
   # Es idempotente: se puede correr en cada `up`.
   minio-init:
-    # La misma imagen del servidor, que ya trae `mc`. MinIO dejó de publicar
-    # imágenes (quay.io/minio/* y minio/* responden 401 o "no existe"), así
-    # que solo funcionan las que ya están descargadas en la máquina.
-    image: quay.io/minio/minio
+    # La misma imagen del servidor (incluye `mc`).
+    image: pgsty/silo:latest
     restart: "no"
     depends_on:
       - minio
@@ -128,7 +128,7 @@ services:
       # abre los puertos publicados por encima del firewall (ufw), así que el firewall no basta.
       # APP_HOST en .env cambia la interfaz solo si el proxy deja de estar en esta máquina o corre
       # en un contenedor (ahí 127.0.0.1 es el del contenedor: usar la IP del puente de Docker).
-      - "${APP_HOST:-127.0.0.1}:${APP_PORT:-3000}:3000"
+      - "${APP_HOST:-127.0.0.1}:${APP_PORT:-3008}:3008"
     depends_on:
       postgres:
         condition: service_healthy
@@ -197,7 +197,7 @@ services:
   # Sube al bucket los archivos que dejó restaurar-bd, solo si se acaba de restaurar la base y el bucket
   # está vacío (nunca pisa archivos). Después vacía el paso intermedio.
   restaurar-bucket:
-    image: quay.io/minio/minio
+    image: pgsty/silo:latest
     restart: "no"
     depends_on:
       minio-init:

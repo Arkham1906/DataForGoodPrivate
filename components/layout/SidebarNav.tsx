@@ -45,7 +45,7 @@ const NAV_ITEMS: Opcion[] = [
   { href: "/inicio", label: "Inicio", Icono: IconoInicio },
   { href: "/progreso", label: "Mi progreso", Icono: IconoProgreso },
   // "Explorar campañas" desde el 2026-10-27 (antes "Explorar"), a pedido del usuario.
-  { href: "/campanas", label: "Explorar campañas", Icono: IconoBuscar, categoriaPendiente: "aportar" },
+  { href: "/campanas", label: "Explorar campañas", Icono: IconoBuscar },
   { href: "/mis-aportes", label: "Mis aportes", Icono: IconoAportes },
   { href: "/mis-campanas", label: "Mis campañas", Icono: IconoCampanas, categoriaPendiente: "campanas" },
 ];
@@ -82,9 +82,8 @@ export default function SidebarNav({
       : []),
   ];
 
-  const activo = pathname.startsWith("/progreso")
-    ? "/inicio"
-    : (opciones.find((o) => pathname.startsWith(o.href))?.href ?? null);
+  // /progreso tiene su propia opción desde b30fa597 (Andrey, 2026-12-06); antes se marcaba "Inicio".
+  const activo = opciones.find((o) => pathname.startsWith(o.href))?.href ?? null;
   const { navRef, visual, indicador, alElegir } = useIndicadorDeMenu(activo);
 
   return (

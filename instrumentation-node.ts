@@ -62,8 +62,9 @@ function programarEstadosDeCampanas(): void {
 /**
  * Borrado definitivo de las cuentas cuyo plazo de baja venció (lib/usuarios/baja.ts) y avisos
  * periódicos de Preferencias (lib/notificaciones/periodicas.ts). No hay cron en el servidor: corren
- * al arrancar y luego en este mismo proceso. Las bajas, cada minuto (desde el 2026-10-19 el plazo
- * es de 3 minutos: cada hora tardaría hasta una hora en borrarse); los avisos, cada hora.
+ * al arrancar y luego en este mismo proceso. Las bajas, cada minuto (el plazo es de 30 días desde el
+ * 2026-11-13, MINUTOS_DE_GRACIA de lib/usuarios/baja-opciones.ts; cada minuto sirve también si se baja
+ * para pruebas); los avisos, cada hora.
  * La marca en globalThis evita dos temporizadores si Next recarga el módulo en desarrollo.
  */
 function programarBajasVencidas(): void {

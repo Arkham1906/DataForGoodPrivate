@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Usuario|
+start
+:Abrir bienvenida o cuenta;
+|Servidor|
+:Recuperar sesión y perfil;
+|Interfaz|
+:Capturar campos o imagen;
+|Servidor|
+:Verificar titularidad y\nvalidar la entrada elegida;
+if (¿Entrada admitida?) then ([Sí])
+|PostgreSQL|
+:Guardar campos y asociaciones\ndel perfil;
+if (¿Proceso de bienvenida?) then ([Sí])
+|Interfaz|
+:Finalizar y abrir el destino\ninterno;
+else ([No])
+|Interfaz|
+:Presentar perfil actualizado;
+endif
+else ([No])
+|Interfaz|
+:Mostrar campo o archivo\nrechazado;
+endif
+stop
+@enduml

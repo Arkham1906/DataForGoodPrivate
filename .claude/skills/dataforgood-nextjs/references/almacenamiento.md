@@ -60,5 +60,5 @@ El aporte anónimo (`POST /api/c/[token]/aportes`, `lib/campanas/aportes-anonimo
 
 ## 5. Riesgos y pendientes
 
-- **La imagen ya no se puede descargar.** MinIO dejó de publicar imágenes: `quay.io/minio/minio` responde 401 y `minio/minio` "no existe". Solo funciona la que ya está en caché (`RELEASE.2025-09-07T16-13-09Z`), que además no recibe parches. Un servidor nuevo no puede levantar el stack. Hay que decidir el reemplazo (compilar desde el código fuente o usar otro almacenamiento compatible con S3).
+- **Imagen en Compose:** `pgsty/silo` (fork AGPL; API compatible con el SDK `minio` de la app). Las imágenes oficiales de la comunidad (`quay.io/minio/minio`, Docker Hub) ya no se publican; `quay.io/minio/aistor/minio` es el producto comercial AIStor y **sin licencia niega S3** (falla `minio-init` al crear el bucket).
 - **Sin respaldos** del volumen de datos.

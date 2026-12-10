@@ -30,7 +30,6 @@ import IconoDeTematica from "@/components/ui/IconoDeTematica";
 import { retraso } from "@/lib/animaciones";
 import {
   buscarCampanasParaExplorar,
-  contarCampanasParaExplorar,
   obtenerEtiquetasParaExplorar,
   obtenerTematicasParaExplorar,
   obtenerTiposParaExplorar,
@@ -39,9 +38,6 @@ import {
 } from "@/lib/campanas/publicas";
 import { NOMBRE_DE_TIPO, alternarTipo, mensajeSinTiposDeDato, nombresDeTipos, tiposDesde, type TipoDeDato } from "@/lib/campanas/sistema-opciones";
 import { rutaDeTematica } from "@/lib/tematicas/ruta";
-import { opcionDeLaUrl } from "@/lib/filtros-en-la-url";
-import { NOMBRES_DE_ESTADOS } from "@/lib/mexico-geo";
-import FiltroDeEstado from "../FiltroDeEstado";
 
 const nf = new Intl.NumberFormat("es-MX");
 
@@ -78,33 +74,29 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
   if (!tematica) notFound();
 
   const orden = ORDENES.find((o) => o.valor === sp.orden)?.valor ?? ORDEN_DE_ENTRADA;
-  const estado = opcionDeLaUrl(sp.estado, NOMBRES_DE_ESTADOS);
-  const locationState = estado || undefined;
   const mostrarCierre = orden === "cierre" || orden === "cierre_tardio";
   // Solo los tipos conocidos; otro valor en la URL se ignora.
   const tiposElegidos: TipoDeDato[] = tiposDesde(sp.tipo);
   const tipo = tiposElegidos.join(",") || undefined;
   // El número de cada subtemática ya cuenta los tipos elegidos (2026-11-25).
-  const [etiquetas, tematicas] = await Promise.all([obtenerEtiquetasParaExplorar(tematica, tiposElegidos, locationState), obtenerTematicasParaExplorar()]);
+  const [etiquetas, tematicas] = await Promise.all([obtenerEtiquetasParaExplorar(tematica, tiposElegidos), obtenerTematicasParaExplorar()]);
   // Solo una subtemática que exista en esta temática; otro valor en la URL se ignora.
   const etiqueta = etiquetas.some((e) => e.valor === sp.etiqueta) ? sp.etiqueta : undefined;
   const [campanas, tipos] = await Promise.all([
-    buscarCampanasParaExplorar({ tematica, etiqueta, locationState, tipos: tiposElegidos, orden }),
-    obtenerTiposParaExplorar(tiposElegidos, { tematica, etiqueta, locationState }),
+    buscarCampanasParaExplorar({ tematica, etiqueta, tipos: tiposElegidos, orden }),
+    obtenerTiposParaExplorar(tiposElegidos, { tematica, etiqueta }),
   ]);
   const totalDeLaTematica = tematicas.find((t) => t.valor === tematica)?.total ?? 0;
 
   const base = rutaDeTematica(tematica);
-  function enlaceCon(cambios: { orden?: OrdenDeCampanas; etiqueta?: string | null; tipo?: string | null; estado?: string }) {
+  function enlaceCon(cambios: { orden?: OrdenDeCampanas; etiqueta?: string | null; tipo?: string | null }) {
     const params = new URLSearchParams();
     const nuevoOrden = cambios.orden ?? orden;
     const nuevaEtiqueta = cambios.etiqueta === null ? undefined : (cambios.etiqueta ?? etiqueta);
     const nuevoTipo = cambios.tipo === null ? undefined : (cambios.tipo ?? tipo);
-    const nuevoEstado = cambios.estado ?? estado;
     if (nuevoOrden !== ORDEN_DE_ENTRADA) params.set("orden", nuevoOrden);
     if (nuevaEtiqueta) params.set("etiqueta", nuevaEtiqueta);
     if (nuevoTipo) params.set("tipo", nuevoTipo);
-    if (nuevoEstado) params.set("estado", nuevoEstado);
     const qs = params.toString();
     return qs ? `${base}?${qs}` : base;
   }
@@ -115,7 +107,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
   if (tipo && campanas.length === 0) {
     const sinElTipo = etiqueta
       ? (etiquetas.find((e) => e.valor === etiqueta)?.totalSinTipo ?? 0)
-      : locationState ? await contarCampanasParaExplorar({ tematica, locationState }) : totalDeLaTematica;
+      : totalDeLaTematica;
     vaciaPorElTipo = sinElTipo > 0;
   }
   const otras = tematicas.filter((t) => t.valor !== tematica);
@@ -157,9 +149,8 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
           </div>
         </div>
 
-        <BuscadorDeCampanas key={tematica} tematica={tematica} estado={locationState}>
+        <BuscadorDeCampanas key={tematica} tematica={tematica}>
           <div className="mx-auto max-w-[1180px] px-6 pb-16 pt-10">
-            <FiltroDeEstado estado={estado} opciones={["", ...NOMBRES_DE_ESTADOS].map((valor) => ({ valor, href: enlaceCon({ estado: valor }) }))} />
             {etiquetas.length > 0 && (
               <div style={retraso(280)} className="landing-entrada mb-6">
                 <p className={ETIQUETA_DE_FILTRO}>Subtemáticas</p>
@@ -218,12 +209,10 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
               <div className="rounded-[18px] bg-system-100 p-6 text-center">
                 <p className="text-[15px] text-system-700">
                   {vaciaPorElTipo
-                    ? mensajeSinTiposDeDato(tipo, `campañas activas de ${tematica}${etiqueta ? ` en #${etiqueta}` : ""}${estado ? ` para ${estado}` : ""}`, "alguno")
-                    : estado
-                      ? `No hay campañas activas de ${tematica}${etiqueta ? ` con #${etiqueta}` : ""} para ${estado}.`
-                      : etiqueta
-                        ? `Ninguna campaña activa de ${tematica} tiene la subtemática #${etiqueta}.`
-                        : `Todavía no hay campañas activas de ${tematica}. ¿Tienes una idea? Crea la primera.`}
+                    ? mensajeSinTiposDeDato(tipo, `campañas activas de ${tematica}${etiqueta ? ` en #${etiqueta}` : ""}`, "alguno")
+                    : etiqueta
+                      ? `Ninguna campaña activa de ${tematica} tiene la subtemática #${etiqueta}.`
+                      : `Todavía no hay campañas activas de ${tematica}. ¿Tienes una idea? Crea la primera.`}
                 </p>
                 <div className="mt-4 flex flex-wrap justify-center gap-2.5">
                   {vaciaPorElTipo ? (
@@ -245,7 +234,6 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
                     {nf.format(campanas.length)} {campanas.length === 1 ? "campaña" : "campañas"}
                     {etiqueta ? ` · #${etiqueta}` : ""}
                     {tipo ? ` · ${textoDeTipos}` : ""}
-                    {estado ? ` · ${estado}` : ""}
                   </p>
                 }
               >

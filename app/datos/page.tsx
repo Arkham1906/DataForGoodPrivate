@@ -232,7 +232,7 @@ export default async function CatalogoDeDatosPage({
                   const { className, style } = entradaDeTarjeta(i);
                   return (
                     <li key={c.id} className={className} style={style}>
-                      <TarjetaDeConjunto conjunto={c} indice={i} detalle />
+                      <TarjetaDeConjunto conjunto={c} variante="catalogo" indice={i} />
                     </li>
                   );
                 })}

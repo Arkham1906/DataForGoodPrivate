@@ -25,6 +25,7 @@ import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import EstadoDeCampanaSupervisada, { type CambioDeEstado } from "@/components/supervision/EstadoDeCampanaSupervisada";
 import type { PausaDeCampana } from "@/lib/campanas/pausa";
 import type { CampanasSimilares as Similares } from "@/lib/supervision/similares";
+import { similaresQueSePuedenNombrar } from "@/lib/supervision/parecido";
 import type { EtiquetaDeCampana } from "@/lib/etiquetas/reglas";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { repartoSugerido } from "@/lib/campanas/reparto-sugerido";
@@ -95,6 +96,9 @@ export default function CampaignDetailPage() {
   const [errorDeDecision, setErrorDeDecision] = useState<string | null>(null);
   const [isCreator, setIsCreator] = useState(false);
   const [isMySupervision, setIsMySupervision] = useState(false);
+  // Abierta como similar de otra y fuera de su alcance (una programada o, desde el 2026-12-08, otra en revisión):
+  // solo se consulta.
+  const [soloConsulta, setSoloConsulta] = useState(false);
   const [similares, setSimilares] = useState<Similares | null>(null);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
@@ -112,6 +116,7 @@ export default function CampaignDetailPage() {
         setCampaign(payload?.data ?? null);
         setIsCreator(Boolean(payload?.viewer?.isCreator));
         setIsMySupervision(Boolean(payload?.viewer?.isMySupervision));
+        setSoloConsulta(Boolean(payload?.viewer?.soloConsultaSimilar));
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "No se pudo cargar la campaña");
       } finally {
@@ -229,7 +234,9 @@ export default function CampaignDetailPage() {
     return new Date(year, month - 1, day);
   };
 
-  const isAvailable = campaign.status === "en_revision" && !campaign.supervisorId && !campaign.supervisedByRoot;
+  const isAvailable = campaign.status === "en_revision" && !campaign.supervisorId && !campaign.supervisedByRoot && !soloConsulta;
+  // Al aceptar o rechazar, el creador ve el nombre de la campaña elegida: las que siguen en revisión no se ofrecen.
+  const similaresParaNombrar = similaresQueSePuedenNombrar(similares?.campanas ?? []);
   const currentStatus = statusMap[String(campaign.status ?? "en_revision") as keyof typeof statusMap] ?? { label: "En revisión", tone: "warn" };
   const formatDate = (date: string | null | undefined) => {
     const parsed = parseDateOnly(date);
@@ -242,7 +249,7 @@ export default function CampaignDetailPage() {
     <div className="w-full min-w-0">
       <BackLink href={regreso.href}>{regreso.texto}</BackLink>
 
-      {similarDe && !isMySupervision && (
+      {similarDe && !isMySupervision && !isAvailable && (
         <div role="alert" className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-[13px] text-system-800">
           Esta campaña se parece a la que estás revisando, pero no la supervisas. Puedes consultarla; no puedes dictaminarla ni cambiar su estado.
         </div>
@@ -300,13 +307,13 @@ export default function CampaignDetailPage() {
         <div role="alert" className="mb-5 rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{errorDeDecision}</div>
       )}
 
-      <FormularioDeAceptacion abierto={showAcceptForm && campaign.status === "en_revision"} nombre={campaign.name} similares={similares?.campanas ?? []} ocupado={actionLoading !== null} onCancelar={() => setShowAcceptForm(false)} onConfirmar={(datos) => void handleDecision("aceptada", datos)} />
+      <FormularioDeAceptacion abierto={showAcceptForm && campaign.status === "en_revision"} nombre={campaign.name} similares={similaresParaNombrar} ocupado={actionLoading !== null} onCancelar={() => setShowAcceptForm(false)} onConfirmar={(datos) => void handleDecision("aceptada", datos)} />
 
       {showRejectForm && (isMySupervision || isAvailable) && campaign.status === "en_revision" && (
         <FormularioDeRechazo
           conTicket
           ocupado={actionLoading !== null}
-          similares={similares?.campanas ?? []}
+          similares={similaresParaNombrar}
           onCancelar={() => setShowRejectForm(false)}
           onConfirmar={(rechazo) => void handleDecision("rechazada", rechazo)}
         />
@@ -375,7 +382,7 @@ export default function CampaignDetailPage() {
             <span className="text-system-600">Creador de la campaña</span>
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               <span className="min-w-0 font-semibold text-system-900">{campaign.creatorName || "Usuario"}</span>
-              {campaign.creatorId && !(similarDe && !isMySupervision && campaign.status === "aceptada") && (
+              {campaign.creatorId && !soloConsulta && !(similarDe && !isMySupervision && campaign.status === "aceptada") && (
                 <Link
                   href={`/supervision/${campaignId}/creador`}
                   className="rounded-pill border border-brand-600 px-3 py-1.5 text-[12px] font-bold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"

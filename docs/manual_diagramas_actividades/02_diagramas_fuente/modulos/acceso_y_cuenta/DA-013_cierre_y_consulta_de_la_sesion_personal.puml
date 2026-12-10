@@ -1,0 +1,41 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Usuario|
+start
+:Consultar sesión o salir;
+if (¿Cerrar sesión?) then ([Sí])
+|Servidor|
+:Destruir sesión personal y\nretirar cookie;
+|Interfaz|
+:Volver al acceso desde la\ninterfaz;
+else ([No])
+|Servidor|
+:Resolver identidad vigente;
+if (¿Usuario disponible?) then ([Sí])
+|Servidor|
+:Entregar datos de sesión;
+else ([No])
+|Servidor|
+:Informar ausencia de usuario;
+endif
+endif
+stop
+@enduml

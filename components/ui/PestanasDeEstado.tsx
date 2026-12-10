@@ -1,18 +1,28 @@
 "use client";
 
 // Pestañas que separan una lista por estado (2026-11-28, a pedido del usuario: "como en Mi progreso"). Las usan
-// /mis-aportes (rechazados, en revisión, aceptados) y /mis-campanas (un estado de campaña por pestaña). Mismo aspecto
+// /mis-aportes y /mis-campanas (un estado por pestaña). Mismo aspecto
 // que gamificacion/PestanasDeProgreso, pero sin cambiar de ruta: la página guarda la elegida en ?estado= con
 // guardarPestanaEnLaUrl() y muestra su lista en el panel (`idPanel`, con role="tabpanel"). Patrón de pestañas de ARIA:
 // solo la elegida entra con Tab; flechas, Inicio y Fin mueven y eligen.
 
+import Link from "next/link";
 import { useRef, type KeyboardEvent } from "react";
+
+// La sombra interna subraya la fila sin provocar desplazamiento vertical.
+export const CLASE_DE_BARRA_DE_PESTANAS = "mb-4 flex gap-x-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-system-200)]";
+
+export function claseDePestana(activa: boolean) {
+  return `inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-0.5 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+    activa ? "border-brand-600 text-system-900" : "border-transparent text-system-700 hover:text-system-900"
+  }`;
+}
 
 export type PestanaDeEstado = {
   /** Valor de ?estado= en la URL; también arma el id de la pestaña (`pestana-<clave>`). */
   clave: string;
   titulo: string;
-  cantidad: number;
+  cantidad?: number;
   /** Punto opcional para las pantallas que distinguen estados con color. */
   punto?: string;
 };
@@ -35,6 +45,7 @@ export default function PestanasDeEstado({
   onElegir,
   idPanel,
   etiqueta,
+  enlaceFinal,
 }: {
   pestanas: PestanaDeEstado[];
   elegida: string;
@@ -42,6 +53,7 @@ export default function PestanasDeEstado({
   idPanel: string;
   /** Nombre del grupo para el lector de pantalla. */
   etiqueta: string;
+  enlaceFinal?: { href: string; titulo: string };
 }) {
   const botones = useRef<Record<string, HTMLButtonElement | null>>({});
 
@@ -62,40 +74,34 @@ export default function PestanasDeEstado({
   }
 
   return (
-    // La línea de abajo es una sombra interna y no un borde con -mb-px: con overflow-x-auto, el borde que se sale
-    // un pixel hacía aparecer una barra de desplazamiento vertical.
-    <div
-      role="tablist"
-      aria-label={etiqueta}
-      onKeyDown={alTeclear}
-      className="mb-4 flex gap-x-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-system-200)]"
-    >
-      {pestanas.map((p) => {
-        const activa = p.clave === elegida;
-        return (
-          <button
-            key={p.clave}
-            ref={(boton) => {
-              botones.current[p.clave] = boton;
-            }}
-            type="button"
-            role="tab"
-            id={idDePestana(p.clave)}
-            aria-selected={activa}
-            aria-controls={idPanel}
-            tabIndex={activa ? 0 : -1}
-            onClick={() => onElegir(p.clave)}
-            data-sin-respuesta
-            className={`inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-0.5 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-              activa ? "border-brand-600 text-system-900" : "border-transparent text-system-700 hover:text-system-900"
-            }`}
-          >
-            {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
-            {p.titulo}
-            <span className="font-mono text-[12px] text-system-500">({p.cantidad})</span>
-          </button>
-        );
-      })}
+    <div className={CLASE_DE_BARRA_DE_PESTANAS}>
+      <div role="tablist" aria-label={etiqueta} onKeyDown={alTeclear} className="flex shrink-0 gap-x-5">
+        {pestanas.map((p) => {
+          const activa = p.clave === elegida;
+          return (
+            <button
+              key={p.clave}
+              ref={(boton) => {
+                botones.current[p.clave] = boton;
+              }}
+              type="button"
+              role="tab"
+              id={idDePestana(p.clave)}
+              aria-selected={activa}
+              aria-controls={idPanel}
+              tabIndex={activa ? 0 : -1}
+              onClick={() => onElegir(p.clave)}
+              data-sin-respuesta
+              className={claseDePestana(activa)}
+            >
+              {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
+              {p.titulo}
+              {p.cantidad !== undefined && <span className="font-mono text-[12px] text-system-500">({p.cantidad})</span>}
+            </button>
+          );
+        })}
+      </div>
+      {enlaceFinal && <Link href={enlaceFinal.href} className={claseDePestana(false)}>{enlaceFinal.titulo}</Link>}
     </div>
   );
 }

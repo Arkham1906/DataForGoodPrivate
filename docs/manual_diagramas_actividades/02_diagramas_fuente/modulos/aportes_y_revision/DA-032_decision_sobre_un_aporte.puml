@@ -1,0 +1,45 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Creador|
+start
+:Abrir aporte y elegir\ndictamen;
+|Servidor|
+:Verificar asignación,\nautoría, reporte y versión;
+if (¿Aceptación?) then ([Sí])
+|Servidor|
+:Exigir calificación entera de\n1 a 5;
+else ([No])
+|Servidor|
+:Exigir motivo y validar marca\nanónima opcional;
+endif
+|PostgreSQL|
+:Actualizar solo si versión y\nestado siguen vigentes;
+if (¿Fila modificada?) then ([Sí])
+|PostgreSQL|
+:Recalcular contadores y\ntramitar EXP cuando\ncorresponde;
+|Servidor|
+:Confirmar y procesar\nmisiones, reto y avisos\naplicables;
+else ([No])
+|Servidor|
+:Revertir y devolver conflicto;
+endif
+stop
+@enduml

@@ -1,0 +1,47 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Creador|
+start
+:Consultar equipo y\nseleccionar persona;
+|Servidor|
+:Verificar autoría y\nelegibilidad;
+if (¿Retirar integrante?) then ([Sí])
+|PostgreSQL|
+:Quitar asignación y registrar\nacción;
+else ([No])
+|PostgreSQL|
+:Guardar invitación pendiente;
+|Servidor|
+:Notificar invitación;
+|Interfaz|
+:Recibir decisión del\ndestinatario;
+if (¿Acepta?) then ([Sí])
+|PostgreSQL|
+:Confirmar asignación y\nagregar rol;
+else ([No])
+|PostgreSQL|
+:Marcar rechazo y retirar\nnotificación;
+endif
+|Servidor|
+:Avisar al creador;
+endif
+stop
+@enduml

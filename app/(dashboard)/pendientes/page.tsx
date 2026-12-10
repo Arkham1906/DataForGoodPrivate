@@ -25,7 +25,7 @@ export default async function PendientesPage() {
     console.error("No se pudieron leer los pendientes", error);
   }
   const grupos: GrupoDePendientes[] = [
-    { clave: "usuario", titulo: "Pendientes de usuario", secciones: ["campanas", "aportar", "apelaciones", "perfil", "invitaciones"] },
+    { clave: "usuario", titulo: "Pendientes de usuario", secciones: ["campanas", "apelaciones", "perfil", "invitaciones"] },
     ...(usuario.role.includes("revisor")
       ? [{ clave: "revisor", titulo: "Pendientes de revisor de aportes", secciones: ["revision"] }]
       : []),

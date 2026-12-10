@@ -1,0 +1,43 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Supervisor|
+start
+:Elegir transición;
+|Servidor|
+:Verificar asignación, autoría\ny estado previo;
+if (¿Reanudar?) then ([Sí])
+|Servidor|
+:Comprobar ajustes y vigencia;
+else ([No])
+|Servidor|
+:Validar motivo de pausa o\nfinalización;
+endif
+|PostgreSQL|
+:Intentar transición con\nestado esperado;
+if (¿Actualizada?) then ([Sí])
+|Servidor|
+:Registrar y notificar cambio;
+else ([No])
+|Interfaz|
+:Mostrar conflicto de estado;
+endif
+stop
+@enduml

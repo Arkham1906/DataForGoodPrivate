@@ -5,19 +5,16 @@
 // Diseño del 2026-11-06 (a pedido del usuario, con kaggle.com como referencia de estructura y estilo): portada
 // centrada con ilustración propia, secciones con etiqueta en mono y mucho aire y tarjetas.
 
-import Link from "next/link";
 import PublicHeader from "@/components/layout/PublicHeader";
 import PublicFooter from "@/components/layout/PublicFooter";
 import ActualizacionEnVivo from "@/components/layout/ActualizacionEnVivo";
 import ButtonLink from "@/components/ui/ButtonLink";
 import ContadorAnimado from "@/components/ui/ContadorAnimado";
-import ProgressBar from "@/components/ui/ProgressBar";
-import { BASE_PATH } from "@/lib/base-path";
 import BuscadorDeCampanas from "@/components/landing/BuscadorDeCampanas";
 import TarjetaDeConjunto from "@/components/landing/TarjetaDeConjunto";
+import { CUADRICULA_DE_PORTADA } from "@/components/landing/estilos";
 import PalabraRotativa from "@/components/landing/PalabraRotativa";
-import CampanasDestacadas, { type CampanaDePortada } from "@/components/landing/CampanasDestacadas";
-import TarjetaDeCampanaPublica from "@/components/campanas/TarjetaDeCampanaPublica";
+import CampanasDePortada, { type CampanaDePortada } from "@/components/landing/CampanasDePortada";
 import { buscarCampanasParaExplorar } from "@/lib/campanas/publicas";
 import { retraso } from "@/lib/animaciones";
 import { pool } from "@/lib/db";
@@ -55,8 +52,7 @@ const PASOS = [
   },
 ];
 
-/** Campañas de "Lo más reciente": una fila de 3 en escritorio (2026-11-13; antes 6, en dos filas). */
-const CAMPANAS_RECIENTES = 3;
+const CAMPANAS_POR_SECCION = 4;
 
 const PUBLICOS = ["organizaciones", "voluntarios", "investigadores", "comunidades"];
 
@@ -131,9 +127,6 @@ async function obtenerCifras(): Promise<CifrasReales> {
   }
 }
 
-const FECHA_CORTA = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "short", timeZone: "UTC" });
-
-/** La lista de participación también alimenta las cinco tarjetas de la franja. */
 const ORDEN_DE_LA_VITRINA = "est.participants DESC, est.current_contributions DESC, c.id DESC";
 
 async function campanasDeLaVitrina(orden: string, limite: number): Promise<CampanaDePortada[]> {
@@ -159,7 +152,6 @@ async function campanasDeLaVitrina(orden: string, limite: number): Promise<Campa
     startDate: row.inicio ? String(row.inicio) : null,
     daysRemaining: calculateCampaignDaysRemaining(row.cierre),
     pct: porcentajeDeMeta(Number(row.approved_contributions ?? 0), Number(row.goal_contributions ?? 0)),
-    cierre: row.cierre ? FECHA_CORTA.format(new Date(`${row.cierre}T00:00:00Z`)) : null,
   }));
 }
 
@@ -169,7 +161,7 @@ async function obtenerVitrina(): Promise<CampanaDePortada[]> {
     // Una programada cuya hora de inicio ya llegó entra sin esperar a la tarea de cada minuto.
     await activateScheduledCampaigns();
     await finalizeExpiredCampaigns();
-    return await campanasDeLaVitrina(ORDEN_DE_LA_VITRINA, 5);
+    return await campanasDeLaVitrina(ORDEN_DE_LA_VITRINA, CAMPANAS_POR_SECCION);
   } catch {
     return [];
   }
@@ -227,14 +219,12 @@ export default async function LandingPage() {
     obtenerAportesRecientes(),
     obtenerCifras(),
     obtenerVitrina(),
-    // "Lo más reciente" (2026-11-12): las mismas campañas y tarjetas que /explorar, de la más nueva a la más vieja.
-    buscarCampanasParaExplorar({ orden: "recientes", limite: CAMPANAS_RECIENTES }),
+    buscarCampanasParaExplorar({ orden: "recientes", limite: CAMPANAS_POR_SECCION }),
   ]);
   // Tabla de líderes (datos reales de la BD). Sin datos (BD vacía o recién construida), la sección no se pinta.
   // Con datos desde siempre se pinta la sección; los periodos cortos pueden venir vacíos (lo dice la tabla).
   const tablas = await obtenerTablasPorPeriodo();
   const tablaDeLideres = tablaTieneDatos(tablas.siempre) ? tablas : null;
-  const campanasDestacadas = vitrina;
 
   return (
     <div className="min-h-screen bg-white">
@@ -268,55 +258,26 @@ export default async function LandingPage() {
             </div>
           </div>
 
-          <BuscadorDeCampanas destacadas={campanasDestacadas.length > 0 && (
-            <section aria-labelledby="campanas-mas-participacion" className={`${ANCHO} relative py-6 text-left md:py-8`}>
-              <h2 id="campanas-mas-participacion" className="text-xl font-semibold tracking-tight text-system-900 md:text-2xl">
-                Campañas con más participación
-              </h2>
-              <ol className="-mx-2 mt-2 flex snap-x snap-proximity gap-3 overflow-x-auto p-2 lg:grid lg:grid-cols-5 lg:overflow-visible">
-                {campanasDestacadas.map((c) => (
-                  <li key={c.id} className="w-[78%] max-w-64 shrink-0 snap-center sm:w-56 lg:w-auto lg:min-w-0">
-                    <Link href={`/campanas/${c.id}`} className="landing-tarjeta flex h-full flex-col rounded-[18px] bg-white p-3 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-                      <div className="h-24 overflow-hidden rounded-lg bg-system-100">
-                        {/* eslint-disable-next-line @next/next/no-img-element -- el banner conserva el encuadre elegido para la campaña. */}
-                        <img
-                          src={`${BASE_PATH}/api/campanas/${c.id}/banner?v=${encodeURIComponent(c.bannerVersion ?? "")}`}
-                          alt=""
-                          className="h-full w-full object-cover"
-                          style={{ objectPosition: `${c.bannerPositionX}% ${c.bannerPositionY}%`, transform: `scale(${c.bannerScale})` }}
-                        />
-                      </div>
-                      <h3 className="mt-3 line-clamp-2 break-words text-[15px] font-semibold leading-snug text-system-900">{c.name}</h3>
-                      <p className="mt-1 text-[12px] text-system-600">{c.cierre ? `Cierra el ${c.cierre}` : "Sin fecha de cierre"}</p>
-                      <div className="mt-auto pt-3">
-                        <p className="mb-1 text-[12px] text-system-600">Meta de aportes</p>
-                        <ProgressBar pct={c.pct} tone="ok" conPorcentaje />
-                      </div>
-                    </Link>
-                  </li>
-                ))}
-              </ol>
-            </section>
-          )} />
-        </section>
+          <section aria-label="La plataforma en cifras" className={`${ANCHO} pt-8 md:pt-10`}>
+            <p className="mb-6 text-center font-mono text-[13px] text-system-600">DataForGood, en cifras reales</p>
+            {/* 5 cifras: en 2 columnas la última ocupa la fila entera para quedar centrada. */}
+            <div className="grid grid-cols-2 gap-6 text-center sm:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
+              {[
+                { valor: cifras.organizaciones, etiqueta: "Organizaciones" },
+                { valor: cifras.usuariosRegistrados, etiqueta: "Usuarios registrados" },
+                { valor: cifras.campanasActivas, etiqueta: "Campañas activas" },
+                { valor: cifras.datosRecolectados, etiqueta: "Aportes aprobados" },
+                { valor: cifras.campanasCreadas, etiqueta: "Bases de datos disponibles" },
+              ].map((k) => (
+                <div key={k.etiqueta}>
+                  <ContadorAnimado valor={k.valor} className="block text-[30px] font-semibold tracking-tight text-system-900" />
+                  <p className="mt-1 text-[13px] text-system-600">{k.etiqueta}</p>
+                </div>
+              ))}
+            </div>
+          </section>
 
-        <section aria-label="La plataforma en cifras" className={`${ANCHO} py-12`}>
-          <p className="mb-6 text-center font-mono text-[13px] text-system-600">DataForGood, en cifras reales</p>
-          {/* 5 cifras: en 2 columnas la última ocupa la fila entera para quedar centrada. */}
-          <div className="grid grid-cols-2 gap-6 text-center sm:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
-            {[
-              { valor: cifras.organizaciones, etiqueta: "Organizaciones" },
-              { valor: cifras.usuariosRegistrados, etiqueta: "Usuarios registrados" },
-              { valor: cifras.campanasActivas, etiqueta: "Campañas activas" },
-              { valor: cifras.datosRecolectados, etiqueta: "Aportes aprobados" },
-              { valor: cifras.campanasCreadas, etiqueta: "Bases de datos disponibles" },
-            ].map((k) => (
-              <div key={k.etiqueta}>
-                <ContadorAnimado valor={k.valor} className="block text-[30px] font-semibold tracking-tight text-system-900" />
-                <p className="mt-1 text-[13px] text-system-600">{k.etiqueta}</p>
-              </div>
-            ))}
-          </div>
+          <BuscadorDeCampanas />
         </section>
 
         {/* Lo más reciente: las campañas activas más nuevas de todas las temáticas. */}
@@ -329,14 +290,13 @@ export default async function LandingPage() {
               texto="Las últimas campañas que empezaron a recibir aportes, de todas las temáticas."
               enlace={{ href: "/explorar", texto: "Ver todas" }}
             />
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {recientes.map((c, i) => (
-                // flex: cada tarjeta ocupa todo el alto de su fila.
-                <li key={c.id} className="flex min-w-0 *:w-full">
-                  <TarjetaDeCampanaPublica campana={c} indice={i} nivel="h3" compacta />
-                </li>
-              ))}
-            </ul>
+            <div className="landing-revelar">
+              <CampanasDePortada campanas={recientes.map((c) => ({
+                ...c,
+                tipos: c.dataTypes.map((tipo) => DATA_TYPE_LABELS[tipo as DataType] ?? tipo),
+                pct: porcentajeDeMeta(c.approvedContributions, c.goalContributions),
+              }))} />
+            </div>
           </section>
         )}
 
@@ -350,7 +310,7 @@ export default async function LandingPage() {
               enlace={{ href: "/explorar", texto: "Ver todas" }}
             />
             <div className="landing-revelar">
-              <CampanasDestacadas campanas={vitrina} />
+              <CampanasDePortada campanas={vitrina} />
             </div>
           </section>
         )}
@@ -364,10 +324,10 @@ export default async function LandingPage() {
               texto={`Cuando una campaña termina y la supervisión lo aprueba, la información que reunió se publica como un conjunto de datos que cualquiera puede consultar y descargar. ${nf.format(totalConjuntos)} ${totalConjuntos === 1 ? "conjunto disponible" : "conjuntos disponibles"}.`}
               enlace={{ href: "/datos", texto: "Explorar el catálogo" }}
             />
-            <ul className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-              {destacados.slice(0, 4).map((c, i) => (
-                <li key={c.id} className="landing-revelar">
-                  <TarjetaDeConjunto conjunto={c} indice={i} />
+            <ul className={CUADRICULA_DE_PORTADA}>
+              {destacados.slice(0, 4).map((c) => (
+                <li key={c.id} className="landing-revelar min-w-0">
+                  <TarjetaDeConjunto conjunto={c} variante="portada" />
                 </li>
               ))}
             </ul>

@@ -5,6 +5,7 @@
 // "Marcar todas como leídas": PATCH /api/notificaciones. "Limpiar leídas y viejas" (con confirmación): DELETE /api/notificaciones.
 // Invitación de revisor: POST /api/notificaciones/[id]/aceptar o, desde el 2026-11-11, /rechazar (borra la invitación).
 // Tras cada cambio refresca la página y avisa a la campana (EVENTO_NOTIFICACIONES) para que actualice su contador.
+// Sin marcas rojas de pendientes junto a las invitaciones (2026-12-08, a pedido del usuario): ya tienen su contador.
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -12,7 +13,6 @@ import Link from "next/link";
 import Button from "@/components/ui/Button";
 import MenuDeAcciones from "@/components/ui/MenuDeAcciones";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
-import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import { BASE_PATH } from "@/lib/base-path";
 import {
   DIAS_PARA_NOTIFICACION_VIEJA,
@@ -186,7 +186,6 @@ export default function ListaDeNotificaciones({
                     className={`text-left text-[14px] text-system-900 hover:underline ${item.readAt ? "font-semibold" : "font-bold"}`}
                   >
                     {item.title}
-                    {item.invitationPending && <MarcaDelUsuario claves={[`invitacion-${item.campaignId}`]} className="ml-2 align-middle" />}
                     {!item.readAt && <span className="sr-only"> (sin leer)</span>}
                     <span className="sr-only">. {CATEGORIAS_DE_NOTIFICACION[categoriaDeNotificacion(item.type)].nombre}</span>
                   </button>

@@ -1,0 +1,44 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Visitante|
+start
+:Elegir Google;
+|Servidor|
+:Guardar estado y preparar\nredirección;
+|Google|
+:Autorizar y devolver código;
+|Servidor|
+:Comparar estado recibido con\nel guardado;
+if (¿Estado y código\nválidos?) then ([Sí])
+|Servidor|
+:Intercambiar código por\nperfil;
+|PostgreSQL|
+:Buscar cuenta y vincular o\ncrear si procede;
+|Servidor|
+:Cancelar baja pendiente y\ncrear sesión;
+|Interfaz|
+:Redirigir al destino;
+else ([No])
+|Interfaz|
+:Volver al acceso con error;
+endif
+stop
+@enduml

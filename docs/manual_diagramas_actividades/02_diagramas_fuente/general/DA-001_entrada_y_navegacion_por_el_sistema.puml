@@ -1,0 +1,53 @@
+@startuml
+skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 15
+skinparam ArrowColor #41566A
+skinparam activity {
+ BackgroundColor #F2F7F8
+ BorderColor #476579
+ FontColor #142E40
+ DiamondBackgroundColor #FFF6DD
+ DiamondBorderColor #756745
+ StartColor #233D50
+ EndColor #233D50
+}
+skinparam swimlaneBorderColor #83939E
+skinparam swimlaneTitleBackgroundColor #E4EDEF
+skinparam swimlaneTitleFontColor #203A4C
+skinparam swimlaneTitleFontStyle bold
+|Persona|
+start
+:Abrir página o enlace de\ncampaña;
+|Servidor|
+:Identificar zona y recurso;
+if (¿Acceso público?) then ([Sí])
+|Interfaz|
+:Explorar campañas y datos\n(DA-014, DA-046);
+else ([No])
+|Servidor|
+:Validar sesión personal o\nraíz (DA-004, DA-007);
+if (¿Identidad habilitada?) then ([Sí])
+|Servidor|
+:Aplicar rol y relación con el\nrecurso;
+if (¿Operación de\nparticipación?) then ([Sí])
+|Servidor|
+:Gestionar campaña o aporte\n(DA-018, DA-027);
+else ([No])
+|Servidor|
+:Atender cuenta, revisión o\npanel (DA-032, DA-037,\nDA-047);
+endif
+|PostgreSQL|
+:Leer o persistir el resultado\nde la operación;
+else ([No])
+|Interfaz|
+:Redirigir al acceso o mostrar\nbloqueo;
+stop
+endif
+endif
+|Interfaz|
+:Presentar resultado y\nopciones de navegación;
+stop
+@enduml

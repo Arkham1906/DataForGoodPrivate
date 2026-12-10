@@ -17,7 +17,7 @@ export default function ArchivoDeAporteDeLaComunidad({ aporte }: { aporte: Aport
   // Sin archivo: lo que aportó es la descripción, completa y con scroll.
   if (aporte.sinArchivo) {
     return (
-      <div className={`${ALTO} overflow-y-auto whitespace-pre-wrap rounded-lg border border-system-200 bg-system-50 p-3 text-[13px] leading-relaxed text-system-800`}>
+      <div className={`${ALTO} overflow-y-auto whitespace-pre-wrap rounded-lg border border-system-200 bg-system-50 p-3 text-[13px] leading-relaxed text-system-800 [overflow-wrap:anywhere]`}>
         {aporte.description || "Aporte de solo texto."}
       </div>
     );
@@ -25,7 +25,7 @@ export default function ArchivoDeAporteDeLaComunidad({ aporte }: { aporte: Aport
 
   // El video ya trae su reproductor (con pantalla completa); lo demás se abre en grande.
   if (aporte.tipo === "video") {
-    return <ArchivoDelAporte aporteId={aporte.id} tipo="video" alt={alt} alto={ALTO} />;
+    return <ArchivoDelAporte aporteId={aporte.id} tipo="video" alt={alt} alto={ALTO} cubrir />;
   }
 
   return (
@@ -33,7 +33,7 @@ export default function ArchivoDeAporteDeLaComunidad({ aporte }: { aporte: Aport
       {aporte.tipo === "documento" ? (
         <MiniaturaDeAporte aporteId={aporte.id} tipo="documento" mimeType={aporte.mimeType ?? undefined} alt={alt} className={`${ALTO} w-full`} />
       ) : (
-        <ArchivoDelAporte aporteId={aporte.id} tipo={aporte.tipo} mimeType={aporte.mimeType ?? undefined} alt={alt} alto={ALTO} />
+        <ArchivoDelAporte aporteId={aporte.id} tipo={aporte.tipo} mimeType={aporte.mimeType ?? undefined} alt={alt} alto={ALTO} cubrir />
       )}
     </BotonPantallaCompletaDeAporte>
   );

@@ -126,7 +126,7 @@ export interface Campaign {
   isBanned?: boolean;
   /** La creó quien consulta (GET /api/campanas). En /mis-aportes solo llega si la guardó. */
   isMine?: boolean;
-  /** Aportes del usuario en sesión a esta campaña. Solo viene en /api/campanas?misAportes=true. */
+  /** Aportes del usuario en sesión a esta campaña, con misAportes=true o incluirParticipacion=true. */
   myContributionsCount?: number;
 }
 

@@ -7,7 +7,7 @@
 // "Mostrar" (todas, tu localidad o un estado con campañas), búsqueda, temática (las de tus intereses primero),
 // subtemática, tipo de dato y orden; sin vigencia.
 // "Campañas para ti" usa la misma barra con filtros independientes y orden inicial por fecha.
-// Tres pestañas independientes: todas, favoritas y para ti, con ocho tarjetas por página.
+// Cuatro pestañas: todas, favoritas, participadas y para ti, con ocho tarjetas por página.
 // La sección pide todas las recomendadas (?paraTi=true&todas=true) y muestra todas las coincidencias.
 // "Campañas favoritas" tiene sus propios filtros y comparte la preferencia de vista con las otras pestañas.
 // Aviso de temáticas (2026-11-02, a pedido del usuario): si la persona no tiene temáticas de interés (las
@@ -47,7 +47,7 @@ const PREFIJO_ESTADO = "estado:";
 // Tarjetas esqueleto mientras cargan: dos filas en escritorio (hasta 4 columnas), suficientes en móvil.
 const TARJETAS_DE_CARGA = 8;
 const POR_PAGINA = CAMPANAS_POR_PAGINA;
-type Pestana = "favoritas" | "paraTi" | "todas";
+type Pestana = "favoritas" | "participadas" | "paraTi" | "todas";
 // Subtítulo de las secciones (Campañas favoritas y Todas las campañas; 2026-11-13). El de "Campañas para ti" lo pinta
 // CampanasParaTi con su prop `descripcion`, con las mismas clases.
 const CLASE_DE_SUBTITULO = "mt-1 max-w-2xl text-[13px] text-system-600 max-md:text-[12px] max-md:leading-5";
@@ -145,11 +145,11 @@ function BotonCambiarVista({ vistaCuadricula, onCambiar, className = "" }: { vis
 }
 
 export default function CampanasPage() {
-  const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campanasVisibles, setCampanasVisibles] = useState<Campaign[]>([]);
   // "Campañas para ti" (2026-10-27): las mismas de /inicio, arriba de los filtros.
   const [paraTi, setParaTi] = useState<CampanaParaTi[]>([]);
   const [pestanaActiva, setPestanaActiva] = useState<Pestana>("todas");
-  const [paginas, setPaginas] = useState<Record<Pestana, number>>({ favoritas: 1, paraTi: 1, todas: 1 });
+  const [paginas, setPaginas] = useState<Record<Pestana, number>>({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 });
   const cambiarPagina = (pestana: Pestana, pagina: number) => setPaginas((actual) => ({ ...actual, [pestana]: pagina }));
   const [seleccionParaTi, setFiltrosParaTi] = useState<ValoresDeFiltros>({
     ...FILTROS_VACIOS, vista: TODAS,
@@ -180,44 +180,47 @@ export default function CampanasPage() {
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
   useEffect(() => {
+    const controlador = new AbortController();
+    const opciones: RequestInit = { cache: "no-store", signal: controlador.signal };
     async function cargarCampanas() {
       try {
         const [response, sesionRes, paraTiRes, zonaRes] = await Promise.all([
-          fetch(`${BASE_PATH}/api/campanas`, { cache: "no-store" }),
-          fetch(`${BASE_PATH}/api/auth/sesion`, { cache: "no-store" }),
-          fetch(`${BASE_PATH}/api/campanas?paraTi=true&todas=true`, { cache: "no-store" }),
-          fetch(`${BASE_PATH}/api/ubicacion`, { cache: "no-store" }),
+          fetch(`${BASE_PATH}/api/campanas?incluirParticipacion=true`, opciones),
+          fetch(`${BASE_PATH}/api/auth/sesion`, opciones),
+          fetch(`${BASE_PATH}/api/campanas?paraTi=true&todas=true`, opciones),
+          fetch(`${BASE_PATH}/api/ubicacion`, opciones),
         ]);
-        const zonaBody = await zonaRes.json().catch(() => ({}));
+        const [payload, sesion, paraTiBody, zonaBody] = await Promise.all(
+          [response, sesionRes, paraTiRes, zonaRes].map((resultado) => resultado.json().catch(() => ({}))),
+        );
+        if (controlador.signal.aborted) return;
         const zonaGuardada = zonaRes.ok && zonaBody.zona ? (zonaBody.zona as ZonaDetectada) : null;
         setZona(zonaGuardada);
         if (zonaGuardada && !eligioVista.current) setVista(TU_LOCALIDAD);
         // Si falla, la sección no sale; la lista sigue.
-        const paraTiBody = await paraTiRes.json().catch(() => ({}));
         setParaTi(paraTiRes.ok && Array.isArray(paraTiBody.data) ? (paraTiBody.data as CampanaParaTi[]) : []);
-        const sesion = await sesionRes.json().catch(() => ({}));
         if (sesionRes.ok) {
           setMiEstado(String(sesion.data?.state ?? "").trim());
           const intereses: unknown = sesion.data?.intereses;
           if (Array.isArray(intereses)) setMisIntereses(new Set(intereses.map((t) => claveDeTematica(String(t)))));
           setSinTematicas(Array.isArray(intereses) && intereses.length === 0);
         }
-        const payload = await response.json().catch(() => ({}));
         if (!response.ok) throw new Error(payload.error ?? "No se pudieron cargar las campañas");
-        const todas = Array.isArray(payload.data) ? (payload.data as Campaign[]) : [];
-        // Solo activas: las pausadas salieron de 2026-10-24 a 2026-11-03 y se quitaron a pedido del usuario.
-        setCampaigns(todas.filter((campaign) => campaign.status === "activa"));
+        setError(null);
+        setCampanasVisibles(Array.isArray(payload.data) ? (payload.data as Campaign[]) : []);
         if (pestanaDeLaUrl.current) {
           pestanaDeLaUrl.current = false;
-          if (new URLSearchParams(window.location.search).get("pestana") === "paraTi") setPestanaActiva("paraTi");
+          const pestana = new URLSearchParams(window.location.search).get("pestana");
+          if (pestana === "paraTi" || pestana === "participadas") setPestanaActiva(pestana);
         }
       } catch (cause) {
-        setError(cause instanceof Error ? cause.message : "No se pudieron cargar las campañas");
+        if (!controlador.signal.aborted) setError(cause instanceof Error ? cause.message : "No se pudieron cargar las campañas");
       } finally {
-        setCargando(false);
+        if (!controlador.signal.aborted) setCargando(false);
       }
     }
     void cargarCampanas();
+    return () => controlador.abort();
   }, [recarga]);
 
   // La zona cambia sola (DetectorDeUbicacion) o con el aviso: se pone al día sin recargar.
@@ -232,6 +235,9 @@ export default function CampanasPage() {
     window.addEventListener(EVENTO_ZONA, alCambiar);
     return () => window.removeEventListener(EVENTO_ZONA, alCambiar);
   }, []);
+
+  const campaigns = campanasVisibles.filter((campaign) => campaign.status === "activa");
+  const participadas = campanasVisibles.filter((campaign) => (campaign.myContributionsCount ?? 0) > 0);
 
   // Con zona detectada: su municipio, todo su estado y todo el país. Sin ella: el estado del perfil.
   const deMiLocalidad = (lista: Campaign[]) =>
@@ -318,9 +324,11 @@ export default function CampanasPage() {
   const paraTiVisibles = coincidencias.map((c) => recomendacionPorId.get(c.id)!);
   const paginaDe = (pestana: Pestana, total: number) => Math.min(paginas[pestana], Math.max(1, Math.ceil(total / POR_PAGINA)));
   const paginaFavoritas = paginaDe("favoritas", favoritasVisibles.length);
+  const paginaParticipadas = paginaDe("participadas", participadas.length);
   const paginaParaTi = paginaDe("paraTi", paraTiVisibles.length);
   const paginaTodas = paginaDe("todas", filtered.length);
   const favoritasPaginadas = favoritasVisibles.slice((paginaFavoritas - 1) * POR_PAGINA, paginaFavoritas * POR_PAGINA);
+  const participadasPaginadas = participadas.slice((paginaParticipadas - 1) * POR_PAGINA, paginaParticipadas * POR_PAGINA);
   const paraTiPaginadas = paraTiVisibles.slice((paginaParaTi - 1) * POR_PAGINA, paginaParaTi * POR_PAGINA);
   const todasPaginadas = filtered.slice((paginaTodas - 1) * POR_PAGINA, paginaTodas * POR_PAGINA);
   const sinResultadosPorTipo = coincidencias.length === 0 && filtrosParaTi.tipo &&
@@ -347,6 +355,7 @@ export default function CampanasPage() {
     </AvisoSinTematicas>
   );
   const avisoDeUbicacion = <AvisoDeUbicacion zona={zona} />;
+  const claseDeListado = vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-3";
 
   function cambiarFiltroDeFavoritas(clave: keyof ValoresDeFiltros, valor: string) {
     setFiltrosFavoritas((actual) => conFiltro(actual, clave, valor));
@@ -388,6 +397,7 @@ export default function CampanasPage() {
         {([
           ["todas", "Todas las campañas", filtered.length],
           ["favoritas", "Campañas favoritas", favoritasVisibles.length],
+          ["participadas", "Campañas participadas", participadas.length],
           ["paraTi", "Campañas para ti", paraTiVisibles.length],
         ] as const).map(([clave, titulo, cantidad]) => (
           <button key={clave} id={`pestana-${clave}`} type="button" role="tab" aria-selected={pestanaActiva === clave} aria-controls={`panel-${clave}`} disabled={(cargando || Boolean(error)) && clave !== "todas"} onClick={() => setPestanaActiva(clave)} className={`shrink-0 border-b-2 px-1 pb-3 text-[14px] font-semibold disabled:opacity-50 ${pestanaActiva === clave ? "border-brand-600 text-brand-700" : "border-transparent text-system-600 hover:text-system-900"}`}>
@@ -436,7 +446,7 @@ export default function CampanasPage() {
               <p className="text-sm text-system-600">Ninguna campaña favorita coincide con estos filtros.</p>
             ) : (
               <>
-                <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-3"}>
+                <div className={claseDeListado}>
                   {favoritasPaginadas.map((campaign) => (
                     <CampaignCard
                       key={campaign.id}
@@ -449,6 +459,37 @@ export default function CampanasPage() {
                   ))}
                 </div>
                 <Paginacion pagina={paginaFavoritas} total={favoritasVisibles.length} alCambiar={(pagina) => cambiarPagina("favoritas", pagina)} nombre="campañas favoritas" />
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
+      {pestanaActiva === "participadas" && (
+        <div id="panel-participadas" role="tabpanel" aria-labelledby="pestana-participadas">
+          <section aria-labelledby="campanas-participadas" className="mb-6 max-md:mb-5">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h2 id="campanas-participadas" className="text-lg font-extrabold text-system-900">Campañas participadas</h2>
+              {participadas.length > 0 && <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />}
+            </div>
+            {participadas.length === 0 ? (
+              <p className="text-sm text-system-600">Aún no has enviado aportes a ninguna campaña.</p>
+            ) : (
+              <>
+                <div className={claseDeListado}>
+                  {participadasPaginadas.map((campaign) => (
+                    <CampaignCard
+                      key={campaign.id}
+                      campaign={campaign}
+                      compact={!vistaCuadricula}
+                      mobileCompact={vistaCuadricula}
+                      mostrarCierre
+                      mostrarEstado
+                      hrefAlAbrir={`/campanas/${campaign.id}`}
+                    />
+                  ))}
+                </div>
+                <Paginacion pagina={paginaParticipadas} total={participadas.length} alCambiar={(pagina) => cambiarPagina("participadas", pagina)} nombre="campañas participadas" />
               </>
             )}
           </section>
@@ -600,7 +641,7 @@ export default function CampanasPage() {
                     : "Todavía no hay campañas activas."}
         </p>
       ) : (
-        <div className={vistaCuadricula ? "grid grid-cols-2 gap-2 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-3"}>
+        <div className={claseDeListado}>
           {todasPaginadas.map((campaign) => (
             <CampaignCard key={campaign.id} campaign={campaign} compact={!vistaCuadricula} mobileCompact={vistaCuadricula} mostrarCierre={esOrdenPorCierre(busqueda.orden)} hrefAlAbrir={`/campanas/${campaign.id}`} />
           ))}

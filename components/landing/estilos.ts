@@ -4,6 +4,13 @@
 
 export const ETIQUETA_DE_FILTRO = "mb-2 font-mono text-[12.5px] text-system-600";
 
+export const CUADRICULA_DE_PORTADA = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4";
+
+export const TARJETA_DE_PORTADA =
+  "landing-tarjeta flex h-full flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white hover:border-brand-600";
+
+export const BANNER_DE_PORTADA = "mx-3 mt-3 aspect-[16/10] overflow-hidden rounded-lg border border-system-300 bg-system-100";
+
 export const FILA_DE_FILTROS =
   "dashboard-nav flex min-w-0 flex-row gap-2 overflow-x-auto overscroll-x-contain pb-2 [-webkit-overflow-scrolling:touch] md:flex-col md:gap-1 md:overflow-visible md:pb-0";
 

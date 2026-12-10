@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import CalificacionesDeAportes from "@/components/gamificacion/CalificacionesDeAportes";
 import MapaDeAportes from "@/components/gamificacion/MapaDeAportes";
 import { obtenerMapaDeAportes } from "@/lib/gamificacion/mapa-de-aportes";
 import { obtenerCalificacionesDeAportes } from "@/lib/gamificacion/mi-progreso";
 import { exigirUsuario } from "@/lib/session";
 import { tituloDeSeccion } from "@/lib/titulo";
+import { PestanasEnCalificaciones } from "../PestanasDeMisAportes";
 
 export const metadata: Metadata = { title: tituloDeSeccion("Calificaciones") };
 
@@ -20,10 +20,8 @@ export default async function CalificacionesPage({ searchParams }: { searchParam
 
   return (
     <div>
-      <Link href="/mis-aportes" className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900">
-        ← Volver a mis aportes
-      </Link>
-      <h1 className="mb-6 text-2xl font-extrabold text-system-900 max-md:mb-4 max-md:text-xl">Calificaciones</h1>
+      <h1 className="mb-6 text-2xl font-extrabold text-system-900 max-md:mb-4 max-md:text-xl">Mis aportes</h1>
+      <PestanasEnCalificaciones />
       <div className="flex flex-col gap-5 max-md:gap-4">
         {calificaciones && <CalificacionesDeAportes calificaciones={calificaciones} />}
         {mapa && <MapaDeAportes key={tematicaInicial} datos={mapa} tematicaInicial={tematicaInicial} />}
