@@ -9,12 +9,10 @@ import ProgressBar from "@/components/ui/ProgressBar";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
 import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
-import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
+import { ETIQUETA_DE_CAMPANA, NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import type { Campaign } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
-
-import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 
 function parseDateOnly(value: string | null | undefined) {
   if (!value) return null;
@@ -23,8 +21,9 @@ function parseDateOnly(value: string | null | undefined) {
   return new Date(year, month - 1, day);
 }
 
-export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact = false, mobileCompact = false, portada = !compact, mostrarCierre = false }: { campaign: Campaign; onAbrir?: () => void; hrefAlAbrir?: string; compact?: boolean; mobileCompact?: boolean; portada?: boolean; mostrarCierre?: boolean }) {
+export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact = false, mobileCompact = false, portada = !compact, mostrarCierre = false, mostrarEstado = false }: { campaign: Campaign; onAbrir?: () => void; hrefAlAbrir?: string; compact?: boolean; mobileCompact?: boolean; portada?: boolean; mostrarCierre?: boolean; mostrarEstado?: boolean }) {
   const pct = porcentajeDeMeta(campaign.approvedContributions, campaign.goalContributions);
+  const estadoDeCierre = mostrarEstado && campaign.status !== "activa" ? ETIQUETA_DE_CAMPANA[campaign.status].texto : null;
   const closeDate = campaign.endDate ? parseDateOnly(campaign.endDate)?.toLocaleDateString("es-MX", {
     day: "numeric",
     month: "short",
@@ -69,7 +68,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
           </div>
           <div className="flex flex-1 flex-col p-3">
             <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>
-              {campaign.name}<MarcaDelUsuario claves={[`aportar-${campaign.id}`]} className="ml-2 align-middle" />
+              {campaign.name}
             </h3>
             <div className="mt-2 flex h-8 items-start overflow-hidden">
               <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">
@@ -84,7 +83,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
                 ))}
               </div>
               <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
-                <span className="whitespace-nowrap">{etiquetaDeCierre(campaign.daysRemaining)}</span>
+                <span className="whitespace-nowrap">{estadoDeCierre ?? etiquetaDeCierre(campaign.daysRemaining)}</span>
                 <span className="min-w-0 text-right" title={fechasDeTarjeta(campaign, mostrarCierre)}>{fechasDeTarjeta(campaign, mostrarCierre)}</span>
               </div>
             </div>
@@ -116,7 +115,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
         )}
         <div className="min-w-0 flex-1">
         <h3 className={`line-clamp-2 break-words font-bold text-system-900 ${compact ? "text-[14px]" : "text-[15px]"} ${mobileCompact ? "max-sm:text-[14px]" : ""}`}>
-          {campaign.name}<MarcaDelUsuario claves={[`aportar-${campaign.id}`]} className="ml-2 align-middle" />
+          {campaign.name}
         </h3>
         <div className="mt-1">
           <Tag>{campaign.tematica || campaign.tag || "Sin temática"}</Tag>
@@ -131,7 +130,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
       </p>
 
       <p className={`text-system-600 ${compact ? "flex flex-col justify-center text-[10.5px]" : "text-[12px] max-md:text-[11px]"}`}>
-        <span className="font-semibold text-system-700">Fecha de cierre:</span>
+        <span className="font-semibold text-system-700">{estadoDeCierre ?? "Fecha de cierre:"}</span>
         <span className={compact ? "whitespace-nowrap" : ""}>{closeDate}</span>
       </p>
 

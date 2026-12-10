@@ -10,11 +10,9 @@ import { busquedaDeLaUrl } from "@/lib/filtros-en-la-url";
 
 type Respuesta = { consulta: string; campanas: CampanaPublica[] | null };
 
-export default function BuscadorDeCampanas({ children, tematica, estado, destacadas }: {
+export default function BuscadorDeCampanas({ children, tematica }: {
   children?: ReactNode;
   tematica?: string;
-  estado?: string;
-  destacadas?: ReactNode;
 }) {
   const idResultados = useId();
   const [texto, setTexto] = useState("");
@@ -22,7 +20,6 @@ export default function BuscadorDeCampanas({ children, tematica, estado, destaca
   const consulta = busquedaDeLaUrl(texto);
   const parametros = new URLSearchParams({ q: consulta });
   if (tematica) parametros.set("tematica", tematica);
-  if (estado) parametros.set("estado", estado);
   const query = parametros.toString();
   const resultado = respuesta?.consulta === query ? respuesta : null;
 
@@ -57,19 +54,19 @@ export default function BuscadorDeCampanas({ children, tematica, estado, destaca
   if (consulta) {
     if (!resultado) mensaje = "Buscando campañas…";
     else if (campanas === null) mensaje = "No se pudo completar la búsqueda.";
-    else if (!campanas?.length) mensaje = "No encontramos campañas con ese nombre.";
+    else if (!campanas?.length) mensaje = "No encontramos campañas que coincidan con tu búsqueda.";
     else mensaje = campanas.length === 1 ? "1 campaña encontrada" : `${campanas.length} campañas encontradas`;
   }
 
   return (
     <>
-      <FranjaDeBusqueda debajo={!consulta ? destacadas : undefined}>
+      <FranjaDeBusqueda>
         <div role="search" className="text-left">
           <Input
             type="search"
-            aria-label="Buscar por nombre de campaña"
+            aria-label="Buscar por campaña, creador, estado o municipio"
             aria-controls={idResultados}
-            placeholder="Buscar por nombre de campaña"
+            placeholder="Campaña, creador, estado o municipio"
             maxLength={100}
             value={texto}
             onChange={(evento) => cambiarBusqueda(evento.target.value)}
@@ -83,7 +80,7 @@ export default function BuscadorDeCampanas({ children, tematica, estado, destaca
           <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {campanas.map((campana) => (
               <li key={campana.id} className="min-w-0">
-                <TarjetaDeCampanaPublica campana={campana} compacta />
+                <TarjetaDeCampanaPublica campana={campana} compacta mostrarCreadorYUbicacion />
               </li>
             ))}
           </ul>

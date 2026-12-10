@@ -185,7 +185,7 @@ function ajustarBanner(value: unknown, minimo: number, maximo: number, predeterm
 // ?misAportes=true (aportaste o guardaste), ?available=true (puedes aportar), ?supervised=true (supervisas),
 // ?paraTi=true ("Campañas para ti": hasta 3, como en /inicio; otra forma, CampanaParaTi de lib/usuarios/inicio.ts);
 // con &todas=true, todas en el orden de recomendación (/campanas las filtra y muestra 3; 2026-11-02).
-// Sin parámetros: activas, sin sesión.
+// Sin parámetros: campañas visibles. Con ?incluirParticipacion=true, también los aportes de la persona en sesión.
 export async function GET(request: Request) {
   try {
     const url = new URL(request.url);
@@ -196,6 +196,7 @@ export async function GET(request: Request) {
     const supervised = url.searchParams.get("supervised") === "true";
     // Campañas donde ya se aportó o que se guardaron: el conjunto que muestra "Mis aportes".
     const misAportes = url.searchParams.get("misAportes") === "true";
+    const incluirParticipacion = url.searchParams.get("incluirParticipacion") === "true";
     // "Campañas para ti" de /campanas (2026-10-27): las mismas hasta 3 que en /inicio.
     const paraTi = url.searchParams.get("paraTi") === "true";
     // Siempre se intenta leer la sesión (aunque el modo no la exija) para poder marcar isSaved.
@@ -395,9 +396,15 @@ export async function GET(request: Request) {
                ORDER BY created_at DESC`,
               [user!.id],
             )
-          : await condicionDeVisibilidad(user).then((visible) =>
-              pool.query(`SELECT *, ${columnasCalculadas()} FROM campanas WHERE ${visible.sql} ORDER BY created_at DESC`, visible.params),
-            );
+          : await condicionDeVisibilidad(user).then(({ sql, params }) => {
+              const columnas = [columnasCalculadas()];
+              if (incluirParticipacion && user) {
+                params.push(user.id);
+                columnas.push(`(SELECT COUNT(*)::int FROM aportes a
+                  WHERE a.campaign_id = campanas.id AND a.user_id = $${params.length}) AS mis_aportes_count`);
+              }
+              return pool.query(`SELECT *, ${columnas.join(", ")} FROM campanas WHERE ${sql} ORDER BY created_at DESC`, params);
+            });
 
     await agregarEtiquetas(result.rows, user, await hasRootSession());
     return NextResponse.json({ data: result.rows.map(conIsSaved) });

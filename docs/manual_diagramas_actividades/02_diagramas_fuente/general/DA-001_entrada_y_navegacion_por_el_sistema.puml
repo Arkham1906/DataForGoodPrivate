@@ -1,5 +1,6 @@
 @startuml
 skinparam backgroundColor white
+skinparam conditionStyle InsideDiamond
 skinparam shadowing false
 skinparam defaultFontName Arial
 skinparam defaultFontSize 15
@@ -24,19 +25,19 @@ start
 :Identificar zona y recurso;
 if (¿Acceso público?) then ([Sí])
 |Interfaz|
-:Explorar campañas y datos\n(DA-014, DA-046); <<procedure>>
+:Explorar campañas y datos\n(DA-014, DA-046);
 else ([No])
 |Servidor|
-:Validar sesión personal o\nraíz (DA-004, DA-007); <<procedure>>
+:Validar sesión personal o\nraíz (DA-004, DA-007);
 if (¿Identidad habilitada?) then ([Sí])
 |Servidor|
 :Aplicar rol y relación con el\nrecurso;
 if (¿Operación de\nparticipación?) then ([Sí])
 |Servidor|
-:Gestionar campaña o aporte\n(DA-018, DA-027); <<procedure>>
+:Gestionar campaña o aporte\n(DA-018, DA-027);
 else ([No])
 |Servidor|
-:Atender cuenta, revisión o\npanel (DA-032, DA-037,\nDA-047); <<procedure>>
+:Atender cuenta, revisión o\npanel (DA-032, DA-037,\nDA-047);
 endif
 |PostgreSQL|
 :Leer o persistir el resultado\nde la operación;

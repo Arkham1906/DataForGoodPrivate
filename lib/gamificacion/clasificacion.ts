@@ -326,17 +326,31 @@ export async function apareceEnLaClasificacion(usuarioId: number): Promise<boole
 /** Datos visibles del perfil de una persona que participa en la clasificación. */
 export async function obtenerPerfilDeParticipante(usuarioId: number) {
   if (!Number.isSafeInteger(usuarioId) || usuarioId <= 0) return null;
-  const { rows } = await pool.query<FilaDeLider & { aportes: number; campanas: number; rango: number; specialty: string | null; intereses: string[] }>(
+  const { rows } = await pool.query<FilaDeLider & {
+    aportes: number;
+    aportes_enviados: number;
+    campanas: number;
+    rango: number;
+    rango_maximo: number;
+    specialty: string | null;
+    intereses: string[];
+  }>(
     `SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, u.specialty, u.intereses,
             COALESCE(p.rango_actual, 1)::int AS rango,
-            (SELECT COUNT(*) FROM aportes a WHERE a.user_id = u.id AND a.status = 'aceptado')::int AS aportes,
-            (SELECT COUNT(DISTINCT a.campaign_id) FROM aportes a WHERE a.user_id = u.id AND a.status = 'aceptado')::int AS campanas,
+            COALESCE((SELECT MAX(numero) FROM rangos), 1)::int AS rango_maximo,
+            actividad.aportes, actividad.aportes_enviados, actividad.campanas,
             0::int AS valor
        FROM usuarios u
        LEFT JOIN usuario_progreso p ON p.usuario_id = u.id
+       CROSS JOIN LATERAL (
+         SELECT COUNT(*)::int AS aportes_enviados,
+                COUNT(*) FILTER (WHERE a.status = 'aceptado')::int AS aportes,
+                COUNT(DISTINCT a.campaign_id) FILTER (WHERE a.status = 'aceptado')::int AS campanas
+           FROM aportes a
+          WHERE a.user_id = u.id
+       ) actividad
       WHERE u.id = $1 AND ${SQL_PERSONA_ELEGIBLE}
-        AND (COALESCE(p.rango_actual, 1) > 1
-          OR EXISTS (SELECT 1 FROM aportes a WHERE a.user_id = u.id AND a.status = 'aceptado'))`,
+        AND (COALESCE(p.rango_actual, 1) > 1 OR actividad.aportes > 0)`,
     [usuarioId]
   );
   const fila = rows[0];
@@ -364,8 +378,10 @@ export async function obtenerPerfilDeParticipante(usuarioId: number) {
   return {
     ...lider,
     aportes: fila.aportes,
+    aportesEnviados: fila.aportes_enviados,
     campanas: fila.campanas,
     rango: fila.rango,
+    rangoMaximo: fila.rango_maximo,
     especialidad: fila.specialty?.trim() || null,
     intereses: Array.isArray(fila.intereses) ? fila.intereses.filter((interes): interes is string => typeof interes === "string" && interes.trim().length > 0) : [],
     tematicas: tematicasResult.rows,

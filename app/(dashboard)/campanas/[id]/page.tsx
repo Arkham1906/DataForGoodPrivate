@@ -374,7 +374,6 @@ export default function CampaignDetailPage() {
               </div>
 
               <div id="aportar-a-campana" className="relative w-full shrink-0 scroll-mt-24 sm:w-64">
-                <MarcaDelUsuario claves={[`aportar-${campaign.id}`]} className="pointer-events-none absolute -right-1 -top-1" />
                 {!conSesion ? (
                   campaign.status === "activa" ? (
                     <>

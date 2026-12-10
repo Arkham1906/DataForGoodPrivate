@@ -27,6 +27,7 @@ export default function TarjetaDeCampanaPublica({
   separadoresEnLista = false,
   href,
   mostrarCierre = false,
+  mostrarCreadorYUbicacion = false,
 }: {
   campana: CampanaPublica;
   /** Posición en la lista para animar la entrada. Se omite en resultados actualizados al escribir. */
@@ -40,6 +41,7 @@ export default function TarjetaDeCampanaPublica({
   separadoresEnLista?: boolean;
   href?: string;
   mostrarCierre?: boolean;
+  mostrarCreadorYUbicacion?: boolean;
 }) {
   const Titulo = nivel;
   const pct = porcentajeDeMeta(c.approvedContributions, c.goalContributions);
@@ -102,6 +104,12 @@ export default function TarjetaDeCampanaPublica({
             <div className="mt-2 flex h-8 items-start overflow-hidden">
               {c.tematica && <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{c.tematica}</Tag>}
             </div>
+            {mostrarCreadorYUbicacion && (c.creatorName || lugar) && (
+              <div className="mb-3 space-y-0.5 text-[12px] text-system-600">
+                {c.creatorName && <p className="truncate" title={c.creatorName}><span className="font-semibold">Creador:</span> {c.creatorName}</p>}
+                {lugar && <p className="truncate" title={lugar}><span className="font-semibold">Ubicación:</span> {lugar}</p>}
+              </div>
+            )}
             <div className="mt-auto">
               <ProgressBar pct={pct} tone="ok" conPorcentaje />
               <div className="mt-3 flex h-14 flex-wrap content-start gap-1.5 overflow-hidden">

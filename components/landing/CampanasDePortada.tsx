@@ -1,4 +1,4 @@
-// Campañas destacadas de la portada, ordenadas por participación en app/page.tsx.
+// Tarjetas de las campañas recientes y destacadas de la portada.
 
 import Link from "next/link";
 import { BASE_PATH } from "@/lib/base-path";
@@ -6,6 +6,7 @@ import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
 import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
 import ProgressBar from "@/components/ui/ProgressBar";
 import Tag from "@/components/ui/Tag";
+import { BANNER_DE_PORTADA, CUADRICULA_DE_PORTADA, TARJETA_DE_PORTADA } from "@/components/landing/estilos";
 
 export interface CampanaDePortada {
   id: string;
@@ -21,17 +22,12 @@ export interface CampanaDePortada {
   startDate: string | null;
   daysRemaining: number | null;
   pct: number;
-  /** "12 dic", o null si no tiene fecha de cierre. */
-  cierre: string | null;
 }
 
 function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
   return (
-    <Link
-      href={`/campanas/${campana.id}`}
-      className="landing-tarjeta flex h-full flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white hover:border-brand-600"
-    >
-        <div data-campana-banner className="mx-3 mt-3 aspect-[16/10] overflow-hidden rounded-lg border border-system-300 bg-system-100">
+    <Link href={`/campanas/${campana.id}`} className={TARJETA_DE_PORTADA}>
+      <div data-campana-banner className={BANNER_DE_PORTADA}>
         {campana.hasBanner && (
           <>
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -47,7 +43,9 @@ function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
       </div>
 
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="min-h-[2.75rem] line-clamp-2 text-[16px] font-semibold leading-snug text-system-900">{campana.name}</h3>
+        <h3 className="min-h-[2.75rem] line-clamp-2 break-words text-[16px] font-semibold leading-snug text-system-900" title={campana.name}>
+          {campana.name}
+        </h3>
         <div className="mt-2 flex h-8 items-start overflow-hidden">
           {campana.tematica && <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campana.tematica}</Tag>}
         </div>
@@ -68,11 +66,11 @@ function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
   );
 }
 
-export default function CampanasDestacadas({ campanas }: { campanas: CampanaDePortada[] }) {
+export default function CampanasDePortada({ campanas }: { campanas: CampanaDePortada[] }) {
   return (
-    <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      {campanas.slice(0, 4).map((c) => (
-        <li key={c.id}>
+    <ul className={CUADRICULA_DE_PORTADA}>
+      {campanas.map((c) => (
+        <li key={c.id} className="min-w-0">
           <TarjetaDeCampana campana={c} />
         </li>
       ))}

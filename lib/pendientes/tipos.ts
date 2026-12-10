@@ -33,7 +33,6 @@ export type Seccion = { clave: string; titulo: string; descripcion: string };
 /** Secciones de /pendientes: primero usuario, después revisor y supervisor. */
 export const SECCIONES_DEL_USUARIO: Seccion[] = [
   { clave: "campanas", titulo: "Tus campañas", descripcion: "Lo que falta en las campañas que creaste." },
-  { clave: "aportar", titulo: "Aportar", descripcion: "Campañas donde aún te faltan aportes para tu cuota." },
   { clave: "apelaciones", titulo: "Tus apelaciones", descripcion: "Respuestas a tus apelaciones de los últimos días." },
   { clave: "perfil", titulo: "Tu perfil", descripcion: "Datos que ayudan a mostrarte campañas que te interesan." },
   { clave: "invitaciones", titulo: "Invitaciones para revisar", descripcion: "Invitaciones de revisor que esperan tu respuesta." },

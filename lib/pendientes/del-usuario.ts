@@ -7,16 +7,14 @@
 //   - Revisión: invitaciones de revisor sin responder (con el nombre de la campaña) y aportes por revisar, por campaña.
 //   - Tus campañas: aportes por revisar, rechazadas por corregir, pausadas por la supervisión por ajustar, borradores
 //     y, nuevo, las activas que cierran en 7 días sin llegar a su meta (para compartirlas).
-//   - Aportar: cuota pendiente (lib/campanas/cuota-pendiente.ts, la regla del recordatorio semanal).
 //   - Tus apelaciones: las que se respondieron en los últimos 7 días (nuevo).
 //   - Tu perfil: sin temáticas de interés; sin ubicación.
 // Aparte, una sugerencia que no cuenta como pendiente: una campaña activa que cierra pronto y necesita aportes.
-// Sin el rol de creador no se le pide terminar borradores ni reenviar rechazadas; sin el de aportador, ni cuotas ni
-// sugerencia (2026-11-22). La gamificación (misiones, racha) no entra (decisión del usuario del 2026-11-13).
+// El rol de creador habilita los pendientes de borradores y campañas rechazadas. El rol de aportador habilita
+// la sugerencia de campaña. La gamificación (misiones, racha) no entra (decisión del usuario del 2026-11-13).
 
 import { pool } from "@/lib/db";
 import { campanaEnAlcance, clavesVisiblesPara } from "@/lib/supervision/alcance-tematico";
-import { campanasConCuotaPendiente } from "@/lib/campanas/cuota-pendiente";
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { ESTADOS_TERMINADOS } from "@/lib/campanas/terminada";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
@@ -40,8 +38,6 @@ import {
 
 /** Días que una respuesta a una apelación sigue en pendientes. */
 const DIAS_DE_APELACION_RESPONDIDA = 7;
-/** Campañas con cuota pendiente que se listan. */
-const CUOTAS_EN_PENDIENTES = 20;
 
 export type PendientesDelUsuario = {
   /** Ordenados de lo más urgente a lo menos (ordenarPendientes). */
@@ -268,26 +264,6 @@ async function deCreador(usuarioId: number, terminados: string[], puedeEnviar: b
   return lista;
 }
 
-async function paraAportar(usuarioId: number, hoy: string): Promise<Pendiente[]> {
-  const cuotas = await campanasConCuotaPendiente(usuarioId, {
-    favoritasQueCierranAntesDe: sumarDias(hoy, DIAS_DE_CIERRE_PRONTO),
-    limite: CUOTAS_EN_PENDIENTES,
-  });
-  return cuotas.map((c) => {
-    const cierre = c.end_date ? new Date(c.end_date).toISOString().slice(0, 10) : null;
-    const dias = cierre ? Math.round((Date.parse(cierre) - Date.parse(hoy)) / 86_400_000) : null;
-    return {
-      clave: `aportar-${c.id}`,
-      seccion: "aportar",
-      texto: `Aportar a ${nombre(c.name)}: ${c.faltan === 1 ? "te falta 1 aporte" : `te faltan ${c.faltan} aportes`}`,
-      href: `/campanas/${c.id}#aportar-a-campana`,
-      urgencia: dias === null ? "normal" : urgenciaPorCierre(dias),
-      detalle: dias === null ? undefined : cuandoCierra(dias),
-      desde: isoDeDia(cierre),
-    };
-  });
-}
-
 async function deApelaciones(usuarioId: number): Promise<Pendiente[]> {
   const { rows } = await pool.query<{ id: number; estado: string; resuelta_en: Date }>(
     `SELECT id, estado, resuelta_en FROM apelaciones
@@ -330,7 +306,7 @@ async function dePerfil(usuario: SessionUser): Promise<Pendiente[]> {
   return lista;
 }
 
-async function sugerenciaDeCampana(usuario: SessionUser, hoy: string, sin: string[]): Promise<Pendiente | null> {
+async function sugerenciaDeCampana(usuario: SessionUser, hoy: string): Promise<Pendiente | null> {
   const { rows } = await pool.query<{ id: number; name: string; dias: number }>(
     `SELECT c.id, c.name, (c.end_date - $2::date)::int AS dias
        FROM campanas c
@@ -338,11 +314,10 @@ async function sugerenciaDeCampana(usuario: SessionUser, hoy: string, sin: strin
       WHERE c.status = 'activa' AND c.creator_id <> $1
         AND c.end_date BETWEEN $2::date AND $3::date
         AND e.approved_contributions < c.goal_contributions
-        AND NOT (c.id::text = ANY($5::text[]))
         AND NOT EXISTS (SELECT 1 FROM campana_baneados b WHERE b.campana_id = c.id AND b.usuario_id = $1)
       ORDER BY (c.tematica = ANY($4::text[])) DESC, c.end_date ASC, c.id
       LIMIT 1`,
-    [usuario.id, hoy, sumarDias(hoy, DIAS_DE_CIERRE_PRONTO), usuario.intereses ?? [], sin],
+    [usuario.id, hoy, sumarDias(hoy, DIAS_DE_CIERRE_PRONTO), usuario.intereses ?? []],
   );
   const fila = rows[0];
   return fila
@@ -371,17 +346,12 @@ export async function pendientesDelUsuario(
     roles.includes("supervisor") ? deSupervisor(id) : Promise.resolve([]),
     deRevisor(id, terminados),
     deCreador(id, terminados, puedeCrearCampanas(roles), hoy),
-    aporta ? paraAportar(id, hoy) : Promise.resolve([]),
     deApelaciones(id),
     dePerfil(usuario),
   ]);
   const pendientes = ordenarPendientes(grupos.flat());
   const sugerencia = aporta && opciones.incluirSugerencia !== false
-    ? await sugerenciaDeCampana(
-        usuario,
-        hoy,
-        pendientes.filter((p) => p.seccion === "aportar").map((p) => p.clave.replace("aportar-", "")),
-      )
+    ? await sugerenciaDeCampana(usuario, hoy)
     : null;
   return { pendientes, sugerencia };
 }

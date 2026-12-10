@@ -121,6 +121,7 @@ export default function ArchivoDelAporte({
   alt,
   mimeType,
   alto = "aspect-video",
+  cubrir = false,
 }: {
   aporteId: string | number;
   /** aportes.file_type: foto, video, audio, documento o texto. */
@@ -131,6 +132,8 @@ export default function ArchivoDelAporte({
   mimeType?: string;
   /** Clase de alto de la vista (p. ej. "h-44" o "aspect-video"). */
   alto?: string;
+  /** Llena el recuadro de fotos y videos en las tarjetas. */
+  cubrir?: boolean;
 }) {
   const src = `${BASE_PATH}/api/aportes/${aporteId}/archivo`;
 
@@ -142,11 +145,11 @@ export default function ArchivoDelAporte({
   }
   if (tipo === "foto") {
     // eslint-disable-next-line @next/next/no-img-element -- archivo servido por la API con sesión; next/image no aporta aquí
-    return <img src={src} alt={alt} className={`${alto} w-full rounded-lg border border-system-300 bg-system-100 object-contain`} />;
+    return <img src={src} alt={alt} className={`${alto} w-full rounded-lg border border-system-300 bg-system-100 ${cubrir ? "object-cover" : "object-contain"}`} />;
   }
   if (tipo === "video") {
     return (
-      <video src={src} controls preload="metadata" className={`${alto} w-full rounded-lg border border-system-300 bg-system-900`} aria-label={alt}>
+      <video src={src} controls preload="metadata" className={`${alto} w-full rounded-lg border border-system-300 bg-system-900${cubrir ? " object-cover" : ""}`} aria-label={alt}>
         Tu navegador no puede reproducir este video. <a href={src}>Descárgalo</a>.
       </video>
     );

@@ -734,14 +734,15 @@ paths:
   /api/explorar/campanas:
     get:
       tags: [Campañas]
-      summary: Buscar campañas activas por nombre (público)
+      summary: Buscar campañas activas (público)
       description: |
-        (2026-12-06) Buscador de la portada, /explorar y /explorar/tematica/{slug}. Campañas activas cuyo
-        nombre contiene `q`, sin importar acentos, mayúsculas ni espacios de más; las más recientes primero.
+        Buscador de la portada, /explorar y /explorar/tematica/{slug}. Busca todos los términos de `q`
+        en el nombre de la campaña, el nombre del creador, el estado o el municipio. Ignora acentos,
+        mayúsculas y espacios de más. Muestra primero las campañas más recientes.
         Sin `q`, lista vacía. Antes de buscar activa las programadas cuya hora llegó y finaliza las vencidas.
       security: []
       parameters:
-        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Parte del nombre }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 }, description: Texto a buscar en el nombre de la campaña o del creador y en la ubicación }
         - { name: tematica, in: query, schema: { type: string }, description: Solo campañas de esta temática }
         - { name: estado, in: query, schema: { type: string }, description: "Nombre de un estado de la República; también salen las de todo el país. Otro valor se ignora" }
       responses:

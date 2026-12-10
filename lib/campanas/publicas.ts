@@ -73,8 +73,8 @@ const ORDER_SQL: Record<OrdenDeCampanas, string> = {
 
 export type FiltrosDeCampanas = {
   q?: string;
-  /** Búsqueda parcial exclusivamente por nombre, sin distinguir acentos ni mayúsculas. */
-  nombre?: string;
+  /** Búsqueda pública por nombre de campaña, creador, estado o municipio. */
+  busqueda?: string;
   tematica?: string;
   /** Subtemática (nombre); solo tiene sentido junto con `tematica`. */
   etiqueta?: string;
@@ -131,12 +131,17 @@ export async function buscarCampanasParaExplorar(
       // "Organización" es la que se muestra: la que puso o, sin ella, el nombre de quien la creó.
       condiciones.push(`(name ILIKE ${p} OR description ILIKE ${p} OR COALESCE(NULLIF(organizer, ''), creator_name) ILIKE ${p} OR location_city ILIKE ${p})`);
     }
-    const nombre = busquedaDeLaUrl(filtros.nombre);
-    if (nombre) {
-      valores.push(nombre);
-      // Aplica en SQL la misma normalización que al texto del buscador.
-      const sinAcentos = `regexp_replace(normalize(lower(name), NFD), U&'[\\0300-\\036f]', '', 'g')`;
-      condiciones.push(`strpos(regexp_replace(${sinAcentos}, '[[:space:]]+', ' ', 'g'), $${valores.length}) > 0`);
+    const busqueda = busquedaDeLaUrl(filtros.busqueda);
+    if (busqueda) {
+      const palabras = busqueda.split(/[ ,/]+/).filter(Boolean);
+      valores.push(palabras.length > 0 ? palabras : [busqueda]);
+      const campos = "concat_ws(' ', campanas.name, campanas.creator_name, campanas.location_state, campanas.location_city)";
+      // Cada palabra puede coincidir en un campo distinto, como en «Mérida, Yucatán».
+      const sinAcentos = `regexp_replace(normalize(lower(${campos}), NFD), U&'[\\0300-\\036f]', '', 'g')`;
+      condiciones.push(`NOT EXISTS (
+        SELECT 1 FROM unnest($${valores.length}::text[]) AS termino(palabra)
+        WHERE strpos(${sinAcentos}, termino.palabra) = 0
+      )`);
     }
     if (filtros.tematica) {
       valores.push(filtros.tematica);
