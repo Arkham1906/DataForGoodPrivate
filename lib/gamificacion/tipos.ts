@@ -54,6 +54,8 @@ export const LIDERES_POR_CATEGORIA = 6;
 export const LUGARES_DEL_PODIO = 3;
 /** Personas por página en /lideres (la tabla completa). */
 export const LIDERES_POR_PAGINA = 25;
+/** Cuántas personas se ven por delante y por detrás de quien mira cuando está más abajo de la primera página (2026-12-10). */
+export const VECINOS_EN_LA_TABLA = 10;
 
 /** Valida el `?categoria=` de /lideres: cualquier otro valor cae en "aportes". El viejo «nivel» lleva a «rango». */
 export function categoriaValida(valor: string | undefined): CategoriaDeClasificacion {

@@ -16,6 +16,7 @@ import { GRUPOS_DE_MEDALLA, type MedallaCercaDeSubir, type MedallaEnPantalla } f
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import FichaDeMedalla, { TONO_DE_ESTADO, estadoDeMedalla, imagenVisible, listonVisible } from "./FichaDeMedalla";
 import MedallaConListon from "./MedallaConListon";
+import AyudaDeMedallas from "./AyudaDeMedallas";
 
 const T = TEXTOS.medallas;
 
@@ -141,7 +142,7 @@ function Encabezado({ medallas }: { medallas: MedallaEnPantalla[] }) {
       contexto={conNivel === 0 ? T.introNueva : T.franja.niveles(niveles, totalDeNiveles)}
       comoFunciona={T.franja.comoFunciona}
       etiquetaDeLaAyuda={TEXTOS.ayudas.medallas.etiqueta}
-      ayuda={TEXTOS.ayudas.medallas.texto}
+      detalle={<AyudaDeMedallas medallas={medallas} />}
     />
   );
 }

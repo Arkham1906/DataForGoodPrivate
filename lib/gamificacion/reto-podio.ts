@@ -373,6 +373,9 @@ export type ClasificacionDelReto = {
 /** La tabla de «Reto del día»: el último podio cerrado, paginado, sin quien se ocultó. */
 export async function obtenerClasificacionDelReto(opciones: {
   pagina?: number;
+  porPagina?: number;
+  /** Cuántas personas saltar; sustituye a `pagina` para pedir un tramo cualquiera. */
+  desplazamiento?: number;
   usuarioId: number;
 }): Promise<ClasificacionDelReto> {
   const vacio: ClasificacionDelReto = {
@@ -410,7 +413,7 @@ export async function obtenerClasificacionDelReto(opciones: {
          FROM r JOIN usuarios u ON u.id = r.usuario_id
         ORDER BY r.lugar
         LIMIT $2 OFFSET $3`,
-      [fecha, LIDERES_POR_PAGINA, (pagina - 1) * LIDERES_POR_PAGINA],
+      [fecha, opciones.porPagina ?? LIDERES_POR_PAGINA, opciones.desplazamiento ?? (pagina - 1) * LIDERES_POR_PAGINA],
     );
     const yo = await resumenDelPodio(fecha, opciones.usuarioId);
     return {

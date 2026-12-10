@@ -99,7 +99,7 @@ const UN_TIPO: Record<string, string> = {
 };
 
 export const TEXTOS = {
-  /** Íconos de información (AyudaEmergente): la etiqueta la lee el lector de pantalla; el texto aparece al abrirlo. */
+  /** Íconos de información (gamificacion/Ayuda): la etiqueta es el título de la ventana y el texto, su contenido. */
   ayudas: {
     exp: {
       etiqueta: "Qué es la EXP",
@@ -168,6 +168,23 @@ export const TEXTOS = {
       texto:
         "Tu enfoque dice cómo te gusta aportar. No es tu especialidad (a qué te dedicas o qué estudias). Cambia el estilo de tu avatar, algunos mensajes y te da una medalla propia. No cambia la EXP que ganas ni las campañas en las que puedes aportar. Puedes cambiarlo una vez cada 7 días.",
     },
+  },
+
+  /** Ventana única de racha, racha máxima y protector (2026-12-10). */
+  ayudaDeRacha: {
+    titulo: "Cómo funciona tu racha",
+    ejemplo: "Ejemplo: encender la racha",
+    envias: "Envías un aporte",
+    pie: "Basta con enviarlo: la llama se enciende antes de que lo acepten.",
+    maxima: "Racha máxima",
+    protector: "Protector",
+  },
+  /** Ventana de la pestaña Medallas (2026-12-10). */
+  ayudaDeMedallas: {
+    ejemplo: (medalla: string) => `Ejemplo: ${medalla}`,
+    sinNivel: "Sin desbloquear",
+    nivel: (numero: number, nombre: string) => `Nivel ${n(numero)} · ${nombre}`,
+    pie: "La medalla empieza en gris. Al llegar a cada meta sube de nivel y cambian su dibujo y su listón.",
   },
 
   /** Encabezado de «Mi progreso». */
@@ -606,6 +623,12 @@ export const TEXTOS = {
       apagada: "No apareces en ninguna tabla de líderes. Tu progreso, tus rangos y tus medallas siguen igual.",
       error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
     },
+    enElPodio: "Estás en el podio",
+    tuLugar: (lugar: number, total: number) => `Estás en el lugar ${n(lugar)} de ${n(total)}.`,
+    sinLugar: "Todavía no apareces en esta tabla.",
+    irATuPosicion: "Ir a tu posición",
+    verDesdeElPrimero: "Ver desde el 1.º",
+    saltados: (cuantas: number) => `${n(cuantas)} ${cuantas === 1 ? "persona" : "personas"} más`,
     ocultoAviso: "No apareces en esta tabla porque elegiste ocultarte.",
     ocultoEnlace: "Cambiarlo en Preferencias",
   },

@@ -59,7 +59,6 @@ export default function RachaSemanal({ racha, accion }: { racha: ResumenDeRacha;
       </ol>
       <p className="flex items-center gap-1 text-[12.5px] text-brand-800">
         {TEXTOS.racha.maxima(racha.maxima)}
-        <Ayuda concepto="rachaMaxima" />
       </p>
       {PROTECTORES_ACTIVOS && (
         <p className="flex items-center gap-2.5 border-t border-brand-100 pt-2.5">
@@ -77,7 +76,6 @@ export default function RachaSemanal({ racha, accion }: { racha: ResumenDeRacha;
             )}
           </span>
           <span className="text-[13px] font-semibold text-system-800">{TEXTOS.inventario.protectores(racha.protectores, MAXIMO_DE_PROTECTORES)}</span>
-          <Ayuda concepto="protector" />
         </p>
       )}
       {accion}

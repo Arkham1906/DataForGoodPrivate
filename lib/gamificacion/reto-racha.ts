@@ -43,8 +43,11 @@ export const RACHA_MINIMA_EN_TABLA = 2;
 /** «Retos seguidos» de Clasificación global: las rachas vivas, de mayor a menor, sin quien se ocultó. */
 export async function obtenerClasificacionDeRachas(opciones: {
   pagina?: number;
+  porPagina?: number;
+  /** Cuántas personas saltar; sustituye a `pagina` para pedir un tramo cualquiera. */
+  desplazamiento?: number;
   usuarioId: number;
-}): Promise<{ lideres: Lider[]; total: number; yo: { racha: number } | null }> {
+}): Promise<{ lideres: Lider[]; total: number; yo: { racha: number; lugar: number } | null }> {
   try {
     const pagina = Math.max(1, Math.floor(opciones.pagina ?? 1));
     const { rows } = await pool.query<{
@@ -62,18 +65,21 @@ export async function obtenerClasificacionDeRachas(opciones: {
         WHERE i.fin >= $1::date - 1 AND i.racha >= ${RACHA_MINIMA_EN_TABLA} AND ${SQL_PERSONA_ELEGIBLE}
         ORDER BY i.racha DESC, u.id ASC
         LIMIT $2 OFFSET $3`,
-      [hoyEnTepic(), LIDERES_POR_PAGINA, (pagina - 1) * LIDERES_POR_PAGINA],
+      [hoyEnTepic(), opciones.porPagina ?? LIDERES_POR_PAGINA, opciones.desplazamiento ?? (pagina - 1) * LIDERES_POR_PAGINA],
     );
-    const propia = await pool.query<{ racha: number }>(
+    const propia = await pool.query<{ racha: number; lugar: number }>(
       `${SQL_ISLAS}
-       SELECT i.racha FROM islas i JOIN usuarios u ON u.id = i.usuario_id
-        WHERE i.usuario_id = $2 AND i.fin >= $1::date - 1 AND i.racha >= ${RACHA_MINIMA_EN_TABLA} AND ${SQL_PERSONA_ELEGIBLE}`,
+       SELECT t.racha, t.lugar FROM (
+         SELECT i.usuario_id, i.racha, (ROW_NUMBER() OVER (ORDER BY i.racha DESC, u.id ASC))::int AS lugar
+           FROM islas i JOIN usuarios u ON u.id = i.usuario_id
+          WHERE i.fin >= $1::date - 1 AND i.racha >= ${RACHA_MINIMA_EN_TABLA} AND ${SQL_PERSONA_ELEGIBLE}
+       ) t WHERE t.usuario_id = $2`,
       [hoyEnTepic(), opciones.usuarioId],
     );
     return {
       lideres: rows.map((f) => aLider(f, "retos_seguidos")),
       total: rows[0]?.total ?? 0,
-      yo: propia.rows[0] ? { racha: propia.rows[0].racha } : null,
+      yo: propia.rows[0] ? { racha: propia.rows[0].racha, lugar: propia.rows[0].lugar } : null,
     };
   } catch (error) {
     console.error("Error leyendo la clasificación de retos seguidos", error);
