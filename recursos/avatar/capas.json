@@ -360,6 +360,24 @@
   "cabeza/sombrero/otro": {
    "frente": "frente/cabeza_sombrero_otro.webp"
   },
+  "cuello/binoculares/masculino/abrigo": {
+   "frente": "frente/cuello_binoculares_masculino_abrigo.webp"
+  },
+  "cuello/binoculares/masculino/huevo": {
+   "frente": "frente/cuello_binoculares_masculino_huevo.webp"
+  },
+  "cuello/binoculares/mujer/abrigo": {
+   "frente": "frente/cuello_binoculares_mujer_abrigo.webp"
+  },
+  "cuello/binoculares/mujer/huevo": {
+   "frente": "frente/cuello_binoculares_mujer_huevo.webp"
+  },
+  "cuello/binoculares/otro/abrigo": {
+   "frente": "frente/cuello_binoculares_otro_abrigo.webp"
+  },
+  "cuello/binoculares/otro/huevo": {
+   "frente": "frente/cuello_binoculares_otro_huevo.webp"
+  },
   "cuello/camara/masculino/abrigo": {
    "frente": "frente/cuello_camara_masculino_abrigo.webp"
   },
@@ -756,6 +774,64 @@
   "mano/lupa/otro/mano": {
    "frente": "frente/mano_lupa_otro_mano.webp"
   },
+  "mano/megafono/masculino/colgado-abrigo": {
+   "frente": "frente/mano_megafono_masculino_colgado-abrigo.webp"
+  },
+  "mano/megafono/masculino/colgado-huevo": {
+   "frente": "frente/mano_megafono_masculino_colgado-huevo.webp"
+  },
+  "mano/megafono/masculino/mano": {
+   "frente": "frente/mano_megafono_masculino_mano.webp"
+  },
+  "mano/megafono/mujer/colgado-abrigo": {
+   "frente": "frente/mano_megafono_mujer_colgado-abrigo.webp"
+  },
+  "mano/megafono/mujer/colgado-huevo": {
+   "frente": "frente/mano_megafono_mujer_colgado-huevo.webp"
+  },
+  "mano/megafono/mujer/mano": {
+   "frente": "frente/mano_megafono_mujer_mano.webp"
+  },
+  "mano/megafono/otro/colgado-abrigo": {
+   "frente": "frente/mano_megafono_otro_colgado-abrigo.webp"
+  },
+  "mano/megafono/otro/colgado-huevo": {
+   "frente": "frente/mano_megafono_otro_colgado-huevo.webp"
+  },
+  "mano/megafono/otro/mano": {
+   "frente": "frente/mano_megafono_otro_mano.webp"
+  },
+  "mano/sello/masculino/colgado-abrigo": {
+   "frente": "frente/mano_sello_masculino_colgado-abrigo.webp"
+  },
+  "mano/sello/masculino/colgado-huevo": {
+   "frente": "frente/mano_sello_masculino_colgado-huevo.webp"
+  },
+  "mano/sello/masculino/mano": {
+   "frente": "frente/mano_sello_masculino_mano.webp"
+  },
+  "mano/sello/mujer/colgado-abrigo": {
+   "frente": "frente/mano_sello_mujer_colgado-abrigo.webp"
+  },
+  "mano/sello/mujer/colgado-huevo": {
+   "frente": "frente/mano_sello_mujer_colgado-huevo.webp"
+  },
+  "mano/sello/mujer/mano": {
+   "frente": "frente/mano_sello_mujer_mano.webp"
+  },
+  "mano/sello/otro/colgado-abrigo": {
+   "frente": "frente/mano_sello_otro_colgado-abrigo.webp"
+  },
+  "mano/sello/otro/colgado-huevo": {
+   "frente": "frente/mano_sello_otro_colgado-huevo.webp"
+  },
+  "mano/sello/otro/mano": {
+   "frente": "frente/mano_sello_otro_mano.webp"
+  },
+  "mascota/aguila": {
+   "contenta": "mascotas/aguila-contenta.webp",
+   "reposo": "mascotas/aguila-reposo.webp"
+  },
   "mascota/ajolote": {
    "contenta": "mascotas/ajolote-contenta.webp",
    "reposo": "mascotas/ajolote-reposo.webp"
@@ -775,6 +851,14 @@
   "mascota/gato": {
    "contenta": "mascotas/gato-contenta.webp",
    "reposo": "mascotas/gato-reposo.webp"
+  },
+  "mascota/guacamaya": {
+   "contenta": "mascotas/guacamaya-contenta.webp",
+   "reposo": "mascotas/guacamaya-reposo.webp"
+  },
+  "mascota/mapache": {
+   "contenta": "mascotas/mapache-contenta.webp",
+   "reposo": "mascotas/mapache-reposo.webp"
   },
   "mascota/perro": {
    "contenta": "mascotas/perro-contenta.webp",
