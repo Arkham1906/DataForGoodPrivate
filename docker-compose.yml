@@ -128,7 +128,7 @@ services:
       # abre los puertos publicados por encima del firewall (ufw), así que el firewall no basta.
       # APP_HOST en .env cambia la interfaz solo si el proxy deja de estar en esta máquina o corre
       # en un contenedor (ahí 127.0.0.1 es el del contenedor: usar la IP del puente de Docker).
-      - "${APP_HOST:-127.0.0.1}:${APP_PORT:-3000}:3000"
+      - "${APP_HOST:-127.0.0.1}:${APP_PORT:-3008}:3008"
     depends_on:
       postgres:
         condition: service_healthy
