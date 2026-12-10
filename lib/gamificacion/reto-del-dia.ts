@@ -8,6 +8,8 @@
 //     sustituye por otra, sin fin (ajuste del responsable, 2026-12-06). Salen de sus
 //     subtemáticas (usuario_etiquetas) o temáticas (usuarios.intereses) cuando hay campañas de ellas; si no, de cualquiera.
 //     Hasta dos misiones por campaña, respetando las cuotas de participación.
+//   - Solo 3 al día dan EXP y cuentan para el rango (2026-12-09): son las primeras en salir, al azar entre las más
+//     exigentes (reto-del-dia.json, deRango). «Cambiar» una de ellas da otra igual. Las demás cuentan para el podio.
 //   - Un aporte enviado con el reloj corriendo cumple la misión por hacer de su campaña y su tipo. Al completar 3, la
 //     persona elige potenciador o protector (recompensa = 'por_elegir' hasta que elige; inventario.ts).
 //   - Al acabarse el tiempo: 'terminado' si completó al menos una, 'vencido' si ninguna. El podio (reto-podio.ts) cuenta las
@@ -21,6 +23,7 @@ import { idsDeCampanasConBaneo } from "@/lib/campanas/baneos";
 import { opcionesDeRecompensaDelReto } from "./inventario";
 import { conteoDelReto, evaluarTrasConfirmar, marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
 import {
+  MISIONES_DE_RANGO,
   MISIONES_PARA_RECOMPENSA,
   MISIONES_POR_CAMPANA,
   type AvanceDelReto,
@@ -57,12 +60,16 @@ type PasoGuardado = {
   exp?: number;
   clave?: string;
   minCaracteres?: number;
+  rango?: boolean;
   campanaId: string;
   campana: string;
   tipo: TipoDePaso;
   cumplidoEn: string | null;
   aporteId?: string | null;
 };
+
+/** Las guardadas antes del tope no traen `rango`: las del catálogo contaban todas. */
+const esDeRango = (p: PasoGuardado) => p.rango ?? Boolean(p.titulo);
 
 /** Campañas activas con un tipo de dato que aún admite aportes de esta persona, con su afinidad. */
 async function candidatos(client: Consulta, usuarioId: number): Promise<Candidato[]> {
@@ -146,13 +153,16 @@ function rellenar(disponibles: Candidato[], pasos: PasoGuardado[], semilla: stri
   while (salida.filter((p) => !p.cumplidoEn).length < VISIBLES) {
     const c = siguienteMision(disponibles, salida, azar(`${semilla}:${salida.length}:${turno++}`), evitar);
     if (!c) break;
-    const plantillas = CATALOGO.misiones.filter((m) => m.activa && m.periodicidad === "diaria" &&
+    const deRango = salida.filter(esDeRango).length < MISIONES_DE_RANGO;
+    const posibles = CATALOGO.misiones.filter((m) => m.activa && m.periodicidad === "diaria" &&
       ["formato", "cantidad", "interes", "detalle"].includes(m.grupo) && m.condicion.objetivo <= c.cupo &&
       (!m.condicion.tipos || m.condicion.tipos.includes(c.tipo)) && (!m.condicion.soloDeInteres || c.afinidad > 0));
+    const exigentes = deRango ? posibles.filter((m) => CONFIGURACION.deRango.plantillas.includes(m.clave)) : [];
+    const plantillas = exigentes.length > 0 ? exigentes : posibles;
     const elegir = azar(`${semilla}:plantilla:${salida.length}:${turno}`);
     const m = plantillas[Math.floor(elegir() * plantillas.length)];
     salida.push({ campanaId: c.campanaId, campana: c.campana, tipo: c.tipo, tematica: c.tematica,
-      titulo: m?.nombre, clave: m?.clave, minCaracteres: m?.condicion.minCaracteres, objetivo: m?.condicion.objetivo ?? 1, exp: m?.recompensa?.cantidad ?? 0, cumplidoEn: null });
+      titulo: m?.nombre, clave: m?.clave, minCaracteres: m?.condicion.minCaracteres, objetivo: m?.condicion.objetivo ?? 1, rango: deRango && Boolean(m), exp: deRango ? (m?.recompensa?.cantidad ?? 0) : 0, cumplidoEn: null });
   }
   return salida;
 }
@@ -216,6 +226,7 @@ const aPasos = (pasos: PasoGuardado[]): PasoDelReto[] =>
     campana: p.campana,
     tipo: p.tipo,
     titulo: p.titulo, tematica: p.tematica, objetivo: p.objetivo ?? 1, avance: p.aporteIds?.length ?? Number(!!p.cumplidoEn),
+    deRango: esDeRango(p), exp: p.exp ?? 0,
     cumplidoEn: p.cumplidoEn,
   }));
 const contarCumplidos = (pasos: PasoGuardado[]) => pasos.filter((p) => p.cumplidoEn).length;
@@ -367,7 +378,7 @@ export async function dejarElRetoParaDespues(usuarioId: number): Promise<void> {
  */
 export async function avanzarReto(
   usuarioId: number,
-  aporte: { id: string | number; campanaId: string | number; tipo: string; descripcion?: string } | "forzar",
+  aporte: { id: string | number; campanaId: string | number; tipo: string; caracteres?: number } | "forzar",
 ): Promise<AvanceDelReto | null> {
   const client = await pool.connect();
   try {
@@ -387,7 +398,7 @@ export async function avanzarReto(
     const indice =
       aporte === "forzar"
         ? fila.pasos.findIndex((p) => !p.cumplidoEn)
-        : fila.pasos.findIndex((p) => !p.cumplidoEn && p.campanaId === String(aporte.campanaId) && p.tipo === aporte.tipo && Array.from(aporte.descripcion ?? "").length >= (p.minCaracteres ?? 0));
+        : fila.pasos.findIndex((p) => !p.cumplidoEn && p.campanaId === String(aporte.campanaId) && p.tipo === aporte.tipo && (aporte.caracteres ?? 0) >= (p.minCaracteres ?? 0));
     if (indice < 0 || (aporte !== "forzar" && fila.pasos.some((p) => p.aporteId === String(aporte.id) || p.aporteIds?.includes(String(aporte.id))))) {
       await client.query("ROLLBACK");
       return null;
@@ -396,8 +407,11 @@ export async function avanzarReto(
     const ids = aporte === "forzar" ? [] : [...(paso.aporteIds ?? []), String(aporte.id)];
     const completo = aporte === "forzar" || ids.length >= (paso.objetivo ?? 1);
     const marcados = [...fila.pasos];
-    marcados[indice] = { ...paso, aporteIds: ids, cumplidoEn: completo ? new Date().toISOString() : null };
-    if (completo && paso.titulo) {
+    // Tope diario: solo las de rango dan EXP y suman, y nunca más de MISIONES_DE_RANGO.
+    const premia = completo && Boolean(paso.titulo) && esDeRango(paso) &&
+      fila.pasos.filter((p) => p.cumplidoEn && esDeRango(p)).length < MISIONES_DE_RANGO;
+    marcados[indice] = { ...paso, aporteIds: ids, exp: completo && !premia ? 0 : paso.exp, cumplidoEn: completo ? new Date().toISOString() : null };
+    if (premia) {
       await client.query(`INSERT INTO exp_movimientos (usuario_id,tipo,exp,motivo,clave_idempotencia)
         VALUES ($1,'mision',$2,$3,$4)`, [usuarioId, paso.exp ?? 0, `Misión: ${paso.titulo}`,
         `reto:${fila.id}:${contarCumplidos(marcados)}`]);
@@ -414,7 +428,7 @@ export async function avanzarReto(
     // Si quien revisa ya había aceptado los aportes, el reto puede quedar confirmado (3 aceptadas).
     const confirmacion = await reevaluarConfirmacion(client, fila.id);
     await client.query("COMMIT");
-    if (confirmacion === "confirmado" || (completo && paso.titulo)) await evaluarTrasConfirmar(usuarioId);
+    if (confirmacion === "confirmado" || premia) await evaluarTrasConfirmar(usuarioId);
     return completo ? { cumplidos, total: cumplidos, terminado: llegoALaRecompensa } : null;
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});

@@ -150,7 +150,11 @@ export const TEXTOS = {
     },
     cambioDeMisiones: {
       etiqueta: "Cuándo cambian las misiones",
-      texto: "Durante el reto del día aparecen nuevas misiones mientras haya campañas disponibles. Las semanales cambian cada lunes a medianoche.",
+      texto: "Las semanales cambian cada lunes a medianoche.",
+    },
+    retoDelDia: {
+      etiqueta: "Cómo funciona el reto del día",
+      texto: "3 misiones dan EXP y cuentan para tu rango; las demás cuentan para el podio cuando aceptan tus aportes. Damos prioridad a las campañas de tus temáticas.",
     },
     movimientos: {
       etiqueta: "Cómo se guardan tus movimientos",
@@ -1367,6 +1371,19 @@ export const TEXTOS = {
   reto: {
     nombre: "Reto del día",
     campanasSegunTusTematicas: "Damos prioridad a las campañas de tus temáticas.",
+    cuentaParaElRango: (exp: number) => `Cuenta para tu rango · +${exp} EXP`,
+    soloPodio: "Cuenta para el podio",
+    chipExp: (exp: number) => `+${exp} EXP`,
+    chipPodio: "Podio",
+    tipoCorto: (tipo: string) => tipo.charAt(0).toUpperCase() + tipo.slice(1),
+    avance: (hechos: number, total: number) => `Avance: ${hechos} de ${total} aportes`,
+    botonAportar: "Aportar",
+    aportarEn: (campana: string) => `Aportar en ${campana}`,
+    completadas: (cuantas: number) => (cuantas === 1 ? "completada" : "completadas"),
+    sinMas: "Por ahora no hay más misiones disponibles.",
+    confirmadas: (cuantas: number) => `${n(cuantas)} ${cuantas === 1 ? "confirmada" : "confirmadas"}`,
+    enRevision: (cuantas: number) => `${n(cuantas)} en revisión`,
+    verPodio: "Ver podio",
     /** v2 (2026-12-06, lienzo «14»): «¿Cuántas misiones logras en 6 horas?». */
     ayuda: (horas: number) => `¿Cuántas misiones logras en ${n(horas)} horas?`,
     hasta: (hora: string) => `Hoy, hasta las ${hora}.`,

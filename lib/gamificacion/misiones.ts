@@ -256,7 +256,8 @@ export async function actualizarMisiones(
       `SELECT a.file_type AS tipo, a.status, (EXTRACT(EPOCH FROM a.submitted_at) * 1000)::float8 AS enviado,
               to_char(a.submitted_at AT TIME ZONE $2, 'YYYY-MM-DD') AS dia,
               a.campaign_id AS campana_id, c.tematica, c.quota_per_user AS cuota, a.calificacion,
-              char_length(a.description) AS caracteres
+              -- En un aporte de texto, «description» es solo el título: cuenta lo que se escribió.
+              GREATEST(char_length(a.description), COALESCE(a.caracteres_texto, 0)) AS caracteres
         FROM aportes a
         JOIN campanas c ON c.id = a.campaign_id
         WHERE a.user_id = $1`,
@@ -395,7 +396,8 @@ export async function actualizarMisiones(
 export async function asegurarMisionesVigentes(usuarioId: number | string): Promise<void> {
   const { rows } = await pool.query<{ faltan: boolean }>(
     `SELECT EXISTS (
-        SELECT 1 FROM (SELECT DISTINCT periodicidad FROM misiones WHERE activa) p
+        -- Las diarias ya no se asignan aquí (salen en el Reto del día): si contaran, siempre «faltarían».
+        SELECT 1 FROM (SELECT DISTINCT periodicidad FROM misiones WHERE activa AND periodicidad <> 'diaria') p
         WHERE (
           p.periodicidad <> 'inicio'
           OR EXISTS (
@@ -610,7 +612,7 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
             AND (i.completada_en IS NOT NULL OR (m.grupo = $2 AND i.periodo_fin <= NOW()))
           UNION ALL
           SELECT concat('reto-', p.id, '-', paso.n), e->>'clave', concat(e->>'titulo', ' · ', e->>'campana'),
-                 'diaria', NULL, jsonb_build_object('tipo','exp','cantidad',(e->>'exp')::int),
+                 'diaria', NULL, CASE WHEN (e->>'exp')::int > 0 THEN jsonb_build_object('tipo','exp','cantidad',(e->>'exp')::int) END,
                  (e->>'objetivo')::int, (e->>'objetivo')::int, false,
                  extract(epoch from (e->>'cumplidoEn')::timestamptz)::float8 * 1000,
                  extract(epoch from (e->>'cumplidoEn')::timestamptz)::float8 * 1000,

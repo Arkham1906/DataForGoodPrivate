@@ -1901,6 +1901,8 @@ async function ensureGamificacionColumnas(): Promise<void> {
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS exp_otorgada INTEGER;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS invalidado_en TIMESTAMPTZ;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS invalidacion_motivo TEXT;
+    -- Largo del texto escrito en un aporte de solo texto (el texto se guarda como .txt); NULL en los demás.
+    ALTER TABLE aportes ADD COLUMN IF NOT EXISTS caracteres_texto INTEGER;
     -- Racha y misiones leen los aportes de una persona por fecha de envío.
     CREATE INDEX IF NOT EXISTS aportes_usuario_envio_idx ON aportes (user_id, submitted_at);
     -- «N aportaron hoy» del Resumen de Mi progreso: personas distintas por campaña en el día (2026-11-30).

@@ -77,7 +77,7 @@ export default async function MisionesPage() {
           />
         ))}
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      <div className="grid items-start gap-5 lg:grid-cols-2">
         {reto.estado === "sin_reto" ? <Card><h2 className="text-xl font-extrabold">Reto del día</h2>
           <p className="text-sm text-system-600">Por ahora no hay campañas disponibles para ti.</p></Card> : <TarjetaDelReto inicial={reto} />}
         <GrupoDeMisiones

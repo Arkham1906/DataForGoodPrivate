@@ -7,12 +7,13 @@
 //   terminado: «Completaste 6 misiones» y cuándo sale el podio. vencido: «Se acabó tu tiempo».
 // Abajo, la línea del podio (en revisión, lugar, etc.). Sin reto para la persona, no se pinta.
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TEXTOS } from "@/lib/gamificacion/textos";
+import Ayuda from "../Ayuda";
 import MisionesDelReto from "./MisionesDelReto";
 import PuntosDeRecompensa from "./PuntosDeRecompensa";
-import { RUTA_DEL_RETO, avisarCambioDelReto, useReto } from "./useReto";
+import { EVENTO_TARJETA_VISIBLE, RUTA_DEL_RETO, avisarCambioDelReto, useReto } from "./useReto";
 import { HORAS_DEL_RETO, type LineaDelPodio, type RetoDeHoy } from "@/lib/gamificacion/reto-tipos";
 
 const T = TEXTOS.reto;
@@ -36,6 +37,18 @@ function textoDeLaLinea(linea: LineaDelPodio): string {
 export default function TarjetaDelReto({ inicial, podio = null }: { inicial: RetoDeHoy; podio?: LineaDelPodio | null }) {
   const { reto, segundos, recargar } = useReto(inicial);
   const [enviando, setEnviando] = useState(false);
+  const [nodo, setNodo] = useState<HTMLElement | null>(null);
+  // Con la tarjeta a la vista, el chip flotante sobra y taparía sus botones: se le avisa.
+  useEffect(() => {
+    if (!nodo) return;
+    const avisar = (visible: boolean) => window.dispatchEvent(new CustomEvent(EVENTO_TARJETA_VISIBLE, { detail: visible }));
+    const observador = new IntersectionObserver(([entrada]) => avisar(entrada.isIntersecting));
+    observador.observe(nodo);
+    return () => {
+      observador.disconnect();
+      avisar(false);
+    };
+  }, [nodo]);
   if (!reto || (reto.estado === "sin_reto" && !podio)) return null;
 
   const empezar = async () => {
@@ -54,71 +67,72 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
   };
 
   return (
-    <section aria-label={T.nombre} className="flex flex-col gap-3 rounded-lg border border-system-200 bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <p className="text-[12px] font-extrabold uppercase tracking-[0.06em] text-success-800">{T.nombre}</p>
+    <section ref={setNodo} aria-label={T.nombre} className="flex flex-col gap-4 rounded-lg border border-system-200 bg-white p-5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-1.5">
+          <h2 className="text-xl font-extrabold text-system-900">{T.nombre}</h2>
+          <Ayuda concepto="retoDelDia" />
+        </div>
         {reto.estado === "en_curso" && segundos !== null && (
-          <span className="font-mono text-[13px] font-extrabold tabular-nums text-warning-800">{T.quedan(segundos)}</span>
+          <span className="rounded-pill border border-warning-300 bg-warning-50 px-3 py-1 text-[12.5px] font-bold tabular-nums text-warning-900">
+            {T.quedan(segundos)}
+          </span>
         )}
       </div>
 
-      <p className="text-[13px] text-system-700">{T.campanasSegunTusTematicas}</p>
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800">
-        <span>Retos confirmados hoy: {reto.confirmadas ?? 0}</span>
-        <Link href="/progreso/leaderboard?categoria=reto" className="underline">Ver podio</Link>
-      </div>
-      {!!reto.pendientes && <p className="text-xs text-system-600">En revisión: {reto.pendientes}. Cada misión confirmada suma un reto al podio.</p>}
       {reto.estado === "disponible" && (
         <>
           <div>
-            <h2 className="text-[19px] font-extrabold leading-tight text-system-900">{T.ayuda(HORAS_DEL_RETO)}</h2>
+            <h3 className="text-[19px] font-extrabold leading-tight text-system-900">{T.ayuda(HORAS_DEL_RETO)}</h3>
             {reto.hasta && <p className="mt-1 text-[13.5px] text-system-600">{T.hasta(reto.hasta)}</p>}
           </div>
-          <PuntosDeRecompensa cumplidos={0} />
-          <button
-            type="button"
-            onClick={() => void (enviando || empezar())}
-            disabled={enviando}
-            className="self-end rounded-pill bg-brand-700 px-5 py-2.5 text-[14px] font-bold text-white hover:bg-brand-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-          >
-            {T.tarjeta.empezar}
-          </button>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <PuntosDeRecompensa cumplidos={0} />
+            <button
+              type="button"
+              onClick={() => void (enviando || empezar())}
+              disabled={enviando}
+              className="ml-auto rounded-pill bg-brand-700 px-5 py-2.5 text-[14px] font-bold text-white hover:bg-brand-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            >
+              {T.tarjeta.empezar}
+            </button>
+          </div>
         </>
       )}
 
       {reto.estado === "en_curso" && (
         <>
-          <p className="text-[30px] font-extrabold leading-none text-system-900">
-            {reto.cumplidos} <span className="text-[14px] font-semibold text-system-600">{T.misiones(reto.cumplidos)}</span>
-          </p>
-          <PuntosDeRecompensa cumplidos={reto.cumplidos} />
-          {reto.pasos.every((p) => p.cumplidoEn) && <p className="text-sm text-system-600">Por ahora no hay más misiones disponibles.</p>}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-system-50 px-3 py-2.5">
+            <PuntosDeRecompensa cumplidos={reto.cumplidos} />
+            <p className="text-[12.5px] text-system-700">
+              <strong className="text-base text-system-900">{reto.cumplidos}</strong> {T.completadas(reto.cumplidos)}
+            </p>
+          </div>
+          {reto.pasos.every((p) => p.cumplidoEn) && <p className="text-sm text-system-600">{T.sinMas}</p>}
           <MisionesDelReto pasos={reto.pasos} alCambiar={() => void recargar()} />
         </>
       )}
 
       {reto.estado === "terminado" && (
         <div>
-          <h2 className="text-[19px] font-extrabold text-system-900">{T.terminado.titulo(reto.cumplidos)}</h2>
+          <h3 className="text-[19px] font-extrabold text-system-900">{T.terminado.titulo(reto.cumplidos)}</h3>
           <p className="mt-1 text-[13.5px] text-system-600">{T.terminado.texto(T.podio.hora)}</p>
         </div>
       )}
 
       {reto.estado === "vencido" && <p className="text-[13.5px] text-system-700">{T.tarjeta.vencido}</p>}
 
-      {podio && (
-        <p className="text-[13px] text-system-700">
-          {textoDeLaLinea(podio)}
-          {podio.caso === "en_podio" && (
-            <>
-              {" "}
-              <Link href="/progreso/leaderboard?categoria=reto" className="font-semibold text-brand-700 underline">
-                {T.podio.linea.ver}
-              </Link>
-            </>
-          )}
-        </p>
-      )}
+      {podio && <p className="text-[13px] text-system-700">{textoDeLaLinea(podio)}</p>}
+
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-system-100 pt-3 text-[12.5px] text-system-600">
+        <span>{[reto.confirmadas ? T.confirmadas(reto.confirmadas) : null, reto.pendientes ? T.enRevision(reto.pendientes) : null].filter(Boolean).join(" · ")}</span>
+        <Link
+          href="/progreso/leaderboard?categoria=reto"
+          className="ml-auto rounded font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        >
+          {T.verPodio}
+        </Link>
+      </div>
     </section>
   );
 }

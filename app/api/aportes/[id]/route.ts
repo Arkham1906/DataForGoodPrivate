@@ -404,6 +404,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       archivoSubido = subida.archivo.guardado.relativePath;
       nuevoGuardado = subida.archivo.guardado;
     }
+    const caracteresDelTexto = file instanceof File && file !== archivo ? Array.from(await file.text()).length : null;
     client = await pool.connect();
     await client.query("BEGIN");
     const campana = await client.query<{ status: string }>(`SELECT status FROM campanas WHERE id = $1 FOR NO KEY UPDATE`, [row.campaign_id]);
@@ -423,6 +424,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     const archivoId = nuevoGuardado ? await registrarArchivo(client, nuevoGuardado, file instanceof File ? file.name : null) : null;
     const result = await client.query(
       `UPDATE aportes SET description = $2, archivo_id = COALESCE($3, archivo_id),
+       caracteres_texto = CASE WHEN $3::int IS NULL THEN caracteres_texto ELSE $8::int END,
        status = CASE WHEN $4 THEN 'pendiente' ELSE status END,
        revisiones = CASE WHEN $4 THEN COALESCE(revisiones, '[]'::jsonb) ||
          jsonb_build_array(jsonb_build_object('estado', status, 'motivo', rejection_reason,
@@ -437,7 +439,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
        contenido_version = contenido_version + 1, updated_at = NOW()
        WHERE id = $1 AND user_id = $5 AND contenido_version = $6 AND status = $7
        RETURNING *, ${columnasDeArchivo()}`,
-      [id, description, archivoId, reenviar, user.id, versionEsperada, row.status],
+      [id, description, archivoId, reenviar, user.id, versionEsperada, row.status, caracteresDelTexto],
     );
     if (!result.rowCount) {
       await client.query("ROLLBACK");
