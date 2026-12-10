@@ -135,6 +135,7 @@ function Casilla({
   alPulsar,
   desactivada = false,
   conError = false,
+  conPie = false,
   children,
 }: {
   marcada?: boolean;
@@ -143,6 +144,8 @@ function Casilla({
   alPulsar?: () => void;
   desactivada?: boolean;
   conError?: boolean;
+  /** Deja abajo, dentro de la casilla, el hueco para un segundo botón que se coloca encima (no puede ir anidado). */
+  conPie?: boolean;
   children: ReactNode;
 }) {
   const base = "relative flex h-full min-h-[92px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[12px] font-semibold leading-tight";
@@ -160,7 +163,7 @@ function Casilla({
       disabled={desactivada}
       aria-pressed={marcada}
       aria-label={etiqueta}
-      className={`${base} transition-[border-color,background-color,scale] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 ${ENFOQUE} ${
+      className={`${base} ${conPie ? "pb-11" : ""} transition-[border-color,background-color,scale] active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-45 motion-reduce:transition-none motion-reduce:active:scale-100 ${ENFOQUE} ${
         marcada
           ? "border-2 border-brand-600 bg-brand-50 text-system-900"
           : conError
@@ -501,7 +504,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           )}
         </div>
 
-        <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 md:mx-0 md:grid md:grid-cols-5 md:overflow-visible md:px-0 md:pb-0">
+        <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1.5 md:mx-0 md:grid md:grid-cols-[repeat(auto-fill,minmax(88px,1fr))] md:overflow-visible md:px-0 md:pb-0">
           <li className="w-[88px] shrink-0 md:w-auto">
             <Casilla marcada={puesto === null} etiqueta={T.nadaEn(nombreDeRanura)} alPulsar={() => poner(ranura, null)} conError={marcadoConError}>
               <Icono trazo={TRAZOS.prohibido} className="h-7 w-7 text-system-500" grosor={1.7} />
@@ -510,8 +513,8 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           </li>
           {tiene.map((o) => (
             <li key={o.clave} className="w-[88px] shrink-0 md:w-auto">
-              <div className="flex h-full flex-col">
-                <Casilla marcada={puesto === o.clave} etiqueta={o.nombre} alPulsar={() => poner(ranura, o.clave)} conError={marcadoConError && puesto === o.clave}>
+              <div className="relative flex h-full flex-col">
+                <Casilla marcada={puesto === o.clave} etiqueta={o.nombre} alPulsar={() => poner(ranura, o.clave)} conError={marcadoConError && puesto === o.clave} conPie={ranura === "espalda"}>
                   {o.origen === "sorpresa" && (
                     <span className="absolute left-1 top-1 rounded bg-warning-100 px-1 font-mono text-[8.5px] font-bold uppercase tracking-wide text-warning-700">{T.sorpresa}</span>
                   )}
@@ -519,7 +522,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                   <span className="line-clamp-2 md:line-clamp-3">{o.nombre}</span>
                 </Casilla>
                 {ranura === "espalda" && (
-                  <button type="button" onClick={() => verDeEspalda(o.clave)} aria-label={T.verDeEspaldaDe(o.nombre)} className={`mt-1 min-h-9 self-center text-[12.5px] font-semibold text-brand-700 underline underline-offset-2 ${ENFOQUE}`}>
+                  <button type="button" onClick={() => verDeEspalda(o.clave)} aria-label={T.verDeEspaldaDe(o.nombre)} className={`absolute inset-x-1 bottom-1 min-h-9 rounded-lg border-t border-system-200 px-0.5 text-[11px] font-semibold leading-tight text-brand-700 hover:bg-brand-50 hover:underline md:text-[12px] ${ENFOQUE}`}>
                     {T.verDeEspalda}
                   </button>
                 )}
