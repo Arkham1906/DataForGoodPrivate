@@ -1210,6 +1210,10 @@ export const TEXTOS = {
       titulo: "EXP total",
       semana: (exp: number) => `+${n(exp)} esta semana`,
       historial: "Historial →",
+      /** Leyenda de «de dónde viene tu EXP» en la tarjeta de arriba (2026-12-10). */
+      origenes: { aportes: "Aportes", misiones: "Misiones", bonos: "Bonos de campaña" },
+      deDonde: "De dónde viene",
+      sinExp: "Tu primera EXP llega con tu primer aporte aceptado.",
       /** Barra de EXP: el rango pide más que EXP, así que se dice «EXP para tu rango», no «para completar». */
       expPara: "EXP para tu",
       paraCompletarTu: "Para completar tu",
