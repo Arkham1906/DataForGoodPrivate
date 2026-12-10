@@ -1294,7 +1294,6 @@ export const TEXTOS = {
       nuevoSubtitulo: "Lo que lograrán tus aportes",
       explorar: "Explorar campañas",
       dondeAportas: "Dónde has aportado",
-      verPor: "Ver por",
       tematicas: "Temáticas",
       tipos: "Tipos de dato",
       sinTematica: "Sin temática",
