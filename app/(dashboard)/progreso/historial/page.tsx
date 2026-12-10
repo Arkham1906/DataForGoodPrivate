@@ -9,6 +9,7 @@
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
 import ButtonLink from "@/components/ui/ButtonLink";
+import { EjemploDeAyuda, SeccionDeAyuda } from "@/components/ui/partes-de-ayuda";
 import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import HistorialDeExp from "@/components/gamificacion/HistorialDeExp";
 import { exigirUsuario } from "@/lib/session";
@@ -17,7 +18,7 @@ import type { ReglasDeExp } from "@/lib/gamificacion/historial-exp-tipos";
 import { calificacionDesde } from "@/lib/aportes/calificacion";
 import CalificacionConNombre from "@/components/gamificacion/CalificacionConNombre";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
-import type { TipoDeAporte } from "@/lib/gamificacion/exp-reglas";
+import { redondearExp, type TipoDeAporte } from "@/lib/gamificacion/exp-reglas";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 
 export const metadata: Metadata = { title: "Historial de EXP" };
@@ -41,42 +42,64 @@ function basesAgrupadas(expBase: ReglasDeExp["expBase"]): { tipos: string; base:
 }
 
 function ComoSeCalcula({ reglas, hayDescuentos }: { reglas: ReglasDeExp; hayDescuentos: boolean }) {
+  // Ejemplo con los parámetros vigentes: una foto con la calificación de mayor multiplicador, sin bonificaciones.
+  const mejor = [...reglas.multiplicadores].sort((a, b) => b.multiplicador - a.multiplicador)[0];
+  const mejorCalificacion = mejor ? calificacionDesde(mejor.calificacion) : null;
+  const baseDeFoto = reglas.expBase.foto;
   return (
-    <div className="flex flex-col gap-3 text-[13.5px] text-system-900">
-      <p className="text-brand-800">
-        <strong>{T.comoFormula}</strong>
+    <div className="flex flex-col gap-5">
+      <p>
+        <strong className="text-system-900">{T.comoFormula}</strong>
         {T.comoRedondeo}
       </p>
-      <dl aria-label={T.comoTiposEtiqueta} className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-1">
-        {basesAgrupadas(reglas.expBase).map((g) => (
-          <div key={g.base} className="contents">
-            <dt>{g.tipos}</dt>
-            <dd className="font-bold">{T.comoBase(g.base)}</dd>
-          </div>
-        ))}
-      </dl>
-      <dl
-        aria-label={T.comoCalificacionesEtiqueta}
-        className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-1 border-t border-brand-200 pt-2.5"
-      >
-        {reglas.multiplicadores.map((m) => {
-          const calificacion = calificacionDesde(m.calificacion);
-          return (
-            <div key={m.calificacion} className="contents">
-              <dt>{calificacion ? <CalificacionConNombre valor={calificacion} /> : m.calificacion}</dt>
-              <dd className="font-mono font-bold">{T.comoMultiplicador(m.multiplicador)}</dd>
+
+      <SeccionDeAyuda titulo={T.comoTiposEtiqueta}>
+        <dl className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-1">
+          {basesAgrupadas(reglas.expBase).map((g) => (
+            <div key={g.base} className="contents">
+              <dt>{g.tipos}</dt>
+              <dd className="font-bold text-system-900">{T.comoBase(g.base)}</dd>
             </div>
-          );
-        })}
-      </dl>
-      <ul className="list-disc space-y-2 pl-4 text-[13px] text-brand-800">
-        <li>{T.comoPotenciador(reglas.bonificacionPotenciador)}</li>
-        {reglas.bienvenida && <li>{T.comoBienvenida(reglas.bienvenida.bonificacion, reglas.bienvenida.dias)}</li>}
-        <li>{T.comoBono(reglas.bono.porcentaje, reglas.bono.cuotaMinima, reglas.bono.minimo, reglas.bono.maximo)}</li>
-        <li>{T.comoMisiones}</li>
-        {hayDescuentos && <li>{T.comoDescuento}</li>}
-      </ul>
-      <p className="text-xs text-brand-800">{T.comoPie}</p>
+          ))}
+        </dl>
+      </SeccionDeAyuda>
+
+      <SeccionDeAyuda titulo={T.comoCalificacionesEtiqueta}>
+        <dl className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-3 gap-y-1">
+          {reglas.multiplicadores.map((m) => {
+            const calificacion = calificacionDesde(m.calificacion);
+            return (
+              <div key={m.calificacion} className="contents">
+                <dt>{calificacion ? <CalificacionConNombre valor={calificacion} /> : m.calificacion}</dt>
+                <dd className="font-mono font-bold text-system-900">{T.comoMultiplicador(m.multiplicador)}</dd>
+              </div>
+            );
+          })}
+        </dl>
+      </SeccionDeAyuda>
+
+      {mejor && mejorCalificacion && baseDeFoto > 0 && (
+        <EjemploDeAyuda pie={T.comoEjemploPie}>
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+            <span className="font-bold">{NOMBRE_DE_TIPO.foto}</span>
+            <CalificacionConNombre valor={mejorCalificacion} />
+          </p>
+          <p className="mt-1.5 font-mono text-base font-extrabold">
+            {baseDeFoto} {T.comoMultiplicador(mejor.multiplicador)} = +{redondearExp(baseDeFoto * mejor.multiplicador)} EXP
+          </p>
+        </EjemploDeAyuda>
+      )}
+
+      <SeccionDeAyuda titulo={T.comoTambien}>
+        <ul className="list-disc space-y-2 pl-5">
+          <li>{T.comoPotenciador(reglas.bonificacionPotenciador)}</li>
+          {reglas.bienvenida && <li>{T.comoBienvenida(reglas.bienvenida.bonificacion, reglas.bienvenida.dias)}</li>}
+          <li>{T.comoBono(reglas.bono.porcentaje, reglas.bono.cuotaMinima, reglas.bono.minimo, reglas.bono.maximo)}</li>
+          <li>{T.comoMisiones}</li>
+          {hayDescuentos && <li>{T.comoDescuento}</li>}
+        </ul>
+      </SeccionDeAyuda>
+      <p className="text-[13px]">{T.comoPie}</p>
     </div>
   );
 }

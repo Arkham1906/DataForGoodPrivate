@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { TEXTOS } from "@/lib/gamificacion/textos";
-import Ayuda from "../Ayuda";
+import AyudaDelReto from "./AyudaDelReto";
 import MisionesDelReto from "./MisionesDelReto";
 import PuntosDeRecompensa from "./PuntosDeRecompensa";
 import { EVENTO_TARJETA_VISIBLE, RUTA_DEL_RETO, avisarCambioDelReto, useReto } from "./useReto";
@@ -71,7 +71,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex items-center gap-1.5">
           <h2 className="text-xl font-extrabold text-system-900">{T.nombre}</h2>
-          <Ayuda concepto="retoDelDia" />
+          <AyudaDelReto />
         </div>
         {reto.estado === "en_curso" && segundos !== null && (
           <span className="rounded-pill border border-warning-300 bg-warning-50 px-3 py-1 text-[12.5px] font-bold tabular-nums text-warning-900">

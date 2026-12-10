@@ -9,6 +9,7 @@ import ButtonLink from "@/components/ui/ButtonLink";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { PasoDelReto } from "@/lib/gamificacion/reto-tipos";
 import BarraDeAvance from "../BarraDeAvance";
+import ChipDeMision from "./ChipDeMision";
 import { RUTA_DEL_RETO, avisarCambioDelReto } from "./useReto";
 
 const T = TEXTOS.reto;
@@ -38,7 +39,6 @@ export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelRe
       {porHacer.map((m, i) => {
         const avance = m.avance ?? 0;
         const objetivo = m.objetivo ?? 1;
-        const cuenta = m.deRango ? T.cuentaParaElRango(m.exp ?? 0) : T.soloPodio;
 
         // Nombre y lo que da en una línea; debajo la barra de las semanales; al final la campaña y las acciones. Sin caja por misión: las separa una línea, como en las semanales.
         return (
@@ -47,15 +47,7 @@ export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelRe
               <p className="min-w-0 text-sm font-bold leading-snug text-system-900 [overflow-wrap:anywhere]">
                 {m.titulo ?? T.mision(m.tipo, m.campana)}
               </p>
-              {m.titulo && (
-                <span
-                  title={cuenta}
-                  className={`shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-0.5 text-[12px] font-bold ${m.deRango ? "border-brand-200 bg-brand-50 text-brand-800" : "border-system-200 bg-white text-system-600"}`}
-                >
-                  <span aria-hidden="true">{m.deRango ? T.chipExp(m.exp ?? 0) : T.chipPodio}</span>
-                  <span className="sr-only">{cuenta}</span>
-                </span>
-              )}
+              {m.titulo && <ChipDeMision deRango={Boolean(m.deRango)} exp={m.exp ?? 0} />}
             </div>
             <div className="mt-2 flex items-center gap-2.5">
               <BarraDeAvance progreso={avance} objetivo={objetivo} completada={false} />

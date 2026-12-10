@@ -152,10 +152,6 @@ export const TEXTOS = {
       etiqueta: "Cuándo cambian las misiones",
       texto: "Las semanales cambian cada lunes a medianoche.",
     },
-    retoDelDia: {
-      etiqueta: "Cómo funciona el reto del día",
-      texto: "3 misiones dan EXP y cuentan para tu rango; las demás cuentan para el podio cuando aceptan tus aportes. Damos prioridad a las campañas de tus temáticas.",
-    },
     movimientos: {
       etiqueta: "Cómo se guardan tus movimientos",
       texto: "Aquí nada se borra. Si se descuenta EXP, aparece como un movimiento nuevo.",
@@ -763,6 +759,8 @@ export const TEXTOS = {
 
     comoTitulo: "Cómo se calcula",
     comoEtiqueta: "Cómo se calcula tu EXP",
+    comoTambien: "Además",
+    comoEjemploPie: "Sin potenciador ni otras bonificaciones.",
     comoFormula: "Tu EXP = EXP del tipo de aporte × extra por estrellas × extra del potenciador",
     comoRedondeo: ", sin decimales.",
     comoBase: (base: number) => `${n(base)} EXP`,
@@ -1384,6 +1382,27 @@ export const TEXTOS = {
     confirmadas: (cuantas: number) => `${n(cuantas)} ${cuantas === 1 ? "confirmada" : "confirmadas"}`,
     enRevision: (cuantas: number) => `${n(cuantas)} en revisión`,
     verPodio: "Ver podio",
+    /** Ventana de ayuda del reto (2026-12-09). */
+    comoFunciona: {
+      boton: "Cómo funciona",
+      titulo: "Cómo funciona el reto del día",
+      intro: (horas: number) => `Completa las misiones que puedas en ${n(horas)} horas. El reto termina antes si llega la medianoche.`,
+      pasosTitulo: "Paso a paso",
+      pasos: [
+        "Pulsa «Empezar»: desde ahí corre tu tiempo.",
+        "Elige una de las misiones a la vista y envía lo que pide en su campaña.",
+        "Al completarla aparece otra en su lugar.",
+        "Con «Cambiar» pides otra misión; se pierde el avance de la que quitas.",
+      ],
+      ejemplo: "Ejemplo",
+      ejemploMision: "Envía 3 aportes",
+      ejemploPie: "Con un aporte enviado vas 1 de 3. La misión se completa con el tercero.",
+      daTitulo: "Qué da cada misión",
+      daExp: (cuantas: number) => `Da EXP y cuenta para tu rango al completarla. Hay ${n(cuantas)} así al día.`,
+      daPodio: (hora: number) => `No da EXP. Cuenta para el podio cuando aceptan tus aportes; el podio cierra al día siguiente a las ${hora}:00.`,
+      recompensaTitulo: "Recompensa",
+      recompensa: (cuantas: number) => `Al completar ${n(cuantas)} misiones eliges un potenciador o un protector.`,
+    },
     /** v2 (2026-12-06, lienzo «14»): «¿Cuántas misiones logras en 6 horas?». */
     ayuda: (horas: number) => `¿Cuántas misiones logras en ${n(horas)} horas?`,
     hasta: (hora: string) => `Hoy, hasta las ${hora}.`,
