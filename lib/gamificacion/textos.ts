@@ -150,7 +150,7 @@ export const TEXTOS = {
     },
     cambioDeMisiones: {
       etiqueta: "Cuándo cambian las misiones",
-      texto: "Las diarias cambian cada día a medianoche. Las semanales, cada lunes a medianoche.",
+      texto: "Durante el reto del día aparecen nuevas misiones mientras haya campañas disponibles. Las semanales cambian cada lunes a medianoche.",
     },
     movimientos: {
       etiqueta: "Cómo se guardan tus movimientos",
@@ -1368,6 +1368,7 @@ export const TEXTOS = {
    */
   reto: {
     nombre: "Reto del día",
+    campanasSegunTusTematicas: "Damos prioridad a las campañas de tus temáticas.",
     /** v2 (2026-12-06, lienzo «14»): «¿Cuántas misiones logras en 6 horas?». */
     ayuda: (horas: number) => `¿Cuántas misiones logras en ${n(horas)} horas?`,
     hasta: (hora: string) => `Hoy, hasta las ${hora}.`,

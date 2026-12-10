@@ -206,7 +206,8 @@ export async function actualizarMisiones(
     const previas = await leerInstancias();
     let contexto: ContextoDeSeleccion | null = null;
     for (const { periodicidad, inicio, fin } of periodos.values()) {
-      if (clavesDe(previas.rows, periodicidad, inicio).length > 0) continue;
+      // Las diarias ya asignadas pueden terminar su periodo. Las nuevas se generan en el reto.
+      if (periodicidad === "diaria" || clavesDe(previas.rows, periodicidad, inicio).length > 0) continue;
       // Las sorpresa no entran al sorteo normal: tienen su propia regla (asignarSorpresa).
       const activas = misiones.filter((m) => m.activa && m.periodicidad === periodicidad && m.grupo !== GRUPO_DE_LA_SORPRESA);
       // Las de inicio no se sortean: salen todas (RF-GAM-103).
@@ -599,7 +600,7 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
         vencida: boolean;
       }>(
         // Además de las completadas, las sorpresa que vencieron sin abrirse (2026-12-04): «se fue sin abrir».
-        `SELECT i.id::text AS id, m.clave, m.nombre, m.periodicidad, m.recompensa, i.recompensa AS recompensa_instancia,
+        `SELECT * FROM (SELECT i.id::text AS id, m.clave, m.nombre, m.periodicidad, m.recompensa, i.recompensa AS recompensa_instancia,
                 i.progreso, i.objetivo, (i.completada_en IS NULL) AS vencida,
                 (EXTRACT(EPOCH FROM i.periodo_inicio) * 1000)::float8 AS inicio,
                 (EXTRACT(EPOCH FROM i.periodo_fin) * 1000)::float8 AS fin,
@@ -607,7 +608,16 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
           FROM mision_instancias i JOIN misiones m ON m.id = i.mision_id
           WHERE i.usuario_id = $1
             AND (i.completada_en IS NOT NULL OR (m.grupo = $2 AND i.periodo_fin <= NOW()))
-          ORDER BY COALESCE(i.completada_en, i.periodo_fin) DESC, i.id DESC
+          UNION ALL
+          SELECT concat('reto-', p.id, '-', paso.n), e->>'clave', concat(e->>'titulo', ' · ', e->>'campana'),
+                 'diaria', NULL, jsonb_build_object('tipo','exp','cantidad',(e->>'exp')::int),
+                 (e->>'objetivo')::int, (e->>'objetivo')::int, false,
+                 extract(epoch from (e->>'cumplidoEn')::timestamptz)::float8 * 1000,
+                 extract(epoch from (e->>'cumplidoEn')::timestamptz)::float8 * 1000,
+                 extract(epoch from (e->>'cumplidoEn')::timestamptz)::float8 * 1000
+            FROM reto_participaciones p CROSS JOIN LATERAL jsonb_array_elements(p.pasos) WITH ORDINALITY paso(e,n)
+           WHERE p.usuario_id=$1 AND e->>'titulo' IS NOT NULL AND e->>'cumplidoEn' IS NOT NULL
+          ) historial ORDER BY completada DESC, id DESC
           LIMIT ${LIMITE_DEL_HISTORIAL}`,
         [usuarioId, GRUPO_DE_LA_SORPRESA],
       ),

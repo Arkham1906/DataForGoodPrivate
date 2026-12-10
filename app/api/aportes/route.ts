@@ -323,7 +323,7 @@ export async function POST(request: Request) {
     const racha = await actualizarRacha(user.id);
     await actualizarMisiones(user.id, [], { presente: true });
     // Reto del día (2026-12-04): el aporte cumple el paso que le toque si la persona lo tiene en curso.
-    const reto = await avanzarReto(Number(user.id), { id: insertado.fila.id, campanaId: campaignId, tipo });
+    const reto = await avanzarReto(Number(user.id), { id: insertado.fila.id, campanaId: campaignId, tipo, descripcion: description });
     // Resumen del envío para «Aporte enviado» (RF-GAM-105, 2026-12-06); null si algo falla.
     const resumen = await armarResumenDelEnvio({
       usuarioId: Number(user.id),

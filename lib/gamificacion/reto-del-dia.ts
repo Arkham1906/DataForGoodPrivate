@@ -7,7 +7,7 @@
 //   - Siempre hay 3 misiones a la vista («envía una foto a X») y cualquiera se puede completar; la que se completa se
 //     sustituye por otra, sin fin (ajuste del responsable, 2026-12-06). Salen de sus
 //     subtemáticas (usuario_etiquetas) o temáticas (usuarios.intereses) cuando hay campañas de ellas; si no, de cualquiera.
-//     Nunca más de 2 misiones de una misma campaña en un reto, además de las cuotas de cada campaña. «Cambiar» da otra.
+//     Hasta dos misiones por campaña, respetando las cuotas de participación.
 //   - Un aporte enviado con el reloj corriendo cumple la misión por hacer de su campaña y su tipo. Al completar 3, la
 //     persona elige potenciador o protector (recompensa = 'por_elegir' hasta que elige; inventario.ts).
 //   - Al acabarse el tiempo: 'terminado' si completó al menos una, 'vencido' si ninguna. El podio (reto-podio.ts) cuenta las
@@ -19,7 +19,7 @@ import { pool } from "@/lib/db";
 import { hoyEnTepic, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { idsDeCampanasConBaneo } from "@/lib/campanas/baneos";
 import { opcionesDeRecompensaDelReto } from "./inventario";
-import { evaluarTrasConfirmar, marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
+import { conteoDelReto, evaluarTrasConfirmar, marcarPodioVisto, reevaluarConfirmacion, ventanaDelPodio } from "./reto-podio";
 import {
   MISIONES_PARA_RECOMPENSA,
   MISIONES_POR_CAMPANA,
@@ -32,6 +32,7 @@ import {
   type RetoVisto,
   type TipoDePaso,
 } from "./reto-tipos";
+import CATALOGO from "@/lib/datos/misiones.json";
 import CONFIGURACION from "@/lib/datos/reto-del-dia.json";
 
 type Consulta = Pick<PoolClient, "query">;
@@ -40,6 +41,8 @@ const MINUTOS = Number(CONFIGURACION.minutos);
 const VISIBLES = Number(CONFIGURACION.visibles);
 
 type Candidato = {
+  tematica: string;
+  cupo: number;
   campanaId: string;
   campana: string;
   tipo: TipoDePaso;
@@ -47,6 +50,13 @@ type Candidato = {
   afinidad: number;
 };
 type PasoGuardado = {
+  tematica?: string;
+  titulo?: string;
+  objetivo?: number;
+  aporteIds?: string[];
+  exp?: number;
+  clave?: string;
+  minCaracteres?: number;
   campanaId: string;
   campana: string;
   tipo: TipoDePaso;
@@ -57,8 +67,11 @@ type PasoGuardado = {
 /** Campañas activas con un tipo de dato que aún admite aportes de esta persona, con su afinidad. */
 async function candidatos(client: Consulta, usuarioId: number): Promise<Candidato[]> {
   const baneadas = [...(await idsDeCampanasConBaneo(usuarioId))];
-  const { rows } = await client.query<{ id: string; name: string; tipo: TipoDePaso; afinidad: number }>(
-    `SELECT c.id::text AS id, c.name, t.tipo,
+  const { rows } = await client.query<{ id: string; name: string; tipo: TipoDePaso; tematica: string; cupo: number; afinidad: number }>(
+    `SELECT c.id::text AS id, c.name, t.tipo, c.tematica,
+            LEAST(c.quota_per_user - (SELECT COUNT(*) FROM aportes a WHERE a.campaign_id=c.id AND a.user_id=$1),
+                  t.limite - t.enviados,
+                  t.cuota_por_persona - (SELECT COUNT(*) FROM aportes a WHERE a.campaign_id=c.id AND a.user_id=$1 AND a.file_type=t.tipo)) AS cupo,
             CASE
               WHEN EXISTS (SELECT 1 FROM campana_etiquetas ce JOIN usuario_etiquetas ue ON ue.etiqueta_id = ce.etiqueta_id
                             WHERE ce.campana_id = c.id AND ue.usuario_id = $1) THEN 2
@@ -78,7 +91,7 @@ async function candidatos(client: Consulta, usuarioId: number): Promise<Candidat
       ORDER BY c.id, t.orden`,
     [usuarioId, baneadas],
   );
-  return rows.map((r) => ({ campanaId: r.id, campana: r.name, tipo: r.tipo, afinidad: Number(r.afinidad) }));
+  return rows.map((r) => ({ campanaId: r.id, campana: r.name, tipo: r.tipo, tematica: r.tematica, cupo: Number(r.cupo), afinidad: Number(r.afinidad) }));
 }
 
 /** Generador con semilla (mulberry32): la misma persona, el mismo día y el mismo turno dan la misma misión. */
@@ -112,6 +125,7 @@ function siguienteMision(disponibles: Candidato[], pasos: PasoGuardado[], rnd: (
   const validas = disponibles.filter(
     (c) =>
       (porCampana.get(c.campanaId) ?? 0) < MISIONES_POR_CAMPANA &&
+      !pasos.some((p) => !p.cumplidoEn && p.campanaId === c.campanaId && p.tipo === c.tipo) &&
       !(evitar && evitar.campanaId === c.campanaId && evitar.tipo === c.tipo),
   );
   if (validas.length === 0) return null;
@@ -132,14 +146,20 @@ function rellenar(disponibles: Candidato[], pasos: PasoGuardado[], semilla: stri
   while (salida.filter((p) => !p.cumplidoEn).length < VISIBLES) {
     const c = siguienteMision(disponibles, salida, azar(`${semilla}:${salida.length}:${turno++}`), evitar);
     if (!c) break;
-    salida.push({ campanaId: c.campanaId, campana: c.campana, tipo: c.tipo, cumplidoEn: null });
+    const plantillas = CATALOGO.misiones.filter((m) => m.activa && m.periodicidad === "diaria" &&
+      ["formato", "cantidad", "interes", "detalle"].includes(m.grupo) && m.condicion.objetivo <= c.cupo &&
+      (!m.condicion.tipos || m.condicion.tipos.includes(c.tipo)) && (!m.condicion.soloDeInteres || c.afinidad > 0));
+    const elegir = azar(`${semilla}:plantilla:${salida.length}:${turno}`);
+    const m = plantillas[Math.floor(elegir() * plantillas.length)];
+    salida.push({ campanaId: c.campanaId, campana: c.campana, tipo: c.tipo, tematica: c.tematica,
+      titulo: m?.nombre, clave: m?.clave, minCaracteres: m?.condicion.minCaracteres, objetivo: m?.condicion.objetivo ?? 1, exp: m?.recompensa?.cantidad ?? 0, cumplidoEn: null });
   }
   return salida;
 }
 
 /** Las misiones por hacer que ya no le sirven (cuota llena, campaña cerrada) se quitan; luego se rellena. */
 function depurar(disponibles: Candidato[], pasos: PasoGuardado[], semilla: string): PasoGuardado[] {
-  const sirve = (p: PasoGuardado) => disponibles.some((c) => c.campanaId === p.campanaId && c.tipo === p.tipo);
+  const sirve = (p: PasoGuardado) => disponibles.some((c) => c.campanaId === p.campanaId && c.tipo === p.tipo && c.cupo >= (p.objetivo ?? 1) - (p.aporteIds?.length ?? 0));
   return rellenar(disponibles, pasos.filter((p) => p.cumplidoEn || sirve(p)), semilla);
 }
 
@@ -195,6 +215,7 @@ const aPasos = (pasos: PasoGuardado[]): PasoDelReto[] =>
     campanaId: p.campanaId,
     campana: p.campana,
     tipo: p.tipo,
+    titulo: p.titulo, tematica: p.tematica, objetivo: p.objetivo ?? 1, avance: p.aporteIds?.length ?? Number(!!p.cumplidoEn),
     cumplidoEn: p.cumplidoEn,
   }));
 const contarCumplidos = (pasos: PasoGuardado[]) => pasos.filter((p) => p.cumplidoEn).length;
@@ -231,9 +252,9 @@ export async function retoDeHoy(usuarioId: number): Promise<RetoDeHoy> {
       if (participacion.estado === "en_curso") {
         const depurados = depurar(await candidatos(pool, usuarioId), pasos, `reto:${fecha}:${usuarioId}`);
         if (JSON.stringify(depurados) !== JSON.stringify(pasos)) {
-          await pool.query(`UPDATE reto_participaciones SET pasos = $2::jsonb WHERE id = $1 AND estado = 'en_curso'`, [
+          await pool.query(`UPDATE reto_participaciones SET pasos = $2::jsonb WHERE id = $1 AND estado = 'en_curso' AND pasos = $3::jsonb`, [
             participacion.id,
-            JSON.stringify(depurados),
+            JSON.stringify(depurados), JSON.stringify(pasos),
           ]);
           pasos = depurados;
         }
@@ -241,6 +262,7 @@ export async function retoDeHoy(usuarioId: number): Promise<RetoDeHoy> {
       return {
         fecha,
         estado: participacion.estado,
+        ...(await conteoDelReto(pool, participacion.id)),
         minutos: MINUTOS,
         pasos: participacion.estado === "en_curso" ? aPasos(pasos) : aPasos(pasos.filter((p) => p.cumplidoEn)),
         cumplidos: contarCumplidos(pasos),
@@ -345,7 +367,7 @@ export async function dejarElRetoParaDespues(usuarioId: number): Promise<void> {
  */
 export async function avanzarReto(
   usuarioId: number,
-  aporte: { id: string | number; campanaId: string | number; tipo: string } | "forzar",
+  aporte: { id: string | number; campanaId: string | number; tipo: string; descripcion?: string } | "forzar",
 ): Promise<AvanceDelReto | null> {
   const client = await pool.connect();
   try {
@@ -365,14 +387,23 @@ export async function avanzarReto(
     const indice =
       aporte === "forzar"
         ? fila.pasos.findIndex((p) => !p.cumplidoEn)
-        : fila.pasos.findIndex((p) => !p.cumplidoEn && p.campanaId === String(aporte.campanaId) && p.tipo === aporte.tipo);
-    if (indice < 0) {
+        : fila.pasos.findIndex((p) => !p.cumplidoEn && p.campanaId === String(aporte.campanaId) && p.tipo === aporte.tipo && Array.from(aporte.descripcion ?? "").length >= (p.minCaracteres ?? 0));
+    if (indice < 0 || (aporte !== "forzar" && fila.pasos.some((p) => p.aporteId === String(aporte.id) || p.aporteIds?.includes(String(aporte.id))))) {
       await client.query("ROLLBACK");
       return null;
     }
-    const marcados = fila.pasos.map((p, i) =>
-      i === indice ? { ...p, cumplidoEn: new Date().toISOString(), aporteId: aporte === "forzar" ? null : String(aporte.id) } : p,
-    );
+    const paso = fila.pasos[indice];
+    const ids = aporte === "forzar" ? [] : [...(paso.aporteIds ?? []), String(aporte.id)];
+    const completo = aporte === "forzar" || ids.length >= (paso.objetivo ?? 1);
+    const marcados = [...fila.pasos];
+    marcados[indice] = { ...paso, aporteIds: ids, cumplidoEn: completo ? new Date().toISOString() : null };
+    if (completo && paso.titulo) {
+      await client.query(`INSERT INTO exp_movimientos (usuario_id,tipo,exp,motivo,clave_idempotencia)
+        VALUES ($1,'mision',$2,$3,$4)`, [usuarioId, paso.exp ?? 0, `Misión: ${paso.titulo}`,
+        `reto:${fila.id}:${contarCumplidos(marcados)}`]);
+      await client.query(`UPDATE usuario_progreso SET misiones_completadas = misiones_completadas + 1,
+        exp_total = exp_total + $2, actualizado_en = NOW() WHERE usuario_id = $1`, [usuarioId, paso.exp ?? 0]);
+    }
     const pasos = depurar(await candidatos(client, usuarioId), marcados, `reto:${fila.fecha}:${usuarioId}`);
     const cumplidos = contarCumplidos(pasos);
     const llegoALaRecompensa = cumplidos >= MISIONES_PARA_RECOMPENSA && fila.recompensa === null;
@@ -383,8 +414,8 @@ export async function avanzarReto(
     // Si quien revisa ya había aceptado los aportes, el reto puede quedar confirmado (3 aceptadas).
     const confirmacion = await reevaluarConfirmacion(client, fila.id);
     await client.query("COMMIT");
-    if (confirmacion === "confirmado") await evaluarTrasConfirmar(usuarioId);
-    return { cumplidos, total: cumplidos, terminado: llegoALaRecompensa };
+    if (confirmacion === "confirmado" || (completo && paso.titulo)) await evaluarTrasConfirmar(usuarioId);
+    return completo ? { cumplidos, total: cumplidos, terminado: llegoALaRecompensa } : null;
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     console.error(`Error avanzando el reto del día del usuario ${usuarioId}`, error);

@@ -38,7 +38,25 @@ type Consulta = Pick<import("pg").PoolClient, "query">;
 const sqlCierre = (alias: string) =>
   `(((${alias}.fecha + 1) + make_interval(hours => ${HORA_DE_CIERRE})) AT TIME ZONE '${ZONA_DE_CAMPANAS}')`;
 
-type PasoConAporte = { aporteId?: string | null };
+// Una fila por misión. Las participaciones anteriores guardaban un único aporteId.
+const revisionPorMision = `CROSS JOIN LATERAL (
+  SELECT CASE WHEN bool_or(a.status = 'rechazado') THEN 'rechazado'
+              WHEN count(*) = count(a.id) FILTER (WHERE a.status = 'aceptado') AND count(*) > 0 THEN 'aceptado'
+              ELSE 'pendiente' END AS status,
+         max(a.reviewed_at) AS reviewed_at, avg(a.calificacion) AS calificacion, count(*) AS cantidad
+    FROM jsonb_array_elements_text(COALESCE(e->'aporteIds',
+           CASE WHEN e->>'aporteId' IS NULL THEN '[]'::jsonb ELSE jsonb_build_array(e->>'aporteId') END)) id_aporte(valor)
+    LEFT JOIN aportes a ON a.id = id_aporte.valor::int
+) revision`;
+
+export async function conteoDelReto(client: Consulta, participacionId: number) {
+  const { rows } = await client.query<{ confirmadas: number; pendientes: number }>(
+    `SELECT count(*) FILTER (WHERE revision.status='aceptado')::int AS confirmadas,
+            count(*) FILTER (WHERE revision.status='pendiente')::int AS pendientes
+       FROM reto_participaciones p CROSS JOIN LATERAL jsonb_array_elements(p.pasos) e
+       ${revisionPorMision} WHERE p.id=$1 AND e->>'cumplidoEn' IS NOT NULL AND revision.cantidad > 0`, [participacionId]);
+  return rows[0];
+}
 
 /**
  * Con 3 misiones de aporte aceptado el reto queda confirmado: `confirmado_en` = la hora en que se aceptó el tercero (o la
@@ -48,20 +66,13 @@ export async function reevaluarConfirmacion(
   client: Consulta,
   participacionId: number,
 ): Promise<"confirmado" | null> {
-  const { rows } = await client.query<{ pasos: (PasoConAporte & { cumplidoEn?: string | null })[] }>(
-    `SELECT pasos FROM reto_participaciones
-      WHERE id = $1 AND estado IN ('en_curso', 'terminado') AND confirmado_en IS NULL FOR UPDATE`,
-    [participacionId],
-  );
-  const fila = rows[0];
-  if (!fila) return null;
-  const ids = fila.pasos.filter((p) => p.cumplidoEn && p.aporteId).map((p) => Number(p.aporteId));
-  if (ids.length < MISIONES_PARA_RECOMPENSA) return null;
+  const bloqueo = await client.query(`SELECT id FROM reto_participaciones WHERE id=$1
+    AND estado IN ('en_curso','terminado') AND confirmado_en IS NULL FOR UPDATE`, [participacionId]);
+  if (!bloqueo.rowCount) return null;
   const tercero = await client.query<{ hora: string }>(
-    `SELECT reviewed_at AS hora FROM aportes WHERE id = ANY($1::int[]) AND status = 'aceptado'
-      ORDER BY reviewed_at OFFSET $2 LIMIT 1`,
-    [ids, MISIONES_PARA_RECOMPENSA - 1],
-  );
+    `SELECT revision.reviewed_at AS hora FROM reto_participaciones p CROSS JOIN LATERAL jsonb_array_elements(p.pasos) e
+     ${revisionPorMision} WHERE p.id=$1 AND e->>'cumplidoEn' IS NOT NULL AND revision.status='aceptado'
+     ORDER BY revision.reviewed_at OFFSET $2 LIMIT 1`, [participacionId, MISIONES_PARA_RECOMPENSA - 1]);
   if (!tercero.rows[0]) return null;
   await client.query(`UPDATE reto_participaciones SET confirmado_en = COALESCE($2::timestamptz, NOW()) WHERE id = $1`, [
     participacionId,
@@ -91,7 +102,8 @@ export async function revisarRetoDelAporte(
       `SELECT p.id, EXISTS (SELECT 1 FROM aportes a WHERE a.id = $2::int AND a.status = 'rechazado') AS rechazado
          FROM reto_participaciones p
         WHERE p.usuario_id = $1 AND p.estado IN ('en_curso', 'terminado')
-          AND p.pasos @> jsonb_build_array(jsonb_build_object('aporteId', $2::text))`,
+          AND (p.pasos @> jsonb_build_array(jsonb_build_object('aporteId', $2::text)) OR
+               p.pasos @> jsonb_build_array(jsonb_build_object('aporteIds', jsonb_build_array($2::text))))`,
       [usuarioId, String(aporteId)],
     );
     const resultados: Array<"confirmado" | null> = [];
@@ -132,14 +144,14 @@ async function cerrarPodio(fecha: string): Promise<void> {
        SELECT $1::date, x.usuario_id,
               ROW_NUMBER() OVER (ORDER BY x.misiones DESC, x.estrellas DESC NULLS LAST, x.llegada, x.usuario_id),
               0, x.misiones, x.estrellas
-         FROM (SELECT p.usuario_id, COUNT(*)::int AS misiones, ROUND(AVG(a.calificacion), 2) AS estrellas,
+         FROM (SELECT p.usuario_id, COUNT(*)::int AS misiones, ROUND(AVG(revision.calificacion), 2) AS estrellas,
                       MAX((e->>'cumplidoEn')::timestamptz) AS llegada
                  FROM reto_participaciones p
                  JOIN reto_dia d ON d.fecha = p.fecha
                  CROSS JOIN LATERAL jsonb_array_elements(p.pasos) e
-                 JOIN aportes a ON a.id = NULLIF(e->>'aporteId', '')::int
+                 ${revisionPorMision}
                 WHERE p.fecha = $1 AND p.estado IN ('en_curso', 'terminado') AND e->>'cumplidoEn' IS NOT NULL
-                  AND a.status = 'aceptado' AND a.reviewed_at < ${sqlCierre("d")}
+                  AND revision.status = 'aceptado' AND revision.reviewed_at < ${sqlCierre("d")}
                 GROUP BY p.usuario_id) x`,
       [fecha],
     );
@@ -313,16 +325,16 @@ export async function lineaDelPodio(
       dias: number;
     }>(
       `SELECT p.fecha::text AS fecha,
-              COUNT(a.id) FILTER (WHERE a.status = 'aceptado')::int AS aceptadas,
-              COUNT(a.id) FILTER (WHERE a.status = 'pendiente')::int AS pendientes,
+              COUNT(*) FILTER (WHERE revision.status = 'aceptado')::int AS aceptadas,
+              COUNT(*) FILTER (WHERE revision.status = 'pendiente')::int AS pendientes,
               EXISTS (SELECT 1 FROM reto_podio_cierres c WHERE c.fecha = p.fecha) AS cerrado,
               EXISTS (SELECT 1 FROM reto_podio rp WHERE rp.fecha = p.fecha AND rp.usuario_id = p.usuario_id) AS en_podio,
               ($2::date - p.fecha)::int AS dias
          FROM reto_participaciones p
          CROSS JOIN LATERAL jsonb_array_elements(p.pasos) e
-         LEFT JOIN aportes a ON a.id = NULLIF(e->>'aporteId', '')::int
+         ${revisionPorMision}
         WHERE p.usuario_id = $1 AND p.estado IN ('en_curso', 'terminado') AND p.fecha >= $2::date - 1
-          AND e->>'cumplidoEn' IS NOT NULL AND NULLIF(e->>'aporteId', '') IS NOT NULL
+          AND e->>'cumplidoEn' IS NOT NULL AND revision.cantidad > 0
         GROUP BY p.fecha, p.usuario_id
         ORDER BY p.fecha DESC LIMIT 1`,
       [usuarioId, hoy],

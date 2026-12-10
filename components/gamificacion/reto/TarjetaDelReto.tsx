@@ -62,6 +62,12 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
         )}
       </div>
 
+      <p className="text-[13px] text-system-700">{T.campanasSegunTusTematicas}</p>
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-brand-50 px-3 py-2 text-sm font-semibold text-brand-800">
+        <span>Retos confirmados hoy: {reto.confirmadas ?? 0}</span>
+        <Link href="/progreso/leaderboard?categoria=reto" className="underline">Ver podio</Link>
+      </div>
+      {!!reto.pendientes && <p className="text-xs text-system-600">En revisión: {reto.pendientes}. Cada misión confirmada suma un reto al podio.</p>}
       {reto.estado === "disponible" && (
         <>
           <div>
@@ -73,7 +79,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
             type="button"
             onClick={() => void (enviando || empezar())}
             disabled={enviando}
-            className="self-end rounded-pill bg-success-700 px-5 py-2.5 text-[14px] font-bold text-white hover:bg-success-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            className="self-end rounded-pill bg-brand-700 px-5 py-2.5 text-[14px] font-bold text-white hover:bg-brand-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
           >
             {T.tarjeta.empezar}
           </button>
@@ -86,6 +92,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
             {reto.cumplidos} <span className="text-[14px] font-semibold text-system-600">{T.misiones(reto.cumplidos)}</span>
           </p>
           <PuntosDeRecompensa cumplidos={reto.cumplidos} />
+          {reto.pasos.every((p) => p.cumplidoEn) && <p className="text-sm text-system-600">Por ahora no hay más misiones disponibles.</p>}
           <MisionesDelReto pasos={reto.pasos} alCambiar={() => void recargar()} />
         </>
       )}

@@ -29,6 +29,10 @@ export type RecompensaDelReto =
 
 /** Una misión del reto: cumplida (con su hora) o por hacer. Las por hacer van al final (3 a la vista). */
 export type PasoDelReto = {
+  titulo?: string;
+  tematica?: string;
+  objetivo?: number;
+  avance?: number;
   campanaId: string;
   campana: string;
   tipo: TipoDePaso;
@@ -51,6 +55,8 @@ export type RetoDeHoy = {
   fecha: string;
   estado: EstadoDelReto;
   minutos: number;
+  confirmadas?: number;
+  pendientes?: number;
   /** Misiones: las cumplidas y, en curso, las 3 por hacer (al final). */
   pasos: PasoDelReto[];
   cumplidos: number;
