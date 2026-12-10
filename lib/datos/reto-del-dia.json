@@ -4,5 +4,6 @@
   "recompensaCada": 3,
   "porCampana": 2,
   "visibles": 3,
+  "deRango": { "porDia": 3, "plantillas": ["d_tres_aportes", "d_dos_aportes", "d_detalle_largo", "d_detalle_corto"] },
   "podio": { "cierreHora": 12 }
 }

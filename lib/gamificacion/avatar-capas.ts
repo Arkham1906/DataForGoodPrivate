@@ -42,7 +42,8 @@ export async function leerManifiesto(): Promise<{ manifiesto: Manifiesto; huella
       cache = {
         mtime: mtimeMs,
         manifiesto: JSON.parse(texto) as Manifiesto,
-        huella: createHash("sha1").update(texto).digest("hex").slice(0, 12),
+        // La fecha del archivo entra en la huella: un re-render con las mismas claves cambia la URL y el navegador no reusa imágenes viejas (2026-12-10).
+        huella: createHash("sha1").update(`${texto}|${mtimeMs}`).digest("hex").slice(0, 12),
       };
     }
     return { manifiesto: cache.manifiesto, huella: cache.huella };

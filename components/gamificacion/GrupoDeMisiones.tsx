@@ -9,22 +9,18 @@
 // 2026-12-04: sin misiones difíciles (se retiran) y con la misión sorpresa como 4.ª tarjeta semanal.
 
 import type { ReactNode } from "react";
-import ProgressBar from "@/components/ui/ProgressBar";
 import Link from "next/link";
 import Tag from "@/components/ui/Tag";
 import type { GrupoDeMisiones as DatosDelGrupo, MisionVigente } from "@/lib/gamificacion/misiones";
 import type { MedidaDeMision } from "@/lib/gamificacion/misiones-reglas";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import { Icono, TRAZOS } from "./celebraciones/piezas";
+import BarraDeAvance from "./BarraDeAvance";
 import IconoDeMision from "./IconoDeMision";
 import { GlifoDeObjeto } from "./ObjetoDeInventario";
-import { colorDeAvance, fondoDeAvance } from "@/lib/gamificacion/color-de-avance";
 
 const T = TEXTOS.misiones;
 const I = TEXTOS.inventario;
-
-/** Hasta cuántos pasos se dibujan como tramos; con más, una barra continua (igual que MisionesDeHoy). */
-const MAXIMO_DE_TRAMOS = 5;
 
 // Iconos de prueba de la tabla 4.5 (Lucide, como en el diseño).
 const DOCUMENTO = "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8l6 6v12a2 2 0 0 1-2 2zM14 2v6h6M16 13H8M16 17H8";
@@ -85,29 +81,6 @@ function recompensaCompletada(mision: MisionVigente): { tipo: "exp" | "potenciad
     return { tipo: otro, texto: I.tarjeta.cambiada(I.nombre(otro)), clase: recibida };
   }
   return { tipo, texto: T.recibiste(mision.recompensa), clase: recibida };
-}
-
-/** Tramos (hasta 5 pasos) o barra continua, en la paleta «azul a verde» según el avance (2026-11-23). */
-function BarraDeAvance({ progreso, objetivo, completada }: { progreso: number; objetivo: number; completada: boolean }) {
-  const fraccion = completada ? 1 : progreso / Math.max(1, objetivo);
-  const color = colorDeAvance(fraccion);
-  return (
-    <div aria-hidden="true" className="min-w-0 flex-1">
-      {objetivo <= MAXIMO_DE_TRAMOS ? (
-        <div className="flex gap-1">
-          {Array.from({ length: objetivo }, (_, i) => (
-            <span
-              key={i}
-              className={`h-2 flex-1 rounded-pill ${i >= progreso && !completada ? "bg-system-200" : ""}`}
-              style={i < progreso || completada ? { background: color } : undefined}
-            />
-          ))}
-        </div>
-      ) : (
-        <ProgressBar pct={completada ? 100 : (progreso / objetivo) * 100} color={fondoDeAvance(fraccion)} />
-      )}
-    </div>
-  );
 }
 
 function Mision({ mision }: { mision: MisionVigente }) {
@@ -195,7 +168,10 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
       ) : (
         <>
           <h3 className="mt-1.5 text-[15px] font-extrabold text-system-900">{mision.nombre}</h3>
-          <p className="mt-1 text-[13.5px] italic text-system-800">«{datos.pista}»</p>
+          <p className="mt-1.5 text-[13.5px] text-system-800">
+            <span className="block text-[12.5px] font-semibold text-warning-900">{S.pistaDelObjeto}</span>
+            <span className="italic">«{datos.pista}»</span>
+          </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
             <span className="text-[12.5px] font-semibold text-warning-900">{S.lugar[datos.ranura]}</span>
             <div className="flex min-w-[120px] flex-1 items-center gap-2.5">

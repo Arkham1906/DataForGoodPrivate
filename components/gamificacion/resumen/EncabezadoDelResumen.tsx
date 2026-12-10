@@ -30,7 +30,7 @@ import {
   indiceDeFraseDelDia,
   type RequisitoDelAporte,
 } from "@/lib/gamificacion/uno-mas";
-import AyudaEmergente from "@/components/ui/AyudaEmergente";
+import VentanaDeAyuda from "@/components/ui/VentanaDeAyuda";
 import { TRAZO_DE_LLAMA } from "../ObjetoDeInventario";
 import AnilloDeFicha from "./AnilloDeFicha";
 import { misionesPorCercania } from "./misionesPorCercania";
@@ -219,16 +219,13 @@ export default function EncabezadoDelResumen({
             <>
               <span className="min-w-0 truncate">{T.campana(campana.nombre, campana.aportaronHoy)}</span>
               {razones.length > 0 && (
-                <AyudaEmergente etiqueta={T.porQue.etiqueta} tono="claro">
-                  <span className="block font-bold">{T.porQue.etiqueta}</span>
-                  <span className="mt-1 block space-y-1">
+                <VentanaDeAyuda titulo={T.porQue.etiqueta} soloIcono tono="claro">
+                  <ul className="list-disc space-y-1.5 pl-5">
                     {razones.map((r) => (
-                      <span key={r} className="block">
-                        {r}
-                      </span>
+                      <li key={r}>{r}</li>
                     ))}
-                  </span>
-                </AyudaEmergente>
+                  </ul>
+                </VentanaDeAyuda>
               )}
             </>
           ) : (

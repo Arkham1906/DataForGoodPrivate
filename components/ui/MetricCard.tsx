@@ -10,7 +10,7 @@ interface MetricCardProps {
   links?: { label: string; href: string }[];
   /** Línea chica bajo el número (2026-11-13, dashboard de /revisiones), p. ej. "12 en los últimos 7 días". */
   detalle?: string;
-  /** Ícono de información junto a la etiqueta (p. ej. AyudaEmergente). */
+  /** Ícono de información junto a la etiqueta (p. ej. un ui/VentanaDeAyuda con `soloIcono`). */
   ayuda?: ReactNode;
 }
 

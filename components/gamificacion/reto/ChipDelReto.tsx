@@ -7,7 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import MisionesDelReto from "./MisionesDelReto";
-import { useReto } from "./useReto";
+import { EVENTO_TARJETA_VISIBLE, useReto } from "./useReto";
 
 const T = TEXTOS.reto;
 
@@ -15,6 +15,13 @@ export default function ChipDelReto() {
   const { reto, segundos } = useReto();
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
+  const [conTarjeta, setConTarjeta] = useState(false);
+
+  useEffect(() => {
+    const cambiar = (e: Event) => setConTarjeta((e as CustomEvent<boolean>).detail);
+    window.addEventListener(EVENTO_TARJETA_VISIBLE, cambiar);
+    return () => window.removeEventListener(EVENTO_TARJETA_VISIBLE, cambiar);
+  }, []);
 
   useEffect(() => {
     if (!abierto) return;
@@ -31,7 +38,7 @@ export default function ChipDelReto() {
     };
   }, [abierto]);
 
-  if (!reto || reto.estado !== "en_curso" || segundos === null) return null;
+  if (!reto || reto.estado !== "en_curso" || segundos === null || conTarjeta) return null;
   const reloj = T.reloj(segundos);
   const apurado = segundos <= 5 * 60;
 
@@ -44,7 +51,7 @@ export default function ChipDelReto() {
       {abierto && (
         <section
           aria-label={T.chip.panelTitulo}
-          className="w-full rounded-2xl border border-system-200 bg-white p-4 shadow-xl"
+          className="max-h-[min(70vh,32rem)] w-full overflow-y-auto rounded-2xl border border-system-200 bg-white p-4 shadow-xl"
         >
           <p className="mb-3 text-[14px] font-extrabold text-system-900">
             {T.chip.panelTitulo}

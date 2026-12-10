@@ -252,6 +252,7 @@ export default function CelebracionDelReto({
       <div className="flex flex-col gap-3.5 px-6 pb-6 pt-5">
         {datos.momento === "ventana" && (
           <>
+            <p className="text-[14px] text-system-700">{T.campanasSegunTusTematicas}</p>
             {datos.hasta && <p className="text-[14px] text-system-700">{T.hasta(datos.hasta)}</p>}
             <PuntosDeRecompensa cumplidos={0} />
           </>

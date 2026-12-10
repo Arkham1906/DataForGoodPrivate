@@ -4,6 +4,8 @@
 // Server Component. Acceso: sesión de usuario. Datos: obtenerMisiones() (lib/gamificacion/misiones.ts) y
 // obtenerResumenDeProgreso(). Solo muestra: el avance se calcula al enviar, aceptar o guardar.
 
+import TarjetaDelReto from "@/components/gamificacion/reto/TarjetaDelReto";
+import { retoDeHoy } from "@/lib/gamificacion/reto-del-dia";
 import GuiaDePrimeraSemana from "@/components/gamificacion/bienvenida/GuiaDePrimeraSemana";
 import { obtenerGuia } from "@/lib/gamificacion/guia-primera-semana";
 import type { Metadata } from "next";
@@ -24,7 +26,7 @@ const T = TEXTOS.misiones;
 
 export default async function MisionesPage() {
   const usuario = await exigirUsuario();
-  const [datos, progreso] = await Promise.all([obtenerMisiones(usuario.id), obtenerResumenDeProgreso(usuario.id)]);
+  const [datos, progreso, reto] = await Promise.all([obtenerMisiones(usuario.id), obtenerResumenDeProgreso(usuario.id), retoDeHoy(usuario.id)]);
 
   if (!datos) {
     return (
@@ -75,8 +77,9 @@ export default async function MisionesPage() {
           />
         ))}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <GrupoDeMisiones id="misiones-diarias" titulo={T.diarias} grupo={datos.diarias} ayuda={<Ayuda concepto="cambioDeMisiones" />} />
+      <div className="grid items-start gap-5 lg:grid-cols-2">
+        {reto.estado === "sin_reto" ? <Card><h2 className="text-xl font-extrabold">Reto del día</h2>
+          <p className="text-sm text-system-600">Por ahora no hay campañas disponibles para ti.</p></Card> : <TarjetaDelReto inicial={reto} />}
         <GrupoDeMisiones
           id="misiones-semanales"
           titulo={T.semanales}
@@ -85,6 +88,9 @@ export default async function MisionesPage() {
         />
       </div>
 
+      {datos.diarias.misiones.some((m) => !m.completada) && (
+        <GrupoDeMisiones id="misiones-en-transicion" titulo="Misiones asignadas anteriormente" grupo={datos.diarias} />
+      )}
       <HistorialDeMisiones historial={datos.historial} />
 
     </div>

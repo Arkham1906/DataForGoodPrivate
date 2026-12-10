@@ -204,6 +204,8 @@ export async function POST(request: Request) {
     const conTexto = archivoDelTexto(archivoSubido, { texto: String(formData.get("texto") ?? ""), titulo: description, tipos });
     if (!conTexto.ok) return NextResponse.json({ error: conTexto.error }, { status: 400 });
     const file = conTexto.archivo;
+    // Solo texto: el largo de lo escrito, para las misiones que piden una descripción larga.
+    const caracteresDelTexto = file instanceof File && file !== archivoSubido ? Array.from(await file.text()).length : null;
     const errorArchivo = errorDeArchivo(file, tipos, formatosDeDocumento);
     if (errorArchivo) {
       return NextResponse.json({ error: errorArchivo }, { status: 400 });
@@ -290,9 +292,9 @@ export async function POST(request: Request) {
         const { rows } = await client.query(
           `INSERT INTO aportes (
             campaign_id, user_id, participant_name, participant_email, description,
-            file_type, archivo_id, enlace_id, consentimiento_en
+            file_type, archivo_id, enlace_id, consentimiento_en, caracteres_texto
           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-            (SELECT aceptada_en FROM campana_inscripciones WHERE campana_id = $1 AND usuario_id = $2))
+            (SELECT aceptada_en FROM campana_inscripciones WHERE campana_id = $1 AND usuario_id = $2), $9)
           RETURNING *, ${columnasDeArchivo()}`,
           [
             campaignId,
@@ -303,6 +305,7 @@ export async function POST(request: Request) {
             tipo,
             archivoId,
             enlaceId,
+            caracteresDelTexto,
           ]
         );
         // Lo que marcó en los checklists (tabla aporte_respuestas, 2026-10-30).
@@ -323,7 +326,7 @@ export async function POST(request: Request) {
     const racha = await actualizarRacha(user.id);
     await actualizarMisiones(user.id, [], { presente: true });
     // Reto del día (2026-12-04): el aporte cumple el paso que le toque si la persona lo tiene en curso.
-    const reto = await avanzarReto(Number(user.id), { id: insertado.fila.id, campanaId: campaignId, tipo });
+    const reto = await avanzarReto(Number(user.id), { id: insertado.fila.id, campanaId: campaignId, tipo, caracteres: Math.max(Array.from(description).length, caracteresDelTexto ?? 0) });
     // Resumen del envío para «Aporte enviado» (RF-GAM-105, 2026-12-06); null si algo falla.
     const resumen = await armarResumenDelEnvio({
       usuarioId: Number(user.id),

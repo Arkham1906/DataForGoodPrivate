@@ -13,6 +13,9 @@ import { EVENTO_RETO, type RetoDeHoy } from "@/lib/gamificacion/reto-tipos";
 
 export const RUTA_DEL_RETO = `${BASE_PATH}/api/progreso/reto`;
 
+/** La tarjeta del reto avisa si está a la vista, para que el chip flotante no la tape. */
+export const EVENTO_TARJETA_VISIBLE = "reto:tarjeta-visible";
+
 export function useReto(inicial: RetoDeHoy | null = null) {
   // `recibidoEn`: cuándo llegó la respuesta, para descontar desde ahí los segundos que van pasando.
   const [{ reto, recibidoEn }, setRespuesta] = useState<{

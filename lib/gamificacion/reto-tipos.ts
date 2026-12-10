@@ -12,6 +12,8 @@ export const HORA_DE_CIERRE = Number(CONFIGURACION.podio.cierreHora);
 export const HORAS_DEL_RETO = Number(CONFIGURACION.horas);
 /** Misiones para ganar la recompensa (v2). */
 export const MISIONES_PARA_RECOMPENSA = Number(CONFIGURACION.recompensaCada);
+/** Misiones del día que dan EXP y cuentan para el rango; salen de las plantillas más exigentes. */
+export const MISIONES_DE_RANGO = Number(CONFIGURACION.deRango.porDia);
 /** Máximo de misiones de una misma campaña dentro de un reto (v2). */
 export const MISIONES_POR_CAMPANA = Number(CONFIGURACION.porCampana);
 
@@ -29,6 +31,13 @@ export type RecompensaDelReto =
 
 /** Una misión del reto: cumplida (con su hora) o por hacer. Las por hacer van al final (3 a la vista). */
 export type PasoDelReto = {
+  titulo?: string;
+  tematica?: string;
+  objetivo?: number;
+  avance?: number;
+  /** Da EXP y cuenta para el rango: máximo MISIONES_DE_RANGO al día. Las demás cuentan para el podio. */
+  deRango?: boolean;
+  exp?: number;
   campanaId: string;
   campana: string;
   tipo: TipoDePaso;
@@ -51,6 +60,8 @@ export type RetoDeHoy = {
   fecha: string;
   estado: EstadoDelReto;
   minutos: number;
+  confirmadas?: number;
+  pendientes?: number;
   /** Misiones: las cumplidas y, en curso, las 3 por hacer (al final). */
   pasos: PasoDelReto[];
   cumplidos: number;

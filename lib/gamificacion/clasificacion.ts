@@ -121,83 +121,103 @@ export type ClasificacionPaginada = {
   total: number;
 };
 
-/**
- * La clasificación completa de una categoría, de mayor a menor, paginada. `tematica` solo cuenta en
- * la categoría "tematica". `pagina` empieza en 1. `periodo` (por defecto "siempre") no aplica a "rango".
- * `consultaUsuarioId`: quien mira, para saber qué nombres de rango puede ver (RF-GAM-92: hasta su rango siguiente);
- * sin él (visitante de la landing), ninguno. `enfoque` (clave) filtra «rango» a quienes tienen ese enfoque.
- */
-export async function obtenerClasificacion(opciones: {
+type FiltrosDeClasificacion = {
   categoria: CategoriaDeClasificacion;
   tematica?: string;
   enfoque?: string;
-  pagina?: number;
-  porPagina?: number;
   periodo?: PeriodoDeClasificacion;
   consultaUsuarioId?: number | null;
-}): Promise<ClasificacionPaginada> {
+};
+
+/**
+ * La tabla de una categoría con el lugar de cada persona. De aquí salen tanto un tramo de la tabla como el lugar de
+ * alguien, así los dos usan siempre el mismo orden.
+ */
+function consultaDeClasificacion(f: FiltrosDeClasificacion): { sql: string; params: unknown[] } {
+  const periodo = sqlDelPeriodo(f.periodo ?? "siempre");
+  if (f.categoria === "rango") {
+    return {
+      sql: `SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, p.rango_actual AS valor,
+                   CASE WHEN $1::int IS NOT NULL AND p.rango_actual <=
+                     COALESCE((SELECT q.rango_actual FROM usuario_progreso q WHERE q.usuario_id = $1), 1) + 1
+                   THEN r.nombre END AS rango_nombre,
+                   e.clave AS enfoque_clave, e.nombre AS enfoque_nombre,
+                   (COUNT(*) OVER ())::int AS total,
+                   (ROW_NUMBER() OVER (ORDER BY p.rango_actual DESC, p.exp_total DESC, u.id ASC))::int AS lugar
+              FROM usuario_progreso p
+              JOIN usuarios u ON u.id = p.usuario_id
+              LEFT JOIN rangos r ON r.numero = p.rango_actual
+              LEFT JOIN enfoques e ON e.clave = u.enfoque
+             WHERE p.rango_actual > 1 AND ${SQL_PERSONA_ELEGIBLE} AND ($2::text IS NULL OR u.enfoque = $2)`,
+      params: [f.consultaUsuarioId ?? null, f.enfoque ?? null],
+    };
+  }
+  const porTematica = f.categoria === "tematica";
+  return {
+    sql: `SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, COUNT(a.id)::int AS valor,
+                 (COUNT(*) OVER ())::int AS total,
+                 (ROW_NUMBER() OVER (ORDER BY COUNT(a.id) DESC, ${SQL_EXP_PARA_DESEMPATE} DESC, u.id ASC))::int AS lugar
+            FROM aportes a
+            ${porTematica ? "JOIN campanas c ON c.id = a.campaign_id" : ""}
+            JOIN usuarios u ON u.id = a.user_id
+            LEFT JOIN usuario_progreso p ON p.usuario_id = u.id
+           WHERE a.status = 'aceptado' ${porTematica ? `AND ${SQL_TEMATICA} = $1` : ""} AND ${SQL_PERSONA_ELEGIBLE} ${periodo}
+           GROUP BY u.id`,
+    params: porTematica ? [f.tematica ?? ""] : [],
+  };
+}
+
+/**
+ * La clasificación completa de una categoría, de mayor a menor, paginada. `tematica` solo cuenta en
+ * la categoría "tematica". `pagina` empieza en 1. `periodo` (por defecto "siempre") no aplica a "rango".
+ * `desplazamiento` (cuántas personas saltar) sustituye a `pagina` para pedir un tramo cualquiera.
+ * `consultaUsuarioId`: quien mira, para saber qué nombres de rango puede ver (RF-GAM-92: hasta su rango siguiente);
+ * sin él (visitante de la landing), ninguno. `enfoque` (clave) filtra «rango» a quienes tienen ese enfoque.
+ */
+export async function obtenerClasificacion(
+  opciones: FiltrosDeClasificacion & { pagina?: number; porPagina?: number; desplazamiento?: number },
+): Promise<ClasificacionPaginada> {
   const { categoria, tematica } = opciones;
-  const periodo = sqlDelPeriodo(opciones.periodo ?? "siempre");
   const porPagina = opciones.porPagina ?? LIDERES_POR_PAGINA;
   const pagina = Math.max(1, Math.floor(opciones.pagina ?? 1));
-  const desplazamiento = (pagina - 1) * porPagina;
+  const desplazamiento = opciones.desplazamiento ?? (pagina - 1) * porPagina;
 
   try {
     if (categoria === "tematica" && !tematica) return { lideres: [], total: 0 };
 
-    const filas =
-      categoria === "rango"
-        ? await pool.query<FilaDeLider & { total: number }>(
-            `SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, p.rango_actual AS valor,
-                    CASE WHEN $3::int IS NOT NULL AND p.rango_actual <=
-                      COALESCE((SELECT q.rango_actual FROM usuario_progreso q WHERE q.usuario_id = $3), 1) + 1
-                    THEN r.nombre END AS rango_nombre,
-                    e.clave AS enfoque_clave, e.nombre AS enfoque_nombre,
-                    (COUNT(*) OVER ())::int AS total
-             FROM usuario_progreso p
-             JOIN usuarios u ON u.id = p.usuario_id
-             LEFT JOIN rangos r ON r.numero = p.rango_actual
-             LEFT JOIN enfoques e ON e.clave = u.enfoque
-             WHERE p.rango_actual > 1 AND ${SQL_PERSONA_ELEGIBLE} AND ($4::text IS NULL OR u.enfoque = $4)
-             ORDER BY p.rango_actual DESC, p.exp_total DESC, u.id ASC
-             LIMIT $1 OFFSET $2`,
-            [porPagina, desplazamiento, opciones.consultaUsuarioId ?? null, opciones.enfoque ?? null]
-          )
-        : categoria === "aportes"
-          ? await pool.query<FilaDeLider & { total: number }>(
-              `SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, COUNT(a.id)::int AS valor,
-                      (COUNT(*) OVER ())::int AS total
-               FROM aportes a
-               JOIN usuarios u ON u.id = a.user_id
-               LEFT JOIN usuario_progreso p ON p.usuario_id = u.id
-               WHERE a.status = 'aceptado' AND ${SQL_PERSONA_ELEGIBLE} ${periodo}
-               GROUP BY u.id
-               ORDER BY valor DESC, ${SQL_EXP_PARA_DESEMPATE} DESC, u.id ASC
-               LIMIT $1 OFFSET $2`,
-              [porPagina, desplazamiento]
-            )
-          : await pool.query<FilaDeLider & { total: number }>(
-              `SELECT u.id, u.nombre, u.apellidos, u.avatar, u.avatar_foto, COUNT(a.id)::int AS valor,
-                      (COUNT(*) OVER ())::int AS total
-               FROM aportes a
-               JOIN campanas c ON c.id = a.campaign_id
-               JOIN usuarios u ON u.id = a.user_id
-               LEFT JOIN usuario_progreso p ON p.usuario_id = u.id
-               WHERE a.status = 'aceptado' AND ${SQL_TEMATICA} = $3 AND ${SQL_PERSONA_ELEGIBLE} ${periodo}
-               GROUP BY u.id
-               ORDER BY valor DESC, ${SQL_EXP_PARA_DESEMPATE} DESC, u.id ASC
-               LIMIT $1 OFFSET $2`,
-              [porPagina, desplazamiento, tematica ?? ""]
-            );
+    const { sql, params } = consultaDeClasificacion(opciones);
+    const filas = await pool.query<FilaDeLider & { total: number }>(
+      `SELECT * FROM (${sql}) t ORDER BY lugar LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+      [...params, porPagina, desplazamiento],
+    );
 
     if (filas.rows.length > 0) {
       return { lideres: filas.rows.map((f) => aLider(f, categoria)), total: filas.rows[0].total };
     }
     // Página fuera de rango (o tabla vacía): el total real sirve para que la pantalla corrija la página.
-    return { lideres: [], total: await contarClasificacion(categoria, tematica, periodo, opciones.enfoque) };
+    return {
+      lideres: [],
+      total: await contarClasificacion(categoria, tematica, sqlDelPeriodo(opciones.periodo ?? "siempre"), opciones.enfoque),
+    };
   } catch (error) {
     console.error("No se pudo leer la clasificación:", error);
     return { lideres: [], total: 0 };
+  }
+}
+
+/** Lugar de una persona en la tabla elegida (RF-GAM-93), o null si no aparece en ella. */
+export async function lugarEnLaClasificacion(opciones: FiltrosDeClasificacion & { usuarioId: number }): Promise<number | null> {
+  if (opciones.categoria === "tematica" && !opciones.tematica) return null;
+  try {
+    const { sql, params } = consultaDeClasificacion({ ...opciones, consultaUsuarioId: opciones.usuarioId });
+    const { rows } = await pool.query<{ lugar: number }>(`SELECT lugar FROM (${sql}) t WHERE id = $${params.length + 1}`, [
+      ...params,
+      opciones.usuarioId,
+    ]);
+    return rows[0]?.lugar ?? null;
+  } catch (error) {
+    console.error("No se pudo leer el lugar en la clasificación:", error);
+    return null;
   }
 }
 

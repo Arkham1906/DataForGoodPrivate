@@ -90,12 +90,10 @@ export default function SeccionDeRacha({ racha, minutosParaMedianoche }: { racha
             <GlifoDeObjeto objeto="protector" className="h-4 w-4 text-brand-700" />
             <span>{T.protectores(racha.protectores)}</span>
             <span className="sr-only">de {MAXIMO_DE_PROTECTORES}</span>
-            <Ayuda concepto="protector" />
           </p>
         )}
         <p className="flex items-center gap-1">
           {T.maxima(racha.maxima)}
-          <Ayuda concepto="rachaMaxima" />
         </p>
         <CalendarioDeRacha
           racha={racha}

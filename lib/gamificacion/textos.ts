@@ -99,7 +99,7 @@ const UN_TIPO: Record<string, string> = {
 };
 
 export const TEXTOS = {
-  /** Íconos de información (AyudaEmergente): la etiqueta la lee el lector de pantalla; el texto aparece al abrirlo. */
+  /** Íconos de información (gamificacion/Ayuda): la etiqueta es el título de la ventana y el texto, su contenido. */
   ayudas: {
     exp: {
       etiqueta: "Qué es la EXP",
@@ -150,7 +150,7 @@ export const TEXTOS = {
     },
     cambioDeMisiones: {
       etiqueta: "Cuándo cambian las misiones",
-      texto: "Las diarias cambian cada día a medianoche. Las semanales, cada lunes a medianoche.",
+      texto: "Las semanales cambian cada lunes a medianoche.",
     },
     movimientos: {
       etiqueta: "Cómo se guardan tus movimientos",
@@ -168,6 +168,23 @@ export const TEXTOS = {
       texto:
         "Tu enfoque dice cómo te gusta aportar. No es tu especialidad (a qué te dedicas o qué estudias). Cambia el estilo de tu avatar, algunos mensajes y te da una medalla propia. No cambia la EXP que ganas ni las campañas en las que puedes aportar. Puedes cambiarlo una vez cada 7 días.",
     },
+  },
+
+  /** Ventana única de racha, racha máxima y protector (2026-12-10). */
+  ayudaDeRacha: {
+    titulo: "Cómo funciona tu racha",
+    ejemplo: "Ejemplo: encender la racha",
+    envias: "Envías un aporte",
+    pie: "Basta con enviarlo: la llama se enciende antes de que lo acepten.",
+    maxima: "Racha máxima",
+    protector: "Protector",
+  },
+  /** Ventana de la pestaña Medallas (2026-12-10). */
+  ayudaDeMedallas: {
+    ejemplo: (medalla: string) => `Ejemplo: ${medalla}`,
+    sinNivel: "Sin desbloquear",
+    nivel: (numero: number, nombre: string) => `Nivel ${n(numero)} · ${nombre}`,
+    pie: "La medalla empieza en gris. Al llegar a cada meta sube de nivel y cambian su dibujo y su listón.",
   },
 
   /** Encabezado de «Mi progreso». */
@@ -606,6 +623,12 @@ export const TEXTOS = {
       apagada: "No apareces en ninguna tabla de líderes. Tu progreso, tus rangos y tus medallas siguen igual.",
       error: "No pudimos guardar el cambio. Inténtalo de nuevo.",
     },
+    enElPodio: "Estás en el podio",
+    tuLugar: (lugar: number, total: number) => `Estás en el lugar ${n(lugar)} de ${n(total)}.`,
+    sinLugar: "Todavía no apareces en esta tabla.",
+    irATuPosicion: "Ir a tu posición",
+    verDesdeElPrimero: "Ver desde el 1.º",
+    saltados: (cuantas: number) => `${n(cuantas)} ${cuantas === 1 ? "persona" : "personas"} más`,
     ocultoAviso: "No apareces en esta tabla porque elegiste ocultarte.",
     ocultoEnlace: "Cambiarlo en Preferencias",
   },
@@ -759,6 +782,8 @@ export const TEXTOS = {
 
     comoTitulo: "Cómo se calcula",
     comoEtiqueta: "Cómo se calcula tu EXP",
+    comoTambien: "Además",
+    comoEjemploPie: "Sin potenciador ni otras bonificaciones.",
     comoFormula: "Tu EXP = EXP del tipo de aporte × extra por estrellas × extra del potenciador",
     comoRedondeo: ", sin decimales.",
     comoBase: (base: number) => `${n(base)} EXP`,
@@ -984,6 +1009,7 @@ export const TEXTOS = {
     /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
     sorpresa: {
       etiqueta: "Misión sorpresa",
+      pistaDelObjeto: "Pista del objeto",
       /** Chip de la tarjeta: lo que queda de la semana. */
       quedan: (tiempo: string) => `Quedan ${tiempo}`,
       /** Dónde irá en el avatar, sin decir cuál es. */
@@ -1010,7 +1036,7 @@ export const TEXTOS = {
       aparicion: {
         eyebrow: "Misión sorpresa",
         titulo: "¡Esta semana tienes una sorpresa!",
-        texto: "Es una misión con premio escondido: un objeto para tu avatar. Esta es la pista.",
+        texto: "Completa la misión para ganar un objeto para tu avatar.",
         ver: "Ver la misión",
         mastarde: "Más tarde",
       },
@@ -1184,6 +1210,10 @@ export const TEXTOS = {
       titulo: "EXP total",
       semana: (exp: number) => `+${n(exp)} esta semana`,
       historial: "Historial →",
+      /** Leyenda de «de dónde viene tu EXP» en la tarjeta de arriba (2026-12-10). */
+      origenes: { aportes: "Aportes", misiones: "Misiones", bonos: "Bonos de campaña" },
+      deDonde: "De dónde viene",
+      sinExp: "Tu primera EXP llega con tu primer aporte aceptado.",
       /** Barra de EXP: el rango pide más que EXP, así que se dice «EXP para tu rango», no «para completar». */
       expPara: "EXP para tu",
       paraCompletarTu: "Para completar tu",
@@ -1268,7 +1298,6 @@ export const TEXTOS = {
       nuevoSubtitulo: "Lo que lograrán tus aportes",
       explorar: "Explorar campañas",
       dondeAportas: "Dónde has aportado",
-      verPor: "Ver por",
       tematicas: "Temáticas",
       tipos: "Tipos de dato",
       sinTematica: "Sin temática",
@@ -1365,6 +1394,41 @@ export const TEXTOS = {
    */
   reto: {
     nombre: "Reto del día",
+    campanasSegunTusTematicas: "Damos prioridad a las campañas de tus temáticas.",
+    cuentaParaElRango: (exp: number) => `Cuenta para tu rango · +${exp} EXP`,
+    soloPodio: "Cuenta para el podio",
+    chipExp: (exp: number) => `+${exp} EXP`,
+    chipPodio: "Podio",
+    tipoCorto: (tipo: string) => tipo.charAt(0).toUpperCase() + tipo.slice(1),
+    avance: (hechos: number, total: number) => `Avance: ${hechos} de ${total} aportes`,
+    botonAportar: "Aportar",
+    aportarEn: (campana: string) => `Aportar en ${campana}`,
+    completadas: (cuantas: number) => (cuantas === 1 ? "completada" : "completadas"),
+    sinMas: "Por ahora no hay más misiones disponibles.",
+    confirmadas: (cuantas: number) => `${n(cuantas)} ${cuantas === 1 ? "confirmada" : "confirmadas"}`,
+    enRevision: (cuantas: number) => `${n(cuantas)} en revisión`,
+    verPodio: "Ver podio",
+    /** Ventana de ayuda del reto (2026-12-09). */
+    comoFunciona: {
+      boton: "Cómo funciona",
+      titulo: "Cómo funciona el reto del día",
+      intro: (horas: number) => `Completa las misiones que puedas en ${n(horas)} horas. El reto termina antes si llega la medianoche.`,
+      pasosTitulo: "Paso a paso",
+      pasos: [
+        "Pulsa «Empezar»: desde ahí corre tu tiempo.",
+        "Elige una de las misiones a la vista y envía lo que pide en su campaña.",
+        "Al completarla aparece otra en su lugar.",
+        "Con «Cambiar» pides otra misión; se pierde el avance de la que quitas.",
+      ],
+      ejemplo: "Ejemplo",
+      ejemploMision: "Envía 3 aportes",
+      ejemploPie: "Con un aporte enviado vas 1 de 3. La misión se completa con el tercero.",
+      daTitulo: "Qué da cada misión",
+      daExp: (cuantas: number) => `Da EXP y cuenta para tu rango al completarla. Hay ${n(cuantas)} así al día.`,
+      daPodio: (hora: number) => `No da EXP. Cuenta para el podio cuando aceptan tus aportes; el podio cierra al día siguiente a las ${hora}:00.`,
+      recompensaTitulo: "Recompensa",
+      recompensa: (cuantas: number) => `Al completar ${n(cuantas)} misiones eliges un potenciador o un protector.`,
+    },
     /** v2 (2026-12-06, lienzo «14»): «¿Cuántas misiones logras en 6 horas?». */
     ayuda: (horas: number) => `¿Cuántas misiones logras en ${n(horas)} horas?`,
     hasta: (hora: string) => `Hoy, hasta las ${hora}.`,

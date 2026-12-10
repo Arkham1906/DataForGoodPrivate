@@ -14,14 +14,22 @@ import { useRayasQueRespiran } from "./rayas-que-respiran";
 const LLENADO_MS = 400;
 const ESCALON_MS = 60;
 
-export default function BarraDeTramos({ pasos, etiqueta }: { pasos: boolean[]; etiqueta: string }) {
+export default function BarraDeTramos({
+  pasos,
+  etiqueta,
+  contenedor = "section",
+}: {
+  pasos: boolean[];
+  etiqueta: string;
+  contenedor?: string;
+}) {
   const siguienteRef = useRef<HTMLSpanElement>(null);
   const cumplidos = pasos.filter(Boolean).length;
   const indiceDelSiguiente = pasos.findIndex((p) => !p);
   const color = colorDeAvance(cumplidos / Math.max(1, pasos.length));
   const colorDelRayado = colorDeAvance((cumplidos + 1) / Math.max(1, pasos.length));
 
-  useRayasQueRespiran(siguienteRef, { contenedor: "section", retrasoInicial: LLENADO_MS + cumplidos * ESCALON_MS });
+  useRayasQueRespiran(siguienteRef, { contenedor, retrasoInicial: LLENADO_MS + cumplidos * ESCALON_MS });
 
   return (
     <div role="img" aria-label={etiqueta} className="flex max-w-[540px] gap-1">

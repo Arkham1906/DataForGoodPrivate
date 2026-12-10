@@ -1,15 +1,13 @@
-"use client";
-
 // «Tu impacto» del Resumen (2026-12-05; pedido del Dr.: el Resumen debe mostrar información nueva y relevante, no una
 // versión corta de las otras pestañas; lienzo «7. Tu impacto» aprobado el mismo día; opción B: sección, no pestaña).
 // Dos partes: lo que lograron tus aportes (hasta tres cifras: datos abiertos, descargas y metas cumplidas; solo salen las
-// que son mayores que cero) y «Dónde has aportado» (dona por temática o por tipo de dato, con alternador, para no llenar
-// la pantalla). Sin ceros, sin «te falta» y sin comparar con otras personas (RF-GAM-91 y 93). Las descargas son del conjunto
+// que son mayores que cero) y «Dónde has aportado» (dos donas a la vez: por temática y por tipo de dato; pedido
+// del Dr. el 2026-12-10, antes se alternaban). Sin ceros, sin «te falta» y sin comparar con otras personas (RF-GAM-91 y 93). Las descargas son del conjunto
 // completo y el texto lo dice. Cada temática de la leyenda abre el mapa de Mis aportes acercado a ella, solo si el mapa la
-// dibuja (si no, es texto). Es de cliente por el alternador; los datos llegan hechos del servidor (lib/gamificacion/tu-impacto.ts).
+// dibuja (si no, es texto). Los datos llegan hechos del servidor (lib/gamificacion/tu-impacto.ts).
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import ButtonLink from "@/components/ui/ButtonLink";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { DatosDeImpacto, PorcionDeImpacto } from "@/lib/gamificacion/tu-impacto-tipos";
@@ -125,36 +123,18 @@ function Dona({ porciones, total, etiqueta }: { porciones: { aceptados: number }
   );
 }
 
-function DondeHasAportado({ datos }: { datos: DatosDeImpacto }) {
-  const [modo, setModo] = useState<Modo>("tematicas");
+/** Una de las dos gráficas: su título, la dona y la leyenda; la de temáticas lleva además el enlace al mapa. */
+function GraficaDeAportes({ datos, modo }: { datos: DatosDeImpacto; modo: Modo }) {
   const partes = modo === "tematicas" ? datos.porTematica : datos.porTipo;
   const porciones = juntarPorciones(partes, modo);
-  const etiquetaDelModo = modo === "tematicas" ? T.tematicas.toLowerCase() : T.tipos.toLowerCase();
-  const boton = (valor: Modo, texto: string) => (
-    <button
-      type="button"
-      aria-pressed={modo === valor}
-      onClick={() => setModo(valor)}
-      className={`min-h-9 rounded-pill px-3.5 text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
-        modo === valor ? "bg-brand-950 font-extrabold text-white" : "font-semibold text-system-700 hover:bg-system-100"
-      }`}
-    >
-      {texto}
-    </button>
-  );
+  const titulo = modo === "tematicas" ? T.tematicas : T.tipos;
 
   return (
-    <div className="flex flex-col gap-3.5">
-      <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <h3 className="text-sm font-extrabold text-system-900">{T.dondeAportas}</h3>
-        <div role="group" aria-label={T.verPor} className="inline-flex rounded-pill border border-system-200 bg-system-50 p-[3px]">
-          {boton("tematicas", T.tematicas)}
-          {boton("tipos", T.tipos)}
-        </div>
-      </div>
+    <div className="flex min-w-0 flex-col gap-3.5">
+      <h4 className="text-[13px] font-bold text-system-700">{titulo}</h4>
 
       <div className="flex items-center gap-4 md:gap-7">
-        <Dona porciones={porciones} total={datos.aceptados} etiqueta={T.donaAria(datos.aceptados, etiquetaDelModo)} />
+        <Dona porciones={porciones} total={datos.aceptados} etiqueta={T.donaAria(datos.aceptados, titulo.toLowerCase())} />
         <ul className="m-0 flex min-w-0 max-w-[340px] flex-1 list-none flex-col gap-2.5 p-0">
           {porciones.map((p, i) => {
             const nombre = modo === "tematicas" && p.nombre === "" ? T.sinTematica : p.nombre;
@@ -190,6 +170,19 @@ function DondeHasAportado({ datos }: { datos: DatosDeImpacto }) {
           {datos.porTematica.length > PORCIONES ? T.verTematicas(datos.porTematica.length) : T.verMapa}
         </Link>
       )}
+    </div>
+  );
+}
+
+function DondeHasAportado({ datos }: { datos: DatosDeImpacto }) {
+  return (
+    <div className="@container flex flex-col gap-3.5">
+      <h3 className="text-sm font-extrabold text-system-900">{T.dondeAportas}</h3>
+      {/* Lado a lado según el ancho de la tarjeta (no el de la ventana), para que los nombres no se corten. */}
+      <div className="grid gap-6 @3xl:grid-cols-2 @3xl:gap-0 @3xl:divide-x @3xl:divide-system-100 @3xl:[&>*+*]:pl-8 @3xl:[&>*:first-child]:pr-8">
+        <GraficaDeAportes datos={datos} modo="tematicas" />
+        <GraficaDeAportes datos={datos} modo="tipos" />
+      </div>
     </div>
   );
 }

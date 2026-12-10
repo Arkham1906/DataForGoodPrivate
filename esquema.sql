@@ -264,6 +264,7 @@ CREATE TABLE public.aportes (
     calidad_origen character varying(15),
     calidad_asignada_en timestamp with time zone,
     exp_otorgada integer,
+    caracteres_texto integer,
     invalidado_en timestamp with time zone,
     invalidacion_motivo text,
     revisiones jsonb DEFAULT '[]'::jsonb NOT NULL,

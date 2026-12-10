@@ -89,8 +89,9 @@ export default function CelebracionDeSorpresaNueva({
           <p className="text-[14px] font-extrabold text-system-900">
             {datos.nombre}
           </p>
-          <p className="mt-1 text-[13.5px] italic text-system-800">
-            «{datos.pista}»
+          <p className="mt-1.5 text-[13.5px] text-system-800">
+            <span className="block text-[12.5px] font-semibold text-warning-900">{S.pistaDelObjeto}</span>
+            <span className="italic">«{datos.pista}»</span>
           </p>
           <p className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px] font-semibold">
             <span>{S.lugar[datos.ranura]}</span>
