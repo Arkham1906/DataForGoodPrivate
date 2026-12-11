@@ -1,24 +1,22 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
+import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import Tag from "@/components/ui/Tag";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
-import { rutaDeCampanaDelHistorial, rutaDelHistorialDeSupervision } from "@/lib/moderacion/rutas";
+import { rutaDeCampanaDelHistorial } from "@/lib/moderacion/rutas";
 import type { PaginaDelHistorialDeSupervision } from "@/lib/supervision/historial";
-import { ESTADOS_DEL_HISTORIAL, filtroDelHistorial, type FiltroDelHistorial } from "@/lib/supervision/filtros-de-historial";
+import { ESTADOS_DEL_HISTORIAL, type FiltrosDelHistorial } from "@/lib/supervision/filtros-de-historial";
 import PaginacionDelHistorial from "./PaginacionDelHistorial";
 import TarjetaDeCampanaDeSupervision, { VISTA_DE_CAMPANAS_DE_SUPERVISION } from "./TarjetaDeCampanaDeSupervision";
 
 const formatoFecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: ZONA_DE_CAMPANAS });
 
-export default function HistorialDeSupervision({ historial, filtro, enCampanas = false }: {
+export default function HistorialDeSupervision({ historial, filtros, enCampanas = false }: {
   historial: PaginaDelHistorialDeSupervision | null;
-  filtro: FiltroDelHistorial;
+  filtros: FiltrosDelHistorial;
   enCampanas?: boolean;
 }) {
-  const router = useRouter();
-
   return (
     <>
       <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Historial de supervisión</h1>
@@ -27,29 +25,42 @@ export default function HistorialDeSupervision({ historial, filtro, enCampanas =
         <p role="alert" className="rounded-lg border border-error-200 bg-error-50 p-4 text-sm text-error-700">
           No se pudo cargar tu historial de supervisión.
         </p>
-      ) : historial.total === 0 ? (
-        <p className="rounded-lg border border-dashed border-system-300 p-6 text-[13px] text-system-600">Aún no tienes campañas en tu historial de supervisión.</p>
       ) : (
         <>
           <SelectorDeVistaCampanas
-            toolbar={(
-              <label className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-system-700">
-                Estado del historial
-                <select value={filtro} onChange={(evento) => router.push(rutaDelHistorialDeSupervision(1, enCampanas, filtroDelHistorial(evento.target.value)), { scroll: false })} className="min-h-10 max-w-full rounded-lg border border-system-300 bg-white px-3 text-system-900">
-                  <option value="">Todos los estados</option>
-                  {Object.entries(ESTADOS_DEL_HISTORIAL).map(([clave, { titulo }]) => <option key={clave} value={clave}>{titulo}</option>)}
-                </select>
-              </label>
+            toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+            afterToolbar={(
+              <FiltrosEnLaUrl
+                acomodo="fila"
+                tituloPanelMovil="Filtros del historial de supervisión"
+                busqueda={{ etiqueta: "Buscar campaña en el historial", placeholder: "Buscar por nombre o ID" }}
+                listas={[
+                  {
+                    clave: "filtro",
+                    etiqueta: "Estado del historial",
+                    todas: "Todos los estados",
+                    opciones: Object.entries(ESTADOS_DEL_HISTORIAL).map(([valor, { titulo }]) => ({ valor, etiqueta: titulo })),
+                  },
+                  {
+                    clave: "tematica",
+                    etiqueta: "Filtrar por temática",
+                    todas: "Cualquier temática",
+                    opciones: historial.tematicas.map((tema) => ({ valor: tema, etiqueta: tema })),
+                  },
+                ]}
+              />
             )}
             persistKey={VISTA_DE_CAMPANAS_DE_SUPERVISION}
             uniformListRows
             renderChildren={(vistaCuadricula) => historial.totalFiltrado === 0 ? (
-              <p className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">No hay campañas en esta categoría.</p>
+              <p className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+                {historial.total === 0 ? "Aún no tienes campañas en tu historial de supervisión." : "No hay campañas que coincidan con los filtros."}
+              </p>
             ) : historial.campanas.map((campana) => (
               <TarjetaDeCampanaDeSupervision
                 key={campana.id}
                 campana={campana.ficha ?? campana}
-                href={rutaDeCampanaDelHistorial(campana.id, historial.pagina, enCampanas, filtro)}
+                href={rutaDeCampanaDelHistorial(campana.id, historial.pagina, enCampanas, filtros)}
                 vistaCuadricula={vistaCuadricula}
                 mostrarDatos={campana.ficha !== null}
                 etiquetas={campana.estados.length > 0 && campana.estados.map((estado) => (
@@ -67,7 +78,7 @@ export default function HistorialDeSupervision({ historial, filtro, enCampanas =
               />
             ))}
           />
-          <PaginacionDelHistorial pagina={historial.pagina} total={historial.totalFiltrado} enCampanas={enCampanas} filtro={filtro} />
+          <PaginacionDelHistorial pagina={historial.pagina} total={historial.totalFiltrado} enCampanas={enCampanas} filtros={filtros} />
         </>
       )}
     </>

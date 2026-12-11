@@ -3,9 +3,10 @@ import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
 import type { TipoDeDato } from "@/lib/campanas/sistema-opciones";
 import { columnaDeTipos } from "@/lib/campanas/tipos-de-campana";
 import { condicionDeVisibilidad, ESTADOS_PUBLICOS } from "@/lib/campanas/visibilidad";
+import { busquedaDeLaUrl } from "@/lib/filtros-en-la-url";
 import type { SessionUser } from "@/lib/session";
 import type { DatosDeTarjetaDeSupervision } from "@/components/supervision/TarjetaDeCampanaDeSupervision";
-import type { EstadoDelHistorial, FiltroDelHistorial } from "./filtros-de-historial";
+import { filtrosDelHistorial, type EstadoDelHistorial, type FiltrosDelHistorial } from "./filtros-de-historial";
 
 type CampanaDelHistorial = {
   id: string;
@@ -17,7 +18,7 @@ type CampanaDelHistorial = {
   estados: EstadoDelHistorial[];
 };
 
-export type PaginaDelHistorialDeSupervision = { campanas: CampanaDelHistorial[]; total: number; totalFiltrado: number; pagina: number };
+export type PaginaDelHistorialDeSupervision = { campanas: CampanaDelHistorial[]; tematicas: string[]; total: number; totalFiltrado: number; pagina: number };
 
 type FilaDelHistorial = {
   id: string | null;
@@ -28,6 +29,7 @@ type FilaDelHistorial = {
   estados: EstadoDelHistorial[] | null;
   total: number;
   total_filtrado: number;
+  tematicas: string[];
   visible: boolean;
   creator_name: string | null;
   tag: string | null;
@@ -105,8 +107,10 @@ export async function contarHistorialDeSupervision(usuarioId: string | number): 
   return rows[0]?.total ?? 0;
 }
 
-export async function listarHistorialDeSupervision(usuario: SessionUser, pagina: number, porPagina: number, filtro: FiltroDelHistorial = ""): Promise<PaginaDelHistorialDeSupervision> {
-  const visible = await condicionDeVisibilidad(usuario, "c", 5);
+export async function listarHistorialDeSupervision(usuario: SessionUser, pagina: number, porPagina: number, filtros: FiltrosDelHistorial = filtrosDelHistorial()): Promise<PaginaDelHistorialDeSupervision> {
+  const q = busquedaDeLaUrl(filtros.q);
+  const parametros = [usuario.id, porPagina, pagina, filtros.filtro, q ? q.split(" ") : [], filtros.tematica];
+  const visible = await condicionDeVisibilidad(usuario, "c", parametros.length + 1);
   const { rows } = await pool.query<FilaDelHistorial>(
     `WITH eventos AS (${EVENTOS_DEL_SUPERVISOR}),
      historial AS (
@@ -121,32 +125,43 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
          FROM eventos WHERE detalle->>'nombre' IS NOT NULL
         ORDER BY campana_id, fecha DESC, evento_id DESC
      ), clasificadas AS (
-       SELECT h.*, array_remove(ARRAY[
+       SELECT h.*, COALESCE(c.name, n.nombre, registro.name, CONCAT('Campaña #', h.campana_id)) AS nombre,
+              (c.id IS NOT NULL) AS visible, COALESCE(NULLIF(BTRIM(c.tematica), ''), NULLIF(BTRIM(c.tag), '')) AS tema,
+              array_remove(ARRAY[
          CASE WHEN registro.supervisor_id = $1 AND registro.status IN ('en_revision', 'aceptada', 'activa', 'pausada') THEN 'supervisadas' END,
          CASE WHEN h.rechazada_en IS NOT NULL THEN 'rechazadas' END,
          CASE WHEN h.salida_en IS NOT NULL THEN 'dejadas' END,
          CASE WHEN h.constaba_finalizada OR (registro.supervisor_id = $1 AND registro.status = 'finalizada') THEN 'finalizadas' END
        ], NULL) AS estados
-       FROM historial h LEFT JOIN campanas registro ON registro.id = h.campana_id
+       FROM historial h
+       LEFT JOIN campanas registro ON registro.id = h.campana_id
+       LEFT JOIN campanas c ON c.id = h.campana_id AND (${visible.sql})
+       LEFT JOIN nombres n ON n.campana_id = h.campana_id
      ), filtradas AS (
-       SELECT * FROM clasificadas WHERE $4::text = '' OR $4::text = ANY(estados)
+       SELECT * FROM clasificadas h
+        WHERE ($4::text = '' OR $4::text = ANY(estados))
+          AND NOT EXISTS (
+            SELECT 1 FROM unnest($5::text[]) AS consulta(palabra)
+             WHERE strpos(lower(regexp_replace(normalize(CONCAT(h.nombre, ' #', h.campana_id), NFD), '[\u0300-\u036f]', '', 'g')), consulta.palabra) = 0
+          )
+          AND ($6::text = '' OR h.tema = $6::text)
      ), totales AS (
-       SELECT (SELECT COUNT(*)::int FROM historial) AS total, COUNT(*)::int AS total_filtrado FROM filtradas
+       SELECT (SELECT COUNT(*)::int FROM historial) AS total, COUNT(*)::int AS total_filtrado,
+              ARRAY(SELECT DISTINCT tema FROM clasificadas WHERE tema IS NOT NULL ORDER BY tema) AS tematicas
+         FROM filtradas
      ), pagina AS (
        SELECT * FROM filtradas ORDER BY ultimo_evento DESC NULLS LAST, campana_id DESC
         LIMIT $2::int
         OFFSET (SELECT (GREATEST(1, LEAST($3::bigint, (total_filtrado::bigint + $2::int - 1) / $2::int)) - 1) * $2::int FROM totales)
      )
-     SELECT h.campana_id::text AS id, COALESCE(c.name, n.nombre, registro.name) AS nombre,
-            h.aceptada_en, h.rechazada_en, h.salida_en, h.estados, t.total, t.total_filtrado, (c.id IS NOT NULL) AS visible,
+     SELECT h.campana_id::text AS id, h.nombre, h.aceptada_en, h.rechazada_en, h.salida_en,
+            h.estados, t.total, t.total_filtrado, t.tematicas, h.visible,
             c.creator_name, c.tag, c.tematica, c.goal_contributions, c.location_city, c.location_state, c.todo_el_pais,
             c.banner_path, c.banner_scale, c.banner_position_x, c.banner_position_y, c.updated_at, ${columnaDeTipos("c")}
        FROM totales t LEFT JOIN pagina h ON TRUE
-       LEFT JOIN campanas c ON c.id = h.campana_id AND (${visible.sql})
-       LEFT JOIN campanas registro ON registro.id = h.campana_id
-       LEFT JOIN nombres n ON n.campana_id = h.campana_id
+       LEFT JOIN campanas c ON c.id = h.campana_id AND h.visible
       ORDER BY h.ultimo_evento DESC NULLS LAST, h.campana_id DESC`,
-    [usuario.id, porPagina, pagina, filtro, ...visible.params],
+    [...parametros, ...visible.params],
   );
   const total = rows[0]?.total ?? 0;
   const totalFiltrado = rows[0]?.total_filtrado ?? 0;
@@ -175,7 +190,7 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
       } : null,
     }];
   });
-  return { campanas, total, totalFiltrado, pagina: Math.min(pagina, Math.max(1, Math.ceil(totalFiltrado / porPagina))) };
+  return { campanas, tematicas: rows[0]?.tematicas ?? [], total, totalFiltrado, pagina: Math.min(pagina, Math.max(1, Math.ceil(totalFiltrado / porPagina))) };
 }
 
 export type RegistroHistoricoDeSupervision = {

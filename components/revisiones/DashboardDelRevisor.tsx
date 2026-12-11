@@ -1,11 +1,11 @@
 // Dashboard del revisor (2026-11-13, a pedido del usuario), arriba de la lista de /revisiones ("En curso").
 // Server Component: recibe lo que arma obtenerDashboardDelRevisor() (lib/revisiones/dashboard.ts).
-// - Cinco cifras: por revisar (con la espera más larga), aportes revisados (los que aceptaste, en total y en el periodo
+// - Cuenta las campañas donde eres revisor y los aportes por revisar (con la espera más larga), revisados (los que aceptaste, en total y en el periodo
 //   elegido, con enlace a la pestaña del mismo nombre, que cuenta lo mismo; 2026-12-08, a pedido del usuario),
 //   revisados hoy (aceptados y rechazados, y en 7 días), tasa de aceptación y mediana del tiempo de respuesta en 30 días.
 // - Actividad: tus decisiones por día, semana, mes o año (ui/GraficaDeTiempo, con detalle al pasar el cursor) del
 //   periodo que eliges arriba de la gráfica (ui/SelectorDePeriodo, este mes por defecto; 2026-11-22).
-// - Estrellas que das: cuántos aceptados calificaste con cada número de estrellas (una sola serie, sin leyenda).
+// - Calificación de aportes: cuántos aceptados calificaste con cada número de estrellas.
 // Se actualiza solo: ActualizacionEnVivo refresca la página del servidor cuando cambia algo.
 
 import MetricCard from "@/components/ui/MetricCard";
@@ -65,7 +65,11 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         Tu resumen como revisor
       </h2>
 
-      <div className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-3 xl:grid-cols-5">
+      <div className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-3 2xl:grid-cols-6">
+        <MetricCard
+          label="Campañas donde eres revisor"
+          value={nf.format(datos.campanas)}
+        />
         <MetricCard
           label="Por revisar"
           value={nf.format(datos.porRevisar)}
@@ -125,7 +129,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
           />
         </Panel>
 
-        <Panel titulo="Estrellas que das" className="min-w-0">
+        <Panel titulo="Calificación de aportes" className="min-w-0">
           {conEstrellas === 0 ? (
             <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">
               Cuando aceptes aportes, aquí verás cómo los calificas.
@@ -137,9 +141,9 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
                 <span className="font-semibold text-system-900">
                   {datos.promedioDeEstrellas === null ? "—" : `${decimal.format(datos.promedioDeEstrellas)} ★`}
                 </span>{" "}
-                en {nf.format(conEstrellas)} {conEstrellas === 1 ? "aporte aceptado" : "aportes aceptados"}
+                en {nf.format(conEstrellas)} {conEstrellas === 1 ? "aporte que aceptaste y calificaste" : "aportes que aceptaste y calificaste"}
               </p>
-              <ul className="space-y-2">
+              <ul aria-label="Cantidad de aportes por calificación" className="space-y-2">
                 {[5, 4, 3, 2, 1].map((estrellas) => {
                   const n = datos.porEstrellas[estrellas - 1];
                   return (
@@ -153,7 +157,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
                       </span>
                       <span className="text-right font-mono text-system-700">
                         {nf.format(n)}
-                        <span className="sr-only"> {n === 1 ? "aporte" : "aportes"} con {estrellas} estrellas</span>
+                        <span className="sr-only"> {n === 1 ? "aporte" : "aportes"} con {estrellas} {estrellas === 1 ? "estrella" : "estrellas"}</span>
                       </span>
                     </li>
                   );

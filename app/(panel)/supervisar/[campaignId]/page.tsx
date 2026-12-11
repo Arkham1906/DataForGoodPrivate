@@ -27,7 +27,9 @@ import { listarInvitacionesDeCampana } from "@/lib/supervision/invitaciones-de-c
 import type { Metadata } from "next";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { BASE_PATH } from "@/lib/base-path";
-import { rutasDeModeracion } from "@/lib/moderacion/rutas";
+import { consultaDeHistorialRoot, RUTA_CAMPANAS_ABANDONADAS_ROOT, RUTA_HISTORIAL_ROOT, rutasDeModeracion } from "@/lib/moderacion/rutas";
+import { FILTROS_DE_LISTA_DE_SUPERVISION, parametrosDeListaRoot, pestanaDeListaRoot } from "@/lib/supervision/descripcion-de-pestanas";
+import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 
 export const metadata: Metadata = { title: "Supervisar campaña" };
 
@@ -53,10 +55,23 @@ export default async function SupervisarCampanaPage({
   searchParams,
 }: {
   params: Promise<{ campaignId: string }>;
-  searchParams: Promise<{ reportes?: string; similarDe?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await exigirSesionRoot();
-  const [{ campaignId }, { reportes, similarDe }] = await Promise.all([params, searchParams]);
+  const [{ campaignId }, consulta] = await Promise.all([params, searchParams]);
+  const { reportes, similarDe } = consulta;
+  const filtros = new URLSearchParams();
+  for (const clave of FILTROS_DE_LISTA_DE_SUPERVISION) {
+    const valor = consulta[clave];
+    if (typeof valor === "string") filtros.set(clave, valor);
+  }
+  const vista = pestanaDeListaRoot(typeof consulta.pestana === "string" ? consulta.pestana : null);
+  const abandonadas = consulta.origen === "abandonadas";
+  const rutaDeRegistro = abandonadas ? RUTA_CAMPANAS_ABANDONADAS_ROOT : consulta.origen === "historial" ? RUTA_HISTORIAL_ROOT : null;
+  const historial = consultaDeHistorialRoot({ ...consulta, movimiento: abandonadas ? undefined : consulta.movimiento });
+  const regreso = rutaDeRegistro
+    ? rutaDeRegistro + (historial.size ? `?${historial}` : "")
+    : `/supervisar${parametrosDeListaRoot(vista, paginaDeLaUrl(consulta.pagina), filtros)}`;
   const campaign = await obtenerCampanaParaRoot(campaignId);
   if (!campaign) notFound();
   const claveDeReporte = reportes === `campana-${campaignId}` ? reportes : null;
@@ -103,7 +118,7 @@ export default async function SupervisarCampanaPage({
 
   return (
     <div className="w-full min-w-0">
-      <BackLink href="/supervisar">Volver a supervisar</BackLink>
+      <BackLink href={regreso}>{abandonadas ? "Volver a campañas abandonadas" : rutaDeRegistro ? "Volver al historial" : "Volver a supervisar"}</BackLink>
 
       {similarDe && campaign.supervision !== "mia" && (
         <div role="alert" className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-[13px] text-system-800">

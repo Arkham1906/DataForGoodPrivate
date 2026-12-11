@@ -17,6 +17,7 @@ import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
 import PanelDeFiltrosMovil from "@/components/ui/PanelDeFiltrosMovil";
 import SelectorDeTipos from "@/components/campanas/SelectorDeTipos";
 import { ORDENES_DE_CAMPANA, VIGENCIAS } from "@/lib/campanas/sistema-opciones";
+import type { ListaDeFiltro } from "@/components/sistema/FiltrosEnLaUrl";
 
 const CLASE_SELECT =
   "min-h-[38px] w-full rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
@@ -30,8 +31,12 @@ export type ValoresDeFiltros = {
   /** Uno o varios tipos separados por comas (ver tiposDesde). */
   tipo: string;
   vigencia?: string;
+  ubicacion?: string;
+  clasificacion?: string;
   orden: string;
 };
+
+type ListaAdicional = ListaDeFiltro & { clave: "ubicacion" | "clasificacion" };
 
 export default function BarraDeFiltros({
   valores,
@@ -43,8 +48,10 @@ export default function BarraDeFiltros({
   conTematica = true,
   textoSinTematica = "Temática: todas",
   conTipo = true,
+  etiquetaDeTipo,
   contarTipos,
   etiquetasPorTematica,
+  listasAdicionales,
   vistas,
   ordenRedondeado = false,
   ordenFuera = false,
@@ -66,6 +73,8 @@ export default function BarraDeFiltros({
   textoSinTematica?: string;
   /** false: sin el select de tipo de dato. */
   conTipo?: boolean;
+  etiquetaDeTipo?: string;
+  listasAdicionales?: ListaAdicional[];
   /** Cuántas campañas quedarían con cada tipo para estos filtros (en móvil, los del borrador); sin él no hay número. */
   contarTipos?: (filtros: ValoresDeFiltros) => Record<string, number>;
   /** Select "Mostrar" con estas listas (p. ej. Todas / Favoritas / Cerca de ti); sin él no sale. */
@@ -84,6 +93,8 @@ export default function BarraDeFiltros({
     etiqueta: valores.etiqueta ?? "",
     tipo: valores.tipo,
     vigencia: valores.vigencia,
+    ubicacion: valores.ubicacion,
+    clasificacion: valores.clasificacion,
     orden: valores.orden,
   });
 
@@ -105,7 +116,7 @@ export default function BarraDeFiltros({
   function campoBusqueda(sufijo: string) {
     const id = `${idQ}-${sufijo}`;
     return (
-      <div className={`min-w-[220px] flex-1 ${dosFilas ? "md:col-span-full" : ""}`}>
+      <div className={`flex-1 ${listasAdicionales ? "min-w-0 md:min-w-[220px]" : "min-w-[220px]"} ${dosFilas ? "md:col-span-full" : ""}`}>
         <label className="sr-only" htmlFor={id}>
           Buscar campaña
         </label>
@@ -196,7 +207,20 @@ export default function BarraDeFiltros({
           </div>
         )}
 
-        {conTipo && <SelectorDeTipos valor={filtros.tipo} onCambiar={(valor) => cambiar("tipo", valor)} clase={CLASE_SELECT} conteos={contarTipos?.(filtros)} />}
+        {conTipo && <SelectorDeTipos valor={filtros.tipo} onCambiar={(valor) => cambiar("tipo", valor)} clase={CLASE_SELECT} conteos={contarTipos?.(filtros)} etiqueta={etiquetaDeTipo} />}
+
+        {listasAdicionales?.map(({ clave, etiqueta, todas, opciones }) => {
+          const id = `${idTema}-${clave}-${sufijo}`;
+          return (
+            <div key={clave} className="min-w-0 flex-1">
+              <label className="sr-only" htmlFor={id}>{etiqueta}</label>
+              <select id={id} className={CLASE_SELECT} value={filtros[clave] ?? ""} onChange={(e) => cambiar(clave, e.target.value)}>
+                <option value="">{todas}</option>
+                {opciones.map((opcion) => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
+              </select>
+            </div>
+          );
+        })}
 
         {conVigencia && (
           <div className="min-w-0 flex-1">
@@ -258,6 +282,8 @@ export default function BarraDeFiltros({
         etiqueta: valores.etiqueta ?? "",
         tipo: valores.tipo,
         vigencia: valores.vigencia,
+        ubicacion: valores.ubicacion,
+        clasificacion: valores.clasificacion,
         orden: valores.orden,
       });
     }
@@ -276,6 +302,7 @@ export default function BarraDeFiltros({
     if (conTipo) onCambiar("tipo", filtrosBorrador.tipo);
     if (!ordenFuera) onCambiar("orden", filtrosBorrador.orden);
     if (filtrosBorrador.vigencia !== undefined) onCambiar("vigencia", filtrosBorrador.vigencia);
+    for (const { clave } of listasAdicionales ?? []) onCambiar(clave, filtrosBorrador[clave] ?? "");
     setPanelAbierto(false);
   }
 
@@ -296,7 +323,7 @@ export default function BarraDeFiltros({
         className={`mb-5 flex-wrap items-center gap-2.5 ${colapsableEnMovil ? "hidden" : "flex"} ${
           // Sin el orden (ordenFuera, de Gerard en /supervisar), tres columnas para no dejar un hueco.
           dosFilas ? `md:grid md:grid-cols-2 md:items-stretch ${ordenFuera ? "lg:grid-cols-3" : "lg:grid-cols-4"}` : "md:flex"
-        }`}
+        } ${listasAdicionales ? "md:[&>div:not(:first-child)]:min-w-[132px]" : ""}`}
       >
         {campoBusqueda("desktop")}
         {controles("desktop", false)}

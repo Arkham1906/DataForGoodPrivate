@@ -1,12 +1,11 @@
 // Dashboard del supervisor (2026-11-13, a pedido del usuario), arriba de la lista de /supervision.
 // Server Component: recibe lo que arma obtenerDashboardDelSupervisor() (lib/supervision/dashboard.ts).
-// - Cuatro cifras: por dictaminar (con la espera más larga), dictámenes de hoy (y en 7 días), tasa de aceptación
-//   y mediana del envío a revisión al dictamen en 30 días.
+// - En el tablero del supervisor, conteos por estado, tasa de aceptación y tiempo de dictamen.
+// - Gráficas de espera para el dictamen y avance de las campañas activas según los aportes aprobados.
 // - Tus dictámenes por día, semana, mes o año del periodo elegido (ui/GraficaDeTiempo y ui/SelectorDePeriodo,
 //   2026-11-22; este mes por defecto) y "Motivos de tus
 //   rechazos" (una sola serie, sin leyenda).
-// - "Esperan tu dictamen": las que más llevan en revisión, con "Revisar" a su ficha, y "Campañas que supervisas"
-//   (cuántas por estado y lo que espera algo de ti: reportes, datos abiertos por decidir, pausadas ya ajustadas).
+// - El tablero del SuperUsuario incluye las listas de campañas en espera y pendientes por resolver.
 // Se actualiza solo: ActualizacionEnVivo refresca la página del servidor cuando cambia algo.
 // `zona` (2026-11-26): también lo usa el SuperUsuario en /supervisar/dashboard; los enlaces van a su zona.
 
@@ -17,13 +16,15 @@ import Tag from "@/components/ui/Tag";
 import { Suspense } from "react";
 import GraficaDeTiempo from "@/components/ui/GraficaDeTiempo";
 import SelectorDePeriodo from "@/components/ui/SelectorDePeriodo";
+import GraficasDeCampanasDelSupervisor from "./GraficasDeCampanasDelSupervisor";
 import { duracion, esperaDesde } from "@/lib/duracion";
 import type { DashboardDelSupervisor as Datos } from "@/lib/supervision/dashboard";
 import { NOMBRE_DE_UNIDAD, textoDelPeriodo, type Periodo } from "@/lib/periodo";
 import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
-import { parametrosDeListaDeSupervision, PESTANA_POR_SUPERVISAR } from "@/lib/supervision/descripcion-de-pestanas";
 
 const nf = new Intl.NumberFormat("es-MX");
+const REJILLA_DE_METRICAS = "grid min-w-0 grid-cols-2 gap-3 max-[359px]:grid-cols-1";
+const TITULO_DE_METRICAS = "mb-2 text-[13px] font-bold text-system-800";
 
 const CLASE_DE_ENLACE =
   "shrink-0 rounded-pill border border-system-300 px-3.5 py-1.5 text-[13px] font-semibold text-brand-700 transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
@@ -55,6 +56,45 @@ export default function DashboardDelSupervisor({
     { etiqueta: "Finalizadas", total: datos.supervisadas.finalizadas },
   ];
   const nadaPorResolver = datos.reportes === 0 && datos.porResolver.length === 0;
+  const resumen = datos.resumenDeCampanas;
+  const conteos = (
+    <>
+      <MetricCard
+        label="Por dictaminar"
+        value={nf.format(datos.porDictaminar)}
+        detalle={
+          datos.esperaMasLarga
+            ? `La más antigua espera desde hace ${esperaDesde(datos.esperaMasLarga, ahora)}`
+            : datos.porDictaminar > 0
+              ? "Esperando tu dictamen"
+              : "Todo al día"
+        }
+      />
+      <MetricCard
+        label="Dictámenes de hoy"
+        value={nf.format(datos.hoy)}
+        detalle={`${nf.format(datos.semana)} en los últimos 7 días`}
+      />
+    </>
+  );
+  const porcentajesYTiempos = (
+    <>
+      <MetricCard
+        label="Aceptas"
+        value={tasa === null ? "—" : `${tasa}%`}
+        detalle={
+          dictaminadas > 0
+            ? `${plural(datos.aceptadas, "aceptada", "aceptadas")} · ${plural(datos.rechazadas, "rechazada", "rechazadas")}`
+            : "Aún no dictaminas ninguna campaña"
+        }
+      />
+      <MetricCard
+        label="Tiempo de dictamen"
+        value={datos.medianaDeDictamen === null ? "—" : duracion(datos.medianaDeDictamen)}
+        detalle="Mediana del envío a revisión a tu dictamen, últimos 30 días"
+      />
+    </>
+  );
 
   return (
     <section aria-labelledby="resumen-del-supervisor" className="mb-8 min-w-0">
@@ -62,38 +102,28 @@ export default function DashboardDelSupervisor({
         Tu resumen como supervisor
       </h2>
 
-      <div className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-4">
-        <MetricCard
-          label="Por dictaminar"
-          value={nf.format(datos.porDictaminar)}
-          detalle={
-            datos.esperaMasLarga
-              ? `La más antigua espera desde hace ${esperaDesde(datos.esperaMasLarga, ahora)}`
-              : datos.porDictaminar > 0
-                ? "Esperando tu dictamen"
-                : "Todo al día"
-          }
-        />
-        <MetricCard
-          label="Dictámenes de hoy"
-          value={nf.format(datos.hoy)}
-          detalle={`${nf.format(datos.semana)} en los últimos 7 días`}
-        />
-        <MetricCard
-          label="Aceptas"
-          value={tasa === null ? "—" : `${tasa}%`}
-          detalle={
-            dictaminadas > 0
-              ? `${plural(datos.aceptadas, "aceptada", "aceptadas")} · ${plural(datos.rechazadas, "rechazada", "rechazadas")}`
-              : "Aún no dictaminas ninguna campaña"
-          }
-        />
-        <MetricCard
-          label="Tiempo de dictamen"
-          value={datos.medianaDeDictamen === null ? "—" : duracion(datos.medianaDeDictamen)}
-          detalle="Mediana del envío a revisión a tu dictamen, últimos 30 días"
-        />
+      <div className="mb-4 space-y-4">
+        <section aria-label="Conteos">
+          <h3 className={TITULO_DE_METRICAS}>Conteos</h3>
+          <div className={`${REJILLA_DE_METRICAS} lg:grid-cols-3 2xl:grid-cols-6`}>
+            {conteos}
+            {estados.map(({ etiqueta, total }) => (
+              <MetricCard key={etiqueta} label={`Campañas ${etiqueta.toLowerCase()}`} value={nf.format(total)} />
+            ))}
+          </div>
+        </section>
+        <section aria-label="Porcentajes y tiempos">
+          <h3 className={TITULO_DE_METRICAS}>Porcentajes y tiempos</h3>
+          <div className={REJILLA_DE_METRICAS}>{porcentajesYTiempos}</div>
+        </section>
       </div>
+      <GraficasDeCampanasDelSupervisor
+        esperaPorTramo={resumen.esperaPorTramo}
+        avance={resumen.avance}
+        pendientes={datos.porDictaminar}
+        activas={datos.supervisadas.activas}
+        zona={zona}
+      />
 
       <div className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel titulo={`Tus dictámenes ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
@@ -144,87 +174,79 @@ export default function DashboardDelSupervisor({
         </Panel>
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
-        <Panel titulo="Esperan tu dictamen" className="min-w-0">
-          {datos.enEspera.length === 0 ? (
-            <p className="text-[13px] text-system-600">No hay campañas en revisión esperándote.</p>
-          ) : (
-            <ul className="divide-y divide-system-200">
-              {datos.enEspera.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5 first:pt-0 last:pb-0">
-                  <div className="min-w-0 flex-1">
-                    <p className="flex min-w-0 items-center gap-2">
-                      <span className="truncate text-[14px] font-semibold text-system-900">{c.nombre}</span>
-                      {c.tuya ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>}
-                    </p>
-                    <p className="text-[12px] text-system-500">
-                      {c.creador}
-                      {c.desde ? ` · en revisión desde hace ${esperaDesde(c.desde, ahora)}` : ""}
-                    </p>
-                  </div>
-                  <Link href={`/${zona}/${c.id}`} className={CLASE_DE_ENLACE}>
-                    Revisar<span className="sr-only"> {c.nombre}</span> →
-                  </Link>
-                </li>
-              ))}
-              {datos.porDictaminar > datos.enEspera.length && (
-                <li className="pt-2.5 text-[12px] text-system-500">
-                  Y {nf.format(datos.porDictaminar - datos.enEspera.length)} más en{" "}
-                  <Link href={zona === "supervision" ? rutas.campanas + parametrosDeListaDeSupervision(PESTANA_POR_SUPERVISAR, 1) : rutas.campanas} className="font-semibold text-brand-700 underline">
-                    {zona === "supervision" ? "Por supervisar" : "Campañas"}
-                  </Link>
-                  .
-                </li>
-              )}
-            </ul>
-          )}
-        </Panel>
+      {zona === "supervisar" && (
+        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Panel titulo="Esperan tu dictamen" className="min-w-0">
+            {datos.enEspera.length === 0 ? (
+              <p className="text-[13px] text-system-600">No hay campañas en revisión esperándote.</p>
+            ) : (
+              <ul className="divide-y divide-system-200">
+                {datos.enEspera.map((c) => (
+                  <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5 first:pt-0 last:pb-0">
+                    <div className="min-w-0 flex-1">
+                      <p className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-[14px] font-semibold text-system-900">{c.nombre}</span>
+                        {c.tuya ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>}
+                      </p>
+                      <p className="text-[12px] text-system-500">
+                        {c.creador}
+                        {c.desde ? ` · en revisión desde hace ${esperaDesde(c.desde, ahora)}` : ""}
+                      </p>
+                    </div>
+                    <Link href={`/${zona}/${c.id}`} className={CLASE_DE_ENLACE}>
+                      Revisar<span className="sr-only"> {c.nombre}</span> →
+                    </Link>
+                  </li>
+                ))}
+                {datos.porDictaminar > datos.enEspera.length && (
+                  <li className="pt-2.5 text-[12px] text-system-500">
+                    Y {nf.format(datos.porDictaminar - datos.enEspera.length)} más en{" "}
+                    <Link href={rutas.campanas} className="font-semibold text-brand-700 underline">
+                      Campañas
+                    </Link>
+                    .
+                  </li>
+                )}
+              </ul>
+            )}
+          </Panel>
 
-        <Panel titulo="Campañas que supervisas" className="min-w-0">
-          <dl className="grid grid-cols-2 gap-2">
-            {estados.map((e) => (
-              <div key={e.etiqueta} className="rounded-lg bg-system-100 px-3 py-2">
-                <dt className="text-[12px] text-system-600">{e.etiqueta}</dt>
-                <dd className="font-mono text-[18px] font-semibold text-system-900">{nf.format(e.total)}</dd>
-              </div>
-            ))}
-          </dl>
-
-          <h4 className="mb-2 mt-4 text-[13px] font-semibold text-system-900">Por resolver</h4>
-          {nadaPorResolver ? (
-            <p className="text-[13px] text-system-600">Nada pendiente: no hay {nombreDeReporte(zona, 2)}, datos abiertos ni reanudaciones esperándote.</p>
-          ) : (
-            <ul className="divide-y divide-system-200 text-[13px]">
-              {datos.reportes > 0 && (
-                <li className="flex items-center justify-between gap-3 py-2 first:pt-0">
-                  <span className="min-w-0 text-system-700">{plural(datos.reportes, `${nombreDeReporte(zona, 1)} por resolver`, `${nombreDeReporte(zona, 2)} por resolver`)}</span>
-                  <Link href={rutas.reportes} className={CLASE_DE_ENLACE}>
-                    Ver<span className="sr-only"> {zona === "supervision" ? "las" : "los"} {nombreDeReporte(zona, 2)}</span> →
-                  </Link>
-                </li>
-              )}
-              {datos.porResolver.map((p) => (
-                <li key={`${p.tipo}-${p.id}`} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-system-900">{p.nombre}</p>
-                    <p className="text-[12px] text-system-500">
-                      {p.tipo === "datos" ? "Finalizó: decide si se publican sus datos" : "El creador ya la ajustó: puedes reanudarla"}
-                    </p>
-                  </div>
-                  <Link href={`/${zona}/${p.id}`} className={CLASE_DE_ENLACE}>
-                    Abrir<span className="sr-only"> {p.nombre}</span> →
-                  </Link>
-                </li>
-              ))}
-              {datos.datosPorDecidir + datos.porReanudar > datos.porResolver.length && (
-                <li className="pt-2 text-[12px] text-system-500">
-                  Y {nf.format(datos.datosPorDecidir + datos.porReanudar - datos.porResolver.length)} más.
-                </li>
-              )}
-            </ul>
-          )}
-        </Panel>
-      </div>
+          <Panel titulo="Por resolver" className="min-w-0">
+            {nadaPorResolver ? (
+              <p className="text-[13px] text-system-600">Nada pendiente: no hay {nombreDeReporte(zona, 2)}, datos abiertos ni reanudaciones esperándote.</p>
+            ) : (
+              <ul className="divide-y divide-system-200 text-[13px]">
+                {datos.reportes > 0 && (
+                  <li className="flex items-center justify-between gap-3 py-2 first:pt-0">
+                    <span className="min-w-0 text-system-700">{plural(datos.reportes, `${nombreDeReporte(zona, 1)} por resolver`, `${nombreDeReporte(zona, 2)} por resolver`)}</span>
+                    <Link href={rutas.reportes} className={CLASE_DE_ENLACE}>
+                      Ver<span className="sr-only"> los {nombreDeReporte(zona, 2)}</span> →
+                    </Link>
+                  </li>
+                )}
+                {datos.porResolver.map((p) => (
+                  <li key={`${p.tipo}-${p.id}`} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-system-900">{p.nombre}</p>
+                      <p className="text-[12px] text-system-500">
+                        {p.tipo === "datos" ? "Finalizó: decide si se publican sus datos" : "El creador ya la ajustó: puedes reanudarla"}
+                      </p>
+                    </div>
+                    <Link href={`/${zona}/${p.id}`} className={CLASE_DE_ENLACE}>
+                      Abrir<span className="sr-only"> {p.nombre}</span> →
+                    </Link>
+                  </li>
+                ))}
+                {datos.datosPorDecidir + datos.porReanudar > datos.porResolver.length && (
+                  <li className="pt-2 text-[12px] text-system-500">
+                    Y {nf.format(datos.datosPorDecidir + datos.porReanudar - datos.porResolver.length)} más.
+                  </li>
+                )}
+              </ul>
+            )}
+          </Panel>
+        </div>
+      )}
     </section>
   );
 }

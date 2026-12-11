@@ -32,6 +32,8 @@ export default function Subtabs({
   unaFilaEnMovil = false,
   volverAlMenuEnMovil = false,
   menuInicialMovil = false,
+  estiloSupervision,
+  seguidoDeEstados = false,
 }: {
   pestanas: Pestana[];
   etiquetaAria: string;
@@ -41,11 +43,13 @@ export default function Subtabs({
   unaFilaEnMovil?: boolean;
   volverAlMenuEnMovil?: boolean;
   menuInicialMovil?: boolean;
+  estiloSupervision?: "principal" | "estados";
+  seguidoDeEstados?: boolean;
 }) {
   const pathname = usePathname();
 
   return (
-    <nav aria-label={etiquetaAria} className="mb-6">
+    <nav aria-label={etiquetaAria} className={seguidoDeEstados ? "mb-3 min-w-0" : estiloSupervision ? "mb-6 min-w-0" : "mb-6"}>
       {volverAlMenuEnMovil && (
         <Link
           href="/usuarios?movil=menu"
@@ -58,7 +62,11 @@ export default function Subtabs({
 
       <div
         className={`${
-          volverAlMenuEnMovil
+          estiloSupervision === "estados"
+            ? "flex w-full gap-1.5 overflow-x-auto rounded-lg bg-system-100 p-1.5"
+            : estiloSupervision === "principal"
+              ? "flex w-full gap-1 overflow-x-auto border-b border-system-200"
+              : volverAlMenuEnMovil
             ? "hidden md:flex md:flex-wrap md:gap-1 md:border-b md:border-system-200"
             : listaEnMovil
               ? "grid min-h-[65svh] grid-cols-1 auto-rows-fr gap-3 md:min-h-0 md:auto-rows-auto md:flex md:flex-wrap md:gap-1 md:border-b md:border-system-200"
@@ -77,8 +85,16 @@ export default function Subtabs({
               key={href}
               href={href}
               aria-current={activa && !esDirectorioDesdeMenu ? "page" : undefined}
-              className={`${cantidad !== undefined ? "max-md:flex-wrap" : ""} ${
-                listaEnMovil
+              className={`${!estiloSupervision && cantidad !== undefined ? "max-md:flex-wrap" : ""} ${
+                estiloSupervision === "estados"
+                  ? `inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
+                      activa ? "bg-brand-600 font-bold text-white" : "bg-transparent text-system-600 hover:bg-white hover:text-system-900"
+                    }`
+                  : estiloSupervision === "principal"
+                    ? `inline-flex shrink-0 items-center whitespace-nowrap border-b-2 px-4 py-3 text-[13px] font-medium transition-colors ${
+                        activa ? "border-brand-600 font-bold text-brand-600" : "border-transparent text-system-600 hover:bg-system-100 hover:text-system-900"
+                      }`
+                    : listaEnMovil
                   ? esDirectorioDesdeMenu
                     ? "flex items-center rounded-lg border border-system-200 bg-white px-5 py-5 text-base font-medium text-system-600 transition-colors hover:bg-system-100 hover:text-system-900 md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:border-brand-600 md:bg-transparent md:px-4 md:py-2.5 md:text-[13px] md:font-bold md:text-brand-600"
                     : `flex items-center rounded-lg border px-5 py-5 text-base font-medium transition-colors md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-[13px] ${
@@ -106,7 +122,7 @@ export default function Subtabs({
               }`}
             >
               {etiqueta}
-              {cantidad !== undefined && <span className="ml-1.5 font-mono text-[12px] text-system-500">({cantidad})</span>}
+              {cantidad !== undefined && <span className={`ml-1.5 font-mono text-[12px] ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>({cantidad})</span>}
               {pendientes && <MarcaDelUsuario {...pendientes} className="ml-1.5" />}
               <MarcaDePendientes cantidad={numero} texto={textoDelNumero} className="ml-1.5" />
             </Link>

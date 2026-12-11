@@ -212,7 +212,7 @@ export default function NotificationsBell() {
                       {!item.readAt && <span className="sr-only">Sin leer</span>}
                     </span>
                   </button>
-                  {item.invitationPending && (
+                  {item.invitationPending && item.type !== "invitacion_revisor" && (
                     <div className="flex flex-wrap gap-2 px-3 pb-2.5 pl-[1.85rem]">
                       <button
                         type="button"

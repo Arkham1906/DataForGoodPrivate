@@ -10,6 +10,8 @@ import { agregarEtiquetas } from "@/lib/etiquetas/catalogo";
 import type { EtiquetaDeCampana } from "@/lib/etiquetas/reglas";
 import { cuotaPorTipoDesdeFila, type CuotaPorTipo } from "@/lib/campanas/cuota-por-tipo";
 import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
+import { NOMBRE_DE_TIPO, type TipoDeDato } from "@/lib/campanas/sistema-opciones";
+import type { PestanaDeListaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
 
 /*
  * Datos del modo supervisor del SuperUsuario (/supervisar, dentro de
@@ -62,7 +64,7 @@ export type CampanaSupervisable = {
   /** ¿Para qué se usarán los datos? (2026-10-27, lib/campanas/proposito.ts). */
   proposito: string | null;
   propositoOtro: string | null;
-  dataTypes: string[];
+  dataTypes: TipoDeDato[];
   locationColonia: string;
   /** Para todo el país (lib/campanas/ubicacion.ts). */
   todoElPais: boolean;
@@ -104,7 +106,9 @@ function mapear(row: Record<string, unknown>): CampanaSupervisable {
     organizer: String(row.organizer ?? ""),
     proposito: row.proposito ? String(row.proposito) : null,
     propositoOtro: row.proposito_otro ? String(row.proposito_otro) : null,
-    dataTypes: Array.isArray(row.data_types) ? row.data_types.map(String) : [],
+    dataTypes: Array.isArray(row.data_types)
+      ? row.data_types.filter((tipo): tipo is TipoDeDato => typeof tipo === "string" && Object.hasOwn(NOMBRE_DE_TIPO, tipo))
+      : [],
     locationColonia: String(row.location_colonia ?? ""),
     todoElPais: row.todo_el_pais === true,
     locationCity: String(row.location_city ?? ""),
@@ -131,6 +135,24 @@ const ULTIMA_ACCION_ROOT = `
     WHERE u.id = c.supervisor_id
   ) sup ON true`;
 
+const POR_DICTAMINAR_ROOT = "c.status = 'en_revision' AND (c.supervisado_por_root OR c.supervisor_id IS NULL)";
+const LISTA_SUPERVISADA_ROOT = "(c.status = ANY($1::text[]) OR (c.status IN ('en_revision', 'rechazada') AND (c.supervisado_por_root OR c.supervisor_id IS NOT NULL)))";
+
+export async function contarCampanasParaPestanasRoot(): Promise<Record<PestanaDeListaDeSupervision, number>> {
+  await exigirSesionRoot();
+  const { rows: [conteos] } = await pool.query<Record<PestanaDeListaDeSupervision, number>>(
+    `SELECT COUNT(*)::int AS todas,
+            COUNT(*) FILTER (WHERE ${POR_DICTAMINAR_ROOT})::int AS pending,
+            COUNT(*) FILTER (WHERE c.status IN ('activa', 'aceptada', 'pausada'))::int AS supervised,
+            COUNT(*) FILTER (WHERE ${LISTA_SUPERVISADA_ROOT} AND (c.status = 'rechazada' OR ultima.accion = 'reportada'))::int AS flagged,
+            COUNT(*) FILTER (WHERE c.status = 'finalizada')::int AS finished
+       FROM campanas c ${ULTIMA_ACCION_ROOT}
+      WHERE (${POR_DICTAMINAR_ROOT}) OR ${LISTA_SUPERVISADA_ROOT}`,
+    [ESTADOS_SUPERVISADOS],
+  );
+  return conteos;
+}
+
 export async function listarCampanasParaRoot(): Promise<{
   pendientes: CampanaSupervisable[];
   supervisadas: CampanaSupervisable[];
@@ -143,8 +165,7 @@ export async function listarCampanasParaRoot(): Promise<{
     // Por supervisar: las libres y las que ya tomó el SuperUsuario (un solo supervisor por campaña).
     pool.query(
       `SELECT c.*, ${columnasCalculadas("c")}, sup.supervisor_nombre FROM campanas c ${ULTIMA_ACCION_ROOT}
-       WHERE c.status = 'en_revision'
-         AND (c.supervisado_por_root OR c.supervisor_id IS NULL)
+       WHERE ${POR_DICTAMINAR_ROOT}
        ORDER BY c.created_at DESC`,
     ),
     // Supervisadas: todas las que ya pasaron la supervisión (las aceptó él o un supervisor) y las
@@ -152,8 +173,7 @@ export async function listarCampanasParaRoot(): Promise<{
     pool.query(
       `SELECT c.*, ${columnasCalculadas("c")}, ultima.accion AS latest_supervision_action, sup.supervisor_nombre
        FROM campanas c ${ULTIMA_ACCION_ROOT}
-       WHERE c.status = ANY($1::text[])
-          OR (c.status IN ('en_revision', 'rechazada') AND (c.supervisado_por_root OR c.supervisor_id IS NOT NULL))
+       WHERE ${LISTA_SUPERVISADA_ROOT}
        ORDER BY c.created_at DESC`,
       [ESTADOS_SUPERVISADOS],
     ),

@@ -20,7 +20,7 @@ import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import AportesDestacados from "@/components/aportes/AportesDestacados";
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Button, { buttonClasses } from "@/components/ui/Button";
 import ProgressBar from "@/components/ui/ProgressBar";
 import RutaDeTematica from "@/components/ui/RutaDeTematica";
@@ -44,10 +44,14 @@ import { resumenDeCuotaPorTipo } from "@/lib/campanas/cuota-por-tipo";
 import { resumenDeLimites } from "@/lib/campanas/limite-por-tipo";
 import { textoDelProposito } from "@/lib/campanas/proposito";
 import ExpPorAporte from "@/components/gamificacion/ExpPorAporte";
+import ResponderInvitacionDeRevisor from "./responder-invitacion";
 
 export default function CampaignDetailPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
+  const desdeInvitacion = useSearchParams().get("invitacionRevisor") === "1";
+  const [invitacionDeRevisor, setInvitacionDeRevisor] = useState<string | null>(null);
+  const [soloPorInvitacion, setSoloPorInvitacion] = useState(false);
   // Ventana de los acuerdos para inscribirse (2026-11-10).
   const [aceptandoAcuerdos, setAceptandoAcuerdos] = useState(false);
   const [eligiendoComoAportar, setEligiendoComoAportar] = useState(false);
@@ -77,7 +81,7 @@ export default function CampaignDetailPage() {
   useEffect(() => {
     async function loadCampaign() {
       try {
-        const response = await fetch(`${BASE_PATH}/api/campanas?id=${encodeURIComponent(params.id)}`, { cache: "no-store" });
+        const response = await fetch(`${BASE_PATH}/api/campanas?id=${encodeURIComponent(params.id)}${desdeInvitacion ? "&invitacionRevisor=1" : ""}`, { cache: "no-store" });
         const payload = await response.json().catch(() => ({}));
         if (response.status === 404) {
           setNoEncontrada(true);
@@ -85,6 +89,9 @@ export default function CampaignDetailPage() {
         }
         if (!response.ok) throw new Error(payload.error ?? "No se pudo cargar la campaña");
         setCampaign(payload.data as Campaign);
+        setNoEncontrada(false);
+        setInvitacionDeRevisor(typeof payload.viewer?.invitacionDeRevisor === "string" ? payload.viewer.invitacionDeRevisor : null);
+        setSoloPorInvitacion(Boolean(payload.viewer?.soloPorInvitacion));
         setConSesion(Boolean(payload.viewer?.conSesion));
         setAporteSinCuenta(Boolean(payload.viewer?.aporteSinCuenta));
         setTopeAnonimoLleno(payload.viewer?.topeAnonimoLleno ?? null);
@@ -100,7 +107,7 @@ export default function CampaignDetailPage() {
       }
     }
     void loadCampaign();
-  }, [params.id, recarga]);
+  }, [params.id, recarga, desdeInvitacion]);
 
   const campanaCargada = campaign?.id === params.id && conSesion;
   useEffect(() => {
@@ -163,7 +170,7 @@ export default function CampaignDetailPage() {
         <p className="mb-1 text-[12px] font-semibold uppercase tracking-wide text-system-600">Temática</p>
         <div className="mb-2 flex items-center justify-between gap-3">
           <RutaDeTematica tematica={campaign.tematica || campaign.tag} etiquetas={campaign.etiquetas} />
-          {!conSesion ? (
+          {!soloPorInvitacion && (!conSesion ? (
             // Sin sesión (ficha abierta desde /explorar) se ven deshabilitados: los tres piden una cuenta
             // (2026-11-11, a pedido del usuario).
             <div className="flex shrink-0 items-center gap-2">
@@ -203,7 +210,7 @@ export default function CampaignDetailPage() {
               <ReportarCampana campanaId={campaign.id} yaReportada={yaReportada} onReportada={setAvisoDeReporte} />
             )}
           </div>
-          )}
+          ))}
         </div>
         {avisoDeReporte && (
           <p role="status" className="mb-2 text-right text-[12.5px] text-system-600">
@@ -445,9 +452,12 @@ export default function CampaignDetailPage() {
           </section>
 
           {/* Aportes destacados (RF-GAM-110 rehecho, 2026-12-06): al final, con o sin sesión. */}
-          <AportesDestacados campanaId={campaign.id} />
+          {!soloPorInvitacion && <AportesDestacados campanaId={campaign.id} />}
         </div>
       </div>
+      {desdeInvitacion && campaign.id === params.id && (
+        <ResponderInvitacionDeRevisor key={campaign.id} invitacionId={invitacionDeRevisor} soloPorInvitacion={soloPorInvitacion} />
+      )}
       {aceptandoAcuerdos && (
         <VentanaDeInscripcion
           abierta

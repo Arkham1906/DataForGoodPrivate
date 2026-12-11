@@ -40,7 +40,7 @@ import { textoDelProposito } from "@/lib/campanas/proposito";
 import { PESTANA_HISTORIAL_DE_SUPERVISION, rutaDelHistorialDeSupervision, rutasDeModeracion } from "@/lib/moderacion/rutas";
 import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import type { RegistroHistoricoDeSupervision } from "@/lib/supervision/historial";
-import { filtroDelHistorial } from "@/lib/supervision/filtros-de-historial";
+import { filtrosDelHistorial } from "@/lib/supervision/filtros-de-historial";
 
 type Campaign = {
   id: string;
@@ -94,10 +94,10 @@ export default function CampaignDetailPage() {
   const estadoDeLista = searchParams.get("estado");
   const desdeHistorial = estadoDeLista === PESTANA_HISTORIAL_DE_SUPERVISION;
   const paginaDeLista = paginaDeLaUrl(searchParams.get("pagina"));
-  const consultaDeLista = parametrosDeListaDeSupervision(estadoDeLista, paginaDeLista);
+  const consultaDeLista = parametrosDeListaDeSupervision(estadoDeLista, paginaDeLista, searchParams);
   const regreso = idDeOrigen
     ? { href: `/supervision/${idDeOrigen}`, texto: "Volver a la campaña en revisión" }
-    : desdeHistorial ? { href: rutaDelHistorialDeSupervision(paginaDeLista, true, filtroDelHistorial(searchParams.get("filtro"))), texto: "Volver al historial" }
+    : desdeHistorial ? { href: rutaDelHistorialDeSupervision(paginaDeLista, true, filtrosDelHistorial(Object.fromEntries(searchParams))), texto: "Volver al historial" }
       : { href: `/supervision/campanas${consultaDeLista}`, texto: "Volver a Campañas" };
   const reporteDeEstaCampana = claveDeReporte === `campana-${campaignId}`;
   const [campaign, setCampaign] = useState<Campaign | null>(null);

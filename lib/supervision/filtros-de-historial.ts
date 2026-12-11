@@ -11,3 +11,20 @@ export type FiltroDelHistorial = EstadoDelHistorial | "";
 export function filtroDelHistorial(valor: unknown): FiltroDelHistorial {
   return typeof valor === "string" && Object.hasOwn(ESTADOS_DEL_HISTORIAL, valor) ? valor as EstadoDelHistorial : "";
 }
+
+export type ConsultaDelHistorial = { filtro?: unknown; q?: unknown; tematica?: unknown };
+export const CLAVES_DE_FILTROS_DEL_HISTORIAL = ["filtro", "q", "tematica"] as const;
+
+export type FiltrosDelHistorial = {
+  filtro: FiltroDelHistorial;
+  q: string;
+  tematica: string;
+};
+
+export function filtrosDelHistorial(consulta: ConsultaDelHistorial = {}): FiltrosDelHistorial {
+  return {
+    filtro: filtroDelHistorial(consulta.filtro),
+    q: typeof consulta.q === "string" ? consulta.q.slice(0, 100).trim() : "",
+    tematica: typeof consulta.tematica === "string" ? consulta.tematica.slice(0, 120).trim() : "",
+  };
+}

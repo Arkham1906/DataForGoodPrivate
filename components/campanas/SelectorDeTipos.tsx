@@ -18,11 +18,13 @@ export default function SelectorDeTipos({
   onCambiar,
   clase,
   conteos,
+  etiqueta = "Tipo de dato",
 }: {
   valor: string;
   onCambiar: (valor: string) => void;
   /** Cuántas campañas quedarían al marcar cada tipo; sin él no sale número. */
   conteos?: Record<string, number>;
+  etiqueta?: string;
   /** Clase de los selects de la barra, para que el botón se vea igual. */
   clase: string;
 }) {
@@ -60,7 +62,7 @@ export default function SelectorDeTipos({
         onClick={() => setAbierto((a) => !a)}
         className={`${clase} flex items-center justify-between gap-2 text-left`}
       >
-        <span className="truncate">Tipo de dato: {texto}</span>
+        <span className="truncate">{etiqueta}: {texto}</span>
         <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4 shrink-0 text-system-500">
           <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
@@ -69,7 +71,7 @@ export default function SelectorDeTipos({
       <div
         id={idLista}
         role="group"
-        aria-label="Filtrar por tipo de dato, uno o varios"
+        aria-label={`Filtrar por ${etiqueta.toLowerCase()}, uno o varios`}
         hidden={!abierto}
         className="absolute left-0 top-full z-40 mt-1 w-full min-w-[190px] rounded border border-system-200 bg-white p-1.5 shadow-lg"
       >

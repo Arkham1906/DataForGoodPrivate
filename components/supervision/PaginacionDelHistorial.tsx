@@ -3,16 +3,16 @@
 import { useRouter } from "next/navigation";
 import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import { rutaDelHistorialDeSupervision } from "@/lib/moderacion/rutas";
-import type { FiltroDelHistorial } from "@/lib/supervision/filtros-de-historial";
+import type { FiltrosDelHistorial } from "@/lib/supervision/filtros-de-historial";
 
-export default function PaginacionDelHistorial({ pagina, total, enCampanas, filtro }: { pagina: number; total: number; enCampanas: boolean; filtro: FiltroDelHistorial }) {
+export default function PaginacionDelHistorial({ pagina, total, enCampanas, filtros }: { pagina: number; total: number; enCampanas: boolean; filtros: FiltrosDelHistorial }) {
   const router = useRouter();
   return (
     <PaginacionDeCampanas
       pagina={pagina}
       total={total}
       nombre="historial de supervisión"
-      alCambiar={(numero) => router.push(rutaDelHistorialDeSupervision(numero, enCampanas, filtro))}
+      alCambiar={(numero) => router.push(rutaDelHistorialDeSupervision(numero, enCampanas, filtros))}
     />
   );
 }

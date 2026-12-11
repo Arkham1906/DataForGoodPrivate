@@ -168,7 +168,10 @@ export async function responderInvitacionDeCampana(id: string, usuarioId: number
       actor: { tipo: "usuario", id: usuarioId },
       accion: aceptar ? "supervision.aceptar_invitacion_campana" : "supervision.rechazar_invitacion_campana",
       objetivo: { tipo: "campana", id: campana.id },
-      detalle: { nombre: campana.name, invitacionId: invitacion.id, supervisorId: usuarioId, anteriorId: campana.supervisor_id, estado: campana.status, motivo },
+      detalle: {
+        nombre: campana.name, invitacionId: invitacion.id, supervisorId: usuarioId, anteriorId: campana.supervisor_id,
+        anteriorPorSuperUsuario: campana.supervisado_por_root, estado: campana.status, motivo,
+      },
     }, client);
     await client.query("COMMIT");
   } catch (error) {

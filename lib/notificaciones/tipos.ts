@@ -143,6 +143,10 @@ export type PaginaDeNotificaciones = {
   porPagina: number;
 };
 
+export function enlaceDeInvitacionDeRevisor(campanaId: string | number): string {
+  return `/campanas/${encodeURIComponent(campanaId)}?invitacionRevisor=1`;
+}
+
 /**
  * Escala de colores de las notificaciones (2026-10-27, a pedido del usuario: los colores de antes
  * confundían; el verde servía igual para "tu aporte fue aceptado" que para "hay una campaña nueva", y

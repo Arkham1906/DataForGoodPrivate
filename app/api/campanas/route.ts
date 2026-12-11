@@ -255,6 +255,23 @@ export async function GET(request: Request) {
         ? await obtenerRegistroHistoricoDeSupervision(user.id, campaignId)
         : null;
       let result = await pool.query(`SELECT *, ${columnasCalculadas()} FROM campanas WHERE id = $1 AND ${visible.sql} LIMIT 1`, [campaignId, ...visible.params]);
+      const invitacion = user && url.searchParams.get("invitacionRevisor") === "1"
+        ? (await pool.query<{ id: string }>(
+          `SELECT n.id::text FROM notificaciones n
+           JOIN campana_revisores cr ON cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id
+           WHERE n.campana_id = $1 AND n.usuario_id = $2 AND n.tipo = 'invitacion_revisor'
+             AND cr.estado = 'invitado'
+           ORDER BY n.id DESC LIMIT 1`,
+          [campaignId, user.id],
+        )).rows[0]
+        : null;
+      const soloPorInvitacion = result.rowCount === 0 && Boolean(invitacion);
+      if (soloPorInvitacion && user) {
+        result = await pool.query(`SELECT *, ${columnasCalculadas()} FROM campanas
+          WHERE id = $1 AND EXISTS (
+            SELECT 1 FROM campana_revisores cr WHERE cr.campana_id = campanas.id AND cr.usuario_id = $2 AND cr.estado = 'invitado'
+          ) LIMIT 1`, [campaignId, user.id]);
+      }
       let soloConsultaSimilar = false;
       // Una programada ajena aún no es pública. Se permite consultarla desde otra campaña en revisión
       // únicamente si ambas figuran como similares y el supervisor puede revisar la campaña de origen.
@@ -312,6 +329,7 @@ export async function GET(request: Request) {
       return NextResponse.json({
         data: soloConsultaSimilar ? { ...campaign, hasBanner: false } : {
           ...campaign,
+          ...(soloPorInvitacion ? { hasBanner: false } : {}),
           ...(registroHistorico ? { registroHistorico } : {}),
           dictamenDeAceptacion: dictamenDeAceptacion?.accion === "aceptada" ? {
             fecha: new Date(dictamenDeAceptacion.created_at).toISOString(),
@@ -325,6 +343,8 @@ export async function GET(request: Request) {
         },
         viewer: {
           conSesion: user !== null,
+          invitacionDeRevisor: invitacion?.id ?? null,
+          soloPorInvitacion,
           aporteSinCuenta,
           topeAnonimoLleno,
           isCreator: user ? campaign.creatorId === String(user.id) : false,

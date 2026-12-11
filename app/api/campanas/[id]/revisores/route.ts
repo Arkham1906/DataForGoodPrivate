@@ -4,6 +4,7 @@
 // ofrecer "Agregar revisor" con el primero).
 
 import { NextResponse } from "next/server";
+import { enlaceDeInvitacionDeRevisor } from "@/lib/notificaciones/tipos";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
 import { registrarAuditoria } from "@/lib/auditoria";
@@ -114,6 +115,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       titulo: "Invitación para revisar aportes",
       mensaje: `Te invitaron a ser revisor de aportes en la campaña "${campaign.rows[0].name}".`,
       campanaId: id,
+      enlace: enlaceDeInvitacionDeRevisor(id),
       metadata: { campanaId: String(id) },
     });
 

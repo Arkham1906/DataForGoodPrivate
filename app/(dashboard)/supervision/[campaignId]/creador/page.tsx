@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Avatar from "@/components/ui/Avatar";
 import { BackLink } from "../../_ui";
+import { BASE_PATH } from "@/lib/base-path";
 import { condicionDeVisibilidad } from "@/lib/campanas/visibilidad";
 import { pool } from "@/lib/db";
+import { figuraDeParticipante } from "@/lib/gamificacion/avatar";
+import { apareceEnLaClasificacion } from "@/lib/gamificacion/clasificacion";
 import { exigirUsuario } from "@/lib/session";
 import { datosDeAvatar } from "@/lib/usuarios/avatar-opciones";
 
@@ -55,6 +58,9 @@ export default async function PerfilDelCreadorPage({
   const creador = resultado.rows[0];
   if (!creador) notFound();
 
+  const figura = await apareceEnLaClasificacion(creador.id)
+    .then((visibleEnClasificacion) => visibleEnClasificacion ? figuraDeParticipante(creador.id) : null)
+    .catch(() => null);
   const nombre = `${creador.nombre} ${creador.apellidos}`.trim() || "Usuario";
   const ubicacion = [creador.city, creador.state].filter(Boolean).join(", ") || "No declarada";
   const intereses = Array.isArray(creador.intereses) ? creador.intereses.filter((tema) => typeof tema === "string" && tema.trim()) : [];
@@ -92,11 +98,19 @@ export default async function PerfilDelCreadorPage({
       </div>
 
       <section className="rounded-lg border border-system-200 bg-white p-5 shadow-sm sm:p-6" aria-label="Identidad del creador">
-        <div className="flex flex-wrap items-center gap-4">
-          <Avatar datos={avatar} tamano="lg" />
-          <div>
-            <h2 className="text-lg font-extrabold text-system-900">{nombre}</h2>
-            <p className="mt-1 text-[13px] text-system-600">{creador.organizacion?.trim() || "Creador de campaña"}</p>
+        <div className="flex items-center gap-3 sm:gap-4">
+          {figura ? (
+            // eslint-disable-next-line @next/next/no-img-element -- imagen WebP compuesta en el servidor para esta cuenta
+            <img
+              src={`${BASE_PATH}/api/avatar/participantes/${creador.id}?v=${encodeURIComponent(figura.version)}`}
+              alt={`Avatar de ${nombre}`}
+              className="h-20 w-16 shrink-0 rounded-xl bg-system-50 object-contain sm:h-24 sm:w-20"
+            />
+          ) : <Avatar datos={avatar} tamano="lg" />}
+          <div className="min-w-0">
+            {figura && <Avatar datos={avatar} tamano="sm" />}
+            <h2 className={`wrap-break-word text-lg font-extrabold text-system-900 ${figura ? "mt-2" : ""}`}>{nombre}</h2>
+            <p className="mt-1 wrap-break-word text-[13px] text-system-600">{creador.organizacion?.trim() || "Creador de campaña"}</p>
           </div>
         </div>
       </section>

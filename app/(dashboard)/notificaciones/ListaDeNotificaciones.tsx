@@ -199,7 +199,7 @@ export default function ListaDeNotificaciones({
                 {item.relatedCampaignHref && <Link href={item.relatedCampaignHref} className="mt-2 inline-flex rounded-pill border border-brand-600 px-3 py-1.5 text-[12px] font-semibold text-brand-600 hover:bg-brand-50">Ver campaña relacionada</Link>}
 
                 <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-semibold">
-                  {item.invitationPending && (
+                  {item.invitationPending && item.type !== "invitacion_revisor" && (
                     <>
                       <Button
                         size="sm"
@@ -220,7 +220,7 @@ export default function ListaDeNotificaciones({
                   )}
                   {item.href && (
                     <button type="button" onClick={() => void abrir(item)} className="inline-flex min-h-6 min-w-6 items-center text-brand-600 hover:underline">
-                      Ver
+                      {item.type === "invitacion_revisor" ? "Ver campaña" : "Ver"}
                     </button>
                   )}
                   {/* Marcar y eliminar, en "Más" (Ley de Hick, 2026-10-07): a la vista solo lo principal. */}

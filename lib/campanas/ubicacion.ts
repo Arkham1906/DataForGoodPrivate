@@ -5,7 +5,23 @@
 // decide a quién se avisa de la campaña nueva, los filtros por estado y el texto que se muestra.
 // Sin imports de servidor: lo usan pantallas, rutas y avisos.
 
+import { normalizarParaBuscar } from "@/lib/filtros-en-la-url";
+
 export const TEXTO_TODO_EL_PAIS = "Todo el país";
+
+export function ubicacionesDeCampana(campana: { todoElPais?: boolean; locationState?: string; locationCity?: string }) {
+  if (campana.todoElPais) return [{ valor: "pais", etiqueta: TEXTO_TODO_EL_PAIS }];
+  const estado = campana.locationState?.trim();
+  const municipio = campana.locationCity?.trim();
+  const opciones = [];
+  const claveEstado = normalizarParaBuscar(estado ?? "");
+  if (estado) opciones.push({ valor: `estado:${claveEstado}`, etiqueta: estado });
+  if (municipio) opciones.push({
+    valor: `municipio:${JSON.stringify([claveEstado, normalizarParaBuscar(municipio)])}`,
+    etiqueta: textoDeUbicacion({ estado, municipio }),
+  });
+  return opciones;
+}
 
 /** "Centro, Tepic, Nayarit"; "Todo el país"; o `vacio` si no hay ubicación (un borrador). */
 export function textoDeUbicacion(

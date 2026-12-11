@@ -15,16 +15,16 @@ import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampan
 import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 import { BASE_PATH } from "@/lib/base-path";
 import { FILTROS_VACIOS, avisoSinResultados, etiquetasPorTematica, filtrarCampanas } from "@/lib/campanas/filtro-local";
-import { hoyEnTepic } from "@/lib/fecha-de-tepic";
-import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
+import { opcionDeLaUrl, paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
-import { DESCRIPCION_DE_PESTANA, PESTANA_TODAS_DE_SUPERVISION, parametrosDeListaDeSupervision, pestanaDeListaDeSupervision, type PestanaDeListaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
+import { DESCRIPCION_DE_PESTANA, FILTROS_DE_LISTA_DE_SUPERVISION, PESTANA_TODAS_DE_SUPERVISION, parametrosDeListaDeSupervision, pestanaDeListaDeSupervision, type PestanaDeListaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
 import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
 import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
 import { esCampanaPorSupervisar, tematicaDeCampana } from "@/lib/supervision/por-supervisar";
+import { ubicacionesDeCampana } from "@/lib/campanas/ubicacion";
 
 type CampaignApiItem = DatosDeTarjetaDeSupervision & {
   creatorId: string;
@@ -43,21 +43,28 @@ function limitarFiltroDeTematica(filtros: ValoresDeFiltros, tematicas: string[])
   return { ...filtros, tematica: "", etiqueta: "" };
 }
 
-function permiteVigencia(pestana: PestanaDeListaDeSupervision) {
-  return pestana === "pending" || pestana === "supervised";
-}
-
 function estaBajoSupervision(campana: CampaignApiItem): boolean {
   return campana.status === "activa" || campana.status === "aceptada" || campana.status === "pausada";
 }
 
-function coincideConVigencia(fin: string | null | undefined, vigencia: string | undefined, hoy: number) {
-  if (!vigencia) return true;
-  if (!fin) return false;
-  const dias = (Date.parse(fin) - hoy) / 86_400_000;
-  if (vigencia === "7d") return dias >= 0 && dias < 7;
-  if (vigencia === "30d") return dias >= 0 && dias < 30;
-  return dias > 30;
+const ESTADOS_DE_SUPERVISION = { activa: "Activas", aceptada: "Programadas", pausada: "Pausadas" };
+const FILTRO_POR_PESTANA = {
+  todas: {
+    etiqueta: "Estado actual",
+    opciones: { en_revision: "En revisión", ...ESTADOS_DE_SUPERVISION, rechazada: "Rechazadas", finalizada: "Finalizadas" },
+  },
+  pending: { etiqueta: "Asignación", opciones: { disponible: "Disponibles", propia: "A mi cargo" } },
+  supervised: { etiqueta: "Estado", opciones: ESTADOS_DE_SUPERVISION },
+  flagged: { etiqueta: "Resultado", opciones: { reportada: "Reportadas", rechazada: "Rechazadas" } },
+  finished: { etiqueta: "Datos abiertos", opciones: { pendiente: "Por decidir", publicada: "Publicados", no_publicada: "No publicados" } },
+};
+
+function coincideConClasificacion(campana: CampaignApiItem, pestana: PestanaDeListaDeSupervision, seleccion: string) {
+  if (!seleccion) return true;
+  if (pestana === "pending") return seleccion === (campana.supervisorId ? "propia" : "disponible");
+  if (pestana === "flagged" && seleccion === "reportada") return campana.latestSupervisionAction === "reportada";
+  if (pestana === "finished") return seleccion === (campana.datosAbiertos?.estado ?? "pendiente");
+  return seleccion === campana.status;
 }
 
 export default function ListaDeSupervision({ pestanas }: {
@@ -70,7 +77,6 @@ export default function ListaDeSupervision({ pestanas }: {
   const [campanasPorVista, setCampanasPorVista] = useState<Record<PestanaDeListaDeSupervision, CampaignApiItem[]>>({
     pending: [], todas: [], supervised: [], flagged: [], finished: [],
   });
-  const [filtros, setFiltros] = useState<ValoresDeFiltros>(FILTROS_VACIOS);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Qué temáticas supervisa (2026-11-28): las campañas en revisión que llegan de la API ya vienen filtradas por esto.
@@ -91,7 +97,6 @@ export default function ListaDeSupervision({ pestanas }: {
         const alcanceActual: AlcanceDeSupervision | null = alcancePayload?.data ?? null;
         const tematicasAsignadas = alcanceActual?.tematicas ?? [];
         setAlcance(alcanceActual);
-        setFiltros((actuales) => limitarFiltroDeTematica(actuales, tematicasAsignadas));
 
         if (!campaignsResponse.ok) {
           throw new Error("No se pudieron cargar las campañas");
@@ -146,16 +151,21 @@ export default function ListaDeSupervision({ pestanas }: {
   }, [alcance]);
 
   function aplicarFiltros(cambios: Partial<ValoresDeFiltros>) {
-    setFiltros((actuales) => limitarFiltroDeTematica({ ...actuales, ...cambios }, tematicasAsignadas));
     const url = new URL(window.location.href);
-    if (url.searchParams.has("pagina")) {
-      url.searchParams.delete("pagina");
-      window.history.replaceState(null, "", url);
+    const consultaAnterior = url.searchParams.toString();
+    for (const clave of FILTROS_DE_LISTA_DE_SUPERVISION) {
+      const valor = cambios[clave];
+      if (valor === undefined) continue;
+      if (valor) url.searchParams.set(clave, valor);
+      else url.searchParams.delete(clave);
     }
+    if (url.searchParams.toString() === consultaAnterior) return;
+    url.searchParams.delete("pagina");
+    window.history.replaceState(null, "", url);
   }
 
   function guardarPagina(pagina: number) {
-    const consulta = parametrosDeListaDeSupervision(estado, pagina);
+    const consulta = parametrosDeListaDeSupervision(estado, pagina, searchParams);
     window.history.replaceState(null, "", `${window.location.pathname}${consulta}`);
   }
 
@@ -177,15 +187,29 @@ export default function ListaDeSupervision({ pestanas }: {
   };
   const { resumen, vacio } = categorias[activeTab];
   const campanas = campanasPorVista[activeTab];
+  const ubicaciones = useMemo(() => {
+    const opciones = new Map(campanas.flatMap(ubicacionesDeCampana).map(({ valor, etiqueta }) => [valor, etiqueta]));
+    return [...opciones].map(([valor, etiqueta]) => ({ valor, etiqueta })).sort((a, b) =>
+      a.valor === "pais" ? -1 : b.valor === "pais" ? 1 : a.etiqueta.localeCompare(b.etiqueta, "es-MX")
+    );
+  }, [campanas]);
+  const filtroDePestana = FILTRO_POR_PESTANA[activeTab];
+  const filtros: ValoresDeFiltros = limitarFiltroDeTematica({
+    ...FILTROS_VACIOS,
+    ...Object.fromEntries(FILTROS_DE_LISTA_DE_SUPERVISION.map((clave) => [clave, searchParams.get(clave) ?? ""])),
+    ubicacion: opcionDeLaUrl(searchParams.get("ubicacion"), ubicaciones.map(({ valor }) => valor)),
+    clasificacion: opcionDeLaUrl(searchParams.get("clasificacion"), Object.keys(filtroDePestana.opciones)),
+  }, tematicasAsignadas);
   const alcancePorSupervisar = activeTab === "pending" ? alcance : null;
-  const vigencia = permiteVigencia(activeTab) ? filtros.vigencia : "";
-  const hoy = vigencia ? Date.parse(hoyEnTepic()) : 0;
-  const seleccion = campanas.filter((c) => coincideConVigencia(c.endDate, vigencia, hoy));
+  const seleccion = campanas.filter((c) =>
+    coincideConClasificacion(c, activeTab, filtros.clasificacion ?? "") &&
+    (!filtros.ubicacion || ubicacionesDeCampana(c).some(({ valor }) => valor === filtros.ubicacion))
+  );
   const visibles = filtrarCampanas(seleccion, filtros, tematicaDe);
   const pagina = Math.min(paginaDeLaUrl(searchParams.get("pagina")), Math.max(1, Math.ceil(visibles.length / CAMPANAS_POR_PAGINA)));
   const inicio = (pagina - 1) * CAMPANAS_POR_PAGINA;
   const campanasPaginadas = visibles.slice(inicio, inicio + CAMPANAS_POR_PAGINA);
-  const consulta = parametrosDeListaDeSupervision(estado, pagina);
+  const consulta = parametrosDeListaDeSupervision(estado, pagina, searchParams);
 
   const renderCampaignList = () => (
     <SelectorDeVistaCampanas
@@ -195,8 +219,17 @@ export default function ListaDeSupervision({ pestanas }: {
       uniformListRows
       afterToolbar={(
         <BarraDeFiltros
-          conTipo={false}
-          conVigencia={permiteVigencia(activeTab)}
+          key={activeTab}
+          etiquetaDeTipo="Tipo de aporte"
+          listasAdicionales={[
+            { clave: "ubicacion", etiqueta: "Filtrar por ubicación", todas: "Cualquier ubicación", opciones: ubicaciones },
+            {
+              clave: "clasificacion",
+              etiqueta: filtroDePestana.etiqueta,
+              todas: `${filtroDePestana.etiqueta}: cualquiera`,
+              opciones: Object.entries(filtroDePestana.opciones).map(([valor, etiqueta]) => ({ valor, etiqueta })),
+            },
+          ]}
           textoSinTematica="Cualquier temática"
           ordenRedondeado
           ordenFuera
@@ -219,18 +252,18 @@ export default function ListaDeSupervision({ pestanas }: {
           : estaBajoSupervision(campaign) ? "supervised"
           : estaTerminada(campaign.status) ? "finished" : "flagged";
         const reportada = campaign.latestSupervisionAction === "reportada";
-        const mostrarSoloReporte = reportada && (!enTodas || campaign.status !== "rechazada");
+        const rechazada = campaign.status === "rechazada";
         const etiquetaDeEstado = estadoDeTarjeta === "pending"
           ? campaign.supervisorId ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>
           : estadoDeTarjeta === "supervised"
-            ? <Tag tone={campaign.status === "activa" ? "ok" : "warn"}>{campaign.status === "activa" ? "Activa" : campaign.status === "pausada" ? "Pausada" : "Aceptada"}</Tag>
+            ? <Tag tone={campaign.status === "activa" ? "ok" : "warn"}>{campaign.status === "activa" ? "Activa" : campaign.status === "pausada" ? "Pausada" : "Programada"}</Tag>
             : estadoDeTarjeta === "flagged"
-              ? <Tag tone={mostrarSoloReporte ? "warn" : "danger"}>{mostrarSoloReporte ? "Reportada" : "Rechazada"}</Tag>
+              ? <Tag tone={rechazada ? "danger" : "warn"}>{rechazada ? "Rechazada" : "Reportada"}</Tag>
               : <Tag>Finalizada</Tag>;
         const etiquetas = (
           <>
             {etiquetaDeEstado}
-            {enTodas && reportada && (estadoDeTarjeta !== "flagged" || !mostrarSoloReporte) && <Tag tone="warn">Reportada</Tag>}
+            {(enTodas || activeTab === "flagged") && reportada && (estadoDeTarjeta !== "flagged" || rechazada) && <Tag tone="warn">Reportada</Tag>}
             {estadoDeTarjeta === "finished" && campaign.datosAbiertos?.estado === "pendiente" && <Tag tone="warn">Datos por decidir</Tag>}
           </>
         );

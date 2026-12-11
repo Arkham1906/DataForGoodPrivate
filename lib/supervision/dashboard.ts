@@ -1,14 +1,12 @@
 // Dashboard del supervisor (2026-11-13, a pedido del usuario): lo que lleva arriba /supervision.
-// Server-only, solo lectura. Cuenta lo del supervisor con sesión (rol "supervisor"), no lo del SuperUsuario:
+// Server-only, solo lectura. Cada tablero cuenta las campañas y dictámenes que corresponden a su sesión:
 // - Por dictaminar: campañas 'en_revision' que no son suyas y están libres o ya son suyas (la misma regla que la
 //   lista "Por supervisar" de la página), con cuánto lleva esperando cada una (campanas.en_revision_desde).
 // - Tus dictámenes: filas de campana_supervisores con su supervisor_id y accion aceptada/rechazada: aceptadas,
 //   rechazadas, hoy y en 7 días (hora de Tepic), por día, semana, mes o año del periodo elegido (2026-11-22), mediana del envío
 //   al dictamen en 30 días (campana_supervisores.en_revision_desde → created_at; los dictámenes de antes del
 //   2026-11-13 no tienen hora y no cuentan) y los motivos de sus rechazos, agrupados por el motivo de la lista.
-// - Las que supervisa (campanas.supervisor_id): por estado, y lo que espera algo de él: datos abiertos por decidir
-//   (campana_datos_abiertos 'pendiente'), pausadas por la supervisión que el creador ya ajustó (ajustes_en) y
-//   reportes pendientes que le tocan (contarReportesPendientes, la misma cuenta que /supervision/reportes).
+// - Las que supervisa (campanas.supervisor_id): por estado y avance de las activas.
 // Si una consulta falla devuelve null y la pantalla muestra la lista sin el dashboard.
 // El SuperUsuario (2026-11-26, a pedido del usuario: /supervisar/dashboard, "lo mismo que se ve en el supervisor de
 // usuario común"): las mismas cifras con lo suyo. Por dictaminar: las de "Por supervisar" de /supervisar (libres o ya
@@ -25,8 +23,9 @@ import { MOTIVOS_DE_RECHAZO_DE_CAMPANA, MOTIVO_CAMPANA_SIMILAR, OTRO_MOTIVO } fr
 import type { Periodo, SerieDeTiempo } from "@/lib/periodo";
 import { serieDeTiempo } from "@/lib/series-de-tiempo";
 
-/** Campañas que se listan en "Esperan tu dictamen" y en "Por resolver" (las que más llevan esperando). */
+/** Límite en las listas de avance y en los pendientes del SuperUsuario. */
 const CAMPANAS_EN_LISTA = 5;
+const MS_POR_DIA = 86_400_000;
 /** Lo que se muestra cuando el rechazo no trae motivo de la lista (solo la explicación, u "Otro"). */
 export const MOTIVO_SOLO_EXPLICACION = "Otro motivo";
 
@@ -44,6 +43,21 @@ export type PendienteDeLaSupervision = {
   id: string;
   nombre: string;
   tipo: "datos" | "reanudar";
+};
+
+type TramoDeEspera = { etiqueta: string; aMiCargo: number; disponibles: number };
+
+type CampanaActivaConAvance = {
+  id: string;
+  nombre: string;
+  aprobados: number;
+  meta: number;
+  cierre: string | null;
+};
+
+export type ResumenDeCampanasSupervisadas = {
+  esperaPorTramo: TramoDeEspera[];
+  avance: CampanaActivaConAvance[];
 };
 
 export type DashboardDelSupervisor = {
@@ -68,7 +82,44 @@ export type DashboardDelSupervisor = {
   porResolver: PendienteDeLaSupervision[];
   /** Reportes pendientes que le tocan (casos: una campaña o un aporte con varios reportes cuenta uno). */
   reportes: number;
+  resumenDeCampanas: ResumenDeCampanasSupervisadas;
 };
+
+function agruparTiemposDeEspera(campanas: { desde: Date | null; tuya: boolean }[]): TramoDeEspera[] {
+  const tramos = [
+    { etiqueta: "Menos de 24 horas", hasta: 1, aMiCargo: 0, disponibles: 0 },
+    { etiqueta: "De 1 a 3 días", hasta: 4, aMiCargo: 0, disponibles: 0 },
+    { etiqueta: "De 4 a 7 días", hasta: 8, aMiCargo: 0, disponibles: 0 },
+    { etiqueta: "8 días o más", hasta: Infinity, aMiCargo: 0, disponibles: 0 },
+  ];
+  const sinFecha = { etiqueta: "Sin fecha de revisión", aMiCargo: 0, disponibles: 0 };
+  const ahora = Date.now();
+  for (const campana of campanas) {
+    const dias = campana.desde ? (ahora - campana.desde.getTime()) / MS_POR_DIA : NaN;
+    const tramo = tramos.find(({ hasta }) => dias >= 0 && dias < hasta) ?? sinFecha;
+    tramo[campana.tuya ? "aMiCargo" : "disponibles"]++;
+  }
+  return sinFecha.aMiCargo || sinFecha.disponibles ? [...tramos, sinFecha] : tramos;
+}
+
+function consultarAvance(usuarioId: number | null, suyas: string) {
+  return pool.query<CampanaActivaConAvance>(
+    `WITH activas AS (
+       SELECT c.id, c.name, c.end_date, c.end_time, c.goal_contributions AS meta,
+              COALESCE(e.approved_contributions, 0) AS aprobados
+         FROM campanas c
+         LEFT JOIN campana_estadisticas e ON e.campana_id = c.id
+        WHERE ${suyas} AND c.status = 'activa'
+     )
+     SELECT id::text, name AS nombre, aprobados, meta, TO_CHAR(end_date, 'YYYY-MM-DD') AS cierre
+       FROM activas
+      ORDER BY CASE WHEN meta <= 0 THEN 2 WHEN aprobados >= meta THEN 1 ELSE 0 END,
+               end_date ASC NULLS LAST, aprobados::numeric / NULLIF(meta, 0) ASC NULLS LAST,
+               end_time ASC NULLS LAST, activas.id DESC
+      LIMIT $2`,
+    [usuarioId, CAMPANAS_EN_LISTA],
+  );
+}
 
 /** El motivo de la lista con el que empieza el texto guardado (textoDelMotivoDeRechazo). */
 function motivoDeLista(texto: string): string {
@@ -92,18 +143,14 @@ function condicionesDe(quien: QuienSupervisa) {
       porDictaminar: `$1::int IS NULL AND (c.supervisado_por_root OR c.supervisor_id IS NULL)`,
       tuya: `c.supervisado_por_root`,
       dictamen: `$1::int IS NULL AND supervisor_id IS NULL AND por_superusuario`,
-      suyas: `$1::int IS NULL AND supervisado_por_root`,
-      datosPorDecidir: `$1::int IS NULL AND (c.supervisado_por_root OR c.supervisor_id IS NULL)`,
-      porReanudar: `$1::int IS NULL AND c.supervisado_por_root`,
+      suyas: `$1::int IS NULL AND c.supervisado_por_root`,
     };
   }
   return {
     porDictaminar: `c.creator_id <> $1 AND ((c.supervisor_id IS NULL AND NOT c.supervisado_por_root) OR c.supervisor_id = $1)`,
     tuya: `(c.supervisor_id = $1)`,
     dictamen: `supervisor_id = $1`,
-    suyas: `supervisor_id = $1`,
-    datosPorDecidir: `c.supervisor_id = $1`,
-    porReanudar: `c.supervisor_id = $1`,
+    suyas: `c.supervisor_id = $1`,
   };
 }
 
@@ -114,7 +161,7 @@ export async function obtenerDashboardDelSupervisor(
   const usuarioId = quien.tipo === "usuario" ? quien.id : null;
   const de = condicionesDe(quien);
   try {
-    const [esperaR, dictamenesR, actividadR, motivosR, supervisadasR, porResolverR, reportes] = await Promise.all([
+    const [esperaR, dictamenesR, actividadR, motivosR, supervisadasR, porResolverR, reportes, avanceR] = await Promise.all([
       pool.query<{ id: number; name: string; creator_name: string | null; desde: Date | null; tuya: boolean; tematica: string }>(
         `SELECT c.id, c.name, c.creator_name, c.en_revision_desde AS desde, ${de.tuya} AS tuya,
                 COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica
@@ -152,24 +199,24 @@ export async function obtenerDashboardDelSupervisor(
                 COUNT(*) FILTER (WHERE status = 'aceptada')::int AS programadas,
                 COUNT(*) FILTER (WHERE status = 'pausada')::int AS pausadas,
                 COUNT(*) FILTER (WHERE status = 'finalizada')::int AS finalizadas
-           FROM campanas
+           FROM campanas c
           WHERE ${de.suyas}`,
         [usuarioId],
       ),
-      pool.query<{ id: number; name: string; tipo: "datos" | "reanudar"; desde: Date | null }>(
+      usuarioId === null ? pool.query<{ id: number; name: string; tipo: "datos" | "reanudar"; desde: Date | null }>(
         `SELECT c.id, c.name, 'datos' AS tipo, c.end_date::timestamptz AS desde
            FROM campanas c
            JOIN campana_datos_abiertos d ON d.campana_id = c.id AND d.estado = 'pendiente'
-          WHERE ${de.datosPorDecidir} AND c.status = 'finalizada' AND ${sqlSinTicketDeDatos("c")}
+          WHERE (c.supervisado_por_root OR c.supervisor_id IS NULL)
+            AND c.status = 'finalizada' AND ${sqlSinTicketDeDatos("c")}
          UNION ALL
          SELECT c.id, c.name, 'reanudar' AS tipo, c.ajustes_en AS desde
            FROM campanas c
-          WHERE ${de.porReanudar} AND c.status = 'pausada' AND c.pausa_por = 'supervision' AND c.ajustes_en IS NOT NULL
+          WHERE c.supervisado_por_root AND c.status = 'pausada' AND c.pausa_por = 'supervision' AND c.ajustes_en IS NOT NULL
          ORDER BY desde ASC NULLS LAST, id ASC`,
-        [usuarioId],
-      ),
-      // El SuperUsuario ve todos los reportes pendientes (como /supervisar/reportes); el supervisor, los que le tocan.
-      usuarioId === null ? contarReportesPendientes() : contarReportesPendientes(usuarioId, usuarioId),
+      ) : null,
+      usuarioId === null ? contarReportesPendientes() : null,
+      consultarAvance(usuarioId, de.suyas),
     ]);
 
     // En revisión, solo cuentan las temáticas asignadas a la especialidad, aunque ya la hubiera tomado.
@@ -189,14 +236,14 @@ export async function obtenerDashboardDelSupervisor(
       .map(([motivo, total]) => ({ motivo, total }))
       .sort((a, b) => b.total - a.total || orden(a.motivo) - orden(b.motivo));
 
-    const porResolver = porResolverR.rows;
+    const porResolver = porResolverR?.rows ?? [];
     const supervisadas = supervisadasR.rows[0];
     const primera = espera.find((c) => c.desde);
 
     return {
       porDictaminar: espera.length,
       esperaMasLarga: primera?.desde ? new Date(primera.desde).toISOString() : null,
-      enEspera: espera.slice(0, CAMPANAS_EN_LISTA).map((c) => ({
+      enEspera: (usuarioId === null ? espera.slice(0, CAMPANAS_EN_LISTA) : []).map((c) => ({
         id: String(c.id),
         nombre: String(c.name),
         creador: String(c.creator_name ?? "").trim() || "Usuario",
@@ -219,7 +266,8 @@ export async function obtenerDashboardDelSupervisor(
       datosPorDecidir: porResolver.filter((p) => p.tipo === "datos").length,
       porReanudar: porResolver.filter((p) => p.tipo === "reanudar").length,
       porResolver: porResolver.slice(0, CAMPANAS_EN_LISTA).map((p) => ({ id: String(p.id), nombre: String(p.name), tipo: p.tipo })),
-      reportes: Number(reportes.casos ?? 0),
+      reportes: Number(reportes?.casos ?? 0),
+      resumenDeCampanas: { avance: avanceR.rows, esperaPorTramo: agruparTiemposDeEspera(espera) },
     };
   } catch (error) {
     console.error("No se pudo armar el dashboard del supervisor", error);

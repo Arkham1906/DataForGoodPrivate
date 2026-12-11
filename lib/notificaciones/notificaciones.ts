@@ -6,7 +6,7 @@
 
 import { pool } from "@/lib/db";
 import type { PoolClient } from "pg";
-import { DIAS_PARA_NOTIFICACION_VIEJA, type Notificacion, type PaginaDeNotificaciones, type TipoDeNotificacion } from "./tipos";
+import { DIAS_PARA_NOTIFICACION_VIEJA, enlaceDeInvitacionDeRevisor, type Notificacion, type PaginaDeNotificaciones, type TipoDeNotificacion } from "./tipos";
 import { enviarPush } from "./push";
 import { publicarAviso } from "@/lib/en-vivo";
 import { sqlSinResponsableDeReportes } from "@/lib/reportes/alcance";
@@ -28,7 +28,7 @@ const CONDICION_DE_REPORTE_DE_APORTE_VISIBLE = `(n.tipo <> 'reporte_nuevo' OR n.
 
 /**
  * Las que llegan aunque la persona apague "Notificaciones" (usuario_preferencias.notificaciones_activas, 2026-10-19):
- * cambian lo que puede hacer en su cuenta, y la invitación de revisor solo se acepta desde la notificación.
+ * cambian lo que puede hacer en su cuenta; la invitación de revisor lleva al detalle de la campaña.
  */
 export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Set([
   "rol_asignado",
@@ -113,7 +113,7 @@ export type FiltroDeNotificaciones = "todas" | "no-leidas";
 /**
  * Condición SQL (alias `n`): es una invitación todavía sin responder, de revisor (campana_revisores) o, desde el
  * 2026-12-09, a supervisar (invitaciones_supervisor, con su id en metadata.invitacionId). No se borran: la
- * notificación es el único lugar desde donde se responden.
+ * notificación permite llegar a la invitación y responderla.
  */
 const INVITACION_PENDIENTE = `((n.tipo = 'invitacion_revisor' AND EXISTS (
       SELECT 1 FROM campana_revisores cr
@@ -196,14 +196,17 @@ export async function listarNotificaciones(
 
 function mapearNotificacion(row: Record<string, unknown>): Notificacion {
   const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+  const campaignId = row.campana_id != null ? String(row.campana_id) : null;
   return {
     id: String(row.id),
     type: String(row.tipo),
     title: String(row.titulo),
     message: String(row.mensaje),
-    campaignId: row.campana_id != null ? String(row.campana_id) : null,
+    campaignId,
     campaignName: row.campana_nombre ? String(row.campana_nombre) : null,
-    href: typeof metadata.enlace === "string" && metadata.enlace.startsWith("/") ? metadata.enlace : null,
+    href: row.tipo === "invitacion_revisor" && row.invitacion_pendiente === true && campaignId
+      ? enlaceDeInvitacionDeRevisor(campaignId)
+      : typeof metadata.enlace === "string" && metadata.enlace.startsWith("/") ? metadata.enlace : null,
     relatedCampaignHref: row.relacionada_abrible_id ? `/campanas/${row.relacionada_abrible_id}` : null,
     invitationPending: row.invitacion_pendiente === true,
     readAt: row.leida_en ? new Date(String(row.leida_en)).toISOString() : null,

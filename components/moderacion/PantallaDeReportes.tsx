@@ -18,12 +18,18 @@ import PestanasDeModeracion from "./PestanasDeModeracion";
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { busquedaDeLaUrl, coincideConLaBusqueda, cuantosDeCuantos, opcionDeLaUrl } from "@/lib/filtros-en-la-url";
+import { MOTIVOS_DE_REPORTE_DE_APORTE, MOTIVOS_DE_REPORTE_DE_CAMPANA } from "@/lib/reportes/motivos";
 
 const NOMBRE_DE_SANCION: Record<string, string> = {
   STRIKE: "Aviso",
   SUSPENSION_TEMPORAL: "Suspensión",
   BANEO_DE_CAMPANA: "Baneo",
 };
+
+const MOTIVOS_DE_AMONESTACION = [...new Set([...MOTIVOS_DE_REPORTE_DE_CAMPANA, ...MOTIVOS_DE_REPORTE_DE_APORTE])];
+const SIN_MOTIVO_DE_LISTA = "sin-motivo";
+
+export type FiltrosDeLaBandeja = { q?: string; tipo?: string; motivo?: string };
 
 export default async function PantallaDeReportes({
   zona,
@@ -35,8 +41,7 @@ export default async function PantallaDeReportes({
   moderador: Moderador;
   /** ?estado= de la URL: "resueltos" o nada (pendientes). */
   estado?: string;
-  /** Filtros de la lista (2026-11-22): ?q= (campaña, persona reportada, motivo o quién reportó) y ?tipo=. */
-  filtros?: { q?: string; tipo?: string };
+  filtros?: FiltrosDeLaBandeja;
 }) {
   const filtro: FiltroDeReportes = estado === "resueltos" ? "resueltos" : "pendientes";
   const singular = nombreDeReporte(zona, 1);
@@ -52,9 +57,14 @@ export default async function PantallaDeReportes({
 
   const q = busquedaDeLaUrl(filtros.q);
   const tipo = opcionDeLaUrl(filtros.tipo, ["campana", "aporte"] as const);
+  const motivo = esAmonestacion ? opcionDeLaUrl(filtros.motivo, [...MOTIVOS_DE_AMONESTACION, SIN_MOTIVO_DE_LISTA]) : "";
   const filtrados = grupos.filter(
     (g) =>
       (!tipo || g.tipo === tipo) &&
+      (!motivo || g.reportes.some((reporte) => {
+        const categoria = reporte.motivo && MOTIVOS_DE_AMONESTACION.includes(reporte.motivo) ? reporte.motivo : SIN_MOTIVO_DE_LISTA;
+        return categoria === motivo;
+      })) &&
       coincideConLaBusqueda(
         q,
         g.campana.nombre,
@@ -119,6 +129,15 @@ export default async function PantallaDeReportes({
               { valor: "aporte", etiqueta: "Solo aportes" },
             ],
           },
+          ...(esAmonestacion ? [{
+            clave: "motivo",
+            etiqueta: "Filtrar por motivo del reporte",
+            todas: "Cualquier motivo",
+            opciones: [
+              ...MOTIVOS_DE_AMONESTACION.map((motivo) => ({ valor: motivo, etiqueta: motivo })),
+              { valor: SIN_MOTIVO_DE_LISTA, etiqueta: "Sin motivo de lista" },
+            ],
+          }] : []),
         ]}
         className="mb-4"
       />
