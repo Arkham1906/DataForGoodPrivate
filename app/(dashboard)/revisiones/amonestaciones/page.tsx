@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import PestanasDelRevisor from "@/components/revisiones/PestanasDelRevisor";
+import PestanasDelRevisor, { RUTA_DEL_HISTORIAL_DE_REVISION } from "@/components/revisiones/PestanasDelRevisor";
 import Tag from "@/components/ui/Tag";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { ETIQUETA_DE_ESTADO_DE_REPORTE } from "@/lib/reportes/motivos";
@@ -19,7 +19,7 @@ const formatoDeFecha = new Intl.DateTimeFormat("es-MX", {
 
 export default async function AmonestacionesPage() {
   const usuario = await exigirUsuario();
-  if (!usuario.role.includes("revisor")) redirect("/revisiones");
+  if (!usuario.role.includes("revisor")) redirect(RUTA_DEL_HISTORIAL_DE_REVISION);
 
   const historial = await listarAmonestacionesDelRevisor(usuario.id).catch((error) => {
     console.error("No se pudo cargar el historial de amonestaciones", error);

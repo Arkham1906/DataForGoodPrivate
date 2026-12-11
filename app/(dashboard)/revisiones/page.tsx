@@ -8,7 +8,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import DashboardDelRevisor from "@/components/revisiones/DashboardDelRevisor";
-import PestanasDelRevisor, { RUTA_DE_CAMPANAS_DEL_REVISOR } from "@/components/revisiones/PestanasDelRevisor";
+import { redirect } from "next/navigation";
+import PestanasDelRevisor, { RUTA_DE_CAMPANAS_DEL_REVISOR, RUTA_DEL_HISTORIAL_DE_REVISION } from "@/components/revisiones/PestanasDelRevisor";
 import { obtenerDashboardDelRevisor } from "@/lib/revisiones/dashboard";
 import { exigirUsuario } from "@/lib/session";
 import { periodoDesde } from "@/lib/periodo";
@@ -23,6 +24,8 @@ export default async function RevisionesPage({
   searchParams: Promise<{ periodo?: string; desde?: string; hasta?: string }>;
 }) {
   const usuario = await exigirUsuario();
+  // Quien dejó de ser revisor (2026-12-11) conserva la sección, pero solo con su historial.
+  if (!usuario.role.includes("revisor")) redirect(RUTA_DEL_HISTORIAL_DE_REVISION);
   const periodo = periodoDesde(await searchParams, "mes");
   const datos = await obtenerDashboardDelRevisor(usuario.id, periodo);
 

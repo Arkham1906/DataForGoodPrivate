@@ -5,6 +5,7 @@
 // SuperUsuario), en cualquier estado. "Cambiar supervisor" abre una ventana con la lista de supervisores activos que
 // tienen la temática en su alcance (opcionesDeCambio de lib/supervision/asignacion.ts, sin el creador ni el actual)
 // y el motivo, obligatorio. Llama a cambiarSupervisorComoSuperUsuario; el error sale en la misma ventana.
+// Desde el 2026-12-11 la lista es ElegirSupervisor (antes un <select>) y marca quién ya tiene invitación pendiente.
 
 import Link from "next/link";
 import { useId, useState } from "react";
@@ -16,14 +17,8 @@ import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { MAXIMO_MOTIVO_DE_SUPERVISION } from "@/lib/campanas/pausa";
 import { cambiarSupervisorComoSuperUsuario, invitarSupervisorComoSuperUsuario } from "@/lib/supervision/acciones-root";
 import type { SupervisorElegible } from "@/lib/supervision/asignacion";
+import ElegirSupervisor from "./elegir-supervisor";
 
-const CLASE_SELECT =
-  "min-h-[38px] w-full rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
-
-function textoDeCarga(n: number) {
-  if (n === 0) return "sin campañas en revisión a su cargo";
-  return n === 1 ? "1 campaña en revisión a su cargo" : `${n} campañas en revisión a su cargo`;
-}
 
 export default function CambiarSupervisor({
   campaignId,
@@ -32,6 +27,7 @@ export default function CambiarSupervisor({
   tematica,
   actual,
   supervisores,
+  invitados = [],
 }: {
   campaignId: string;
   /** Nombre de la campaña, para el título de la ventana. */
@@ -41,6 +37,8 @@ export default function CambiarSupervisor({
   /** Quién la supervisa ahora: "el SuperUsuario" o el nombre del supervisor. */
   actual: string;
   supervisores: SupervisorElegible[];
+  /** Quiénes tienen una invitación pendiente para esta campaña. */
+  invitados?: number[];
 }) {
   const router = useRouter();
   const id = useId();
@@ -99,12 +97,13 @@ export default function CambiarSupervisor({
           <h2 id={`${id}-titulo`} className="text-[13.5px] font-bold text-system-900">Supervisor de la campaña</h2>
           <p className="mt-0.5 text-[12.5px] text-system-600 [overflow-wrap:anywhere]">
             La supervisa <span className="font-semibold text-system-800">{actual}</span>. Puedes pasarla a otro supervisor
-            que tenga «{temaTexto}» entre las temáticas de su especialidad, explicando el motivo.
+            que tenga «{temaTexto}» entre las temáticas de su especialidad, explicando el motivo: invitarle (decide si la
+            acepta y, mientras, sigue como está) o asignársela directamente.
           </p>
         </div>
         {supervisores.length > 0 && (
           <div className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={() => abrir("invitar")} disabled={ocupado}>Invitar a participar en la campaña</Button>
+            <Button size="sm" onClick={() => abrir("invitar")} disabled={ocupado}>Invitar a supervisarla</Button>
             <Button size="sm" variant="secondary" onClick={() => abrir("asignar")} disabled={ocupado}>Asignar directamente</Button>
           </div>
         )}
@@ -135,7 +134,7 @@ export default function CambiarSupervisor({
         onConfirmar={() => void confirmar()}
       >
         {modo === "invitar" ? (
-          <p className="mb-4 text-[13.5px] text-system-600">La supervisión actual se mantiene hasta que la persona invitada acepte.</p>
+          <p className="mb-4 text-[13.5px] text-system-600">Le llega una notificación con el motivo. La supervisión actual se mantiene hasta que acepte, y puedes cancelar la invitación desde esta ficha.</p>
         ) : <ul className="mb-4 flex list-disc flex-col gap-1.5 pl-5 text-[13.5px] leading-relaxed text-system-600">
           <li>
             {enRevision
@@ -150,27 +149,19 @@ export default function CambiarSupervisor({
           <li>Queda en la bitácora. Puedes volver a cambiarlo después.</li>
         </ul>}
 
-        <label htmlFor={`${id}-supervisor`} className="mb-2 block text-[15px] font-semibold text-system-900">
-          Nuevo supervisor <span className="text-error-700">*</span>
-        </label>
-        <select
-          id={`${id}-supervisor`}
-          value={elegido}
-          onChange={(e) => {
-            setElegido(e.target.value);
+        <ElegirSupervisor
+          id={id}
+          etiqueta="Nuevo supervisor"
+          supervisores={supervisores}
+          elegido={elegido}
+          onElegir={(valor) => {
+            setElegido(valor);
             setError(null);
           }}
-          disabled={ocupado}
-          className={CLASE_SELECT}
-        >
-          <option value="">Elige un supervisor ({supervisores.length})</option>
-          {supervisores.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nombre}
-              {s.especialidad ? ` · ${s.especialidad}` : ""} · {textoDeCarga(s.enRevision)}
-            </option>
-          ))}
-        </select>
+          invitados={invitados}
+          alInvitar={modo === "invitar"}
+          deshabilitado={ocupado}
+        />
 
         <label htmlFor={`${id}-motivo`} className="mb-2 mt-4 block text-[15px] font-semibold text-system-900">
           Motivo <span className="text-error-700">*</span>

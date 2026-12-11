@@ -172,8 +172,11 @@ export default function AgregarRevisorPage() {
     setEstadoPorUsuario((prev) => new Map(prev).set(candidate.id, "invitado"));
   }
 
+  // Desde el 2026-12-11 (a pedido del usuario: "que no queden espacios en blanco"), la pantalla usa todo el ancho,
+  // como el resto de Mis campañas: en escritorio, la explicación y el buscador a la izquierda (fijos al bajar) y las
+  // personas a la derecha en tarjetas de 1 a 3 columnas; en el teléfono, una sola columna como antes.
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="mx-auto w-full min-w-0 max-w-3xl lg:mx-0 lg:max-w-none">
       <Link
         href={`/mis-campanas/${params.id}/aportes`}
         className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900"
@@ -189,72 +192,75 @@ export default function AgregarRevisorPage() {
         <p className="mt-1 text-[13px] text-system-500">{campaign.name}</p>
       </div>
 
-      {/* Texto aclarado el 2026-10-31 (a pedido del usuario): quien crea la campaña es su revisor principal. */}
-      <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
-        <p>
-          <b className="text-system-900">Tú eres el revisor principal de esta campaña:</b> todos los aportes llegan a ti
-          y puedes aceptarlos o rechazarlos.
-        </p>
-        <p className="mt-1">
-          Si quieres ayuda, invita a otras personas como revisores. Cuando acepten, podrán aceptar o rechazar aportes
-          igual que tú, solo en esta campaña. La primera decisión sobre cada aporte, tuya o de un revisor, es la que
-          vale.
-        </p>
-      </div>
+      <div className="grid min-w-0 gap-x-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
+          {/* Texto aclarado el 2026-10-31 (a pedido del usuario): quien crea la campaña es su revisor principal. */}
+          <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
+            <p>
+              <b className="text-system-900">Tú eres el revisor principal de esta campaña:</b> todos los aportes llegan a ti
+              y puedes aceptarlos o rechazarlos.
+            </p>
+            <p className="mt-1">
+              Si quieres ayuda, invita a otras personas como revisores. Cuando acepten, podrán aceptar o rechazar aportes
+              igual que tú, solo en esta campaña. La primera decisión sobre cada aporte, tuya o de un revisor, es la que
+              vale.
+            </p>
+          </div>
 
-      <div className="mb-4">
-        <label htmlFor={idDelBuscador} className="mb-1.5 block text-[13px] font-medium text-system-900">
-          Buscar usuario
-        </label>
-        <Input
-          id={idDelBuscador}
-          type="search"
-          placeholder="Nombre, apellidos o correo completo"
-          value={query}
-          onChange={(e) => {
-            setError(null);
-            setQuery(e.target.value);
-          }}
-          autoComplete="off"
-          className="w-full"
-        />
-        <p aria-live="polite" className="mt-1.5 text-[12px] text-system-500">
-          {buscando
-            ? "Buscando…"
-            : correoIncompleto
-              ? "Para buscar por correo, escríbelo completo."
-              : textoBuscado
-                ? `${total} ${total === 1 ? "coincidencia" : "coincidencias"}`
-                : `${total} ${total === 1 ? "usuario disponible" : "usuarios disponibles"}`}
-        </p>
-      </div>
+          <div className="mb-4">
+            <label htmlFor={idDelBuscador} className="mb-1.5 block text-[13px] font-medium text-system-900">
+              Buscar usuario
+            </label>
+            <Input
+              id={idDelBuscador}
+              type="search"
+              placeholder="Nombre, apellidos o correo completo"
+              value={query}
+              onChange={(e) => {
+                setError(null);
+                setQuery(e.target.value);
+              }}
+              autoComplete="off"
+              className="w-full"
+            />
+            <p aria-live="polite" className="mt-1.5 text-[12px] text-system-500">
+              {buscando
+                ? "Buscando…"
+                : correoIncompleto
+                  ? "Para buscar por correo, escríbelo completo."
+                  : textoBuscado
+                    ? `${total} ${total === 1 ? "coincidencia" : "coincidencias"}`
+                    : `${total} ${total === 1 ? "usuario disponible" : "usuarios disponibles"}`}
+            </p>
+          </div>
 
-      {invitedName && (
-        <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
-          Invitaste a {invitedName} a revisar aportes contigo. Podrá revisar en cuanto acepte la invitación.
+          {invitedName && (
+            <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
+              Invitaste a {invitedName} a revisar aportes contigo. Podrá revisar en cuanto acepte la invitación.
+            </div>
+          )}
+
+          {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">{error}</p>}
+
+          <p className="mb-5 text-[12.5px] text-system-600 max-lg:hidden">
+            La persona invitada recibe una notificación y decide si acepta. Solo revisará los aportes de esta campaña:
+            su rol en el resto de la plataforma no cambia.
+          </p>
         </div>
-      )}
 
-      {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">{error}</p>}
+        <div className="min-w-0">
+          {!buscando && !correoIncompleto && users.length === 0 ? (
+            <p className="mb-4 rounded-lg border border-dashed border-system-300 bg-white p-6 text-center text-[12.5px] text-system-600">
+              {textoBuscado
+                ? `No encontramos usuarios verificados con “${textoBuscado}”.`
+                : "Todavía no hay otros usuarios verificados para invitar."}
+            </p>
+          ) : null}
 
-      {!buscando && !correoIncompleto && users.length === 0 ? (
-        <p className="mb-4 rounded-lg border border-dashed border-system-300 bg-white p-6 text-center text-[12.5px] text-system-600">
-          {textoBuscado
-            ? `No encontramos usuarios verificados con “${textoBuscado}”.`
-            : "Todavía no hay otros usuarios verificados para invitar."}
-        </p>
-      ) : null}
-
-      <div className={`overflow-hidden rounded-lg border border-system-200 ${users.length === 0 ? "hidden" : ""}`}>
-        <table className="w-full text-left text-[13px]">
-          <thead className="bg-system-100 text-[11px] uppercase tracking-wide text-system-500">
-            <tr>
-              <th className="px-3 py-2.5">Usuario</th>
-              <th className="px-3 py-2.5">Rol</th>
-              <th className="px-3 py-2.5 text-right"><span className="sr-only">Acciones</span></th>
-            </tr>
-          </thead>
-          <tbody>
+          <ul
+            aria-label="Usuarios que puedes invitar"
+            className={`grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${users.length === 0 ? "hidden" : ""}`}
+          >
             {users.map((candidate) => {
               const roles = Array.isArray(candidate.role) ? candidate.role : candidate.role ? [candidate.role] : ["usuario"];
               const isSupervisor = roles.includes("supervisor");
@@ -275,17 +281,18 @@ export default function AgregarRevisorPage() {
                   : "Usuario común";
 
               return (
-                <tr key={candidate.id} className="border-t border-system-200">
-                  <td className="px-3 py-3">
-                    <p className="font-medium text-system-900">{`${candidate.nombre} ${candidate.apellidos}`.trim()}</p>
-                    <p className="font-mono text-[11.5px] text-system-500">{candidate.emailOculto}</p>
-                  </td>
-                  <td className="px-3 py-3">
+                <li
+                  key={candidate.id}
+                  className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-3.5 text-[13px]"
+                >
+                  <div className="min-w-0">
+                    <p className="font-medium text-system-900 [overflow-wrap:anywhere]">{`${candidate.nombre} ${candidate.apellidos}`.trim()}</p>
+                    <p className="font-mono text-[11.5px] text-system-500 [overflow-wrap:anywhere]">{candidate.emailOculto}</p>
+                  </div>
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                     <Tag tone={isInvited ? "warn" : yaAceptado ? "ok" : "default"}>
                       {isInvited ? "Invitación pendiente" : currentRole}
                     </Tag>
-                  </td>
-                  <td className="px-3 py-3 text-right">
                     <Button
                       size="sm"
                       disabled={isInvited || yaAceptado}
@@ -293,26 +300,26 @@ export default function AgregarRevisorPage() {
                     >
                       {isInvited ? "Invitado" : yaAceptado ? "Ya es revisor" : "Invitar como revisor"}
                     </Button>
-                  </td>
-                </tr>
+                  </div>
+                </li>
               );
             })}
-          </tbody>
-        </table>
-      </div>
+          </ul>
 
-      {hayMas && !buscando ? (
-        <div className="mt-3 text-center">
-          <Button variant="secondary" size="sm" disabled={cargandoMas} onClick={() => void mostrarMas()}>
-            {cargandoMas ? "Cargando…" : `Mostrar más (${users.length} de ${total})`}
-          </Button>
+          {hayMas && !buscando ? (
+            <div className="mt-3 text-center">
+              <Button variant="secondary" size="sm" disabled={cargandoMas} onClick={() => void mostrarMas()}>
+                {cargandoMas ? "Cargando…" : `Mostrar más (${users.length} de ${total})`}
+              </Button>
+            </div>
+          ) : null}
+
+          <p className="mt-4 text-[12.5px] text-system-600 lg:hidden">
+            La persona invitada recibe una notificación y decide si acepta. Solo revisará los aportes de esta campaña:
+            su rol en el resto de la plataforma no cambia.
+          </p>
         </div>
-      ) : null}
-
-      <p className="mt-4 text-[12.5px] text-system-600">
-        La persona invitada recibe una notificación y decide si acepta. Solo revisará los aportes de esta campaña:
-        su rol en el resto de la plataforma no cambia.
-      </p>
+      </div>
     </div>
   );
 }

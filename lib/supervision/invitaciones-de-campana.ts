@@ -108,6 +108,45 @@ export async function invitarASupervisarCampana(campanaId: string, supervisorId:
   return { ok: true as const, mensaje: `Se envió la invitación a ${aviso.destinatario}.` };
 }
 
+/**
+ * Retira una invitación a supervisar la campaña que aún no se responde (2026-12-11, a pedido del usuario: antes no
+ * había forma de cancelarla). Su notificación queda como cerrada, igual que cuando la campaña cambia de supervisor.
+ */
+export async function cancelarInvitacionDeCampana(campanaId: string, supervisorId: number) {
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const { rows: [invitacion] } = await client.query<{ id: number; nombre: string; campana: string }>(
+      `UPDATE invitaciones_supervision_campana i SET estado = 'cancelado', respondido_en = NOW()
+         FROM campanas c, usuarios u
+        WHERE i.campana_id = $1 AND i.usuario_id = $2 AND i.estado = 'invitado' AND c.id = i.campana_id AND u.id = i.usuario_id
+        RETURNING i.id, COALESCE(NULLIF(TRIM(CONCAT_WS(' ', u.nombre, u.apellidos)), ''), 'el supervisor') AS nombre, c.name AS campana`,
+      [campanaId, supervisorId],
+    );
+    if (!invitacion) {
+      await client.query("ROLLBACK");
+      return { ok: false as const, error: "Esa invitación ya no está pendiente: quizá la acaban de responder." };
+    }
+    await client.query(
+      `UPDATE notificaciones SET titulo = 'Invitación de supervisión cerrada',
+              mensaje = 'La invitación para supervisar «' || $3 || '» ya no está disponible.'
+        WHERE usuario_id = $1 AND tipo = 'invitacion_supervision_campana' AND metadata->>'invitacionId' = $2::text`,
+      [supervisorId, invitacion.id, invitacion.campana],
+    );
+    await registrarAuditoria({
+      actor: { tipo: "superusuario" }, accion: "supervision.cancelar_invitacion_campana", objetivo: { tipo: "campana", id: campanaId },
+      detalle: { nombre: invitacion.campana, supervisorId, invitacionId: invitacion.id },
+    }, client);
+    await client.query("COMMIT");
+    return { ok: true as const, mensaje: `Se canceló la invitación de ${invitacion.nombre}.` };
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 type ResultadoDeRespuesta = { ok: true; href?: string } | { ok: false; status: 404 | 409; error: string };
 
 export async function responderInvitacionDeCampana(id: string, usuarioId: number, aceptar: boolean): Promise<ResultadoDeRespuesta> {

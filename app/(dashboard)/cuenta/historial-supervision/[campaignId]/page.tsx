@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import PestanaDelHistorialSinRol from "@/components/supervision/PestanaDelHistorialSinRol";
 import RegistroDeSupervision from "@/components/supervision/RegistroDeSupervision";
 import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 import { rutaDeCampanaDelHistorial, rutaDelHistorialDeSupervision } from "@/lib/moderacion/rutas";
@@ -25,6 +26,7 @@ export default async function CampanaDelHistorialPage({ params, searchParams }: 
 
   return (
     <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
+      <PestanaDelHistorialSinRol />
       <Link href={rutaDelHistorialDeSupervision(pagina, false, filtros)} className="mb-5 inline-block text-sm font-semibold text-brand-700 hover:underline">← Volver al historial</Link>
       <RegistroDeSupervision registro={registro} />
       {registro.publica && <Link href={`/campanas/${campaignId}`} className="text-sm font-semibold text-brand-700 hover:underline">Ver campaña</Link>}

@@ -69,7 +69,7 @@ const EVENTOS_DEL_SUPERVISOR = `
           'supervision.dejar_campana', 'supervision.finalizar', 'supervision.tomar', 'supervision.pausar', 'supervision.reanudar'))
        OR (al.actor_tipo = 'superusuario' AND (
            (al.accion IN ('supervision.asignar', 'supervision.cambiar') AND al.detalle->>'supervisorId' = $1::int::text)
-           OR (al.accion = 'supervision.cambiar' AND al.detalle->>'anteriorId' = $1::int::text)))
+           OR (al.accion IN ('supervision.cambiar', 'supervision.retirar_rol') AND al.detalle->>'anteriorId' = $1::int::text)))
        OR (al.accion = 'supervision.aceptar_invitacion_campana' AND al.actor_tipo = 'usuario'
            AND (al.actor_id = $1 OR al.detalle->>'anteriorId' = $1::int::text))
        OR ((al.accion = 'campana.finalizar' OR (al.accion = 'supervision.finalizar' AND al.actor_tipo = 'superusuario'))
@@ -86,13 +86,17 @@ const EVENTOS_DEL_SUPERVISOR = `
     FROM campanas
    WHERE supervisor_id = $1 AND status IN ('en_revision', 'aceptada', 'activa', 'pausada', 'finalizada')`;
 
-const TIPOS_DE_SALIDA = "('supervision.dejar_campana', 'supervision.reasignada')";
+const TIPOS_DE_SALIDA = "('supervision.dejar_campana', 'supervision.reasignada', 'supervision.retirar_rol')";
 const TIPOS_DE_CIERRE = "('supervision.finalizar', 'campana.finalizar')";
 
 export async function tieneHistorialDeSupervision(usuarioId: string | number): Promise<boolean> {
   const { rows } = await pool.query<{ existe: boolean }>(
     `SELECT EXISTS (${EVENTOS_DEL_SUPERVISOR}) OR EXISTS (
        SELECT 1 FROM audit_log WHERE actor_tipo = 'usuario' AND actor_id = $1 AND accion = 'supervisor.renunciar'
+     ) OR EXISTS (
+       -- Desde el 2026-12-11 también quien perdió el rol porque el SuperUsuario se lo retiró.
+       SELECT 1 FROM audit_log WHERE accion = 'rol.revocar' AND objetivo_tipo = 'usuario' AND objetivo_id = $1::text
+          AND detalle->>'rol' = 'SUPERVISOR'
      ) AS existe`,
     [usuarioId],
   );

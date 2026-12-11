@@ -52,3 +52,6 @@ next-env.d.ts
 /data
 # Ajustes locales de Docker Compose (p. ej. consola de MinIO); no van al servidor.
 docker-compose.override.yml
+
+# Capturas de pantalla con datos tapados (solo locales, no van al repo).
+/capturas-pantallas/

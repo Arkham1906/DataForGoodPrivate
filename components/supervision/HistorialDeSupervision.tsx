@@ -12,15 +12,21 @@ import TarjetaDeCampanaDeSupervision, { VISTA_DE_CAMPANAS_DE_SUPERVISION } from 
 
 const formatoFecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: ZONA_DE_CAMPANAS });
 
-export default function HistorialDeSupervision({ historial, filtros, enCampanas = false }: {
+export default function HistorialDeSupervision({ historial, filtros, enCampanas = false, sinRol = false }: {
   historial: PaginaDelHistorialDeSupervision | null;
   filtros: FiltrosDelHistorial;
   enCampanas?: boolean;
+  /** Ya no es supervisor (2026-12-11): el texto lo dice, como en el historial del revisor de aportes. */
+  sinRol?: boolean;
 }) {
   return (
     <>
       <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Historial de supervisión</h1>
-      <p className="mb-5 mt-1 text-[13px] text-system-600">Consulta tus campañas y los movimientos registrados en cada una.</p>
+      <p className="mb-5 mt-1 text-[13px] text-system-600">
+        {sinRol
+          ? "Ya no eres supervisor, pero aquí queda el registro de las campañas que supervisaste y los movimientos de cada una."
+          : "Consulta tus campañas y los movimientos registrados en cada una."}
+      </p>
       {historial === null ? (
         <p role="alert" className="rounded-lg border border-error-200 bg-error-50 p-4 text-sm text-error-700">
           No se pudo cargar tu historial de supervisión.

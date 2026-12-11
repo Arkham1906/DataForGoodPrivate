@@ -6,12 +6,15 @@
 
 import type { Metadata } from "next";
 import CampaignList from "../CampaignList";
-import PestanasDelRevisor from "@/components/revisiones/PestanasDelRevisor";
+import { redirect } from "next/navigation";
+import PestanasDelRevisor, { RUTA_DEL_HISTORIAL_DE_REVISION } from "@/components/revisiones/PestanasDelRevisor";
 import { exigirUsuario } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Campañas · Revisiones" };
 
 export default async function CampanasDelRevisorPage() {
-  await exigirUsuario();
+  const usuario = await exigirUsuario();
+  // Sin el rol (2026-12-11) ya no revisa ninguna campaña: solo le queda su historial.
+  if (!usuario.role.includes("revisor")) redirect(RUTA_DEL_HISTORIAL_DE_REVISION);
   return <CampaignList pestanas={<PestanasDelRevisor />} />;
 }

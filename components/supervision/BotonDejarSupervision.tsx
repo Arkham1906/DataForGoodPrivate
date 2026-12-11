@@ -30,7 +30,7 @@ export default function BotonDejarSupervision({ campana, disabled }: { campana?:
       ) : (
         <>
           <p>Las campañas que esperan tu dictamen volverán a Por supervisar. El SuperUsuario quedará a cargo de las demás hasta reasignarlas.</p>
-          <p>Conservarás tu cuenta y tus otros roles. Podrás consultar tu historial de supervisión desde Cuenta.</p>
+          <p>Conservarás tu cuenta y tus otros roles. Tu historial de supervisión seguirá en «Supervisión», en el menú.</p>
         </>
       ),
       textoConfirmar: campana ? "Dejar esta campaña" : "Dejar de ser supervisor",

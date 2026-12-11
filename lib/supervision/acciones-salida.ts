@@ -9,6 +9,7 @@ import { RUTA_DEL_HISTORIAL_DE_SUPERVISION } from "@/lib/moderacion/rutas";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { getSessionUser } from "@/lib/session";
 import { quitarRol } from "@/lib/usuarios/tabla-roles";
+import { cancelarInvitacionesDeCampanaDe } from "@/lib/supervision/retiro-de-rol";
 
 type Salida = { de: "rol" } | { de: "campaña"; id: number; motivo: string; enRevision: boolean };
 type Fallo = { ok: false; error: string };
@@ -49,6 +50,8 @@ async function dejarSupervision(salida: Salida): Promise<Resultado> {
     const actor = { tipo: "usuario" as const, id: usuarioId };
     if (salida.de === "rol") {
       await quitarRol(client, usuarioId, "supervisor");
+      // Sin el rol ya no podría aceptarlas (2026-12-11): se cierran, y su notificación lo dice.
+      await cancelarInvitacionesDeCampanaDe(client, usuarioId);
       await registrarAuditoria({ actor, accion: "supervisor.renunciar", objetivo: { tipo: "usuario", id: usuarioId } }, client);
     }
     for (const campana of campanas) {

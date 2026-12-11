@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { RUTA_DEL_HISTORIAL_DE_REVISION } from "@/components/revisiones/PestanasDelRevisor";
 import { listarAportesDelRevisor } from "@/lib/revisiones/aportes";
 import { BANDEJAS_DE_REVISION, esBandejaDeRevision } from "@/lib/revisiones/bandejas";
 import { exigirUsuario } from "@/lib/session";
@@ -18,7 +19,7 @@ export default async function AportesDelRevisorPage({ params }: Props) {
   const { estado } = await params;
   if (!esBandejaDeRevision(estado)) notFound();
   const usuario = await exigirUsuario();
-  if (!usuario.role.includes("revisor")) redirect("/revisiones");
+  if (!usuario.role.includes("revisor")) redirect(RUTA_DEL_HISTORIAL_DE_REVISION);
 
   const aportes = await listarAportesDelRevisor(usuario.id, estado).catch((error) => {
     console.error("No se pudieron listar los aportes del revisor", error);

@@ -10,7 +10,7 @@ import { DECISIONES_DE_DATOS_ABIERTOS, decidirDatosAbiertos, type DecisionDeDato
 
 import { hasRootSession } from "@/lib/rootSession";
 import { asignarCampanaASupervisor, cambiarSupervisorDeCampana } from "@/lib/supervision/asignacion";
-import { invitarASupervisarCampana } from "@/lib/supervision/invitaciones-de-campana";
+import { cancelarInvitacionDeCampana, invitarASupervisarCampana } from "@/lib/supervision/invitaciones-de-campana";
 import {
   ACCIONES_DE_SUPERVISION,
   registrarDecisionDeCampana,
@@ -78,6 +78,17 @@ export async function invitarSupervisorComoSuperUsuario(campanaId: string, super
     return { ok: false, error: "Petición inválida." };
   }
   const resultado = await invitarASupervisarCampana(campanaId, supervisorId, motivo);
+  if (resultado.ok) revalidatePath(`/supervisar/${campanaId}`);
+  return resultado;
+}
+
+/** Retirar una invitación a supervisar la campaña que no se ha respondido (2026-12-11). */
+export async function cancelarInvitacionComoSuperUsuario(campanaId: string, supervisorId: number): Promise<ResultadoDeSupervision> {
+  if (!(await hasRootSession())) throw new Error("No autorizado");
+  if (!/^\d{1,9}$/.test(campanaId) || !Number.isInteger(supervisorId) || supervisorId <= 0 || supervisorId > 2147483647) {
+    return { ok: false, error: "Petición inválida." };
+  }
+  const resultado = await cancelarInvitacionDeCampana(campanaId, supervisorId);
   if (resultado.ok) revalidatePath(`/supervisar/${campanaId}`);
   return resultado;
 }

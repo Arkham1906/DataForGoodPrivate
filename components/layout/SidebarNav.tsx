@@ -1,7 +1,8 @@
 "use client";
 
 // Menú lateral de la zona de usuario. Agrega "Supervisión" (bajo el título "Supervisar") si el usuario tiene rol supervisor
-// y "Revisor de aportes" (bajo "Revisar") si tiene rol revisor. La opción activa la marca una pastilla que
+// y "Revisor de aportes" (bajo "Revisar") si tiene rol revisor o, desde el 2026-12-11, si lo fue (para su historial;
+// lib/revisiones/historial.ts); igual "Supervisión", que sin el rol lleva a /cuenta/historial-supervision. La opción activa la marca una pastilla que
 // se desliza entre opciones (components/ui/useIndicadorDeMenu.tsx). Cada opción lleva su ícono, como el
 // menú del SuperUsuario (2026-10-27; mismos íconos de components/sistema/icons.tsx).
 // El recuadro de pendientes enlaza a las categorías de /pendientes con actividad.
@@ -20,6 +21,7 @@ import {
 } from "@/components/sistema/icons";
 import { claseDeOpcionMarcada, useIndicadorDeMenu } from "@/components/ui/useIndicadorDeMenu";
 import type { SessionUser } from "@/lib/session";
+import { RUTA_DEL_HISTORIAL_DE_SUPERVISION } from "@/lib/moderacion/rutas";
 import PotenciadorDelMenu from "@/components/gamificacion/PotenciadorDelMenu";
 import BienvenidaDelMenu from "@/components/gamificacion/bienvenida/BienvenidaDelMenu";
 import type { SemanaDeBienvenida } from "@/lib/gamificacion/bienvenida-tipos";
@@ -55,6 +57,8 @@ export default function SidebarNav({
   pendientes,
   potenciadores,
   bienvenida = null,
+  conHistorialDeRevision = false,
+  conHistorialDeSupervision = false,
 }: {
   usuario: SessionUser;
   pendientes: ResumenDePendientes["categorias"];
@@ -62,13 +66,17 @@ export default function SidebarNav({
   potenciadores: ResumenDePotenciadores | null;
   /** Semana de bienvenida en curso (2026-12-05), debajo del potenciador; null fuera de ella. */
   bienvenida?: SemanaDeBienvenida | null;
+  /** Sin el rol, pero fue revisor (2026-12-11): conserva la opción para consultar su historial. */
+  conHistorialDeRevision?: boolean;
+  /** Sin el rol, pero fue supervisor (2026-12-11): «Supervisión» lleva a su historial. */
+  conHistorialDeSupervision?: boolean;
 }) {
   const pathname = usePathname();
   const roles = Array.isArray(usuario.role) ? usuario.role : [];
 
   const opciones: Opcion[] = [
     ...NAV_ITEMS,
-    ...(roles.includes("revisor")
+    ...(roles.includes("revisor") || conHistorialDeRevision
       ? [{
           href: "/revisiones",
           label: "Revisor de aportes",
@@ -79,7 +87,9 @@ export default function SidebarNav({
       : []),
     ...(roles.includes("supervisor")
       ? [{ href: "/supervision", label: "Supervisión", Icono: IconoEscudo, seccion: "Supervisar", categoriaPendiente: "supervision" }]
-      : []),
+      : conHistorialDeSupervision
+        ? [{ href: RUTA_DEL_HISTORIAL_DE_SUPERVISION, label: "Supervisión", Icono: IconoEscudo, seccion: "Supervisar" }]
+        : []),
   ];
 
   // /progreso tiene su propia opción desde b30fa597 (Andrey, 2026-12-06); antes se marcaba "Inicio".

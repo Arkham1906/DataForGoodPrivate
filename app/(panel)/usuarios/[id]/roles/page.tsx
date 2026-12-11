@@ -36,6 +36,9 @@ import {
 } from "./botones-de-rol";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { ultimaInvitacionDeSupervisor } from "@/lib/usuarios/invitacion-supervisor";
+import Link from "next/link";
+import { pool } from "@/lib/db";
+import { alcanceDelSupervisor } from "@/lib/supervision/alcance-tematico";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +72,25 @@ export default async function RolesPage({
     console.error("No se pudo leer la invitación a supervisar", error);
     return null;
   });
+  // Qué supervisaría según su especialidad y cuántas campañas tiene a su cargo (2026-12-11, a pedido del usuario:
+  // "pulir cómo se invita a ser supervisor"). Sin temáticas en su especialidad, un supervisor no ve campañas en revisión.
+  const [alcance, carga] = await Promise.all([
+    alcanceDelSupervisor(Number(u.id)).catch(() => null),
+    pool.query<{ en_revision: number; otras: number }>(
+      `SELECT COUNT(*) FILTER (WHERE status = 'en_revision')::int AS en_revision,
+              COUNT(*) FILTER (WHERE status <> 'en_revision')::int AS otras
+         FROM campanas WHERE supervisor_id = $1`,
+      [u.id],
+    ).then((r) => r.rows[0] ?? { en_revision: 0, otras: 0 }).catch(() => null),
+  ]);
+  const textoDeAlcance = !alcance
+    ? null
+    : alcance.tematicas.length > 0
+      ? `${esSupervisor ? "Supervisa" : "Supervisaría"} campañas de ${alcance.tematicas.join(", ")} (especialidad «${alcance.especialidad}»).`
+      : alcance.especialidad
+        ? `Su especialidad «${alcance.especialidad}» no tiene temáticas asignadas: como supervisor no vería campañas en revisión hasta que se las asignes.`
+        : "No tiene especialidad en su perfil: como supervisor no vería campañas en revisión.";
+  const sinAlcance = alcance !== null && alcance.tematicas.length === 0;
   const invitacionPendiente = !esSupervisor && invitacion?.estado === "invitado";
   const textoDeInvitacion = !invitacion
     ? null
@@ -144,6 +166,22 @@ export default async function RolesPage({
                   <div className="min-w-0">
                     <p className="text-[13.5px] font-semibold text-system-900">{NOMBRE_DE_ROL[rol]}</p>
                     <p className="text-[12.5px] text-system-500">{QUIEN_ASIGNA[rol]}</p>
+                    {rol === "SUPERVISOR" && textoDeAlcance && (
+                      <p className={`mt-1 text-[12.5px] ${sinAlcance ? "font-semibold text-warning-800" : "text-system-600"}`}>
+                        {textoDeAlcance}
+                        {sinAlcance && (
+                          <>
+                            {" "}
+                            <Link href="/sistema/especialidades" className="text-brand-700 underline">Ir a Especialidades</Link>
+                          </>
+                        )}
+                      </p>
+                    )}
+                    {rol === "SUPERVISOR" && !asignado && !invitacionPendiente && (
+                      <p className="mt-1 text-[12.5px] text-system-500">
+                        Invitar: le llega una notificación y decide si acepta. Asignar: recibe el rol de inmediato.
+                      </p>
+                    )}
                     {rol === "SUPERVISOR" && textoDeInvitacion && (
                       <p className="mt-1 text-[12.5px] text-system-600">{textoDeInvitacion}</p>
                     )}
@@ -163,9 +201,9 @@ export default async function RolesPage({
                           <BotonCancelarInvitacion usuarioId={u.id} usuario={u.nombre} />
                         </>
                       ) : (
-                        <BotonInvitarASupervisar usuarioId={u.id} usuario={u.nombre} />
+                        <BotonInvitarASupervisar usuarioId={u.id} usuario={u.nombre} alcance={textoDeAlcance} />
                       )}
-                      <BotonAsignar usuarioId={u.id} usuario={u.nombre} rol={rol} asignado={false} />
+                      <BotonAsignar usuarioId={u.id} usuario={u.nombre} rol={rol} asignado={false} alcance={textoDeAlcance} />
                     </div>
                   )}
                 </Tarjeta>
@@ -177,11 +215,21 @@ export default async function RolesPage({
         <section>
           {esSupervisor && (
             <>
+              {/* Hasta el 2026-12-11 decía que la especialidad era "solo informativa": desde el 2026-11-28 decide qué ve. */}
               <TituloDeSeccion>Campañas bajo supervisión</TituloDeSeccion>
-              <p className="mb-2.5 text-[13px] text-system-600">
-                Cada supervisor escoge qué campañas en revisión supervisa; su
-                especialidad es solo informativa.
-              </p>
+              <Tarjeta className="mb-4">
+                <p className="text-[13.5px] font-semibold text-system-900">
+                  {carga
+                    ? `${carga.en_revision === 1 ? "1 campaña" : `${formatearNumero(carga.en_revision)} campañas`} en revisión y ${
+                        carga.otras === 1 ? "1 ya dictaminada" : `${formatearNumero(carga.otras)} ya dictaminadas`
+                      } a su cargo`
+                    : "No se pudo contar sus campañas"}
+                </p>
+                <p className="mt-1 text-[12.5px] text-system-600">
+                  Ve y dictamina solo las campañas de las temáticas de su especialidad. Para darle una campaña, ábrela en{" "}
+                  <Link href="/supervisar" className="text-brand-700 underline">Supervisión</Link> e invítale o asígnasela.
+                </p>
+              </Tarjeta>
             </>
           )}
 
@@ -208,33 +256,15 @@ export default async function RolesPage({
                   campañas y lleva {formatearNumero(u.aportesEnviados)} aportes enviados.
                 </p>
               </Tarjeta>
-
-              <TituloDeSeccion>Intereses declarados</TituloDeSeccion>
-              <p className="mb-2.5 text-[13px] text-system-600">
-                Si se le asigna Supervisor, solo recibirá campañas de las temáticas
-                asignadas a su especialidad. Estos intereses se usan para participar.
-              </p>
             </>
           )}
-
-          <div className="flex flex-col gap-2">
-            {u.interesesDeclarados.map((i) => (
-              <div
-                key={i.tema}
-                className="flex items-center justify-between rounded border border-system-300 bg-white px-3.5 py-2.5 text-[13px] text-system-900"
-              >
-                <span>{i.tema}</span>
-                <span className="font-mono text-[12px] text-system-500">{i.campanas} campañas</span>
-              </div>
-            ))}
-          </div>
 
           <div className="mt-4 flex flex-col gap-4">
             {esSupervisor && (
               <div>
                 <Aviso tono="aviso">
-                  Al revocar el rol, sus campañas activas siguen corriendo y pasan
-                  a la tutela del supervisor del área.
+                  Al revocar el rol, las campañas que tiene en revisión vuelven a «Por supervisar» y de las demás te
+                  encargas tú hasta reasignarlas. Sus creadores reciben un aviso.
                 </Aviso>
                 <BotonRevocar usuarioId={u.id} usuario={u.nombre} rol="SUPERVISOR" />
               </div>
@@ -253,6 +283,30 @@ export default async function RolesPage({
                 Acumula {u.strikes} de {AVISOS_PARA_BANEO} avisos. Conviene revisar el historial de
                 sanciones en su ficha antes de asignarle un rol.
               </Aviso>
+            )}
+          </div>
+
+          {/* Siempre al final y con su título (2026-12-11): antes, con algún rol, la lista quedaba sin título entre otras
+              secciones y, si estaba vacía, no se veía nada. */}
+          <div className="mt-6">
+            <TituloDeSeccion>Intereses declarados</TituloDeSeccion>
+            <p className="mb-2.5 text-[13px] text-system-600">
+              Se usan para participar en campañas; no deciden qué supervisa (eso lo decide su especialidad).
+            </p>
+            {u.interesesDeclarados.length === 0 ? (
+              <p className="rounded border border-system-200 bg-white px-3.5 py-2.5 text-[13px] text-system-500">No declaró intereses.</p>
+            ) : (
+              <div className="flex flex-col gap-2">
+                {u.interesesDeclarados.map((i) => (
+                  <div
+                    key={i.tema}
+                    className="flex items-center justify-between rounded border border-system-300 bg-white px-3.5 py-2.5 text-[13px] text-system-900"
+                  >
+                    <span>{i.tema}</span>
+                    <span className="font-mono text-[12px] text-system-500">{i.campanas} campañas</span>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </section>
