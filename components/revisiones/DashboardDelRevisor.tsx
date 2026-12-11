@@ -17,6 +17,11 @@ import { duracion, esperaDesde } from "@/lib/duracion";
 import { rutaDeBandejaDeRevision } from "@/lib/revisiones/bandejas";
 import type { DashboardDelRevisor as Datos } from "@/lib/revisiones/dashboard";
 import { NOMBRE_DE_UNIDAD, textoDelPeriodo, type Periodo } from "@/lib/periodo";
+import BarrasHorizontales from "@/components/revisiones/graficas/BarrasHorizontales";
+import GraficaCircular from "@/components/revisiones/graficas/GraficaCircular";
+import GraficaDeLinea from "@/components/revisiones/graficas/GraficaDeLinea";
+import MapaDeCalor from "@/components/revisiones/graficas/MapaDeCalor";
+import type { TipoDeDato } from "@/lib/campanas/sistema-opciones";
 
 const nf = new Intl.NumberFormat("es-MX");
 const decimal = new Intl.NumberFormat("es-MX", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -28,6 +33,31 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
   const tasa = decididos > 0 ? Math.round((datos.aceptados / decididos) * 100) : null;
   const maxEstrellas = Math.max(1, ...datos.porEstrellas);
   const conEstrellas = datos.porEstrellas.reduce((suma, n) => suma + n, 0);
+  const distribucionTotal = datos.distribucion.aceptados + datos.distribucion.rechazados + datos.distribucion.pendientes;
+  const etiquetasDeAntiguedad = {
+    "0-3": "0 a 3 días",
+    "4-7": "4 a 7 días",
+    "8-15": "8 a 15 días",
+    "16-30": "16 a 30 días",
+    "mas-30": "Más de 30 días",
+  } as const;
+  const coloresDeAntiguedad = {
+    "0-3": "brand",
+    "4-7": "brand-light",
+    "8-15": "warning",
+    "16-30": "orange",
+    "mas-30": "error",
+  } as const;
+  const tipos: TipoDeDato[] = ["texto", "foto", "video", "audio", "documento"];
+  const nombresDeTipo: Record<TipoDeDato, string> = {
+    texto: "Texto",
+    foto: "Fotografía",
+    video: "Video",
+    audio: "Audio",
+    documento: "Archivo",
+  };
+  const coloresDeTipo = ["brand", "brand-light", "warning", "error", "system"] as const;
+  const cantidadesPorTipo = new Map(datos.porTipo.map((dato) => [dato.tipo, dato.cantidad]));
 
   return (
     <section aria-labelledby="resumen-del-revisor" className="mb-8 min-w-0">
@@ -72,13 +102,18 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         />
       </div>
 
+      <div className="mb-4 flex justify-end">
+        <Suspense fallback={null}>
+          <SelectorDePeriodo
+            periodo={periodo}
+            defecto="mes"
+            opciones={["7d", "30d", "90d", "mes", "historico", "personalizado"]}
+          />
+        </Suspense>
+      </div>
+
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel titulo={`Tus decisiones ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
-          <div className="mb-3">
-            <Suspense fallback={null}>
-              <SelectorDePeriodo periodo={periodo} defecto="mes" />
-            </Suspense>
-          </div>
           <GraficaDeTiempo
             serie={datos.actividad}
             series={[
@@ -126,6 +161,85 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
               </ul>
             </>
           )}
+        </Panel>
+      </div>
+
+      <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Panel titulo="Distribución de aportes" className="h-full">
+          <GraficaCircular
+            datos={[
+              { etiqueta: "Aceptados", valor: datos.distribucion.aceptados, color: "brand" },
+              { etiqueta: "Rechazados", valor: datos.distribucion.rechazados, color: "error" },
+              { etiqueta: "Pendientes de revisión", valor: datos.distribucion.pendientes, color: "warning" },
+            ]}
+            vacio="Aún no hay aportes asociados a tu revisión."
+            descripcion={`Distribución de ${nf.format(distribucionTotal)} aportes asociados a tu revisión`}
+          />
+          <p className="mt-3 text-[11px] leading-4 text-system-500">
+            Las decisiones corresponden al periodo elegido; los pendientes son la cola actual.
+          </p>
+        </Panel>
+
+        <Panel titulo={`Evolución del tiempo de respuesta · ${textoDelPeriodo(periodo)}`} className="h-full min-w-0 overflow-hidden">
+          <GraficaDeLinea
+            datos={datos.respuestaPorPeriodo}
+            vacio="Aún no hay decisiones registradas en este periodo."
+            descripcion={`Mediana del tiempo de respuesta por periodo, ${textoDelPeriodo(periodo)}`}
+          />
+        </Panel>
+      </div>
+
+      <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel titulo={`Aportes revisados por campaña · ${textoDelPeriodo(periodo)}`} className="h-full">
+          <BarrasHorizontales
+            datos={datos.porCampana.map((campana) => ({
+              clave: String(campana.id),
+              etiqueta: campana.nombre,
+              valor: campana.revisados,
+            }))}
+            vacio="No revisaste aportes en campañas durante este periodo."
+            descripcion={`Aportes revisados por campaña, ${textoDelPeriodo(periodo)}`}
+          />
+        </Panel>
+
+        <Panel titulo="Antigüedad de aportes pendientes" className="h-full">
+          <BarrasHorizontales
+            datos={datos.antiguedadPendientes.map((dato) => ({
+              clave: dato.clave,
+              etiqueta: etiquetasDeAntiguedad[dato.clave],
+              valor: dato.cantidad,
+              color: coloresDeAntiguedad[dato.clave],
+            }))}
+            vacio="No tienes aportes pendientes."
+            descripcion="Aportes pendientes según su antigüedad"
+          />
+        </Panel>
+      </div>
+
+      <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel titulo={`Actividad de revisión · ${textoDelPeriodo(periodo)}`} className="h-full">
+          <MapaDeCalor
+            desde={datos.actividadDiaria.desde}
+            hasta={datos.actividadDiaria.hasta}
+            dias={datos.actividadDiaria.dias}
+            vacio="No hay revisiones registradas en este periodo."
+            descripcion={`Actividad diaria de revisión, ${textoDelPeriodo(periodo)}`}
+          />
+        </Panel>
+
+        <Panel titulo={`Aportes revisados por tipo de dato · ${textoDelPeriodo(periodo)}`} className="h-full">
+          <GraficaCircular
+            datos={tipos.map((tipo, i) => ({
+              etiqueta: nombresDeTipo[tipo],
+              valor: cantidadesPorTipo.get(tipo) ?? 0,
+              color: coloresDeTipo[i],
+            }))}
+            vacio="No hay aportes revisados por tipo de dato en este periodo."
+            descripcion={`Distribución de aportes revisados por tipo de dato, ${textoDelPeriodo(periodo)}`}
+          />
+          <p className="mt-3 text-[11px] leading-4 text-system-500">
+            Cada aporte tiene un único tipo registrado; se cuenta una sola vez.
+          </p>
         </Panel>
       </div>
 

@@ -8,7 +8,16 @@
 
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 
-export type ClaveDePeriodo = "hoy" | "semana" | "mes" | "anio" | "historico" | "personalizado";
+export type ClaveDePeriodo =
+  | "hoy"
+  | "semana"
+  | "7d"
+  | "30d"
+  | "90d"
+  | "mes"
+  | "anio"
+  | "historico"
+  | "personalizado";
 
 /** `desde` y `hasta` solo en "personalizado" (AAAA-MM-DD, ya validados y en orden). */
 export type Periodo = { clave: ClaveDePeriodo; desde: string | null; hasta: string | null };
@@ -16,6 +25,9 @@ export type Periodo = { clave: ClaveDePeriodo; desde: string | null; hasta: stri
 export const OPCIONES_DE_PERIODO: { clave: ClaveDePeriodo; etiqueta: string }[] = [
   { clave: "hoy", etiqueta: "Hoy" },
   { clave: "semana", etiqueta: "Esta semana" },
+  { clave: "7d", etiqueta: "Últimos 7 días" },
+  { clave: "30d", etiqueta: "Últimos 30 días" },
+  { clave: "90d", etiqueta: "Últimos 90 días" },
   { clave: "mes", etiqueta: "Este mes" },
   { clave: "anio", etiqueta: "Este año" },
   { clave: "historico", etiqueta: "Todo el histórico" },
@@ -24,10 +36,7 @@ export const OPCIONES_DE_PERIODO: { clave: ClaveDePeriodo; etiqueta: string }[] 
 
 /** Valores de antes en la URL (?periodo= de los atajos y ?rango= de los dashboards), para que los enlaces sirvan. */
 const EQUIVALENTES: Record<string, ClaveDePeriodo> = {
-  "7d": "semana",
   "14d": "mes",
-  "30d": "mes",
-  "90d": "anio",
   "12m": "anio",
 };
 
@@ -131,6 +140,11 @@ export function limitesDelPeriodo(periodo: Periodo, hoy = hoyEnTepic()): { desde
   if (periodo.clave === "semana") {
     // De lunes (getUTCDay: 0 es domingo) a hoy.
     fecha.setUTCDate(fecha.getUTCDate() - ((fecha.getUTCDay() + 6) % 7));
+    return { desde: fecha.toISOString().slice(0, 10), hasta: hoy };
+  }
+  if (periodo.clave === "7d" || periodo.clave === "30d" || periodo.clave === "90d") {
+    const dias = periodo.clave === "7d" ? 7 : periodo.clave === "30d" ? 30 : 90;
+    fecha.setUTCDate(fecha.getUTCDate() - (dias - 1));
     return { desde: fecha.toISOString().slice(0, 10), hasta: hoy };
   }
   if (periodo.clave === "mes") return { desde: `${hoy.slice(0, 7)}-01`, hasta: hoy };

@@ -73,6 +73,8 @@ export type AccionAuditada =
   // El creador quita a un revisor o cancela su invitación (lib/campanas/revisores.ts, 2026-10-22).
   | "revisor.quitar"
   | "revisor.cancelar_invitacion"
+  // El revisor decide dejar de revisar una campaña (2026-12-11).
+  | "revisor.renunciar"
   | "root.acceso"
   | "root.acceso_fallido"
   | "root.token_api"

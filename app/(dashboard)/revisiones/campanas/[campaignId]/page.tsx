@@ -17,6 +17,7 @@ import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
 import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
+import BotonRenunciarComoRevisor from "@/components/revisiones/BotonRenunciarComoRevisor";
 
 const CLAVE_VISTA_APORTES_PENDIENTES = "dfg:revisiones:aportes-pendientes:vista";
 const EVENTO_VISTA_APORTES_PENDIENTES = "dfg:revisiones:aportes-pendientes:vista-cambio";
@@ -215,6 +216,7 @@ export default function ReviewerCampaignPage() {
           </>
         )}
       </section>
+      <BotonRenunciarComoRevisor campaignId={campaignId} />
     </div>
   );
 }

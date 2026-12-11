@@ -16,8 +16,15 @@
 import { pool } from "@/lib/db";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import type { Periodo, SerieDeTiempo } from "@/lib/periodo";
-import { condicionDePeriodo, parametrosDelPeriodo, serieDeTiempo } from "@/lib/series-de-tiempo";
+import {
+  condicionDePeriodo,
+  parametrosDelPeriodo,
+  serieDeMediana,
+  serieDeTiempo,
+  type PuntoDeMediana,
+} from "@/lib/series-de-tiempo";
 import { ESTADOS_TERMINADOS } from "@/lib/campanas/terminada";
+import { esTipo, type TipoDeDato } from "@/lib/campanas/sistema-opciones";
 
 export type DashboardDelRevisor = {
   campanas: number;
@@ -40,6 +47,16 @@ export type DashboardDelRevisor = {
   porEstrellas: number[];
   /** Aceptados y rechazados (en ese orden) por cubeta del periodo. */
   actividad: SerieDeTiempo;
+  distribucion: {
+    aceptados: number;
+    rechazados: number;
+    pendientes: number;
+  };
+  respuestaPorPeriodo: PuntoDeMediana[];
+  porCampana: { id: number; nombre: string; revisados: number }[];
+  antiguedadPendientes: { clave: "0-3" | "4-7" | "8-15" | "16-30" | "mas-30"; cantidad: number }[];
+  actividadDiaria: { desde: string; hasta: string; dias: { dia: string; aceptados: number; rechazados: number }[] };
+  porTipo: { tipo: TipoDeDato; cantidad: number }[];
 };
 
 export async function obtenerDashboardDelRevisor(
@@ -48,7 +65,19 @@ export async function obtenerDashboardDelRevisor(
 ): Promise<DashboardDelRevisor | null> {
   const terminados = [...ESTADOS_TERMINADOS];
   try {
-    const [campanasR, pendientesR, decisionesR, estrellasR, actividadR] = await Promise.all([
+    const [
+      campanasR,
+      pendientesR,
+      decisionesR,
+      estrellasR,
+      actividadR,
+      distribucionR,
+      respuestaR,
+      campanasConRevisionesR,
+      antiguedadR,
+      actividadDiariaR,
+      tiposR,
+    ] = await Promise.all([
       pool.query<{ total: number }>(
         `SELECT COUNT(*)::int AS total FROM campana_revisores WHERE usuario_id = $1 AND estado = 'aceptado'`,
         [usuarioId],
@@ -100,10 +129,103 @@ export async function obtenerDashboardDelRevisor(
         series: ["aceptado", "rechazado"],
         periodo,
       }),
+      pool.query<{ aceptados: number; rechazados: number; pendientes: number }>(
+        `SELECT COUNT(*) FILTER (WHERE a.status = 'aceptado')::int AS aceptados,
+                COUNT(*) FILTER (WHERE a.status = 'rechazado')::int AS rechazados,
+                (SELECT COUNT(*)::int
+                   FROM campana_revisores cr_p
+                   JOIN campanas c_p ON c_p.id = cr_p.campana_id
+                   JOIN aportes a_p ON a_p.campaign_id = c_p.id
+                  WHERE cr_p.usuario_id = $1 AND cr_p.estado = 'aceptado'
+                    AND a_p.status = 'pendiente' AND a_p.user_id IS DISTINCT FROM cr_p.usuario_id
+                    AND NOT (c_p.status = ANY($2::text[]))) AS pendientes
+           FROM aportes a
+           JOIN campana_revisores cr ON cr.campana_id = a.campaign_id AND cr.usuario_id = $1 AND cr.estado = 'aceptado'
+          WHERE a.first_pass_by_user_id = $1 AND a.status IN ('aceptado', 'rechazado')
+            AND ${condicionDePeriodo("a.reviewed_at", "$3", "$4")}`,
+        [usuarioId, terminados, ...parametrosDelPeriodo(periodo)],
+      ),
+      serieDeMediana({
+        fuente: `SELECT a.reviewed_at AS t,
+                        EXTRACT(EPOCH FROM a.reviewed_at - a.submitted_at) AS v
+                   FROM aportes a
+                   JOIN campana_revisores cr ON cr.campana_id = a.campaign_id AND cr.usuario_id = $1 AND cr.estado = 'aceptado'
+                  WHERE a.first_pass_by_user_id = $1 AND a.status IN ('aceptado', 'rechazado')
+                    AND a.reviewed_at IS NOT NULL`,
+        parametros: [usuarioId],
+        periodo,
+      }),
+      pool.query<{ id: number; nombre: string; revisados: number }>(
+        `SELECT c.id, c.name AS nombre, COUNT(*)::int AS revisados
+           FROM aportes a
+           JOIN campana_revisores cr ON cr.campana_id = a.campaign_id AND cr.usuario_id = $1 AND cr.estado = 'aceptado'
+           JOIN campanas c ON c.id = a.campaign_id
+          WHERE a.first_pass_by_user_id = $1 AND a.status IN ('aceptado', 'rechazado')
+            AND ${condicionDePeriodo("a.reviewed_at", "$2", "$3")}
+          GROUP BY c.id, c.name
+          ORDER BY revisados DESC, c.name ASC`,
+        [usuarioId, ...parametrosDelPeriodo(periodo)],
+      ),
+      pool.query<{ clave: "0-3" | "4-7" | "8-15" | "16-30" | "mas-30"; cantidad: number }>(
+        `SELECT clave, COUNT(*)::int AS cantidad
+           FROM (
+             SELECT CASE
+                      WHEN EXTRACT(EPOCH FROM NOW() - a.submitted_at) <= 3 * 86400 THEN '0-3'
+                      WHEN EXTRACT(EPOCH FROM NOW() - a.submitted_at) <= 7 * 86400 THEN '4-7'
+                      WHEN EXTRACT(EPOCH FROM NOW() - a.submitted_at) <= 15 * 86400 THEN '8-15'
+                      WHEN EXTRACT(EPOCH FROM NOW() - a.submitted_at) <= 30 * 86400 THEN '16-30'
+                      ELSE 'mas-30'
+                    END AS clave
+               FROM campana_revisores cr
+               JOIN campanas c ON c.id = cr.campana_id
+               JOIN aportes a ON a.campaign_id = c.id
+              WHERE cr.usuario_id = $1 AND cr.estado = 'aceptado'
+                AND a.status = 'pendiente' AND a.user_id IS DISTINCT FROM cr.usuario_id
+                AND NOT (c.status = ANY($2::text[]))
+           ) pendientes
+          GROUP BY clave`,
+        [usuarioId, terminados],
+      ),
+      pool.query<{ dia: string; aceptados: number; rechazados: number }>(
+        `SELECT to_char((a.reviewed_at AT TIME ZONE $2)::date, 'YYYY-MM-DD') AS dia,
+                COUNT(*) FILTER (WHERE a.status = 'aceptado')::int AS aceptados,
+                COUNT(*) FILTER (WHERE a.status = 'rechazado')::int AS rechazados
+           FROM aportes a
+           JOIN campana_revisores cr ON cr.campana_id = a.campaign_id AND cr.usuario_id = $1 AND cr.estado = 'aceptado'
+          WHERE a.first_pass_by_user_id = $1 AND a.status IN ('aceptado', 'rechazado')
+            AND ${condicionDePeriodo("a.reviewed_at", "$3", "$4")}
+          GROUP BY (a.reviewed_at AT TIME ZONE $2)::date
+          ORDER BY dia`,
+        [usuarioId, ZONA_DE_CAMPANAS, ...parametrosDelPeriodo(periodo)],
+      ),
+      pool.query<{ file_type: string; cantidad: number }>(
+        `SELECT a.file_type, COUNT(*)::int AS cantidad
+           FROM aportes a
+           JOIN campana_revisores cr ON cr.campana_id = a.campaign_id AND cr.usuario_id = $1 AND cr.estado = 'aceptado'
+          WHERE a.first_pass_by_user_id = $1 AND a.status IN ('aceptado', 'rechazado')
+            AND ${condicionDePeriodo("a.reviewed_at", "$2", "$3")}
+          GROUP BY a.file_type
+          ORDER BY cantidad DESC, a.file_type`,
+        [usuarioId, ...parametrosDelPeriodo(periodo)],
+      ),
     ]);
 
     const pendientes = pendientesR.rows[0];
     const decisiones = decisionesR.rows[0];
+    const distribucion = distribucionR.rows[0];
+    const clavesAntiguedad = ["0-3", "4-7", "8-15", "16-30", "mas-30"] as const;
+    const cantidadesAntiguedad = new Map(antiguedadR.rows.map((fila) => [fila.clave, Number(fila.cantidad)]));
+    const diasActividad = actividadDiariaR.rows.map((fila) => ({
+      dia: fila.dia,
+      aceptados: Number(fila.aceptados),
+      rechazados: Number(fila.rechazados),
+    }));
+    const porTipo = tiposR.rows.flatMap((fila) => {
+      const tipo = esTipo(fila.file_type);
+      return tipo ? [{ tipo, cantidad: Number(fila.cantidad) }] : [];
+    });
+    const desdeActividad =
+      periodo.clave === "historico" ? diasActividad[0]?.dia ?? parametrosDelPeriodo(periodo)[1] : parametrosDelPeriodo(periodo)[0];
     const porEstrellas = [0, 0, 0, 0, 0];
     for (const fila of estrellasR.rows) porEstrellas[Number(fila.calificacion) - 1] = Number(fila.total);
 
@@ -121,6 +243,24 @@ export async function obtenerDashboardDelRevisor(
       promedioDeEstrellas: decisiones?.promedio == null ? null : Number(decisiones.promedio),
       porEstrellas,
       actividad: actividadR,
+      distribucion: {
+        aceptados: Number(distribucion?.aceptados ?? 0),
+        rechazados: Number(distribucion?.rechazados ?? 0),
+        pendientes: Number(distribucion?.pendientes ?? 0),
+      },
+      respuestaPorPeriodo: respuestaR,
+      porCampana: campanasConRevisionesR.rows.map((fila) => ({
+        id: Number(fila.id),
+        nombre: fila.nombre,
+        revisados: Number(fila.revisados),
+      })),
+      antiguedadPendientes: clavesAntiguedad.map((clave) => ({ clave, cantidad: cantidadesAntiguedad.get(clave) ?? 0 })),
+      actividadDiaria: {
+        desde: desdeActividad,
+        hasta: parametrosDelPeriodo(periodo)[1],
+        dias: diasActividad,
+      },
+      porTipo,
     };
   } catch (error) {
     console.error("No se pudo armar el dashboard del revisor", error);

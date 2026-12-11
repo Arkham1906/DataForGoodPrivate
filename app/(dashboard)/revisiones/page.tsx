@@ -12,6 +12,7 @@ import PestanasDelRevisor, { RUTA_DE_CAMPANAS_DEL_REVISOR } from "@/components/r
 import { obtenerDashboardDelRevisor } from "@/lib/revisiones/dashboard";
 import { exigirUsuario } from "@/lib/session";
 import { periodoDesde } from "@/lib/periodo";
+import BotonDescargarTablero from "@/components/revisiones/BotonDescargarTablero";
 
 export const metadata: Metadata = { title: "Revisiones" };
 
@@ -28,9 +29,12 @@ export default async function RevisionesPage({
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDelRevisor />
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Revisor de aportes</h1>
-        <p className="mt-1 text-[13px] text-system-600">Tu resumen como revisor de aportes.</p>
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Revisor de aportes</h1>
+          <p className="mt-1 text-[13px] text-system-600">Tu resumen como revisor de aportes.</p>
+        </div>
+        {datos && datos.campanas > 0 && <BotonDescargarTablero datos={datos} periodo={periodo} />}
       </div>
       {datos && datos.campanas > 0 ? (
         <DashboardDelRevisor datos={datos} periodo={periodo} />

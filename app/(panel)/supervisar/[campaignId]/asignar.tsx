@@ -3,7 +3,7 @@
 // Recuadro "Asignar a un supervisor" de /supervisar/[campaignId] (2026-11-30, a pedido del usuario). Solo sale con la
 // campaña en revisión y libre. La lista son los supervisores activos que la tienen en su alcance temático
 // (opcionesDeAsignacion de lib/supervision/asignacion.ts, armada en el servidor), de quien tiene menos a su cargo al
-// que más. Asignar pide confirmación (components/sistema/useConfirmacion) y llama a asignarSupervisorComoSuperUsuario.
+// que más. Cada botón abre una ventana con el selector y confirma la invitación o asignación directa.
 // Sin ninguno elegible, explica por qué y lleva a Usuarios › Especialidades, donde se arman los grupos de temáticas.
 
 import Link from "next/link";
@@ -11,7 +11,7 @@ import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import Button from "@/components/sistema/Button";
-import { useConfirmacion } from "@/components/sistema/useConfirmacion";
+import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { asignarSupervisorComoSuperUsuario, invitarSupervisorComoSuperUsuario } from "@/lib/supervision/acciones-root";
 import type { SupervisorElegible } from "@/lib/supervision/asignacion";
 
@@ -36,17 +36,19 @@ export default function AsignarSupervisor({
   supervisores: SupervisorElegible[];
 }) {
   const router = useRouter();
-  const idSelect = useId();
-  const { pedirConfirmacion, ventana, ocupado } = useConfirmacion();
+  const id = useId();
+  const [modo, setModo] = useState<"invitar" | "asignar" | null>(null);
   const [elegido, setElegido] = useState<string>("");
+  const [ocupado, setOcupado] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [hecho, setHecho] = useState<string | null>(null);
 
   const temaTexto = tematica || "sin temática";
 
   if (supervisores.length === 0) {
     return (
-      <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4" aria-labelledby={`${idSelect}-titulo`}>
-        <h2 id={`${idSelect}-titulo`} className="text-[13.5px] font-bold text-system-900">Asignar a un supervisor</h2>
+      <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4" aria-labelledby={`${id}-titulo`}>
+        <h2 id={`${id}-titulo`} className="text-[13.5px] font-bold text-system-900">Asignar a un supervisor</h2>
         <p className="mt-1 text-[12.5px] text-system-700">
           Ningún supervisor activo tiene «{temaTexto}» entre las temáticas de su especialidad, así que no se le puede
           asignar a nadie. Agrega esta temática al grupo de una especialidad que tenga un supervisor, o dictamínala tú.
@@ -63,64 +65,104 @@ export default function AsignarSupervisor({
 
   const supervisor = supervisores.find((s) => String(s.id) === elegido) ?? null;
 
-  function confirmar(invitacion: boolean) {
-    if (!supervisor) return;
-    pedirConfirmacion({
-      pregunta: invitacion ? `¿Invitar a ${supervisor.nombre} a supervisar «${nombre}»?` : `¿Asignar «${nombre}» a ${supervisor.nombre}?`,
-      detalle: invitacion ? (
-        <p>Le llegará una invitación para aceptar o rechazar la supervisión. La campaña seguirá disponible mientras espera respuesta.</p>
-      ) : (
-        <p>La campaña quedará a su cargo de inmediato. Recibirá un aviso y podrá abrir la ficha para emitir su dictamen.</p>
-      ),
-      textoConfirmar: invitacion ? "Enviar invitación" : "Asignar directamente",
-      textoOcupado: invitacion ? "Enviando…" : "Asignando…",
-      accion: async () => {
-        const resultado = await (invitacion
-          ? invitarSupervisorComoSuperUsuario(campaignId, supervisor.id)
-          : asignarSupervisorComoSuperUsuario(campaignId, supervisor.id));
-        if (resultado.ok) {
-          setHecho(resultado.mensaje);
-          router.refresh();
-        }
-        return resultado;
-      },
-    });
+  function abrir(modoNuevo: "invitar" | "asignar") {
+    setElegido("");
+    setError(null);
+    setHecho(null);
+    setModo(modoNuevo);
+  }
+
+  async function confirmar() {
+    if (!supervisor) {
+      setError("Elige a quién invitar o asignarle la campaña.");
+      return;
+    }
+    setOcupado(true);
+    setError(null);
+    try {
+      const resultado = await (modo === "invitar"
+        ? invitarSupervisorComoSuperUsuario(campaignId, supervisor.id)
+        : asignarSupervisorComoSuperUsuario(campaignId, supervisor.id));
+      if (!resultado.ok) {
+        setError(resultado.error);
+        return;
+      }
+      setModo(null);
+      setHecho(resultado.mensaje);
+      router.refresh();
+    } catch {
+      setError(modo === "invitar" ? "No se pudo enviar la invitación. Intenta de nuevo." : "No se pudo asignar la campaña. Intenta de nuevo.");
+    } finally {
+      setOcupado(false);
+    }
   }
 
   return (
-    <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm" aria-labelledby={`${idSelect}-titulo`}>
-      <h2 id={`${idSelect}-titulo`} className="text-[13.5px] font-bold text-system-900">Supervisor de la campaña</h2>
-      <p className="mt-1 text-[12.5px] text-system-600">
-        Puedes invitar a un supervisor con «{temaTexto}» en su especialidad. Si nadie acepta, puedes asignarla directamente.
-      </p>
+    <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm" aria-labelledby={`${id}-titulo`}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_20rem]">
+          <h2 id={`${id}-titulo`} className="text-[13.5px] font-bold text-system-900">Supervisor de la campaña</h2>
+          <p className="mt-1 text-[12.5px] text-system-600 [overflow-wrap:anywhere]">
+            Elige si quieres invitar a un supervisor compatible o asignarla directamente.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Button size="sm" onClick={() => abrir("invitar")} disabled={ocupado}>Invitar a participar en la campaña</Button>
+          <Button size="sm" variant="secondary" onClick={() => abrir("asignar")} disabled={ocupado}>Asignar directamente</Button>
+        </div>
+      </div>
+
       {hecho && (
         <p role="status" className="mt-2 text-[12.5px] font-semibold text-success-700">
           {hecho}
         </p>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-2.5">
-        <label className="sr-only" htmlFor={idSelect}>
-          Supervisor de la campaña
+
+      <VentanaDeConfirmacion
+        abierto={modo !== null}
+        titulo={modo === "invitar" ? `Invitar a supervisar «${nombre}»` : `Asignar directamente «${nombre}»`}
+        textoConfirmar={modo === "invitar" ? "Enviar invitación" : "Asignar directamente"}
+        textoOcupado={modo === "invitar" ? "Enviando…" : "Asignando…"}
+        ocupado={ocupado}
+        onCancelar={() => setModo(null)}
+        onConfirmar={() => void confirmar()}
+      >
+        <p className="mb-4 text-[13.5px] text-system-600">
+          {modo === "invitar"
+            ? "La campaña seguirá disponible mientras el supervisor invitado responde."
+            : "La campaña quedará a su cargo de inmediato y recibirá un aviso para emitir su dictamen."}
+        </p>
+
+        <label htmlFor={`${id}-supervisor`} className="mb-2 block text-[15px] font-semibold text-system-900">
+          Supervisor compatible <span className="text-error-700">*</span>
         </label>
-        <div className="min-w-0 flex-[1_1_18rem]">
-          <select id={idSelect} value={elegido} onChange={(e) => setElegido(e.target.value)} className={CLASE_SELECT}>
-            <option value="">Elige un supervisor ({supervisores.length})</option>
-            {supervisores.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.nombre}
-                {s.especialidad ? ` · ${s.especialidad}` : ""} · {textoDeCarga(s.enRevision)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <Button size="sm" onClick={() => confirmar(true)} disabled={!supervisor || ocupado}>
-          Invitar a participar en la campaña
-        </Button>
-        <Button size="sm" variant="secondary" onClick={() => confirmar(false)} disabled={!supervisor || ocupado}>
-          Asignar directamente
-        </Button>
-      </div>
-      {ventana}
+        <select
+          id={`${id}-supervisor`}
+          value={elegido}
+          onChange={(e) => {
+            setElegido(e.target.value);
+            setError(null);
+          }}
+          disabled={ocupado}
+          className={CLASE_SELECT}
+        >
+          <option value="">Elige un supervisor ({supervisores.length})</option>
+          {supervisores.map((s) => (
+            <option key={s.id} value={s.id}>
+              {s.nombre}
+              {s.especialidad ? ` · ${s.especialidad}` : ""} · {textoDeCarga(s.enRevision)}
+            </option>
+          ))}
+        </select>
+        <p className="mt-2 text-[12px] text-system-500">
+          Solo se muestran supervisores activos con «{temaTexto}» en su especialidad.
+        </p>
+        {error && (
+          <p role="alert" className="mt-2 text-[15px] text-error-700">
+            {error}
+          </p>
+        )}
+      </VentanaDeConfirmacion>
     </section>
   );
 }

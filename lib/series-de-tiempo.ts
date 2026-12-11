@@ -20,6 +20,15 @@ import {
 // Los tipos y los nombres de unidad viven en lib/periodo.ts (sin pg) para que los use el navegador.
 export { NOMBRE_DE_UNIDAD, type CubetaDeTiempo, type SerieDeTiempo, type UnidadDeTiempo } from "@/lib/periodo";
 
+export type PuntoDeMediana = {
+  inicio: string;
+  eje: string;
+  detalle: string;
+  /** Mediana en segundos; null cuando la cubeta no tiene decisiones. */
+  mediana: number | null;
+  cantidad: number;
+};
+
 const ZONA = ZONA_DE_CAMPANAS;
 /** Para las consultas de métricas: el histórico empieza aquí (no hay datos antes). */
 const PRINCIPIO = "2000-01-01";
@@ -200,4 +209,80 @@ export async function serieDeTiempo(opciones: {
   });
 
   return { unidad, desde, hasta, cubetas };
+}
+
+/**
+ * Serie de medianas para una métrica temporal. La fuente devuelve `t` (TIMESTAMPTZ) y `v` (valor
+ * numérico); las cubetas y el periodo son los mismos que usa serieDeTiempo().
+ */
+export async function serieDeMediana(opciones: {
+  fuente: string;
+  parametros?: unknown[];
+  periodo: Periodo;
+  inicioHistorico?: string | null;
+}): Promise<PuntoDeMediana[]> {
+  const parametros = opciones.parametros ?? [];
+  const hoy = hoyEnTepic();
+  const limites = limitesDelPeriodo(opciones.periodo, hoy);
+  let desde = limites.desde;
+  if (!desde) {
+    if (opciones.inicioHistorico) {
+      desde = opciones.inicioHistorico.slice(0, 10);
+    } else {
+      const primero = await pool.query<{ dia: string | null }>(
+        `SELECT to_char(MIN(f.t AT TIME ZONE '${ZONA}'), 'YYYY-MM-DD') AS dia FROM (${opciones.fuente}) f`,
+        parametros,
+      );
+      desde = primero.rows[0]?.dia ?? limites.hasta;
+    }
+    if (desde > limites.hasta) desde = limites.hasta;
+  }
+  const hasta = limites.hasta;
+  const unidad = unidadPara(diasEntre(desde, hasta));
+  const ultimaHora = unidad === "hour" && hasta === hoy ? ahoraEnZona().hour : 23;
+  const primeraCubeta = `${desde} 00:00:00`;
+  const ultimaCubeta = unidad === "hour" ? `${hasta} ${String(ultimaHora).padStart(2, "0")}:00:00` : `${hasta} 00:00:00`;
+  const n = parametros.length;
+  const u = `$${n + 1}::text`;
+  const d = `$${n + 2}`;
+  const h = `$${n + 3}`;
+  const { rows } = await pool.query<{ inicio: string; mediana: number | null; cantidad: number }>(
+    `WITH cubetas AS (
+       SELECT generate_series(date_trunc(${u}, $${n + 4}::timestamp), date_trunc(${u}, $${n + 5}::timestamp),
+                              ('1 ' || ${u})::interval) AS inicio
+     ),
+     datos AS (
+       SELECT date_trunc(${u}, f.t AT TIME ZONE '${ZONA}') AS inicio, f.v::float8 AS v
+         FROM (${opciones.fuente}) f
+        WHERE ${condicionDePeriodo("f.t", d, h)}
+     )
+     SELECT to_char(c.inicio, 'YYYY-MM-DD"T"HH24') AS inicio,
+            percentile_cont(0.5) WITHIN GROUP (ORDER BY d.v) AS mediana,
+            COUNT(d.inicio)::int AS cantidad
+       FROM cubetas c LEFT JOIN datos d ON d.inicio = c.inicio
+      GROUP BY c.inicio
+      ORDER BY c.inicio`,
+    [...parametros, unidad, desde, hasta, primeraCubeta, ultimaCubeta],
+  );
+
+  return rows.map((fila) => {
+    const dia = fila.inicio.slice(0, 10);
+    const cantidad = Number(fila.cantidad);
+    const mediana = fila.mediana == null ? null : Number(fila.mediana);
+    if (unidad === "hour") {
+      const hora = Number(fila.inicio.slice(11, 13));
+      return {
+        inicio: fila.inicio,
+        eje: `${hora}:00`,
+        detalle: `${conMayuscula(DIA_LARGO.format(aFecha(dia)))}, de ${hora}:00 a ${hora + 1}:00`,
+        mediana,
+        cantidad,
+      };
+    }
+    const inicio = dia < desde! ? desde! : dia;
+    const finReal = finDeCubeta(dia, unidad);
+    const fin = finReal > hasta ? hasta : finReal;
+    const completa = inicio === dia && fin === finReal;
+    return { inicio: fila.inicio, ...etiquetas(inicio, fin, unidad, completa), mediana, cantidad };
+  });
 }

@@ -12,25 +12,25 @@
 import { pool } from "@/lib/db";
 
 export type ResultadoDeQuitarRevisor =
-  | { ok: true; estadoAnterior: "invitado" | "aceptado"; nombreDeCampana: string }
+  | { ok: true; estadoAnterior: "invitado" | "aceptado"; nombreDeCampana: string; creadorId: number | null }
   | { ok: false; status: 404 | 409; error: string };
 
 export async function quitarRevisor(campanaId: number, usuarioId: number): Promise<ResultadoDeQuitarRevisor> {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const fila = await client.query<{ estado: string; nombre: string }>(
+    const fila = await client.query<{ estado: string; nombre: string; creator_id: number | null }>(
       `DELETE FROM campana_revisores r USING campanas c
        WHERE r.campana_id = $1 AND r.usuario_id = $2 AND c.id = r.campana_id
          AND r.estado IN ('invitado', 'aceptado')
-       RETURNING r.estado, c.name AS nombre`,
+       RETURNING r.estado, c.name AS nombre, c.creator_id`,
       [campanaId, usuarioId],
     );
     if (fila.rowCount === 0) {
       await client.query("ROLLBACK");
       return { ok: false, status: 404, error: "Esa persona no es revisora ni tiene una invitación pendiente en esta campaña" };
     }
-    const { estado, nombre } = fila.rows[0];
+    const { estado, nombre, creator_id: creadorId } = fila.rows[0];
 
     if (estado === "invitado") {
       await client.query(
@@ -52,7 +52,12 @@ export async function quitarRevisor(campanaId: number, usuarioId: number): Promi
     }
 
     await client.query("COMMIT");
-    return { ok: true, estadoAnterior: estado as "invitado" | "aceptado", nombreDeCampana: nombre };
+    return {
+      ok: true,
+      estadoAnterior: estado as "invitado" | "aceptado",
+      nombreDeCampana: nombre,
+      creadorId: creadorId == null ? null : Number(creadorId),
+    };
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     throw error;

@@ -66,6 +66,9 @@ function errorDeFechas(desde: string, hasta: string): string {
 const NOMBRE_CORTO: Record<ClaveDePeriodo, string> = {
   hoy: "Hoy",
   semana: "Semana",
+  "7d": "7 días",
+  "30d": "30 días",
+  "90d": "90 días",
   mes: "Mes",
   anio: "Año",
   historico: "Todo",

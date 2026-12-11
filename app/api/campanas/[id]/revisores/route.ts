@@ -132,22 +132,34 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
 }
 
 // DELETE ?usuarioId=: quita a un revisor o cancela su invitación pendiente (2026-10-22). Solo el
-// creador. Reglas en lib/campanas/revisores.ts. Al revisor quitado le llega un aviso.
+// creador. Sin usuarioId, el revisor aceptado puede renunciar a esa campaña (2026-12-11).
+// Reglas en lib/campanas/revisores.ts.
 export async function DELETE(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
-    const usuarioId = Number(new URL(request.url).searchParams.get("usuarioId"));
+    const usuarioSolicitado = new URL(request.url).searchParams.get("usuarioId");
+    const usuarioId = usuarioSolicitado === null ? Number(user.id) : Number(usuarioSolicitado);
     if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
       return NextResponse.json({ error: "usuarioId es obligatorio" }, { status: 400 });
     }
 
-    const campaign = await pool.query(`SELECT creator_id FROM campanas WHERE id = $1 LIMIT 1`, [id]);
+    const campaign = await pool.query<{ creator_id: number }>(`SELECT creator_id FROM campanas WHERE id = $1 LIMIT 1`, [id]);
     if (campaign.rowCount === 0) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
-    if (Number(campaign.rows[0].creator_id) !== Number(user.id)) {
+    const salidaPropia = usuarioId === Number(user.id);
+    if (!salidaPropia && Number(campaign.rows[0].creator_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo el creador puede quitar revisores" }, { status: 403 });
+    }
+    if (salidaPropia) {
+      const asignacion = await pool.query(
+        `SELECT 1 FROM campana_revisores WHERE campana_id = $1 AND usuario_id = $2 AND estado = 'aceptado' LIMIT 1`,
+        [id, usuarioId],
+      );
+      if (asignacion.rowCount === 0) {
+        return NextResponse.json({ error: "Solo puedes renunciar si ya aceptaste ser revisor" }, { status: 409 });
+      }
     }
 
     const resultado = await quitarRevisor(Number(id), usuarioId);
@@ -156,11 +168,11 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
     const quitado = resultado.estadoAnterior === "aceptado";
     await registrarAuditoria({
       actor: { tipo: "usuario", id: Number(user.id) },
-      accion: quitado ? "revisor.quitar" : "revisor.cancelar_invitacion",
+      accion: salidaPropia ? "revisor.renunciar" : quitado ? "revisor.quitar" : "revisor.cancelar_invitacion",
       objetivo: { tipo: "usuario", id: usuarioId },
       detalle: { campanaId: Number(id) },
     });
-    if (quitado) {
+    if (quitado && !salidaPropia) {
       await notificar({
         usuarioId,
         tipo: "revisor_quitado",
@@ -168,9 +180,19 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
         mensaje: `Quien organiza "${resultado.nombreDeCampana}" te quitó como revisor de aportes. Los aportes que ya revisaste se conservan.`,
         campanaId: id,
       });
+    } else if (quitado && resultado.creadorId !== null) {
+      await notificar({
+        usuarioId: resultado.creadorId,
+        tipo: "revisor_quitado",
+        titulo: "Un revisor dejó tu campaña",
+        mensaje: `Un revisor dejó de revisar aportes en "${resultado.nombreDeCampana}". Los aportes que ya revisó se conservan.`,
+        campanaId: id,
+      });
     }
 
-    return NextResponse.json({ message: quitado ? "Revisor quitado" : "Invitación cancelada" });
+    return NextResponse.json({
+      message: salidaPropia ? "Ya no eres revisor de esta campaña" : quitado ? "Revisor quitado" : "Invitación cancelada",
+    });
   } catch (error) {
     console.error("Error quitando revisor", error);
     return NextResponse.json({ error: "No se pudo quitar al revisor" }, { status: 500 });

@@ -1220,15 +1220,16 @@ paths:
 
     delete:
       tags: [Campañas]
-      summary: Quitar a un revisor o cancelar su invitación (solo el creador; 2026-10-22)
+      summary: Quitar a un revisor, cancelar su invitación o renunciar a una campaña
       description: |
-        Revisor aceptado: se quita de la campaña (pierde el rol "revisor" si era su última campaña, se
-        recalcula si la campaña tiene revisor y le llega `revisor_quitado`). Invitación pendiente: se cancela
-        y se borra su notificación. Los aportes que ya decidió no cambian (lib/campanas/revisores.ts).
+        Con `usuarioId`, solo el creador puede quitar a ese revisor o cancelar su invitación. Sin
+        `usuarioId`, el revisor aceptado puede renunciar a la campaña. En ambos casos se conserva el
+        historial de decisiones; el creador recibe aviso cuando el revisor renuncia.
       parameters:
-        - { name: usuarioId, in: query, required: true, schema: { type: integer } }
+        - { name: usuarioId, in: query, required: false, schema: { type: integer } }
       responses:
-        "200": { description: "Revisor quitado o invitación cancelada" }
+        "200": { description: "Revisor quitado, invitación cancelada o renuncia completada" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
