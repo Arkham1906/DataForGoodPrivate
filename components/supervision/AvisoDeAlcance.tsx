@@ -4,7 +4,7 @@
 // (tablero, en el servidor) y /supervision/campanas (cliente, con GET /api/supervision/alcance). Sin imports de servidor.
 
 import Link from "next/link";
-import AyudaEmergente from "@/components/ui/AyudaEmergente";
+import VentanaDeAyuda from "@/components/ui/VentanaDeAyuda";
 import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
 
 function lista(nombres: string[]): string {
@@ -40,7 +40,9 @@ export default function AvisoDeAlcance({ alcance, className = "", comoTooltip = 
     </>
   );
   return comoTooltip ? (
-    <AyudaEmergente etiqueta="Temáticas que supervisas">{mensaje}</AyudaEmergente>
+    <VentanaDeAyuda soloIcono titulo="Temáticas que supervisas">
+      <p>{mensaje}</p>
+    </VentanaDeAyuda>
   ) : (
     <div className={`rounded-r-lg border-l-4 border-brand-600 bg-system-100 px-4 py-3 text-[13px] text-system-700 ${className}`}>
       <p>{mensaje}</p>

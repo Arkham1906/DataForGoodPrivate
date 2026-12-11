@@ -320,13 +320,6 @@ export async function registrarDecisionDeCampana(
   await evaluarProgresoDe(campana.creator_id);
   if (supervisorId !== null) await evaluarProgresoDe(supervisorId);
 
-  await registrarAuditoria({
-    actor: actorDeAuditoria(autor),
-    accion: "supervision.dictaminar",
-    objetivo: { tipo: "campana", id: campanaId },
-    detalle: { accion, motivo: null, notaParaCreador: notaParaCreador || null, campanaRelacionadaId: relacionada?.id ?? null, campanaRelacionadaNombre: relacionada?.nombre ?? null, estadoAnterior: "en_revision", estadoNuevo: nextStatus },
-  });
-
   await notificar({
     usuarioId: campana.creator_id,
     campanaId,
@@ -539,21 +532,6 @@ async function rechazar(
   }
   // Vigía de Datos (2026-12-10): rechazar también es dictaminar. Voz de Campaña no cuenta rechazos.
   if (supervisorId !== null) await evaluarProgresoDe(supervisorId);
-
-  await registrarAuditoria({
-    actor: actorDeAuditoria(autor),
-    accion: "supervision.dictaminar",
-    objetivo: { tipo: "campana", id: campana.id },
-    detalle: {
-      accion: "rechazada",
-      motivo,
-      ...(parecidas.length > 0 ? { similares: parecidas.map((c) => c.id) } : {}),
-      estadoAnterior: "en_revision",
-      estadoNuevo: "rechazada",
-      ...(sancion ? { sancion: { tipo: sancion.tipo, sancionId: sancion.sancionId } } : {}),
-      ...(ticketId ? { ticket: ticketId } : {}),
-    },
-  });
 
   if (ticketId && autor.tipo === "usuario") {
     await registrarTicketCreado(autor.usuarioId, ticketId, {
