@@ -96,7 +96,7 @@ export async function cambiarEstadoPorSupervision(
   }
 
   // Condicional al estado leído: si cambió mientras tanto (el creador la pausó, se finalizó...), no se aplica.
-  const actualizada = await pool.query<{ status: string }>(
+  const actualizada = await pool.query<{ status: string; supervisor_id: number | null; name: string }>(
     `UPDATE campanas
      SET status = $2::text,
          pausa_por = CASE WHEN $2::text = 'pausada' THEN 'supervision' ELSE pausa_por END,
@@ -105,8 +105,9 @@ export async function cambiarEstadoPorSupervision(
          ajustes_en = CASE WHEN $2::text = 'pausada' THEN NULL ELSE ajustes_en END,
          updated_at = NOW()
      WHERE id = $1 AND status = $4
-     RETURNING id, status`,
-    [campanaId, hacia, motivo || null, estado],
+       AND ($5::int IS NULL OR supervisor_id = $5)
+     RETURNING status, supervisor_id, name`,
+    [campanaId, hacia, motivo || null, estado, autor.tipo === "usuario" ? autor.usuarioId : null],
   );
   if (actualizada.rowCount === 0) {
     return { ok: false, status: 409, error: "La campaña cambió mientras tanto. Vuelve a cargar la página" };
@@ -123,7 +124,7 @@ export async function cambiarEstadoPorSupervision(
     actor: autor.tipo === "root" ? { tipo: "superusuario" } : { tipo: "usuario", id: autor.usuarioId },
     accion: cambio === "pausar" ? "supervision.pausar" : cambio === "reanudar" ? "supervision.reanudar" : "supervision.finalizar",
     objetivo: { tipo: "campana", id: campanaId },
-    detalle: { motivo: motivo || null, estadoAnterior: estado, estadoNuevo },
+    detalle: { motivo: motivo || null, estadoAnterior: estado, estadoNuevo, supervisorId: actualizada.rows[0].supervisor_id, nombre: actualizada.rows[0].name },
   });
 
   const nombre = String(campana.name ?? "");

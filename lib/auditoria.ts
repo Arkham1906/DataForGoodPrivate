@@ -25,6 +25,7 @@ export type AccionAuditada =
   | "supervisor.cancelar_invitacion"
   | "supervisor.aceptar_invitacion"
   | "supervisor.rechazar_invitacion"
+  | "supervisor.renunciar"
   | "sancion.aplicar"
   | "sancion.restaurar"
   | "supervision.revertir"
@@ -33,6 +34,10 @@ export type AccionAuditada =
   | "supervision.asignar"
   // El SuperUsuario pasó la campaña a otro supervisor, con motivo (lib/supervision/asignacion.ts, 2026-12-09).
   | "supervision.cambiar"
+  | "supervision.dejar_campana"
+  | "supervision.invitar_campana"
+  | "supervision.aceptar_invitacion_campana"
+  | "supervision.rechazar_invitacion_campana"
   | "supervision.dictaminar"
   // Pausar, reanudar o finalizar una campaña desde la supervisión (lib/supervision/estado-por-supervision.ts).
   | "supervision.pausar"
@@ -47,6 +52,7 @@ export type AccionAuditada =
   | "campana.activar"
   // El creador pausó su campaña activa (PATCH /api/campanas/[id], 2026-10-24; antes no quedaba registro).
   | "campana.pausar"
+  | "campana.finalizar"
   // El creador editó su campaña pausada (PATCH /api/campanas/[id]); detalle.campos dice qué cambió.
   | "campana.editar_pausada"
   // El creador editó una programada y volvió a revisión (2026-11-10).

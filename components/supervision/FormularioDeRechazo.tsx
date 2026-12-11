@@ -34,10 +34,15 @@ export type RechazoPedido = {
 /** Con su índice de similitud (2026-11-28), para que la supervisión vea cuál se parece más al elegir. */
 export type SimilarParaRechazo = Pick<CampanaSimilar, "id" | "name" | "status" | "similitud">;
 
+function enfocarCampo(campo: HTMLSelectElement | null) {
+  campo?.focus();
+}
+
 export default function FormularioDeRechazo({
   ocupado,
   similares = [],
   conTicket = false,
+  enfocarMotivo = false,
   onCancelar,
   onConfirmar,
 }: {
@@ -46,6 +51,7 @@ export default function FormularioDeRechazo({
   similares?: SimilarParaRechazo[];
   /** Quien rechaza es un supervisor (2026-11-24): la sanción que suspende o banea va como ticket al SuperUsuario. */
   conTicket?: boolean;
+  enfocarMotivo?: boolean;
   onCancelar: () => void;
   onConfirmar: (rechazo: RechazoPedido) => void;
 }) {
@@ -90,6 +96,7 @@ export default function FormularioDeRechazo({
       </label>
       <select
         id={idMotivo}
+        ref={enfocarMotivo ? enfocarCampo : undefined}
         value={motivoDeLista}
         onChange={(e) => setMotivoDeLista(e.target.value)}
         disabled={ocupado}

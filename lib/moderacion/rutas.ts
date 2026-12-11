@@ -6,9 +6,28 @@
 // ya no están en el modo supervisor: viven en Usuarios › Sanciones (/sanciones; Tickets y Apelaciones son pestañas de
 // Usuarios al lado). La zona "supervisar" sigue diciendo qué sesión modera (la raíz).
 
+import type { FiltroDelHistorial } from "@/lib/supervision/filtros-de-historial";
+
 export type ZonaDeModeracion = "supervisar" | "supervision";
 
 export const ZONAS_DE_MODERACION = new Set<string>(["supervisar", "supervision"]);
+export const RUTA_DEL_HISTORIAL_DE_SUPERVISION = "/cuenta/historial-supervision";
+export const PESTANA_HISTORIAL_DE_SUPERVISION = "historial";
+
+export function rutaDelHistorialDeSupervision(pagina: number, enCampanas: boolean, filtro: FiltroDelHistorial = ""): string {
+  const ruta = enCampanas ? rutasDeModeracion("supervision").campanas : RUTA_DEL_HISTORIAL_DE_SUPERVISION;
+  const params = new URLSearchParams();
+  if (enCampanas) params.set("estado", PESTANA_HISTORIAL_DE_SUPERVISION);
+  if (filtro) params.set("filtro", filtro);
+  if (pagina > 1) params.set("pagina", String(pagina));
+  return params.size ? `${ruta}?${params}` : ruta;
+}
+
+export function rutaDeCampanaDelHistorial(id: string, pagina: number, enCampanas: boolean, filtro: FiltroDelHistorial = ""): string {
+  const base = enCampanas ? "/supervision" : RUTA_DEL_HISTORIAL_DE_SUPERVISION;
+  const consulta = rutaDelHistorialDeSupervision(pagina, enCampanas, filtro).split("?")[1];
+  return `${base}/${id}${consulta ? `?${consulta}` : ""}`;
+}
 
 /** Nombre visible del caso; los nombres de rutas y datos conservan «reportes». */
 export function nombreDeReporte(zona: ZonaDeModeracion, cantidad: number): string {
@@ -43,8 +62,7 @@ export function rutasDeModeracion(zona: ZonaDeModeracion) {
 }
 
 /**
- * Pestañas de arriba: Tablero / Campañas / Reportes. Las sanciones se abren desde un caso o, para el
- * SuperUsuario, desde la sección Sanciones del panel.
+ * Las dos zonas comparten Tablero y Campañas.
  */
 export function pestanasDeModeracion(zona: ZonaDeModeracion) {
   const r = rutasDeModeracion(zona);

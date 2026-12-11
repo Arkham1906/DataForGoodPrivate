@@ -10,7 +10,13 @@ export function ProveedorDePendientes({ tareas, children }: { tareas: ResumenDeP
   return <PendientesDelUsuario.Provider value={tareas}>{children}</PendientesDelUsuario.Provider>;
 }
 
-export type SeleccionDePendientes = { claves?: readonly string[]; excluirClaves?: readonly string[]; seccion?: string | readonly string[]; ruta?: string };
+export type SeleccionDePendientes = {
+  claves?: readonly string[];
+  prefijosDeClave?: readonly string[];
+  excluirClaves?: readonly string[];
+  seccion?: string | readonly string[];
+  ruta?: string;
+};
 
 /** Las tareas del proveedor más cercano: las de la persona o, en el panel, las del SuperUsuario (2026-12-06). */
 export function useTareasDePendientes(): ResumenDePendientes["tareas"] {
@@ -18,12 +24,13 @@ export function useTareasDePendientes(): ResumenDePendientes["tareas"] {
 }
 
 /** Cuántas cosas pendientes coinciden; una tarea con `cantidad` (los reportes del panel) cuenta por ese número. */
-export function useCantidadDePendientes({ claves, excluirClaves, seccion, ruta }: SeleccionDePendientes): number {
+export function useCantidadDePendientes({ claves, prefijosDeClave, excluirClaves, seccion, ruta }: SeleccionDePendientes): number {
   const tareas = useContext(PendientesDelUsuario);
   const secciones = typeof seccion === "string" ? [seccion] : seccion;
   return tareas
     .filter((tarea) =>
       (claves == null || claves.includes(tarea.clave)) &&
+      (prefijosDeClave == null || prefijosDeClave.some((prefijo) => tarea.clave.startsWith(prefijo))) &&
       !excluirClaves?.includes(tarea.clave) &&
       (secciones == null || secciones.includes(tarea.seccion)) &&
       (ruta == null || ruta === tarea.href),

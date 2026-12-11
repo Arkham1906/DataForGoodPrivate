@@ -23,6 +23,7 @@ import AccionesDeSupervision, { DatosAbiertosComoSuperUsuario, EstadoComoSuperUs
 import AsignarSupervisor from "./asignar";
 import CambiarSupervisor from "./cambiar-supervisor";
 import { opcionesDeAsignacion, opcionesDeCambio } from "@/lib/supervision/asignacion";
+import { listarInvitacionesDeCampana } from "@/lib/supervision/invitaciones-de-campana";
 import type { Metadata } from "next";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 import { BASE_PATH } from "@/lib/base-path";
@@ -60,10 +61,11 @@ export default async function SupervisarCampanaPage({
   if (!campaign) notFound();
   const claveDeReporte = reportes === `campana-${campaignId}` ? reportes : null;
   const enRevisionLibre = campaign.status === "en_revision" && campaign.supervision === "libre";
-  const [similares, asignacion, cambio] = await Promise.all([
+  const [similares, asignacion, cambio, invitaciones] = await Promise.all([
     campaign.status === "en_revision" ? obtenerCampanasSimilares(campaign.id) : null,
     enRevisionLibre ? opcionesDeAsignacion(campaign.id) : null,
     campaign.supervision !== "libre" ? opcionesDeCambio(campaign.id) : null,
+    listarInvitacionesDeCampana(campaign.id),
   ]);
 
   const currentStatus = statusMap[campaign.status as keyof typeof statusMap] ?? { label: "En revisión", tone: "warn" };
@@ -154,6 +156,22 @@ export default async function SupervisarCampanaPage({
           actual={cambio.actual}
           supervisores={cambio.supervisores}
         />
+      )}
+
+      {invitaciones.length > 0 && (
+        <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm">
+          <h2 className="text-[13.5px] font-bold text-system-900">Invitaciones de supervisión</h2>
+          <ul className="mt-2 divide-y divide-system-200 text-[13px] text-system-700">
+            {invitaciones.map(({ usuarioId, nombre, estado }) => (
+              <li key={usuarioId} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span>{nombre}</span>
+                <Tag tone={estado === "aceptado" ? "ok" : estado === "rechazado" ? "danger" : estado === "invitado" ? "warn" : "default"}>
+                  {{ invitado: "Pendiente", aceptado: "Aceptó", rechazado: "Rechazó", cancelado: "Cerrada" }[estado]}
+                </Tag>
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
 
       {claveDeReporte && campaign.creatorId && (

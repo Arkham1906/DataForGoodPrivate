@@ -929,6 +929,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       // Se reanudó con incentivos que no se avisaron mientras estaba pausada.
       if (result.rows[0].is_special) avisarCampanaEspecial(Number(id));
     }
+    if (!estaTerminada(currentStatus) && estaTerminada(String(result.rows[0].status))) {
+      await registrarAuditoria({
+        actor: { tipo: "usuario", id: Number(user.id) },
+        accion: "campana.finalizar",
+        objetivo: { tipo: "campana", id: Number(id) },
+        detalle: { supervisorId: result.rows[0].supervisor_id, nombre: result.rows[0].name, motivo: "Quien organiza finalizó la campaña." },
+      });
+    }
     // El creador la pausó: queda en la bitácora (2026-10-24), como cuando pausa la supervisión.
     if (currentStatus === "activa" && result.rows[0].status === "pausada") {
       await registrarAuditoria({

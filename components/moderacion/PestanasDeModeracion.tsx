@@ -1,5 +1,4 @@
-// Pestañas de arriba en las dos zonas de supervisión: Tablero / Campañas / Reportes (Amonestaciones
-// en /supervision). Las sanciones se abren desde un caso, sin pestaña propia para el supervisor común.
+// Pestañas principales de las dos zonas de supervisión.
 // Rutas en lib/moderacion/rutas.ts; las pestañas son components/sistema/subtabs.
 
 import Subtabs from "@/components/sistema/subtabs";
@@ -19,9 +18,5 @@ export default function PestanasDeModeracion({ zona, totales }: { zona: ZonaDeMo
       : undefined,
   }));
   // Tres caben en una fila del teléfono (Subtabs la arma con 3 columnas).
-  return pestanas.length > 3 ? (
-    <Subtabs pestanas={pestanasConMarcas} etiquetaAria="Secciones de supervisión" distribuidasEnMovil />
-  ) : (
-    <Subtabs pestanas={pestanasConMarcas} etiquetaAria="Secciones de supervisión" unaFilaEnMovil />
-  );
+  return <Subtabs pestanas={pestanasConMarcas} etiquetaAria="Secciones de supervisión" unaFilaEnMovil />;
 }

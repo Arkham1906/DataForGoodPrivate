@@ -12,15 +12,19 @@
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Tag from "@/components/ui/Tag";
 import CampanasSimilares from "@/components/supervision/CampanasSimilares";
 import DecisionDeDatosAbiertos, { type DecisionPedida } from "@/components/supervision/DecisionDeDatosAbiertos";
 import type { DatosAbiertosDeCampana } from "@/lib/campanas/datos-abiertos";
 import FormularioDeRechazo, { type RechazoPedido } from "@/components/supervision/FormularioDeRechazo";
 import FormularioDeAceptacion, { type AceptacionPedida } from "@/components/supervision/FormularioDeAceptacion";
+import RegistroDeSupervision, { HistorialDelDictamen, MovimientosDelHistorial, type DictamenDeAceptacion } from "@/components/supervision/RegistroDeSupervision";
 import { BackLink } from "../_ui";
+import BotonDejarSupervision from "@/components/supervision/BotonDejarSupervision";
 import { BASE_PATH } from "@/lib/base-path";
+import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
+import { parametrosDeListaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import EstadoDeCampanaSupervisada, { type CambioDeEstado } from "@/components/supervision/EstadoDeCampanaSupervisada";
 import type { PausaDeCampana } from "@/lib/campanas/pausa";
@@ -33,8 +37,10 @@ import { resumenDeCuotaPorTipo } from "@/lib/campanas/cuota-por-tipo";
 import { resumenDeLimites } from "@/lib/campanas/limite-por-tipo";
 import { quienOrganiza } from "@/lib/campanas/organizacion";
 import { textoDelProposito } from "@/lib/campanas/proposito";
-import { rutasDeModeracion } from "@/lib/moderacion/rutas";
+import { PESTANA_HISTORIAL_DE_SUPERVISION, rutaDelHistorialDeSupervision, rutasDeModeracion } from "@/lib/moderacion/rutas";
 import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
+import type { RegistroHistoricoDeSupervision } from "@/lib/supervision/historial";
+import { filtroDelHistorial } from "@/lib/supervision/filtros-de-historial";
 
 type Campaign = {
   id: string;
@@ -72,7 +78,9 @@ type Campaign = {
   endDate?: string | null;
   pausa?: PausaDeCampana | null;
   datosAbiertos?: DatosAbiertosDeCampana | null;
-  dictamenDeAceptacion?: { fecha: string; mensaje: string | null; campanaRelacionada: string | null } | null;
+  dictamenDeAceptacion?: DictamenDeAceptacion | null;
+  registroHistorico?: RegistroHistoricoDeSupervision;
+  soloRegistroHistorico?: boolean;
 };
 
 export default function CampaignDetailPage() {
@@ -83,9 +91,14 @@ export default function CampaignDetailPage() {
   const claveDeReporte = searchParams.get("reportes");
   const similarDe = searchParams.get("similarDe");
   const idDeOrigen = similarDe && /^\d{1,15}$/.test(similarDe) && similarDe !== campaignId ? similarDe : null;
+  const estadoDeLista = searchParams.get("estado");
+  const desdeHistorial = estadoDeLista === PESTANA_HISTORIAL_DE_SUPERVISION;
+  const paginaDeLista = paginaDeLaUrl(searchParams.get("pagina"));
+  const consultaDeLista = parametrosDeListaDeSupervision(estadoDeLista, paginaDeLista);
   const regreso = idDeOrigen
     ? { href: `/supervision/${idDeOrigen}`, texto: "Volver a la campaña en revisión" }
-    : { href: "/supervision/campanas", texto: "Volver a Campañas" };
+    : desdeHistorial ? { href: rutaDelHistorialDeSupervision(paginaDeLista, true, filtroDelHistorial(searchParams.get("filtro"))), texto: "Volver al historial" }
+      : { href: `/supervision/campanas${consultaDeLista}`, texto: "Volver a Campañas" };
   const reporteDeEstaCampana = claveDeReporte === `campana-${campaignId}`;
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [loading, setLoading] = useState(true);
@@ -94,6 +107,7 @@ export default function CampaignDetailPage() {
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [showAcceptForm, setShowAcceptForm] = useState(false);
   const [errorDeDecision, setErrorDeDecision] = useState<string | null>(null);
+  const botonRechazar = useRef<HTMLButtonElement>(null);
   const [isCreator, setIsCreator] = useState(false);
   const [isMySupervision, setIsMySupervision] = useState(false);
   // Abierta como similar de otra y fuera de su alcance (una programada o, desde el 2026-12-08, otra en revisión):
@@ -107,7 +121,8 @@ export default function CampaignDetailPage() {
     async function loadCampaign() {
       try {
         const origenSimilar = similarDe ? `&similarDe=${encodeURIComponent(similarDe)}` : "";
-        const response = await fetch(`${BASE_PATH}/api/campanas?id=${campaignId}${origenSimilar}`, { cache: "no-store" });
+        const origenHistorial = desdeHistorial ? "&desdeHistorial=true" : "";
+        const response = await fetch(`${BASE_PATH}/api/campanas?id=${campaignId}${origenSimilar}${origenHistorial}`, { cache: "no-store" });
         if (!response.ok) {
           throw new Error("No se pudo cargar la campaña");
         }
@@ -127,7 +142,7 @@ export default function CampaignDetailPage() {
     if (campaignId) {
       void loadCampaign();
     }
-  }, [campaignId, recarga, similarDe]);
+  }, [campaignId, desdeHistorial, recarga, similarDe]);
 
   // Las de la misma temática, para decidir si se acepta (2026-11-04). Si fallan, la revisión sigue.
   const enRevision = campaign?.status === "en_revision";
@@ -217,6 +232,15 @@ export default function CampaignDetailPage() {
     );
   }
 
+  if (campaign.soloRegistroHistorico && campaign.registroHistorico) {
+    return (
+      <div className="w-full min-w-0">
+        <BackLink href={regreso.href}>{regreso.texto}</BackLink>
+        <RegistroDeSupervision registro={campaign.registroHistorico} />
+      </div>
+    );
+  }
+
   const statusMap = {
     en_revision: { label: "En revisión", tone: "warn" },
     aceptada: { label: "Aceptada", tone: "warn" },
@@ -234,7 +258,14 @@ export default function CampaignDetailPage() {
     return new Date(year, month - 1, day);
   };
 
-  const isAvailable = campaign.status === "en_revision" && !campaign.supervisorId && !campaign.supervisedByRoot && !soloConsulta;
+  const isAvailable = campaign.status === "en_revision" && !campaign.supervisorId && !campaign.supervisedByRoot && !soloConsulta && !desdeHistorial;
+  const puedeDictaminar = !isCreator && enRevision && (isMySupervision || isAvailable);
+  const puedeGestionar = isMySupervision && !isCreator;
+  const estado = campaign.status ?? "";
+  const puedeCambiarEstado = puedeGestionar && (estado === "activa" || estado === "pausada");
+  const accionDeSalida = puedeGestionar ? (
+    <BotonDejarSupervision campana={{ id: campaign.id, nombre: campaign.name, enRevision }} disabled={actionLoading !== null} />
+  ) : null;
   // Al aceptar o rechazar, el creador ve el nombre de la campaña elegida: las que siguen en revisión no se ofrecen.
   const similaresParaNombrar = similaresQueSePuedenNombrar(similares?.campanas ?? []);
   const currentStatus = statusMap[String(campaign.status ?? "en_revision") as keyof typeof statusMap] ?? { label: "En revisión", tone: "warn" };
@@ -273,80 +304,29 @@ export default function CampaignDetailPage() {
           // Un supervisor no supervisa sus propias campañas (el PATCH también lo rechaza).
           <Tag>Tu campaña · no puedes supervisarla</Tag>
         ) : !isAvailable && !isMySupervision ? (
-          <Tag>{similarDe ? "No supervisas esta campaña" : "La supervisa otro supervisor"}</Tag>
-        ) : (
-        <div className="flex max-w-full shrink-0 flex-wrap gap-2">
-          {campaign.status === "en_revision" && (
-            <button
-              type="button"
-              onClick={() => {
-                setErrorDeDecision(null);
-                setShowRejectForm(true);
-              }}
-              disabled={actionLoading !== null}
-              className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700 disabled:opacity-60"
-            >
-              Rechazar
-            </button>
-          )}
-          {campaign.status === "en_revision" && (
-            <button
-              type="button"
-              onClick={() => { setErrorDeDecision(null); setShowAcceptForm(true); }}
-              disabled={actionLoading !== null}
-              className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
-            >
-              {actionLoading === "aceptada" ? "Aceptando…" : "Aceptar campaña"}
-            </button>
-          )}
-        </div>
-        )}
+          <Tag>{similarDe || desdeHistorial ? "No supervisas esta campaña" : "La supervisa otro supervisor"}</Tag>
+        ) : null}
       </div>
-
-      {errorDeDecision && (
-        <div role="alert" className="mb-5 rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{errorDeDecision}</div>
-      )}
-
-      <FormularioDeAceptacion abierto={showAcceptForm && campaign.status === "en_revision"} nombre={campaign.name} similares={similaresParaNombrar} ocupado={actionLoading !== null} onCancelar={() => setShowAcceptForm(false)} onConfirmar={(datos) => void handleDecision("aceptada", datos)} />
-
-      {showRejectForm && (isMySupervision || isAvailable) && campaign.status === "en_revision" && (
-        <FormularioDeRechazo
-          conTicket
-          ocupado={actionLoading !== null}
-          similares={similaresParaNombrar}
-          onCancelar={() => setShowRejectForm(false)}
-          onConfirmar={(rechazo) => void handleDecision("rechazada", rechazo)}
-        />
-      )}
 
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">
         La decisión queda registrada y vinculada al supervisor que la toma.
       </div>
-      {isMySupervision && campaign.dictamenDeAceptacion && <section className="mb-5 rounded-lg border border-system-200 bg-white p-5 text-sm text-system-700">
-        <h2 className="font-bold text-system-900">Historial del dictamen</h2>
-        <p className="mt-2">Campaña aceptada el {new Date(campaign.dictamenDeAceptacion.fecha).toLocaleDateString("es-MX")}.</p>
-        <p className="mt-2 whitespace-pre-line break-words">Mensaje al creador: {campaign.dictamenDeAceptacion.mensaje || "No se dejó mensaje"}</p>
-        {campaign.dictamenDeAceptacion.campanaRelacionada && <p className="mt-2">Campaña relacionada: {campaign.dictamenDeAceptacion.campanaRelacionada}</p>}
-      </section>}
+      {(isMySupervision || desdeHistorial) && campaign.dictamenDeAceptacion && <HistorialDelDictamen dictamen={campaign.dictamenDeAceptacion} />}
+      {desdeHistorial && <MovimientosDelHistorial registro={campaign.registroHistorico} />}
 
-      {isMySupervision && !isCreator && (
-        <>
-          {reporteDeEstaCampana && campaign.creatorId && (
-            <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4">
-              <h2 className="text-[13.5px] font-bold text-system-900">Amonestación de esta campaña</h2>
-              <p className="mt-1 text-[12.5px] text-system-600">
-                Puedes elegir un aviso, una suspensión o un baneo para el creador. La sanción resolverá las amonestaciones pendientes de esta campaña.
-              </p>
-              <Link
-                href={rutasDeModeracion("supervision").sancionar(campaign.creatorId, claveDeReporte ?? undefined)}
-                className="mt-3 inline-flex rounded-pill border border-error-700/40 bg-white px-3.5 py-2 text-[12.5px] font-bold text-error-700 hover:bg-error-50"
-              >
-                Elegir sanción para el creador
-              </Link>
-            </section>
-          )}
-          <EstadoDeCampanaSupervisada status={String(campaign.status ?? "")} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} />
-        </>
+      {puedeGestionar && reporteDeEstaCampana && campaign.creatorId && (
+        <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4">
+          <h2 className="text-[13.5px] font-bold text-system-900">Amonestación de esta campaña</h2>
+          <p className="mt-1 text-[12.5px] text-system-600">
+            Puedes elegir un aviso, una suspensión o un baneo para el creador. La sanción resolverá las amonestaciones pendientes de esta campaña.
+          </p>
+          <Link
+            href={rutasDeModeracion("supervision").sancionar(campaign.creatorId, claveDeReporte ?? undefined)}
+            className="mt-3 inline-flex rounded-pill border border-error-700/40 bg-white px-3.5 py-2 text-[12.5px] font-bold text-error-700 hover:bg-error-50"
+          >
+            Elegir sanción para el creador
+          </Link>
+        </section>
       )}
 
       {campaign.datosAbiertos && (
@@ -455,7 +435,7 @@ export default function CampaignDetailPage() {
           </div>
 
           <div className="mt-5 flex flex-wrap gap-3">
-          {(campaign.status === "activa" || campaign.status === "pausada" || campaign.status === "finalizada") && (
+          {isMySupervision && (campaign.status === "activa" || campaign.status === "pausada" || campaign.status === "finalizada") && (
             <Link href={`/supervision/${campaign.id}/usuarios`} className="rounded-pill bg-brand-600 px-5 py-3 text-[12.5px] font-bold text-white shadow-sm hover:bg-brand-800">
               Ver participantes
             </Link>
@@ -470,6 +450,71 @@ export default function CampaignDetailPage() {
       </section>
 
       {campaign.status === "en_revision" && similares && <CampanasSimilares similares={similares} rutaBase="/supervision" origenId={campaign.id} />}
+
+      {puedeCambiarEstado ? (
+        <div className="mt-6">
+          <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} accionIzquierda={accionDeSalida} />
+        </div>
+      ) : (puedeDictaminar || accionDeSalida) && (
+        <div className="mt-6 border-t border-system-200 pt-4">
+          <div className="flex flex-wrap items-center gap-3">
+            {accionDeSalida}
+            {puedeDictaminar && (
+              <div className="ml-auto flex flex-wrap justify-end gap-2">
+                <button
+                  ref={botonRechazar}
+                  type="button"
+                  aria-expanded={showRejectForm}
+                  aria-controls="formulario-de-rechazo"
+                  onClick={() => { setErrorDeDecision(null); setShowRejectForm(true); }}
+                  disabled={actionLoading !== null}
+                  className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700 disabled:opacity-60"
+                >
+                  Rechazar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setErrorDeDecision(null); setShowAcceptForm(true); }}
+                  disabled={actionLoading !== null}
+                  className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
+                >
+                  {actionLoading === "aceptada" ? "Aceptando…" : "Aceptar campaña"}
+                </button>
+              </div>
+            )}
+          </div>
+
+          {puedeDictaminar && (
+            <>
+              {errorDeDecision && (
+                <div role="alert" className="mt-4 rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{errorDeDecision}</div>
+              )}
+
+              <FormularioDeAceptacion
+                abierto={showAcceptForm}
+                nombre={campaign.name}
+                ocupado={actionLoading !== null}
+                similares={similaresParaNombrar}
+                onCancelar={() => setShowAcceptForm(false)}
+                onConfirmar={(datos) => void handleDecision("aceptada", datos)}
+              />
+
+              <div id="formulario-de-rechazo" className={showRejectForm ? "mt-4" : undefined}>
+                {showRejectForm && (
+                  <FormularioDeRechazo
+                    conTicket
+                    enfocarMotivo
+                    ocupado={actionLoading !== null}
+                    similares={similaresParaNombrar}
+                    onCancelar={() => { setShowRejectForm(false); botonRechazar.current?.focus(); }}
+                    onConfirmar={(rechazo) => void handleDecision("rechazada", rechazo)}
+                  />
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

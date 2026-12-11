@@ -34,7 +34,7 @@ const alMenosPronto = (u: Urgencia): Urgencia => (u === "normal" ? "pronto" : u)
 
 async function deSupervision(): Promise<Pendiente[]> {
   const { rows } = await pool.query<{
-    tipo: "supervisar" | "datos" | "sin_supervisores";
+    tipo: "supervisar" | "reasignar" | "datos" | "sin_supervisores";
     id: number;
     name: string;
     desde: Date | null;
@@ -53,6 +53,16 @@ async function deSupervision(): Promise<Pendiente[]> {
      SELECT 'datos', c.id, c.name, c.updated_at, NULL, false, NULL, ''
        FROM campana_datos_abiertos d JOIN campanas c ON c.id = d.campana_id
       WHERE d.estado = 'pendiente' AND (c.supervisado_por_root OR c.supervisor_id IS NULL)
+     UNION ALL
+     SELECT 'reasignar', c.id, c.name, salida.created_at, NULL, true, NULL, ''
+       FROM campanas c
+       JOIN LATERAL (
+         SELECT a.accion, a.created_at FROM audit_log a
+          WHERE a.objetivo_tipo = 'campana' AND a.objetivo_id = c.id::text
+            AND a.accion IN ('supervision.dejar_campana', 'supervision.cambiar', 'supervision.tomar', 'supervision.asignar')
+          ORDER BY a.id DESC LIMIT 1
+       ) salida ON salida.accion = 'supervision.dejar_campana'
+      WHERE c.supervisado_por_root AND c.supervisor_id IS NULL AND c.status <> 'en_revision'
      UNION ALL
      SELECT 'sin_supervisores', 0, '', NULL, NULL, false, NULL, ''
       WHERE NOT EXISTS (SELECT 1 FROM usuario_roles WHERE rol = 'supervisor')`,
@@ -96,6 +106,18 @@ async function deSupervision(): Promise<Pendiente[]> {
           : tomadaPorOtro
             ? `Un supervisor la tomó, pero sigue en revisión desde ${haceCuanto(dias)}. Revisa el retraso.`
             : `En revisión desde ${haceCuanto(dias)}: no recibe aportes hasta que se acepte`,
+        desde: iso(r.desde),
+      };
+    }
+    if (r.tipo === "reasignar") {
+      return {
+        clave: `reasignar-${r.id}`,
+        tipo: "supervisar",
+        seccion: "supervision",
+        texto: `Reasignar la supervisión de ${nombre(r.name)}`,
+        href: `/supervisar/${r.id}`,
+        urgencia: alMenosPronto(urgenciaPorEspera(dias)),
+        detalle: "La persona que la supervisaba se retiró. El SuperUsuario tiene la supervisión temporal.",
         desde: iso(r.desde),
       };
     }

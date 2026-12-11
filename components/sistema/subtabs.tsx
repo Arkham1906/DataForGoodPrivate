@@ -26,6 +26,7 @@ export type Pestana = {
 export default function Subtabs({
   pestanas,
   etiquetaAria,
+  hrefActivo,
   listaEnMovil = false,
   distribuidasEnMovil = false,
   unaFilaEnMovil = false,
@@ -34,6 +35,7 @@ export default function Subtabs({
 }: {
   pestanas: Pestana[];
   etiquetaAria: string;
+  hrefActivo?: string;
   listaEnMovil?: boolean;
   distribuidasEnMovil?: boolean;
   unaFilaEnMovil?: boolean;
@@ -68,7 +70,7 @@ export default function Subtabs({
         }`}
       >
         {pestanas.map(({ href, etiqueta, tambienEn, cantidad, numero, textoDelNumero, pendientes }) => {
-          const activa = pathname === href || (tambienEn?.includes(pathname) ?? false);
+          const activa = hrefActivo === undefined ? pathname === href || (tambienEn?.includes(pathname) ?? false) : hrefActivo === href;
           const esDirectorioDesdeMenu = menuInicialMovil && href === "/usuarios" && activa;
           return (
             <Link

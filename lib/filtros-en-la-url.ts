@@ -21,6 +21,12 @@ export function opcionDeLaUrl<T extends string>(valor: unknown, permitidos: read
   return typeof valor === "string" && (permitidos as readonly string[]).includes(valor) ? (valor as T) : "";
 }
 
+export function paginaDeLaUrl(valor: unknown): number {
+  if (typeof valor !== "string" || !/^\d+$/.test(valor)) return 1;
+  const pagina = Number(valor);
+  return Number.isSafeInteger(pagina) && pagina > 0 ? pagina : 1;
+}
+
 /** ¿Están todas las palabras de `busqueda` (ya normalizada) en alguno de los campos? Sin búsqueda, sí. */
 export function coincideConLaBusqueda(
   busqueda: string,

@@ -12,6 +12,7 @@ import { getSessionUser } from "@/lib/session";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { responder } from "@/lib/usuarios/invitacion-supervisor";
+import { responderInvitacionDeCampana } from "@/lib/supervision/invitaciones-de-campana";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -23,6 +24,11 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       `SELECT tipo FROM notificaciones WHERE id = $1 AND usuario_id = $2 LIMIT 1`,
       [id, user.id],
     );
+    if (tipo.rows[0]?.tipo === "invitacion_supervision_campana") {
+      const resultado = await responderInvitacionDeCampana(id, Number(user.id), false);
+      if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: resultado.status });
+      return NextResponse.json({ message: "Rechazaste la invitación" });
+    }
     if (tipo.rows[0]?.tipo === "invitacion_supervisor") {
       const resultado = await responder(Number(id), Number(user.id), "rechazar");
       if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: resultado.status });

@@ -627,6 +627,48 @@ export async function ensureNotificacionesTable(): Promise<void> {
   `);
 }
 
+export async function ensureInvitacionesDeSupervisionDeCampanaTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS invitaciones_supervision_campana (
+      id SERIAL PRIMARY KEY,
+      campana_id INTEGER NOT NULL REFERENCES campanas(id) ON DELETE CASCADE,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      motivo TEXT,
+      estado VARCHAR(20) NOT NULL DEFAULT 'invitado'
+        CHECK (estado IN ('invitado', 'aceptado', 'rechazado', 'cancelado')),
+      invitado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      respondido_en TIMESTAMPTZ
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS invitacion_supervision_campana_pendiente_idx
+      ON invitaciones_supervision_campana (campana_id, usuario_id) WHERE estado = 'invitado';
+    CREATE INDEX IF NOT EXISTS invitacion_supervision_campana_historial_idx
+      ON invitaciones_supervision_campana (campana_id, id DESC);
+    CREATE INDEX IF NOT EXISTS invitacion_supervision_campana_usuario_idx
+      ON invitaciones_supervision_campana (usuario_id);
+
+    CREATE OR REPLACE FUNCTION dfg_cancelar_invitaciones_supervision_campana() RETURNS trigger LANGUAGE plpgsql AS $$
+    BEGIN
+      WITH canceladas AS (
+        UPDATE invitaciones_supervision_campana SET estado = 'cancelado', respondido_en = NOW()
+         WHERE campana_id = NEW.id AND estado = 'invitado' RETURNING id, usuario_id
+      )
+      UPDATE notificaciones n SET titulo = 'Invitación de supervisión cerrada',
+             mensaje = 'La invitación para supervisar «' || NEW.name || '» ya no está disponible.'
+        FROM canceladas i
+       WHERE n.campana_id = NEW.id AND n.tipo = 'invitacion_supervision_campana' AND n.usuario_id = i.usuario_id
+         AND n.metadata->>'invitacionId' = i.id::text;
+      RETURN NEW;
+    END;
+    $$;
+    CREATE OR REPLACE TRIGGER dfg_cancelar_invitaciones_supervision_campana
+      AFTER UPDATE ON campanas FOR EACH ROW
+      WHEN (OLD.supervisor_id IS DISTINCT FROM NEW.supervisor_id
+        OR OLD.supervisado_por_root IS DISTINCT FROM NEW.supervisado_por_root
+        OR (OLD.status = 'en_revision' AND NEW.status <> 'en_revision' AND OLD.supervisor_id IS NULL AND NOT OLD.supervisado_por_root))
+      EXECUTE FUNCTION dfg_cancelar_invitaciones_supervision_campana();
+  `);
+}
+
 /**
  * Suscripciones de notificaciones push (Web Push): una por navegador o teléfono en el que la
  * persona activó los avisos. endpoint es la URL del servicio de push (Google, Apple, Mozilla) y
@@ -2995,6 +3037,7 @@ export async function ensureCoreSchema(): Promise<void> {
   await ensureCampanaRevisoresTable();
   await ensureCampanaBaneadosTable();
   await ensureNotificacionesTable();
+  await ensureInvitacionesDeSupervisionDeCampanaTable();
   await ensurePushSuscripcionesTable();
   await ensureZonaDetectadaTables();
   await ensureCampanasGuardadasTable();

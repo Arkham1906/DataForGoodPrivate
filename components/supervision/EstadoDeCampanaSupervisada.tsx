@@ -8,7 +8,7 @@
 // el creador guardó ajustes (2026-11-04).
 // Reglas en lib/supervision/estado-por-supervision.ts.
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Textarea } from "@/components/ui/Input";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
@@ -21,10 +21,12 @@ export default function EstadoDeCampanaSupervisada({
   status,
   pausa,
   onCambiar,
+  accionIzquierda,
 }: {
   status: string;
   pausa: PausaDeCampana | null | undefined;
   onCambiar: (cambio: CambioDeEstado, motivo: string) => Promise<string | null>;
+  accionIzquierda?: ReactNode;
 }) {
   const [ventana, setVentana] = useState<"pausar" | "finalizar" | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -84,6 +86,39 @@ export default function EstadoDeCampanaSupervisada({
   }
 
   const ocupado = enCurso !== null || confirmacion.ocupado;
+  const acciones = (
+    <div className={`flex flex-wrap gap-2${accionIzquierda ? " ml-auto justify-end" : ""}`}>
+      {status === "activa" && (
+        <button
+          type="button"
+          onClick={() => abrir("pausar")}
+          disabled={ocupado}
+          className="rounded-pill border border-warning-200 bg-warning-50 px-3.5 py-2 text-[12.5px] font-bold text-warning-800 disabled:opacity-60"
+        >
+          Pausar campaña
+        </button>
+      )}
+      {pausadaPorSupervision && (
+        <button
+          type="button"
+          onClick={reanudar}
+          disabled={ocupado || !ajustesEn}
+          title={ajustesEn ? undefined : "Se habilita cuando quien organiza guarde los ajustes"}
+          className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
+        >
+          {enCurso === "reanudar" ? "Reanudando…" : "Reanudar campaña"}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => abrir("finalizar")}
+        disabled={ocupado}
+        className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700 disabled:opacity-60"
+      >
+        Finalizar campaña
+      </button>
+    </div>
+  );
 
   return (
     <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm">
@@ -98,37 +133,7 @@ export default function EstadoDeCampanaSupervisada({
                 : "La pausó quien la organiza: solo esa persona puede reanudarla."}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {status === "activa" && (
-            <button
-              type="button"
-              onClick={() => abrir("pausar")}
-              disabled={ocupado}
-              className="rounded-pill border border-warning-200 bg-warning-50 px-3.5 py-2 text-[12.5px] font-bold text-warning-800 disabled:opacity-60"
-            >
-              Pausar campaña
-            </button>
-          )}
-          {pausadaPorSupervision && (
-            <button
-              type="button"
-              onClick={reanudar}
-              disabled={ocupado || !ajustesEn}
-              title={ajustesEn ? undefined : "Se habilita cuando quien organiza guarde los ajustes"}
-              className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
-            >
-              {enCurso === "reanudar" ? "Reanudando…" : "Reanudar campaña"}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => abrir("finalizar")}
-            disabled={ocupado}
-            className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700 disabled:opacity-60"
-          >
-            Finalizar campaña
-          </button>
-        </div>
+        {!accionIzquierda && acciones}
       </div>
 
       {status === "pausada" && (
@@ -149,6 +154,13 @@ export default function EstadoDeCampanaSupervisada({
 
       {error && (
         <p role="alert" className="mt-3 text-[12.5px] text-error-700">{error}</p>
+      )}
+
+      {accionIzquierda && (
+        <div className="mt-4 flex flex-wrap items-center gap-3 border-t border-system-200 pt-4">
+          {accionIzquierda}
+          {acciones}
+        </div>
       )}
 
       <VentanaDeConfirmacion

@@ -41,13 +41,15 @@ import { leerAvisosDeProgreso } from "@/lib/usuarios/preferencias-opciones";
 import { pool } from "@/lib/db";
 import { nombreParaMostrar } from "@/lib/gamificacion/tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
+import { RUTA_DEL_HISTORIAL_DE_SUPERVISION } from "@/lib/moderacion/rutas";
+import { tieneHistorialDeSupervision } from "@/lib/supervision/historial";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = { title: "Mi cuenta" };
 
 export default async function CuentaPage() {
   const currentUser = await exigirUsuario();
-  const [zona, rango, enfoque, ocultoEnLideres, mostrarDestacados, avisosDeProgreso] = await Promise.all([
+  const [zona, rango, enfoque, ocultoEnLideres, mostrarDestacados, avisosDeProgreso, mostrarHistorialDeSupervision] = await Promise.all([
     zonaDetectadaDe(Number(currentUser.id)).catch(() => null),
     obtenerRangoDeCuenta(currentUser.id),
     ENFOQUE_ACTIVO ? obtenerEstadoDelEnfoque(currentUser.id).catch(() => null) : null,
@@ -58,6 +60,7 @@ export default async function CuentaPage() {
       .query<{ avisos: unknown }>(`SELECT avisos_gamificacion AS avisos FROM usuario_preferencias WHERE usuario_id = $1`, [currentUser.id])
       .then((r) => leerAvisosDeProgreso(r.rows[0]?.avisos))
       .catch(() => leerAvisosDeProgreso(null)),
+    currentUser.role.includes("supervisor") || tieneHistorialDeSupervision(currentUser.id).catch(() => false),
   ]);
   const rutaDeTrayectoria = rutaDePantalla("trayectoria") ?? "/inicio";
 
@@ -147,6 +150,11 @@ export default async function CuentaPage() {
                   </Link>
                 )}
               </div>
+              {mostrarHistorialDeSupervision && (
+                <Link href={RUTA_DEL_HISTORIAL_DE_SUPERVISION} className="mt-2 inline-block text-[13px] font-semibold text-brand-700 hover:underline">
+                  Historial de supervisión
+                </Link>
+              )}
             </div>
           </div>
         }

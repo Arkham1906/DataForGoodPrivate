@@ -14,7 +14,7 @@ import Button from "@/components/sistema/Button";
 import { Textarea } from "@/components/ui/Input";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { MAXIMO_MOTIVO_DE_SUPERVISION } from "@/lib/campanas/pausa";
-import { cambiarSupervisorComoSuperUsuario } from "@/lib/supervision/acciones-root";
+import { cambiarSupervisorComoSuperUsuario, invitarSupervisorComoSuperUsuario } from "@/lib/supervision/acciones-root";
 import type { SupervisorElegible } from "@/lib/supervision/asignacion";
 
 const CLASE_SELECT =
@@ -44,7 +44,7 @@ export default function CambiarSupervisor({
 }) {
   const router = useRouter();
   const id = useId();
-  const [abierta, setAbierta] = useState(false);
+  const [modo, setModo] = useState<"invitar" | "asignar" | null>(null);
   const [elegido, setElegido] = useState("");
   const [motivo, setMotivo] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -55,12 +55,12 @@ export default function CambiarSupervisor({
   const supervisor = supervisores.find((s) => String(s.id) === elegido) ?? null;
   const enRevision = status === "en_revision";
 
-  function abrir() {
+  function abrir(modo: "invitar" | "asignar") {
     setElegido("");
     setMotivo("");
     setError(null);
     setHecho(null);
-    setAbierta(true);
+    setModo(modo);
   }
 
   async function confirmar() {
@@ -75,16 +75,18 @@ export default function CambiarSupervisor({
     setOcupado(true);
     setError(null);
     try {
-      const resultado = await cambiarSupervisorComoSuperUsuario(campaignId, supervisor.id, motivo);
+      const resultado = await (modo === "invitar"
+        ? invitarSupervisorComoSuperUsuario(campaignId, supervisor.id, motivo)
+        : cambiarSupervisorComoSuperUsuario(campaignId, supervisor.id, motivo));
       if (!resultado.ok) {
         setError(resultado.error);
         return;
       }
-      setAbierta(false);
+      setModo(null);
       setHecho(resultado.mensaje);
       router.refresh();
     } catch {
-      setError("No se pudo cambiar el supervisor. Intenta de nuevo.");
+      setError(modo === "invitar" ? "No se pudo enviar la invitación. Intenta de nuevo." : "No se pudo cambiar el supervisor. Intenta de nuevo.");
     } finally {
       setOcupado(false);
     }
@@ -101,9 +103,10 @@ export default function CambiarSupervisor({
           </p>
         </div>
         {supervisores.length > 0 && (
-          <Button size="sm" variant="secondary" onClick={abrir} disabled={ocupado}>
-            Cambiar supervisor
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={() => abrir("invitar")} disabled={ocupado}>Invitar a participar en la campaña</Button>
+            <Button size="sm" variant="secondary" onClick={() => abrir("asignar")} disabled={ocupado}>Asignar directamente</Button>
+          </div>
         )}
       </div>
 
@@ -123,15 +126,17 @@ export default function CambiarSupervisor({
       )}
 
       <VentanaDeConfirmacion
-        abierto={abierta}
-        titulo={`¿Cambiar el supervisor de «${nombre}»?`}
-        textoConfirmar="Cambiar supervisor"
-        textoOcupado="Cambiando…"
+        abierto={modo !== null}
+        titulo={modo === "invitar" ? `Invitar a supervisar «${nombre}»` : `Asignar directamente «${nombre}»`}
+        textoConfirmar={modo === "invitar" ? "Enviar invitación" : "Asignar directamente"}
+        textoOcupado={modo === "invitar" ? "Enviando…" : "Asignando…"}
         ocupado={ocupado}
-        onCancelar={() => setAbierta(false)}
+        onCancelar={() => setModo(null)}
         onConfirmar={() => void confirmar()}
       >
-        <ul className="mb-4 flex list-disc flex-col gap-1.5 pl-5 text-[13.5px] leading-relaxed text-system-600">
+        {modo === "invitar" ? (
+          <p className="mb-4 text-[13.5px] text-system-600">La supervisión actual se mantiene hasta que la persona invitada acepte.</p>
+        ) : <ul className="mb-4 flex list-disc flex-col gap-1.5 pl-5 text-[13.5px] leading-relaxed text-system-600">
           <li>
             {enRevision
               ? "El nuevo supervisor es quien la acepta o la rechaza."
@@ -143,7 +148,7 @@ export default function CambiarSupervisor({
               : `A ${actual} y al nuevo les llega un aviso con el motivo; ${actual} deja de verla en su supervisión.`}
           </li>
           <li>Queda en la bitácora. Puedes volver a cambiarlo después.</li>
-        </ul>
+        </ul>}
 
         <label htmlFor={`${id}-supervisor`} className="mb-2 block text-[15px] font-semibold text-system-900">
           Nuevo supervisor <span className="text-error-700">*</span>

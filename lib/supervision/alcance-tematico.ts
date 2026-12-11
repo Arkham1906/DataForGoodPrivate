@@ -8,6 +8,7 @@
 // sqlClaveDeTematicaDeCampana.
 
 import { pool } from "@/lib/db";
+import type { PoolClient } from "pg";
 import { claveDeCatalogo } from "@/lib/perfil-opciones";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
 import { condicionDeRol } from "@/lib/usuarios/tabla-roles";
@@ -62,8 +63,8 @@ type Datos = {
   porEspecialidad: Map<string, string[]>;
 };
 
-async function leerDatos(): Promise<Datos> {
-  const grupos = await pool.query<{ clave: string; nombre: string }>(
+async function leerDatos(client: Pick<PoolClient, "query"> = pool): Promise<Datos> {
+  const grupos = await client.query<{ clave: string; nombre: string }>(
     `SELECT e.clave, t.nombre
        FROM especialidad_tematicas et
        JOIN especialidades e ON e.id = et.especialidad_id
@@ -84,10 +85,10 @@ function alcanceDe(perfil: { specialty: string | null }, datos: Datos): AlcanceD
 }
 
 /** El alcance de un supervisor (o de cualquier cuenta: no comprueba el rol). */
-export async function alcanceDelSupervisor(usuarioId: number): Promise<AlcanceDeSupervision> {
+export async function alcanceDelSupervisor(usuarioId: number, client: Pick<PoolClient, "query"> = pool): Promise<AlcanceDeSupervision> {
   const [datos, perfil] = await Promise.all([
-    leerDatos(),
-    pool.query<{ specialty: string | null }>(`SELECT specialty FROM usuarios WHERE id = $1`, [usuarioId]),
+    leerDatos(client),
+    client.query<{ specialty: string | null }>(`SELECT specialty FROM usuarios WHERE id = $1`, [usuarioId]),
   ]);
   return alcanceDe(perfil.rows[0] ?? { specialty: null }, datos);
 }
@@ -108,8 +109,8 @@ function clavesDe(alcance: AlcanceDeSupervision): string[] {
 }
 
 /** Lo que ve un supervisor: solo las temáticas de su especialidad. */
-export async function clavesVisiblesPara(usuarioId: number): Promise<ClavesVisibles> {
-  const propio = await alcanceDelSupervisor(usuarioId);
+export async function clavesVisiblesPara(usuarioId: number, client: Pick<PoolClient, "query"> = pool): Promise<ClavesVisibles> {
+  const propio = await alcanceDelSupervisor(usuarioId, client);
   return { propias: clavesDe(propio) };
 }
 
@@ -125,8 +126,8 @@ export async function supervisoresParaLaTematica(tematica: string): Promise<numb
  * Si un supervisor puede tomar o dictaminar una campaña: null si sí, o el motivo. El SuperUsuario no pasa
  * por aquí. También se comprueba la campaña que ya tomó cuando continúa en revisión.
  */
-export async function errorDeAlcance(usuarioId: number, tematica: string): Promise<string | null> {
-  const visibles = await clavesVisiblesPara(usuarioId);
+export async function errorDeAlcance(usuarioId: number, tematica: string, client: Pick<PoolClient, "query"> = pool): Promise<string | null> {
+  const visibles = await clavesVisiblesPara(usuarioId, client);
   if (campanaEnAlcance(tematica, visibles)) return null;
   if (visibles.propias.length === 0) {
     return "Tu especialidad no tiene temáticas asignadas para supervisar. Consulta al SuperUsuario";

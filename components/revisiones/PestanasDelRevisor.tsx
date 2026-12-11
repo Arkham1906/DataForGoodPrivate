@@ -20,12 +20,18 @@ export default async function PestanasDelRevisor() {
     <Subtabs
       pestanas={[
         { href: "/revisiones", etiqueta: "Tablero" },
-        { href: RUTA_DE_CAMPANAS_DEL_REVISOR, etiqueta: "Campañas", tambienEn: ["/revisiones/finalizadas"], cantidad: campanas.status === "fulfilled" ? campanas.value : undefined },
+        {
+          href: RUTA_DE_CAMPANAS_DEL_REVISOR,
+          etiqueta: "Campañas",
+          tambienEn: ["/revisiones/finalizadas"],
+          cantidad: campanas.status === "fulfilled" ? campanas.value : undefined,
+          pendientes: { seccion: "revision" },
+        },
         ...(["todos", "por-revisar", "revisados", "rechazados"] as const satisfies readonly BandejaDeRevision[]).map((bandeja) => ({
           href: rutaDeBandejaDeRevision(bandeja),
           etiqueta: BANDEJAS_DE_REVISION[bandeja].titulo,
           cantidad: aportes.status === "fulfilled" ? aportes.value[bandeja] : undefined,
-          pendientes: bandeja === "por-revisar" ? { seccion: "revision" } : undefined,
+          pendientes: BANDEJAS_DE_REVISION[bandeja].pendientes ? { seccion: "revision" } : undefined,
         })),
         { href: RUTA_DE_AMONESTACIONES, etiqueta: "Amonestaciones", cantidad: amonestaciones.status === "fulfilled" ? amonestaciones.value : undefined },
       ]}

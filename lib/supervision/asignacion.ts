@@ -14,6 +14,7 @@
 // reanudar lo que pausó, el dictamen si sigue en revisión) pasa al nuevo, porque todo se lee de campanas.supervisor_id.
 
 import { pool } from "@/lib/db";
+import type { PoolClient } from "pg";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import {
@@ -104,6 +105,7 @@ export async function asignarCampanaASupervisor(
   const asignada = await pool.query<{ name: string }>(
     `UPDATE campanas SET supervisor_id = $2, updated_at = NOW()
       WHERE id = $1 AND status = 'en_revision' AND supervisor_id IS NULL AND NOT supervisado_por_root
+        AND EXISTS (SELECT 1 FROM usuario_roles WHERE usuario_id = $2 AND rol = 'supervisor' FOR KEY SHARE)
         AND (creator_id IS NULL OR creator_id <> $2)
       RETURNING name`,
     [campanaId, supervisorId],
@@ -116,12 +118,12 @@ export async function asignarCampanaASupervisor(
     actor: { tipo: "superusuario" },
     accion: "supervision.asignar",
     objetivo: { tipo: "campana", id: campanaId },
-    detalle: { supervisorId, supervisor: nombreDelSupervisor },
+    detalle: { nombre: nombreDeCampana, supervisorId, supervisor: nombreDelSupervisor },
   });
   await notificar({
     usuarioId: supervisorId,
     tipo: "campana_asignada",
-    titulo: "Te asignaron una campaña para supervisar",
+    titulo: "Se te ha asignado una campaña para supervisar",
     mensaje: `El SuperUsuario te asignó "${nombreDeCampana}". Revísala y dictamina si se acepta o se rechaza.`,
     campanaId,
     enlace: `/supervision/${campanaId}`,
@@ -130,11 +132,12 @@ export async function asignarCampanaASupervisor(
 }
 
 /** Que sea un supervisor activo y que la temática esté en su alcance; devuelve su nombre. */
-async function validarSupervisor(
+export async function validarSupervisor(
   supervisorId: number,
   tematica: string,
+  client: Pick<PoolClient, "query"> = pool,
 ): Promise<{ ok: true; nombre: string } | { ok: false; error: string }> {
-  const supervisor = await pool.query<{ nombre: string; apellidos: string | null }>(
+  const supervisor = await client.query<{ nombre: string; apellidos: string | null }>(
     `SELECT u.nombre, u.apellidos FROM usuarios u WHERE u.id = $1 AND ${sqlSupervisorActivo("u")}`,
     [supervisorId],
   );
@@ -142,7 +145,7 @@ async function validarSupervisor(
   if (!fila) {
     return { ok: false, error: "Esa persona no es un supervisor activo (sin el rol, suspendida, baneada o con baja)." };
   }
-  const fuera = await errorDeAlcance(supervisorId, tematica);
+  const fuera = await errorDeAlcance(supervisorId, tematica, client);
   if (fuera) {
     return { ok: false, error: `No es acorde a sus preferencias: la campaña es de «${tematica || "sin temática"}» y no está entre las temáticas de su especialidad.` };
   }
@@ -236,6 +239,7 @@ export async function cambiarSupervisorDeCampana(
     `UPDATE campanas SET supervisor_id = $2, supervisado_por_root = false, updated_at = NOW()
       WHERE id = $1 AND supervisor_id IS NOT DISTINCT FROM $3::int AND COALESCE(supervisado_por_root, false) = $4
         AND (creator_id IS NULL OR creator_id <> $2)
+        AND EXISTS (SELECT 1 FROM usuario_roles WHERE usuario_id = $2 AND rol = 'supervisor' FOR KEY SHARE)
       RETURNING name`,
     [campanaId, supervisorId, campana.supervisorId, campana.porSuperUsuario],
   );
@@ -247,6 +251,7 @@ export async function cambiarSupervisorDeCampana(
     accion: "supervision.cambiar",
     objetivo: { tipo: "campana", id: campanaId },
     detalle: {
+      nombre: nombreDeCampana,
       anteriorId: campana.supervisorId,
       anterior: campana.porSuperUsuario ? "SuperUsuario" : campana.actual,
       supervisorId,
@@ -260,7 +265,7 @@ export async function cambiarSupervisorDeCampana(
   await notificar({
     usuarioId: supervisorId,
     tipo: "campana_asignada",
-    titulo: "Te asignaron una campaña para supervisar",
+    titulo: "Se te ha asignado una campaña para supervisar",
     mensaje: enRevision
       ? `El SuperUsuario te pasó "${nombreDeCampana}". Revísala y dictamina si se acepta o se rechaza. Motivo: ${motivo}`
       : `El SuperUsuario te pasó "${nombreDeCampana}": desde ahora la supervisas tú. Motivo: ${motivo}`,
