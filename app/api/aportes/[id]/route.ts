@@ -18,7 +18,7 @@ import { calificacionDesde } from "@/lib/aportes/calificacion";
 import { actualizarMisiones } from "@/lib/gamificacion/misiones";
 import { revisarRetoDelAporte } from "@/lib/gamificacion/reto-podio";
 import { recompensarAporteAceptado } from "@/lib/gamificacion/recompensas";
-import { enviarAvisos } from "@/lib/gamificacion/evaluacion";
+import { enviarAvisos, evaluarProgresoDe } from "@/lib/gamificacion/evaluacion";
 import { LARGO_MAXIMO_TITULO_DEL_TEXTO, normalizarFormatosDeDocumento, type TipoDeArchivo } from "@/lib/aportes/archivo";
 import { archivoDelTexto, cuerpoDemasiadoGrande, errorDeArchivo, guardarArchivoDelAporte, LARGO_MAXIMO_DESCRIPCION } from "@/lib/aportes/comun";
 import { leerFormulario } from "@/lib/formulario";
@@ -310,6 +310,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
     // Rango y medallas nuevos, después del aviso de la aceptación (RF-GAM-49, 61, 62).
     await enviarAvisos(avisosDeProgreso);
+    // Sello de Confianza (2026-12-10): quien decide como revisor suma, acepte o rechace. Nunca lanza.
+    if (comoRevisor) await evaluarProgresoDe(user.id);
 
     // Se relee: la marca de inapropiado pudo cambiar después del UPDATE.
     const final = inapropiado || nuevoEstado === "aceptado" ? (await loadAporteWithCampaign(id)) ?? result.rows[0] : result.rows[0];

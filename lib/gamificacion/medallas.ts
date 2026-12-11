@@ -40,11 +40,16 @@ export const MEDIDAS_DE_MEDALLA = [
   "textos_descritos_en_su_enfoque",
   "campanas_pioneras_en_su_enfoque",
   "logros_de_enfoque",
+  // Medallas de rol (2026-12-10): lo que se hace con un rol de la plataforma. Los rechazos cuentan en las de revisor y
+  // supervisor, no en la del creador (decisión del responsable).
+  "campanas_aceptadas",
+  "aportes_revisados",
+  "campanas_dictaminadas",
 ] as const;
 export type MedidaDeMedalla = (typeof MEDIDAS_DE_MEDALLA)[number];
 
 /** Secciones de la pantalla de medallas, en orden (reparto acordado el 30 nov). */
-export const GRUPOS_DE_MEDALLA = ["aportes", "calidad", "constancia", "campanas"] as const;
+export const GRUPOS_DE_MEDALLA = ["aportes", "calidad", "constancia", "campanas", "rol"] as const;
 export type GrupoDeMedalla = (typeof GRUPOS_DE_MEDALLA)[number];
 
 /** Texto de lo que mide cada medalla (columna `medallas.mide`, tabla 4.4). */
@@ -67,6 +72,9 @@ const QUE_MIDE: Record<string, string> = {
   textos_descritos: "Textos y documentos aceptados con descripciones de al menos 120 caracteres.",
   campanas_pioneras: "Campañas donde uno de tus aportes estuvo entre los 10 primeros aceptados.",
   logros_de_enfoque: "Se consigue al llegar al primer nivel de las tres medallas de enfoque.",
+  campanas_aceptadas: "Campañas tuyas que un supervisor aceptó.",
+  aportes_revisados: "Aportes de otras personas que decidiste como revisor, para aceptar o rechazar.",
+  campanas_dictaminadas: "Campañas que dictaminaste como supervisor, para aceptar o rechazar.",
 };
 
 /** Lo que decide si un logro se muestra: los de enfoque están ocultos hasta que la persona elige ese enfoque. */

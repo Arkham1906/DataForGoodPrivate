@@ -84,6 +84,7 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
     [usuarioId],
   );
 
+  const rol = await valoresDeRol(client, usuarioId, parametros?.lanzamiento ?? null);
   const retos = await rachaDeRetos(client, Number(usuarioId));
   const enfoque = ENFOQUE_ACTIVO ? await valoresDeEnfoque(client, usuarioId) : VALORES_SIN_ENFOQUE;
   const porTipo = await valoresPorTipoDeAporte(client, usuarioId);
@@ -106,9 +107,48 @@ export async function valoresDeMedallas(client: Consultor, usuarioId: number | s
     primera_semana_completa: primeraSemanaR.rows[0]?.n ?? 0,
     aceptados_consecutivos: mayorSecuenciaSinRechazo(decisionesR.rows.map((d) => d.status)),
     ...porTipo,
+    ...rol,
     ...enfoque,
     // Si se agrega una medida a MEDIDAS_DE_MEDALLA sin su cálculo, esto no compila.
   } satisfies Record<MedidaDeMedalla, number>;
+}
+
+/**
+ * Medallas de rol (2026-12-10). Todas salen de tablas que ya existen:
+ *   - campanas_aceptadas (Voz de Campaña): campañas propias distintas con un dictamen «aceptada» (de un supervisor o
+ *     del SuperUsuario). Un rechazo no cuenta.
+ *   - aportes_revisados (Sello de Confianza): aportes de otras personas que decidió como revisor (aceptar o rechazar),
+ *     desde el lanzamiento (RF-GAM-67). Solo un revisor deja first_pass_by_user_id; si decide el creador queda NULL.
+ *   - campanas_dictaminadas (Vigía de Datos): campañas distintas que dictaminó como supervisor (aceptar o rechazar).
+ *     Las del SuperUsuario guardan supervisor_id NULL y no cuentan.
+ */
+async function valoresDeRol(
+  client: Consultor,
+  usuarioId: number | string,
+  lanzamiento: Date | null,
+): Promise<Record<"campanas_aceptadas" | "aportes_revisados" | "campanas_dictaminadas", number>> {
+  const { rows } = await client.query<{ aceptadas: number; dictaminadas: number }>(
+    `SELECT
+        (SELECT COUNT(DISTINCT cs.campana_id)::int FROM campana_supervisores cs
+           JOIN campanas c ON c.id = cs.campana_id
+          WHERE c.creator_id = $1 AND cs.accion = 'aceptada') AS aceptadas,
+        (SELECT COUNT(DISTINCT cs.campana_id)::int FROM campana_supervisores cs
+          WHERE cs.supervisor_id = $1 AND cs.accion IN ('aceptada', 'rechazada')) AS dictaminadas`,
+    [usuarioId],
+  );
+  const revisadosR = lanzamiento
+    ? await client.query<{ n: number }>(
+        `SELECT COUNT(*)::int AS n FROM aportes
+          WHERE first_pass_by_user_id = $1 AND user_id IS DISTINCT FROM $1
+            AND status IN ('aceptado', 'rechazado') AND reviewed_at >= $2`,
+        [usuarioId, lanzamiento.toISOString()],
+      )
+    : { rows: [{ n: 0 }] };
+  return {
+    campanas_aceptadas: rows[0]?.aceptadas ?? 0,
+    aportes_revisados: revisadosR.rows[0]?.n ?? 0,
+    campanas_dictaminadas: rows[0]?.dictaminadas ?? 0,
+  };
 }
 
 /**

@@ -57,6 +57,9 @@ const UNIDADES_DE_MEDALLA: Record<string, readonly [string, string]> = {
   textos_descritos_en_su_enfoque: ["texto o documento bien descrito", "textos o documentos bien descritos"],
   campanas_pioneras_en_su_enfoque: ["campaña pionera", "campañas pioneras"],
   logros_de_enfoque: ["medalla de enfoque", "medallas de enfoque"],
+  campanas_aceptadas: ["campaña aceptada", "campañas aceptadas"],
+  aportes_revisados: ["aporte revisado", "aportes revisados"],
+  campanas_dictaminadas: ["campaña dictaminada", "campañas dictaminadas"],
 };
 
 /**
@@ -87,6 +90,9 @@ const META_DE_LOGRO: Record<string, (meta: number) => string> = {
   campanas_pioneras_en_su_enfoque: (m) =>
     `Queda entre los 10 primeros aportes aceptados de ${n(m)} ${plural(m, "campaña", "campañas")}`,
   logros_de_enfoque: () => "Llega al primer nivel de las tres medallas de enfoque",
+  campanas_aceptadas: (m) => `Logra que se acepten ${n(m)} ${plural(m, "campaña tuya", "campañas tuyas")}`,
+  aportes_revisados: (m) => `Revisa ${n(m)} ${plural(m, "aporte", "aportes")} de otras personas`,
+  campanas_dictaminadas: (m) => `Dictamina ${n(m)} ${plural(m, "campaña", "campañas")}`,
 };
 
 /** «una foto», «un audio»: el tipo de dato con su artículo, para «con una foto o un video». */
@@ -817,7 +823,7 @@ export const TEXTOS = {
     /** «Faltan 2 aportes aceptados para Brote»; sin unidad conocida, «Faltan 2 para Brote». */
     faltanPara: (faltan: number, nivel: string, unidad = "") =>
       `${plural(faltan, "Falta", "Faltan")} ${n(faltan)}${unidad ? ` ${unidad}` : ""} para ${/^nivel \d+$/i.test(nivel.trim()) ? nivel.trim().toLowerCase() : nivel}`,
-    grupos: { aportes: "Aportes", calidad: "Calidad", constancia: "Constancia", campanas: "Campañas y causas" } as Record<string, string>,
+    grupos: { aportes: "Aportes", calidad: "Calidad", constancia: "Constancia", campanas: "Campañas y causas", rol: "Tu papel en la comunidad" } as Record<string, string>,
     resumenDeGrupo: (con: number, total: number) => `${n(con)} de ${n(total)} conseguidas`,
 
     sinNivel: "Por conseguir",

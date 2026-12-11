@@ -256,6 +256,53 @@
         { "nombre": "Atalaya", "umbral": 100, "marco": "cristal" },
         { "nombre": "Torre", "umbral": 365, "marco": "iridiscente" }
       ]
+    },
+    {
+      "clave": "voz_de_campana",
+      "nombre": "Voz de Campaña",
+      "grupo": "rol",
+      "mide": "campanas_aceptadas",
+      "activa": true,
+      "descripcion": "Crece con cada campaña tuya que un supervisor acepta.",
+      "niveles": [
+        { "nombre": "Eco", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Voz", "umbral": 3, "marco": "plata" },
+        { "nombre": "Coro", "umbral": 7, "marco": "oro" },
+        { "nombre": "Multitud", "umbral": 15, "marco": "cristal" },
+        { "nombre": "Movimiento", "umbral": 30, "marco": "iridiscente" }
+      ]
+    },
+    {
+      "clave": "sello_de_confianza",
+      "nombre": "Sello de Confianza",
+      "grupo": "rol",
+      "mide": "aportes_revisados",
+      "activa": true,
+      "secreta": true,
+      "descripcion": "Secreta: crece con cada aporte de otra persona que decides como revisor.",
+      "niveles": [
+        { "nombre": "Aprendiz", "umbral": 10, "marco": "bronce" },
+        { "nombre": "Revisor", "umbral": 30, "marco": "plata" },
+        { "nombre": "Verificador", "umbral": 75, "marco": "oro" },
+        { "nombre": "Garante", "umbral": 150, "marco": "cristal" },
+        { "nombre": "Guardián", "umbral": 300, "marco": "iridiscente" }
+      ]
+    },
+    {
+      "clave": "vigia_de_datos",
+      "nombre": "Vigía de Datos",
+      "grupo": "rol",
+      "mide": "campanas_dictaminadas",
+      "activa": true,
+      "secreta": true,
+      "descripcion": "Secreta: crece con cada campaña que dictaminas como supervisor.",
+      "niveles": [
+        { "nombre": "Atalaya", "umbral": 1, "marco": "bronce" },
+        { "nombre": "Mirador", "umbral": 3, "marco": "plata" },
+        { "nombre": "Vigía", "umbral": 7, "marco": "oro" },
+        { "nombre": "Torre", "umbral": 15, "marco": "cristal" },
+        { "nombre": "Observatorio", "umbral": 30, "marco": "iridiscente" }
+      ]
     }
   ]
 }

@@ -10,6 +10,7 @@ import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { registrarAuditoria, type ActorDeAuditoria } from "@/lib/auditoria";
 import { notificar } from "@/lib/notificaciones/notificaciones";
+import { evaluarProgresoDe } from "@/lib/gamificacion/evaluacion";
 import {
   avisarSancion,
   detalleDeAuditoria,
@@ -304,6 +305,11 @@ export async function registrarDecisionDeCampana(
     client.release();
   }
 
+  // Medallas de rol (2026-12-10): Voz de Campaña para quien creó la campaña y Vigía de Datos para quien la dictaminó
+  // (un dictamen del SuperUsuario no tiene supervisor). evaluarProgresoDe nunca lanza.
+  await evaluarProgresoDe(campana.creator_id);
+  if (supervisorId !== null) await evaluarProgresoDe(supervisorId);
+
   await registrarAuditoria({
     actor: actorDeAuditoria(autor),
     accion: "supervision.dictaminar",
@@ -503,6 +509,9 @@ async function rechazar(
   } finally {
     client.release();
   }
+
+  // Vigía de Datos (2026-12-10): rechazar también es dictaminar. Voz de Campaña no cuenta rechazos.
+  if (supervisorId !== null) await evaluarProgresoDe(supervisorId);
 
   await registrarAuditoria({
     actor: actorDeAuditoria(autor),
