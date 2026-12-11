@@ -136,6 +136,10 @@ export default function NotificationsBell() {
     const response = await fetch(`${BASE_PATH}/api/notificaciones/${item.id}/${respuesta}`, { method: "POST" }).catch(() => null);
     if (response?.ok) {
       await load();
+      if (respuesta === "aceptar" && item.type === "invitacion_supervision_campana" && item.campaignId) {
+        setOpen(false);
+        router.push(`/supervision/${item.campaignId}`);
+      }
       router.refresh();
     } else {
       const payload = await response?.json().catch(() => null);

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import DashboardDelSupervisor from "@/components/supervision/DashboardDelSupervisor";
+import BotonDejarSupervision from "@/components/supervision/BotonDejarSupervision";
 import { rutasDeModeracion } from "@/lib/moderacion/rutas";
 import { obtenerDashboardDelSupervisor } from "@/lib/supervision/dashboard";
 import { exigirUsuario } from "@/lib/session";
@@ -53,6 +54,9 @@ export default async function SupervisionPage({
           .
         </p>
       )}
+      <div className="mt-8 flex justify-end border-t border-system-200 pt-4">
+        <BotonDejarSupervision />
+      </div>
     </div>
   );
 }

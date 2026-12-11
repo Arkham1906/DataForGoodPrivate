@@ -57,6 +57,7 @@ export type TipoDeNotificacion =
   | "invitacion_revisor"
   // El SuperUsuario lo invita a ser supervisor; al aceptar recibe el rol (lib/usuarios/invitacion-supervisor.ts, 2026-12-09).
   | "invitacion_supervisor"
+  | "invitacion_supervision_campana"
   // El creador lo quitó como revisor de su campaña (lib/campanas/revisores.ts, 2026-10-22).
   | "revisor_quitado"
   | "rol_asignado"
@@ -178,6 +179,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     // Necesitas hacer algo (revisar, aceptar o atender tu campaña).
     case "invitacion_revisor":
     case "invitacion_supervisor":
+    case "invitacion_supervision_campana":
     case "campana_por_revisar":
     case "campana_asignada":
     case "datos_por_decidir":

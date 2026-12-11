@@ -1,7 +1,8 @@
 "use client";
 
-export const ELEMENTOS_POR_PAGINA = 8;
-export const CAMPANAS_POR_PAGINA = ELEMENTOS_POR_PAGINA;
+import { ELEMENTOS_POR_PAGINA } from "@/lib/campanas/paginacion";
+
+export { CAMPANAS_POR_PAGINA, ELEMENTOS_POR_PAGINA } from "@/lib/campanas/paginacion";
 
 export default function PaginacionDeCampanas({
   pagina,

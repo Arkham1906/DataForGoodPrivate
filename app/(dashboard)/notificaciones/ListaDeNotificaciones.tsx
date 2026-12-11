@@ -102,6 +102,7 @@ export default function ListaDeNotificaciones({
 
   async function aceptar(item: Notificacion) {
     if (await enviar(item.id, `/api/notificaciones/${item.id}/aceptar`, { method: "POST" }, "No se pudo aceptar la invitación")) {
+      if (item.type === "invitacion_supervision_campana" && item.campaignId) router.push(`/supervision/${item.campaignId}`);
       router.refresh();
     }
   }

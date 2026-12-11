@@ -21,6 +21,7 @@ import { duracion, esperaDesde } from "@/lib/duracion";
 import type { DashboardDelSupervisor as Datos } from "@/lib/supervision/dashboard";
 import { NOMBRE_DE_UNIDAD, textoDelPeriodo, type Periodo } from "@/lib/periodo";
 import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { parametrosDeListaDeSupervision, PESTANA_POR_SUPERVISAR } from "@/lib/supervision/descripcion-de-pestanas";
 
 const nf = new Intl.NumberFormat("es-MX");
 
@@ -168,9 +169,9 @@ export default function DashboardDelSupervisor({
               ))}
               {datos.porDictaminar > datos.enEspera.length && (
                 <li className="pt-2.5 text-[12px] text-system-500">
-                  Y {nf.format(datos.porDictaminar - datos.enEspera.length)} más en &quot;Por supervisar&quot;, en la pestaña{" "}
-                  <Link href={rutas.campanas} className="font-semibold text-brand-700 underline">
-                    Campañas
+                  Y {nf.format(datos.porDictaminar - datos.enEspera.length)} más en{" "}
+                  <Link href={zona === "supervision" ? rutas.campanas + parametrosDeListaDeSupervision(PESTANA_POR_SUPERVISAR, 1) : rutas.campanas} className="font-semibold text-brand-700 underline">
+                    {zona === "supervision" ? "Por supervisar" : "Campañas"}
                   </Link>
                   .
                 </li>

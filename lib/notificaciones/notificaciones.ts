@@ -5,6 +5,7 @@
 // y en vivo a sus pestañas abiertas (lib/en-vivo.ts → GET /api/eventos).
 
 import { pool } from "@/lib/db";
+import type { PoolClient } from "pg";
 import { DIAS_PARA_NOTIFICACION_VIEJA, type Notificacion, type PaginaDeNotificaciones, type TipoDeNotificacion } from "./tipos";
 import { enviarPush } from "./push";
 import { publicarAviso } from "@/lib/en-vivo";
@@ -48,6 +49,7 @@ export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Se
   "invitacion_revisor",
   // Invitación del SuperUsuario a supervisar (2026-12-09): como la de revisor, solo se responde desde la notificación.
   "invitacion_supervisor",
+  "invitacion_supervision_campana",
   "revisor_quitado",
   // Rechazar una organización la quita del perfil o de la campaña (2026-11-29): la persona debe saberlo y por qué.
   "organizacion_rechazada",
@@ -63,6 +65,21 @@ export type NuevaNotificacion = {
   enlace?: string | null;
   metadata?: Record<string, unknown>;
 };
+
+export async function guardarNotificacion(n: NuevaNotificacion, client: Pick<PoolClient, "query"> = pool): Promise<number> {
+  const { rows } = await client.query<{ id: number }>(
+    `INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, campana_id, metadata)
+     VALUES ($1, $2, $3, $4, $5, $6::jsonb) RETURNING id`,
+    [n.usuarioId, n.tipo, n.titulo.slice(0, 180), n.mensaje, n.campanaId ?? null,
+      JSON.stringify({ ...n.metadata, ...(n.enlace ? { enlace: n.enlace } : {}) })],
+  );
+  return rows[0].id;
+}
+
+export function difundirNotificacion(n: NuevaNotificacion, id: number): void {
+  publicarAviso(n.usuarioId, { tipo: n.tipo });
+  void enviarPush(n.usuarioId, { id: String(id), titulo: n.titulo, mensaje: n.mensaje, enlace: n.enlace });
+}
 
 /**
  * Guarda una notificación y la manda como push. Nunca lanza: avisar es secundario y no debe
@@ -85,21 +102,7 @@ export async function notificar(n: NuevaNotificacion): Promise<void> {
       const grupo = grupoDeAviso(n.tipo);
       if (rows[0] && grupo && !leerAvisosDeProgreso(rows[0].progreso)[grupo]) return;
     }
-    const { rows } = await pool.query<{ id: number }>(
-      `INSERT INTO notificaciones (usuario_id, tipo, titulo, mensaje, campana_id, metadata)
-        VALUES ($1, $2, $3, $4, $5, $6::jsonb)
-        RETURNING id`,
-      [
-        n.usuarioId,
-        n.tipo,
-        n.titulo.slice(0, 180),
-        n.mensaje,
-        n.campanaId ?? null,
-        JSON.stringify({ ...(n.metadata ?? {}), ...(n.enlace ? { enlace: n.enlace } : {}) }),
-      ],
-    );
-    publicarAviso(n.usuarioId, { tipo: n.tipo });
-    void enviarPush(n.usuarioId, { id: String(rows[0].id), titulo: n.titulo, mensaje: n.mensaje, enlace: n.enlace });
+    difundirNotificacion(n, await guardarNotificacion(n));
   } catch (error) {
     console.error(`Error creando la notificación ${n.tipo} para el usuario ${n.usuarioId}`, error);
   }
@@ -117,7 +120,11 @@ const INVITACION_PENDIENTE = `((n.tipo = 'invitacion_revisor' AND EXISTS (
       WHERE cr.campana_id = n.campana_id AND cr.usuario_id = n.usuario_id AND cr.estado = 'invitado'))
     OR (n.tipo = 'invitacion_supervisor' AND EXISTS (
       SELECT 1 FROM invitaciones_supervisor isup
-      WHERE isup.id::text = n.metadata->>'invitacionId' AND isup.usuario_id = n.usuario_id AND isup.estado = 'invitado')))`;
+      WHERE isup.id::text = n.metadata->>'invitacionId' AND isup.usuario_id = n.usuario_id AND isup.estado = 'invitado'))
+    OR (n.tipo = 'invitacion_supervision_campana' AND EXISTS (
+      SELECT 1 FROM invitaciones_supervision_campana i
+      WHERE i.id::text = n.metadata->>'invitacionId' AND i.campana_id = n.campana_id
+        AND i.usuario_id = n.usuario_id AND i.estado = 'invitado')))`;
 
 /** Valor de `?invitacion=` de /notificaciones que muestra solo la invitación a supervisar (las de revisor van por id de campaña). */
 export const INVITACION_A_SUPERVISAR = "supervisor";

@@ -3,60 +3,39 @@
 // Pestaña "Campañas" del supervisor (/supervision/campanas; hasta el 2026-11-13 era /supervision, page.tsx):
 // campañas en revisión que puedes tomar y las que ya supervisas. /supervision es ahora el dashboard.
 // Componente cliente. Datos: GET /api/campanas, GET /api/campanas?supervised=true y GET /api/auth/sesion.
-// Filtros y categorías: components/campanas/BarraDeFiltros.tsx; aplicados en el navegador
-// con lib/campanas/filtro-local.ts. Arriba, las pestañas Tablero / Campañas / Amonestaciones
-// (components/moderacion/PestanasDeModeracion).
+// Cada estado tiene su propia pestaña y se pagina después de aplicar los filtros de campañas.
 
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import ProgressBar from "@/components/ui/ProgressBar";
 import Tag from "@/components/ui/Tag";
+import TarjetaDeCampanaDeSupervision, { VISTA_DE_CAMPANAS_DE_SUPERVISION, type DatosDeTarjetaDeSupervision } from "@/components/supervision/TarjetaDeCampanaDeSupervision";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
 import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
+import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 import { BASE_PATH } from "@/lib/base-path";
-import { porcentajeDeMeta } from "@/lib/campanas/meta";
-import { NOMBRE_DE_TIPO, type TipoDeDato } from "@/lib/campanas/sistema-opciones";
-import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import { FILTROS_VACIOS, avisoSinResultados, etiquetasPorTematica, filtrarCampanas } from "@/lib/campanas/filtro-local";
 import { hoyEnTepic } from "@/lib/fecha-de-tepic";
+import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
-import { DESCRIPCION_DE_PESTANA, VISTAS_DE_SUPERVISION, pestanaDeSupervision, type PestanaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
+import { DESCRIPCION_DE_PESTANA, PESTANA_TODAS_DE_SUPERVISION, parametrosDeListaDeSupervision, pestanaDeListaDeSupervision, type PestanaDeListaDeSupervision } from "@/lib/supervision/descripcion-de-pestanas";
 import AvisoDeAlcance from "@/components/supervision/AvisoDeAlcance";
 import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
 import { claveDeTematica } from "@/lib/tematicas/analizar";
 import { esCampanaPorSupervisar, tematicaDeCampana } from "@/lib/supervision/por-supervisar";
-import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 
-type CampaignApiItem = {
-  id: string;
+type CampaignApiItem = DatosDeTarjetaDeSupervision & {
   creatorId: string;
   supervisorId?: string | null;
   supervisedByRoot?: boolean;
   datosAbiertos?: { estado: string } | null;
-  creatorName: string;
-  name: string;
-  hasBanner?: boolean;
-  bannerVersion?: string;
-  bannerScale?: number;
-  bannerPositionX?: number;
-  bannerPositionY?: number;
-  tag?: string;
-  tematica?: string;
   etiquetas?: { nombre: string; pendiente: boolean }[];
   status: string;
   latestSupervisionAction?: "aceptada" | "rechazada" | "reportada" | "reasignada" | null;
-  approvedContributions?: number;
   currentContributions?: number;
   endDate?: string | null;
-  goalContributions?: number;
-  participants?: number;
-  dataTypes?: TipoDeDato[];
-  todoElPais?: boolean;
-  locationCity?: string;
-  locationState?: string;
 };
 
 function limitarFiltroDeTematica(filtros: ValoresDeFiltros, tematicas: string[]): ValoresDeFiltros {
@@ -64,8 +43,12 @@ function limitarFiltroDeTematica(filtros: ValoresDeFiltros, tematicas: string[])
   return { ...filtros, tematica: "", etiqueta: "" };
 }
 
-function permiteVigencia(pestana: PestanaDeSupervision) {
+function permiteVigencia(pestana: PestanaDeListaDeSupervision) {
   return pestana === "pending" || pestana === "supervised";
+}
+
+function estaBajoSupervision(campana: CampaignApiItem): boolean {
+  return campana.status === "activa" || campana.status === "aceptada" || campana.status === "pausada";
 }
 
 function coincideConVigencia(fin: string | null | undefined, vigencia: string | undefined, hoy: number) {
@@ -77,13 +60,17 @@ function coincideConVigencia(fin: string | null | undefined, vigencia: string | 
   return dias > 30;
 }
 
-export default function ListaDeSupervision({ pestanas }: { pestanas: ReactNode }) {
-  const [pendingCampaigns, setPendingCampaigns] = useState<CampaignApiItem[]>([]);
-  const [supervisedCampaigns, setSupervisedCampaigns] = useState<CampaignApiItem[]>([]);
-  const [finishedCampaigns, setFinishedCampaigns] = useState<CampaignApiItem[]>([]);
-  const [flaggedCampaigns, setFlaggedCampaigns] = useState<CampaignApiItem[]>([]);
+export default function ListaDeSupervision({ pestanas }: {
+  pestanas: ReactNode;
+}) {
+  const searchParams = useSearchParams();
+  const estado = searchParams.get("estado");
+  const activeTab = pestanaDeListaDeSupervision(estado);
+  const enTodas = activeTab === PESTANA_TODAS_DE_SUPERVISION;
+  const [campanasPorVista, setCampanasPorVista] = useState<Record<PestanaDeListaDeSupervision, CampaignApiItem[]>>({
+    pending: [], todas: [], supervised: [], flagged: [], finished: [],
+  });
   const [filtros, setFiltros] = useState<ValoresDeFiltros>(FILTROS_VACIOS);
-  const activeTab = pestanaDeSupervision(filtros.vista);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Qué temáticas supervisa (2026-11-28): las campañas en revisión que llegan de la API ya vienen filtradas por esto.
@@ -120,22 +107,25 @@ export default function ListaDeSupervision({ pestanas }: { pestanas: ReactNode }
         const userId = sessionPayload?.data?.id ? String(sessionPayload.data.id) : null;
         const clavesDeLaEspecialidad = new Set(tematicasAsignadas.map(claveDeTematica));
 
-        const rows = Array.isArray(campaignsPayload?.data) ? campaignsPayload.data : [];
-        const supervisedRows = Array.isArray(supervisedPayload?.data) ? supervisedPayload.data : [];
-        const visible = rows.filter((campaign: CampaignApiItem) =>
+        const rows: CampaignApiItem[] = Array.isArray(campaignsPayload?.data) ? campaignsPayload.data : [];
+        const supervisedRows: CampaignApiItem[] = Array.isArray(supervisedPayload?.data) ? supervisedPayload.data : [];
+        const pending = rows.filter((campaign) =>
           esCampanaPorSupervisar(campaign, userId, clavesDeLaEspecialidad)
         );
-
-        setPendingCampaigns(visible);
-        const supervised = supervisedRows as CampaignApiItem[];
-        setSupervisedCampaigns(supervised.filter((campaign) => {
-          const status = String(campaign.status ?? "");
-          return status === "activa" || status === "aceptada" || status === "pausada";
-        }));
-        setFinishedCampaigns(supervised.filter((campaign) => estaTerminada(String(campaign.status ?? ""))));
-        setFlaggedCampaigns(supervised.filter((campaign) =>
-          campaign.latestSupervisionAction === "reportada" || String(campaign.status ?? "") === "rechazada"
-        ));
+        const supervised = supervisedRows.filter(estaBajoSupervision);
+        const finished = supervisedRows.filter((campaign) => estaTerminada(campaign.status));
+        const flagged = supervisedRows.filter((campaign) =>
+          campaign.latestSupervisionAction === "reportada" || campaign.status === "rechazada"
+        );
+        const porId = new Map([...pending, ...supervised, ...finished, ...flagged].map((campaign) => [campaign.id, campaign]));
+        // La lista general ya viene ordenada de la más reciente a la más antigua.
+        const ordenadas = rows.flatMap(({ id }) => {
+          const campana = porId.get(id);
+          if (!campana) return [];
+          porId.delete(id);
+          return [campana];
+        });
+        setCampanasPorVista({ pending, supervised, flagged, finished, todas: [...ordenadas, ...porId.values()] });
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "No se pudieron cargar las campañas");
       } finally {
@@ -156,11 +146,17 @@ export default function ListaDeSupervision({ pestanas }: { pestanas: ReactNode }
   }, [alcance]);
 
   function aplicarFiltros(cambios: Partial<ValoresDeFiltros>) {
-    setFiltros((actuales) => {
-      const siguientes = { ...actuales, ...cambios };
-      if (!permiteVigencia(pestanaDeSupervision(siguientes.vista))) siguientes.vigencia = "";
-      return limitarFiltroDeTematica(siguientes, tematicasAsignadas);
-    });
+    setFiltros((actuales) => limitarFiltroDeTematica({ ...actuales, ...cambios }, tematicasAsignadas));
+    const url = new URL(window.location.href);
+    if (url.searchParams.has("pagina")) {
+      url.searchParams.delete("pagina");
+      window.history.replaceState(null, "", url);
+    }
+  }
+
+  function guardarPagina(pagina: number) {
+    const consulta = parametrosDeListaDeSupervision(estado, pagina);
+    window.history.replaceState(null, "", `${window.location.pathname}${consulta}`);
   }
 
   function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
@@ -168,30 +164,37 @@ export default function ListaDeSupervision({ pestanas }: { pestanas: ReactNode }
   }
 
   const etiquetasDelFiltro = useMemo(
-    () => etiquetasPorTematica([...pendingCampaigns, ...supervisedCampaigns, ...finishedCampaigns, ...flaggedCampaigns], tematicaDe),
-    [pendingCampaigns, supervisedCampaigns, finishedCampaigns, flaggedCampaigns, tematicaDe]
+    () => etiquetasPorTematica(campanasPorVista.todas, tematicaDe),
+    [campanasPorVista.todas, tematicaDe]
   );
 
   const categorias = {
-    pending: { campanas: pendingCampaigns, resumen: "esperando revisión", vacio: "No hay campañas pendientes por revisar." },
-    supervised: { campanas: supervisedCampaigns, resumen: "bajo supervisión", vacio: "Todavía no tienes campañas aceptadas bajo supervisión." },
-    flagged: { campanas: flaggedCampaigns, resumen: "con incidencia", vacio: "No tienes campañas reportadas o rechazadas." },
-    finished: { campanas: finishedCampaigns, resumen: "finalizadas", vacio: "Todavía no tienes campañas finalizadas." },
+    pending: { resumen: "esperando revisión", vacio: "No hay campañas pendientes por revisar." },
+    todas: { resumen: "campañas", vacio: "No hay campañas disponibles para tu supervisión." },
+    supervised: { resumen: "bajo supervisión", vacio: "Todavía no tienes campañas aceptadas bajo supervisión." },
+    flagged: { resumen: "con incidencia", vacio: "No tienes campañas reportadas o rechazadas." },
+    finished: { resumen: "finalizadas", vacio: "Todavía no tienes campañas finalizadas." },
   };
-  const { campanas, resumen, vacio } = categorias[activeTab];
-  const hoy = filtros.vigencia ? Date.parse(hoyEnTepic()) : 0;
-  const seleccion = campanas.filter((c) => coincideConVigencia(c.endDate, filtros.vigencia, hoy));
+  const { resumen, vacio } = categorias[activeTab];
+  const campanas = campanasPorVista[activeTab];
+  const alcancePorSupervisar = activeTab === "pending" ? alcance : null;
+  const vigencia = permiteVigencia(activeTab) ? filtros.vigencia : "";
+  const hoy = vigencia ? Date.parse(hoyEnTepic()) : 0;
+  const seleccion = campanas.filter((c) => coincideConVigencia(c.endDate, vigencia, hoy));
   const visibles = filtrarCampanas(seleccion, filtros, tematicaDe);
+  const pagina = Math.min(paginaDeLaUrl(searchParams.get("pagina")), Math.max(1, Math.ceil(visibles.length / CAMPANAS_POR_PAGINA)));
+  const inicio = (pagina - 1) * CAMPANAS_POR_PAGINA;
+  const campanasPaginadas = visibles.slice(inicio, inicio + CAMPANAS_POR_PAGINA);
+  const consulta = parametrosDeListaDeSupervision(estado, pagina);
 
   const renderCampaignList = () => (
     <SelectorDeVistaCampanas
       toolbar={<span className="text-[12px] text-system-500">Vista</span>}
       orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
-      persistKey="dfg:supervision:campanas:vista"
+      persistKey={VISTA_DE_CAMPANAS_DE_SUPERVISION}
       uniformListRows
       afterToolbar={(
         <BarraDeFiltros
-          vistas={VISTAS_DE_SUPERVISION}
           conTipo={false}
           conVigencia={permiteVigencia(activeTab)}
           textoSinTematica="Cualquier temática"
@@ -209,108 +212,38 @@ export default function ListaDeSupervision({ pestanas }: { pestanas: ReactNode }
         <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
           {avisoSinResultados(campanas.length, vacio)}
         </div>
-      ) : visibles.map((campaign) => {
+      ) : campanasPaginadas.map((campaign) => {
         const href = `/supervision/${campaign.id}`;
-        const etiquetaDeEstado = activeTab === "pending"
+        const estadoDeTarjeta = !enTodas ? activeTab
+          : campaign.status === "en_revision" ? "pending"
+          : estaBajoSupervision(campaign) ? "supervised"
+          : estaTerminada(campaign.status) ? "finished" : "flagged";
+        const reportada = campaign.latestSupervisionAction === "reportada";
+        const mostrarSoloReporte = reportada && (!enTodas || campaign.status !== "rechazada");
+        const etiquetaDeEstado = estadoDeTarjeta === "pending"
           ? campaign.supervisorId ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>
-          : activeTab === "supervised"
+          : estadoDeTarjeta === "supervised"
             ? <Tag tone={campaign.status === "activa" ? "ok" : "warn"}>{campaign.status === "activa" ? "Activa" : campaign.status === "pausada" ? "Pausada" : "Aceptada"}</Tag>
-            : activeTab === "flagged"
-              ? <Tag tone={campaign.latestSupervisionAction === "reportada" ? "warn" : "danger"}>{campaign.latestSupervisionAction === "reportada" ? "Reportada" : "Rechazada"}</Tag>
+            : estadoDeTarjeta === "flagged"
+              ? <Tag tone={mostrarSoloReporte ? "warn" : "danger"}>{mostrarSoloReporte ? "Reportada" : "Rechazada"}</Tag>
               : <Tag>Finalizada</Tag>;
-        const datosPorDecidir = activeTab === "finished" && campaign.datosAbiertos?.estado === "pendiente";
-        const ubicacion = textoDeUbicacion({
-          todoElPais: campaign.todoElPais,
-          municipio: campaign.locationCity,
-          estado: campaign.locationState,
-        }, "Sin ubicación");
-
+        const etiquetas = (
+          <>
+            {etiquetaDeEstado}
+            {enTodas && reportada && (estadoDeTarjeta !== "flagged" || !mostrarSoloReporte) && <Tag tone="warn">Reportada</Tag>}
+            {estadoDeTarjeta === "finished" && campaign.datosAbiertos?.estado === "pendiente" && <Tag tone="warn">Datos por decidir</Tag>}
+          </>
+        );
         return (
-          <Link
+          <TarjetaDeCampanaDeSupervision
             key={campaign.id}
-            href={href}
-            className={vistaCuadricula
-              ? "relative block rounded-lg border border-system-200 bg-white p-5 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md"
-              : "relative grid min-w-0 grid-cols-1 items-center gap-x-5 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md has-[>.aviso-pendiente]:pr-8 md:grid-cols-[minmax(0,1.3fr)_minmax(160px,1.2fr)_minmax(96px,0.7fr)_minmax(140px,1fr)] md:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(200px,1.2fr)_minmax(110px,0.7fr)_minmax(160px,1fr)] xl:gap-x-5"}
-          >
-            <MarcaDelUsuario
-              ruta={href}
-              enEsquina
-            />
-            {vistaCuadricula ? (
-              <>
-                <div className="mb-1.5 flex flex-wrap items-start justify-between gap-3 [.aviso-pendiente+&]:pr-3">
-                  <h2 className="text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
-                  <div className="flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>
-                </div>
-                {campaign.hasBanner && (
-                  <div data-campana-banner className="mt-3 aspect-[4/3] overflow-hidden rounded-lg bg-system-100">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`}
-                      alt=""
-                      loading="lazy"
-                      className="h-full w-full object-contain"
-                      style={{ objectPosition: `${campaign.bannerPositionX ?? 50}% ${campaign.bannerPositionY ?? 50}%`, transform: `scale(${campaign.bannerScale ?? 1})` }}
-                    />
-                  </div>
-                )}
-                <p className="text-[12.5px] text-system-500">
-                  {(campaign.creatorName || "Usuario")} · {(campaign.tag || campaign.tematica || "Sin temática")} · meta {Number(campaign.goalContributions ?? 0)} aportes
-                </p>
-                {activeTab === "supervised" && <div className="mt-3"><ProgressBar pct={porcentajeDeMeta(Number(campaign.approvedContributions ?? 0), Number(campaign.goalContributions ?? 0))} tone="ok" /><p className="mt-2 text-[11px] text-system-600">{campaign.approvedContributions ?? 0} / {campaign.goalContributions ?? 0} aportes aprobados · {campaign.participants ?? 0} participantes</p></div>}
-              </>
-            ) : (
-              <>
-                <div className="flex min-w-0 items-center justify-start gap-3 md:pr-8 xl:pr-14">
-                  {campaign.hasBanner ? (
-                    <div className="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-system-100 md:flex">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
-                        src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`}
-                        alt=""
-                        loading="lazy"
-                        className="h-full w-full object-cover"
-                        style={{ objectPosition: `${campaign.bannerPositionX ?? 50}% ${campaign.bannerPositionY ?? 50}%`, transform: `scale(${campaign.bannerScale ?? 1})` }}
-                      />
-                    </div>
-                  ) : (
-                    <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
-                  )}
-                  <div className="min-w-0">
-                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campaign.name}</h2>
-                    {activeTab !== "pending" && <div className="mt-1 flex flex-wrap gap-1.5">{etiquetaDeEstado}{datosPorDecidir && <Tag tone="warn">Datos por decidir</Tag>}</div>}
-                    {(campaign.tag || campaign.tematica) && (
-                      <div className="mt-2">
-                        <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tag || campaign.tematica}</Tag>
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div className="min-w-0 space-y-1 text-[11px] text-system-600">
-                  <p className="truncate" title={campaign.creatorName || "Usuario"}>
-                    <span className="font-semibold text-system-700">Creador:</span> {campaign.creatorName || "Usuario"}
-                  </p>
-                  <p className="truncate" title={ubicacion}>
-                    <span className="font-semibold text-system-700">Ubicación:</span> {ubicacion}
-                  </p>
-                </div>
-                <div className="min-w-0 text-[11px] text-system-600">
-                  <p className="font-semibold text-system-700">Meta total:</p>
-                  <p className="font-mono">{Number(campaign.goalContributions ?? 0).toLocaleString("es-MX")} aportes</p>
-                  {activeTab === "supervised" && <p className="mt-1">{campaign.approvedContributions ?? 0} aprobados · {campaign.participants ?? 0} participantes</p>}
-                </div>
-                <div className="min-w-0">
-                  <p className="mb-1 text-[11px] font-semibold text-system-700">Tipo de dato:</p>
-                  <div className="flex flex-wrap gap-1.5">
-                    {(campaign.dataTypes ?? []).map((type) => (
-                      <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>
-                    ))}
-                  </div>
-                </div>
-              </>
-            )}
-          </Link>
+            campana={campaign}
+            href={href + consulta}
+            vistaCuadricula={vistaCuadricula}
+            etiquetas={vistaCuadricula || activeTab !== "pending" ? etiquetas : undefined}
+            mostrarAvance={estadoDeTarjeta === "supervised"}
+            rutaPendiente={href}
+          />
         );
       })}
     />
@@ -319,20 +252,29 @@ export default function ListaDeSupervision({ pestanas }: { pestanas: ReactNode }
   return (
     <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
       {pestanas}
-      {loading ? (
-        <PantallaEsqueleto tipo="tabla" etiqueta="Cargando campañas por supervisar…" />
-      ) : error ? (
-        <div className="rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{error}</div>
-      ) : (
-        <>
-          <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
-          {/* Qué muestra la categoría elegida (2026-11-25, a pedido del usuario). */}
-          <p className="mb-3 mt-1 text-[13px] text-system-600">{activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}</p>
-          {alcance && activeTab === "pending" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
-          <p className="sr-only" role="status">{visibles.length} {resumen}</p>
-          {renderCampaignList()}
-        </>
-      )}
+      <h1 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
+      <div>
+        {loading ? (
+          <PantallaEsqueleto tipo="tabla" etiqueta="Cargando campañas por supervisar…" />
+        ) : error ? (
+          <div className="rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{error}</div>
+        ) : (
+          <>
+            <p className="mb-3 text-[13px] text-system-600">
+              {enTodas
+                ? "Campañas disponibles para revisar, supervisadas, reportadas o rechazadas y finalizadas."
+                : activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}
+              {alcancePorSupervisar?.fuente === "especialidad" && (
+                <>{" "}<AvisoDeAlcance alcance={alcancePorSupervisar} comoTooltip /></>
+              )}
+            </p>
+            {alcancePorSupervisar?.fuente === "ninguna" && <AvisoDeAlcance alcance={alcancePorSupervisar} className="mb-4" />}
+            <p className="sr-only" role="status">{visibles.length} {resumen}</p>
+            {renderCampaignList()}
+            <PaginacionDeCampanas pagina={pagina} total={visibles.length} alCambiar={guardarPagina} nombre="campañas de supervisión" />
+          </>
+        )}
+      </div>
     </div>
   );
 }

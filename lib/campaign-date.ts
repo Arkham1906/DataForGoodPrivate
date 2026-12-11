@@ -224,11 +224,18 @@ export async function activateScheduledCampaigns(): Promise<void> {
  */
 export async function finalizeExpiredCampaigns(): Promise<void> {
   const { rows } = await pool.query<{ id: number; creator_id: number; name: string }>(
-    `UPDATE campanas SET status = 'finalizada', updated_at = NOW()
-     WHERE status = 'activa'
-       AND end_date IS NOT NULL
-       AND (end_date::timestamp + COALESCE(end_time, TIME '00:00:00')) <= $1::timestamp
-     RETURNING id, creator_id, name`,
+    `WITH finalizadas AS (
+       UPDATE campanas SET status = 'finalizada', updated_at = NOW()
+        WHERE status = 'activa' AND end_date IS NOT NULL
+          AND (end_date::timestamp + COALESCE(end_time, TIME '00:00:00')) <= $1::timestamp
+        RETURNING id, creator_id, name, supervisor_id
+     ), bitacora AS (
+       INSERT INTO audit_log (actor_tipo, accion, objetivo_tipo, objetivo_id, detalle)
+       SELECT 'anonimo', 'campana.finalizar', 'campana', id::text,
+              jsonb_build_object('supervisorId', supervisor_id, 'nombre', name, 'motivo', 'Terminó el periodo de la campaña.')
+         FROM finalizadas WHERE supervisor_id IS NOT NULL
+     )
+     SELECT id, creator_id, name FROM finalizadas`,
     [nowLocalTimestampParam()]
   );
   for (const { id, creator_id, name } of rows) {

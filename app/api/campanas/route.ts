@@ -42,6 +42,7 @@ import { borrarArchivo, guardarArchivo } from "@/lib/minio";
 import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
 import { clavesVisiblesPara, sqlEnAlcance } from "@/lib/supervision/alcance-tematico";
 import { obtenerCampanasSimilares } from "@/lib/supervision/similares";
+import { obtenerRegistroHistoricoDeSupervision } from "@/lib/supervision/historial";
 
 async function obtenerIdsGuardados(usuarioId: number): Promise<Set<number>> {
   const result = await pool.query<{ campana_id: number }>(
@@ -250,6 +251,9 @@ export async function GET(request: Request) {
 
     if (campaignId) {
       const visible = await condicionDeVisibilidad(user, "campanas", 2);
+      const registroHistorico = user?.role.includes("supervisor") && url.searchParams.get("desdeHistorial") === "true" && /^\d{1,10}$/.test(campaignId)
+        ? await obtenerRegistroHistoricoDeSupervision(user.id, campaignId)
+        : null;
       let result = await pool.query(`SELECT *, ${columnasCalculadas()} FROM campanas WHERE id = $1 AND ${visible.sql} LIMIT 1`, [campaignId, ...visible.params]);
       let soloConsultaSimilar = false;
       // Una programada ajena aún no es pública. Se permite consultarla desde otra campaña en revisión
@@ -278,7 +282,12 @@ export async function GET(request: Request) {
           }
         }
       }
-      if (result.rowCount === 0) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
+      if (result.rowCount === 0) {
+        if (registroHistorico) return NextResponse.json({
+          data: { id: campaignId, name: registroHistorico.nombre, registroHistorico, soloRegistroHistorico: true },
+        });
+        return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
+      }
       await agregarEtiquetas(result.rows, user, await hasRootSession());
       const campaign = conIsSaved(result.rows[0]);
       const dictamenDeAceptacion = user && campaign.supervisorId === String(user.id)
@@ -286,9 +295,10 @@ export async function GET(request: Request) {
             `SELECT cs.accion, cs.created_at, cs.nota_para_creador, relacionada.name AS relacionada_nombre
              FROM campana_supervisores cs
              LEFT JOIN campanas relacionada ON relacionada.id = cs.campana_relacionada_id
-             WHERE cs.campana_id = $1 AND cs.supervisor_id = $2 AND cs.accion IN ('aceptada', 'rechazada')
+             WHERE cs.campana_id = $1 AND cs.supervisor_id = $2
+               AND (cs.accion = 'aceptada' OR (NOT $3::boolean AND cs.accion = 'rechazada'))
              ORDER BY cs.created_at DESC, cs.id DESC LIMIT 1`,
-            [campaignId, user.id],
+            [campaignId, user.id, registroHistorico !== null],
           )).rows[0]
         : null;
       // Visita sin sesión (2026-11-11): "Aportar sin cuenta" lleva a /participa/[id], que no usa el enlace
@@ -302,10 +312,15 @@ export async function GET(request: Request) {
       return NextResponse.json({
         data: soloConsultaSimilar ? { ...campaign, hasBanner: false } : {
           ...campaign,
+          ...(registroHistorico ? { registroHistorico } : {}),
           dictamenDeAceptacion: dictamenDeAceptacion?.accion === "aceptada" ? {
             fecha: new Date(dictamenDeAceptacion.created_at).toISOString(),
             mensaje: dictamenDeAceptacion.nota_para_creador || null,
             campanaRelacionada: dictamenDeAceptacion.relacionada_nombre || null,
+          } : registroHistorico?.aceptadaEn ? {
+            fecha: registroHistorico.aceptadaEn,
+            mensaje: registroHistorico.mensaje,
+            campanaRelacionada: null,
           } : null,
         },
         viewer: {

@@ -5,11 +5,41 @@
 // Acceso: el layout de /supervision exige sesión y rol "supervisor"; las APIs que lee lo vuelven a comprobar.
 
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import HistorialDeSupervision from "@/components/supervision/HistorialDeSupervision";
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
+import { CAMPANAS_POR_PAGINA } from "@/lib/campanas/paginacion";
+import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
+import { PESTANA_HISTORIAL_DE_SUPERVISION } from "@/lib/moderacion/rutas";
+import { exigirUsuario } from "@/lib/session";
+import { listarHistorialDeSupervision } from "@/lib/supervision/historial";
+import { filtroDelHistorial } from "@/lib/supervision/filtros-de-historial";
 import ListaDeSupervision from "../ListaDeSupervision";
 
 export const metadata: Metadata = { title: "Campañas · Supervisión" };
 
-export default function CampanasDeSupervisionPage() {
-  return <ListaDeSupervision pestanas={<PestanasDeSupervision />} />;
+export default async function CampanasDeSupervisionPage({ searchParams }: {
+  searchParams: Promise<{ estado?: string | string[]; pagina?: string | string[]; filtro?: string | string[] }>;
+}) {
+  const { estado: estadoEntrada, pagina, filtro: filtroEntrada } = await searchParams;
+  const estado = typeof estadoEntrada === "string" ? estadoEntrada : estadoEntrada?.[0] ?? null;
+  const usuario = await exigirUsuario();
+  if (!usuario.role.includes("supervisor")) redirect("/campanas");
+
+  if (estado === PESTANA_HISTORIAL_DE_SUPERVISION) {
+    const filtro = filtroDelHistorial(filtroEntrada);
+    const historial = await listarHistorialDeSupervision(usuario, paginaDeLaUrl(pagina), CAMPANAS_POR_PAGINA, filtro).catch((error) => {
+      console.error("No se pudo cargar el historial de supervisión", error);
+      return null;
+    });
+
+    return (
+      <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
+        <PestanasDeSupervision estado={estado} totalDelHistorial={historial?.total} />
+        <HistorialDeSupervision historial={historial} filtro={filtro} enCampanas />
+      </div>
+    );
+  }
+
+  return <ListaDeSupervision pestanas={<PestanasDeSupervision estado={estado} />} />;
 }

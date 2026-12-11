@@ -4,6 +4,7 @@
 // (tablero, en el servidor) y /supervision/campanas (cliente, con GET /api/supervision/alcance). Sin imports de servidor.
 
 import Link from "next/link";
+import AyudaEmergente from "@/components/ui/AyudaEmergente";
 import type { AlcanceDeSupervision } from "@/lib/supervision/alcance-tematico";
 
 function lista(nombres: string[]): string {
@@ -11,7 +12,11 @@ function lista(nombres: string[]): string {
   return `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
 }
 
-export default function AvisoDeAlcance({ alcance, className = "" }: { alcance: AlcanceDeSupervision; className?: string }) {
+export default function AvisoDeAlcance({ alcance, className = "", comoTooltip = false }: {
+  alcance: AlcanceDeSupervision;
+  className?: string;
+  comoTooltip?: boolean;
+}) {
   if (alcance.fuente === "ninguna") {
     return (
       <div role="status" className={`rounded-r-lg border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-[13px] text-system-900 ${className}`}>
@@ -28,12 +33,17 @@ export default function AvisoDeAlcance({ alcance, className = "" }: { alcance: A
       </div>
     );
   }
-  return (
+  const mensaje = (
+    <>
+      Supervisas campañas de <span className={comoTooltip ? "font-semibold" : "font-semibold text-system-900"}>{lista(alcance.tematicas)}</span>,
+      según el grupo asignado a tu especialidad «{alcance.especialidad}».
+    </>
+  );
+  return comoTooltip ? (
+    <AyudaEmergente etiqueta="Temáticas que supervisas">{mensaje}</AyudaEmergente>
+  ) : (
     <div className={`rounded-r-lg border-l-4 border-brand-600 bg-system-100 px-4 py-3 text-[13px] text-system-700 ${className}`}>
-      <p>
-        Supervisas campañas de <span className="font-semibold text-system-900">{lista(alcance.tematicas)}</span>,
-        según el grupo asignado a tu especialidad «{alcance.especialidad}».
-      </p>
+      <p>{mensaje}</p>
     </div>
   );
 }

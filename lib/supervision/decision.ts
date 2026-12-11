@@ -90,6 +90,9 @@ export async function tomarCampanaParaSupervisar(
        AND supervisor_id IS NULL
        AND NOT supervisado_por_root
        AND ($2::int IS NULL OR creator_id <> $2::int)
+       AND ($3::boolean OR EXISTS (
+         SELECT 1 FROM usuario_roles WHERE usuario_id = $2 AND rol = 'supervisor' FOR KEY SHARE
+       ))
      RETURNING id`,
     [campanaId, supervisorId, porRoot],
   );
@@ -283,8 +286,10 @@ export async function registrarDecisionDeCampana(
     await client.query("BEGIN");
     const cambiada = await client.query(
       `UPDATE campanas SET status = $2, espera_activacion = false, updated_at = NOW()
-       WHERE id = $1 AND status = 'en_revision' RETURNING id`,
-      [campanaId, nextStatus],
+       WHERE id = $1 AND status = 'en_revision'
+         AND supervisor_id IS NOT DISTINCT FROM $3::int AND supervisado_por_root = $4
+       RETURNING id`,
+      [campanaId, nextStatus, supervisorId, porRoot],
     );
     if (!cambiada.rowCount) {
       await client.query("ROLLBACK");
@@ -296,6 +301,12 @@ export async function registrarDecisionDeCampana(
        VALUES ($1, $2, $3, 'aceptada', NULL, $4, $5, NOW())`,
       [campanaId, supervisorId, porRoot, notaParaCreador || null, relacionada?.id ?? null],
     );
+    await registrarAuditoria({
+      actor: actorDeAuditoria(autor),
+      accion: "supervision.dictaminar",
+      objetivo: { tipo: "campana", id: campanaId },
+      detalle: { nombre: campana.name, accion, motivo: null, notaParaCreador: notaParaCreador || null, campanaRelacionadaId: relacionada?.id ?? null, campanaRelacionadaNombre: relacionada?.nombre ?? null, estadoAnterior: "en_revision", estadoNuevo: nextStatus },
+    }, client);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -304,7 +315,6 @@ export async function registrarDecisionDeCampana(
   } finally {
     client.release();
   }
-
   // Medallas de rol (2026-12-10): Voz de Campaña para quien creó la campaña y Vigía de Datos para quien la dictaminó
   // (un dictamen del SuperUsuario no tiene supervisor). evaluarProgresoDe nunca lanza.
   await evaluarProgresoDe(campana.creator_id);
@@ -433,8 +443,11 @@ async function rechazar(
 
     // Condicional al estado: si otro la cambió mientras tanto, no se rechaza encima.
     const cambiada = await client.query(
-      `UPDATE campanas SET status = 'rechazada', updated_at = NOW() WHERE id = $1 AND status = 'en_revision' RETURNING id`,
-      [campana.id],
+      `UPDATE campanas SET status = 'rechazada', updated_at = NOW()
+       WHERE id = $1 AND status = 'en_revision'
+         AND supervisor_id IS NOT DISTINCT FROM $2::int AND supervisado_por_root = $3
+       RETURNING id`,
+      [campana.id, supervisorId, porRoot],
     );
     if (cambiada.rowCount === 0) {
       await client.query("ROLLBACK");
@@ -501,6 +514,21 @@ async function rechazar(
       });
     }
 
+    await registrarAuditoria({
+      actor: actorDeAuditoria(autor),
+      accion: "supervision.dictaminar",
+      objetivo: { tipo: "campana", id: campana.id },
+      detalle: {
+        nombre: campana.name,
+        accion: "rechazada",
+        motivo,
+        ...(parecidas.length > 0 ? { similares: parecidas.map((c) => c.id) } : {}),
+        estadoAnterior: "en_revision",
+        estadoNuevo: "rechazada",
+        ...(sancion ? { sancion: { tipo: sancion.tipo, sancionId: sancion.sancionId } } : {}),
+        ...(ticketId ? { ticket: ticketId } : {}),
+      },
+    }, client);
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
@@ -509,7 +537,6 @@ async function rechazar(
   } finally {
     client.release();
   }
-
   // Vigía de Datos (2026-12-10): rechazar también es dictaminar. Voz de Campaña no cuenta rechazos.
   if (supervisorId !== null) await evaluarProgresoDe(supervisorId);
 
