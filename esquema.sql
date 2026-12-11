@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict pDAeWa7iWZD374ThtaB3pyicmC7fDtCfmGsMMbOQdcyMHuv8is3KrUwcTPwu3tP
+\restrict SEewOWZx6HlAefl78gmN5En4LKUMvoCchZjneketqyhSPgM5IfBcPbP7tDCoRL3
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -44,6 +44,28 @@ CREATE FUNCTION public.dfg_borrar_archivo_del_aporte() RETURNS trigger
         DELETE FROM archivos WHERE id = OLD.archivo_id;
       END IF;
       RETURN NULL;
+    END;
+    $$;
+
+
+--
+-- Name: dfg_cancelar_invitaciones_supervision_campana(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.dfg_cancelar_invitaciones_supervision_campana() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$
+    BEGIN
+      WITH canceladas AS (
+        UPDATE invitaciones_supervision_campana SET estado = 'cancelado', respondido_en = NOW()
+         WHERE campana_id = NEW.id AND estado = 'invitado' RETURNING id, usuario_id
+      )
+      UPDATE notificaciones n SET titulo = 'Invitación de supervisión cerrada',
+             mensaje = 'La invitación para supervisar «' || NEW.name || '» ya no está disponible.'
+        FROM canceladas i
+       WHERE n.campana_id = NEW.id AND n.tipo = 'invitacion_supervision_campana' AND n.usuario_id = i.usuario_id
+         AND n.metadata->>'invitacionId' = i.id::text;
+      RETURN NEW;
     END;
     $$;
 
@@ -264,11 +286,11 @@ CREATE TABLE public.aportes (
     calidad_origen character varying(15),
     calidad_asignada_en timestamp with time zone,
     exp_otorgada integer,
-    caracteres_texto integer,
     invalidado_en timestamp with time zone,
     invalidacion_motivo text,
     revisiones jsonb DEFAULT '[]'::jsonb NOT NULL,
     contenido_version integer DEFAULT 1 NOT NULL,
+    caracteres_texto integer,
     CONSTRAINT aportes_calificacion_check CHECK (((calificacion >= 1) AND (calificacion <= 5))),
     CONSTRAINT aportes_status_check CHECK (((status)::text = ANY ((ARRAY['pendiente'::character varying, 'espera_final'::character varying, 'aceptado'::character varying, 'rechazado'::character varying])::text[])))
 );
@@ -1119,6 +1141,42 @@ CREATE SEQUENCE public.exp_movimientos_id_seq
 --
 
 ALTER SEQUENCE public.exp_movimientos_id_seq OWNED BY public.exp_movimientos.id;
+
+
+--
+-- Name: invitaciones_supervision_campana; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.invitaciones_supervision_campana (
+    id integer NOT NULL,
+    campana_id integer NOT NULL,
+    usuario_id integer NOT NULL,
+    motivo text,
+    estado character varying(20) DEFAULT 'invitado'::character varying NOT NULL,
+    invitado_en timestamp with time zone DEFAULT now() NOT NULL,
+    respondido_en timestamp with time zone,
+    CONSTRAINT invitaciones_supervision_campana_estado_check CHECK (((estado)::text = ANY ((ARRAY['invitado'::character varying, 'aceptado'::character varying, 'rechazado'::character varying, 'cancelado'::character varying])::text[])))
+);
+
+
+--
+-- Name: invitaciones_supervision_campana_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.invitaciones_supervision_campana_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: invitaciones_supervision_campana_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.invitaciones_supervision_campana_id_seq OWNED BY public.invitaciones_supervision_campana.id;
 
 
 --
@@ -2483,6 +2541,13 @@ ALTER TABLE ONLY public.exp_movimientos ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: invitaciones_supervision_campana id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_supervision_campana ALTER COLUMN id SET DEFAULT nextval('public.invitaciones_supervision_campana_id_seq'::regclass);
+
+
+--
 -- Name: invitaciones_supervisor id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2945,6 +3010,14 @@ ALTER TABLE ONLY public.exp_movimientos
 
 ALTER TABLE ONLY public.exp_movimientos
     ADD CONSTRAINT exp_movimientos_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: invitaciones_supervision_campana invitaciones_supervision_campana_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_supervision_campana
+    ADD CONSTRAINT invitaciones_supervision_campana_pkey PRIMARY KEY (id);
 
 
 --
@@ -3852,6 +3925,27 @@ CREATE INDEX exp_movimientos_usuario_idx ON public.exp_movimientos USING btree (
 
 
 --
+-- Name: invitacion_supervision_campana_historial_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX invitacion_supervision_campana_historial_idx ON public.invitaciones_supervision_campana USING btree (campana_id, id DESC);
+
+
+--
+-- Name: invitacion_supervision_campana_pendiente_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX invitacion_supervision_campana_pendiente_idx ON public.invitaciones_supervision_campana USING btree (campana_id, usuario_id) WHERE ((estado)::text = 'invitado'::text);
+
+
+--
+-- Name: invitacion_supervision_campana_usuario_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX invitacion_supervision_campana_usuario_idx ON public.invitaciones_supervision_campana USING btree (usuario_id);
+
+
+--
 -- Name: invitaciones_supervisor_pendiente_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4356,6 +4450,13 @@ CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.etiq
 
 
 --
+-- Name: invitaciones_supervision_campana dfg_avisar_cambio; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.invitaciones_supervision_campana FOR EACH ROW EXECUTE FUNCTION public.dfg_avisar_cambio();
+
+
+--
 -- Name: invitaciones_supervisor dfg_avisar_cambio; Type: TRIGGER; Schema: public; Owner: -
 --
 
@@ -4479,6 +4580,13 @@ CREATE TRIGGER dfg_avisar_cambio_visible AFTER UPDATE ON public.usuarios FOR EAC
 --
 
 CREATE TRIGGER dfg_borrar_archivo_del_aporte AFTER DELETE ON public.aportes FOR EACH ROW EXECUTE FUNCTION public.dfg_borrar_archivo_del_aporte();
+
+
+--
+-- Name: campanas dfg_cancelar_invitaciones_supervision_campana; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_cancelar_invitaciones_supervision_campana AFTER UPDATE ON public.campanas FOR EACH ROW WHEN (((old.supervisor_id IS DISTINCT FROM new.supervisor_id) OR (old.supervisado_por_root IS DISTINCT FROM new.supervisado_por_root) OR (((old.status)::text = 'en_revision'::text) AND ((new.status)::text <> 'en_revision'::text) AND (old.supervisor_id IS NULL) AND (NOT old.supervisado_por_root)))) EXECUTE FUNCTION public.dfg_cancelar_invitaciones_supervision_campana();
 
 
 --
@@ -5062,6 +5170,22 @@ ALTER TABLE ONLY public.exp_movimientos
 
 
 --
+-- Name: invitaciones_supervision_campana invitaciones_supervision_campana_campana_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_supervision_campana
+    ADD CONSTRAINT invitaciones_supervision_campana_campana_id_fkey FOREIGN KEY (campana_id) REFERENCES public.campanas(id) ON DELETE CASCADE;
+
+
+--
+-- Name: invitaciones_supervision_campana invitaciones_supervision_campana_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_supervision_campana
+    ADD CONSTRAINT invitaciones_supervision_campana_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
 -- Name: invitaciones_supervisor invitaciones_supervisor_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5561,5 +5685,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict pDAeWa7iWZD374ThtaB3pyicmC7fDtCfmGsMMbOQdcyMHuv8is3KrUwcTPwu3tP
+\unrestrict SEewOWZx6HlAefl78gmN5En4LKUMvoCchZjneketqyhSPgM5IfBcPbP7tDCoRL3
 
