@@ -117,7 +117,7 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
       <Volver href={campana ? `/sistema/campanas/${campana.id}` : "/sistema/campanas"} soloSiVieneDe={"^/sistema/campanas/\\d+$"}>
         Volver a la campaña
       </Volver>
-      <Subtabs pestanas={PESTANAS_APORTES} etiquetaAria="Secciones de aportes" distribuidasEnMovil />
+      <Subtabs pestanas={PESTANAS_APORTES} etiquetaAria="Secciones de aportes" apariencia="carpeta" />
 
       <Encabezado
         titulo="Aportes recibidos"

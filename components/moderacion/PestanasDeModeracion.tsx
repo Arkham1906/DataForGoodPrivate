@@ -26,7 +26,7 @@ export default async function PestanasDeModeracion({ zona, totales, vista, conte
       <>
         <Subtabs
           etiquetaAria="Secciones de supervisión"
-          estiloSupervision="principal"
+          apariencia="carpeta"
           seguidoDeEstados={Boolean(vista)}
           hrefActivo={vista ? rutas.campanas : undefined}
           pestanas={[

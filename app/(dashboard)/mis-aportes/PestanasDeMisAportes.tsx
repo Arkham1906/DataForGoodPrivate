@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef } from "react";
-import { CLASE_DE_BARRA_DE_PESTANAS, claseDePestana } from "@/components/ui/PestanasDeEstado";
+import estilos from "@/components/ui/PestanasDeCarpeta.module.css";
+import { usePestanaVisible } from "@/components/ui/usePestanaVisible";
 
 export type EstadoDePestana = "todos" | "pendiente" | "aceptado" | "rechazado";
 
@@ -47,25 +47,24 @@ export const PESTANAS_DE_ESTADO: {
 export const ENLACE_A_CALIFICACIONES = { href: "/mis-aportes/calificaciones", titulo: "Calificaciones" };
 
 export function PestanasEnCalificaciones() {
-  const barra = useRef<HTMLElement>(null);
-  useEffect(() => {
-    if (barra.current) barra.current.scrollLeft = barra.current.scrollWidth;
-  }, []);
+  const barra = usePestanaVisible<HTMLElement>(ENLACE_A_CALIFICACIONES.href);
 
   return (
-    <nav ref={barra} aria-label="Secciones de Mis aportes" className={CLASE_DE_BARRA_DE_PESTANAS}>
-      {PESTANAS_DE_ESTADO.map((pestana) => (
-        <Link
-          key={pestana.clave}
-          href={pestana.estado === "todos" ? "/mis-aportes" : `/mis-aportes?estado=${pestana.clave}`}
-          className={claseDePestana(false)}
-        >
-          {pestana.titulo}
+    <nav ref={barra} aria-label="Secciones de Mis aportes" className={`mb-5 ${estilos.barra}`}>
+      <div className={estilos.lista}>
+        {PESTANAS_DE_ESTADO.map((pestana) => (
+          <Link
+            key={pestana.clave}
+            href={pestana.estado === "todos" ? "/mis-aportes" : `/mis-aportes?estado=${pestana.clave}`}
+            className={estilos.pestana}
+          >
+            {pestana.titulo}
+          </Link>
+        ))}
+        <Link href={ENLACE_A_CALIFICACIONES.href} aria-current="page" className={estilos.pestana}>
+          {ENLACE_A_CALIFICACIONES.titulo}
         </Link>
-      ))}
-      <Link href={ENLACE_A_CALIFICACIONES.href} aria-current="page" className={claseDePestana(true)}>
-        {ENLACE_A_CALIFICACIONES.titulo}
-      </Link>
+      </div>
     </nav>
   );
 }

@@ -30,6 +30,8 @@ import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import CampanasParaTi from "@/components/campanas/CampanasParaTi";
 import type { CampanaParaTi } from "@/lib/usuarios/inicio";
 import Button from "@/components/ui/Button";
+import estilosDePestanas from "@/components/ui/PestanasDeCarpeta.module.css";
+import { usePestanaVisible } from "@/components/ui/usePestanaVisible";
 import AvisoSinTematicas from "@/components/campanas/AvisoSinTematicas";
 import type { Campaign } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
@@ -149,6 +151,7 @@ export default function CampanasPage() {
   // "Campañas para ti" (2026-10-27): las mismas de /inicio, arriba de los filtros.
   const [paraTi, setParaTi] = useState<CampanaParaTi[]>([]);
   const [pestanaActiva, setPestanaActiva] = useState<Pestana>("todas");
+  const barraDePestanas = usePestanaVisible<HTMLDivElement>(pestanaActiva);
   const [paginas, setPaginas] = useState<Record<Pestana, number>>({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 });
   const cambiarPagina = (pestana: Pestana, pagina: number) => setPaginas((actual) => ({ ...actual, [pestana]: pagina }));
   const [seleccionParaTi, setFiltrosParaTi] = useState<ValoresDeFiltros>({
@@ -393,17 +396,30 @@ export default function CampanasPage() {
         </div>
       </div>
 
-      <div role="tablist" aria-label="Secciones de campañas" className="mb-6 flex gap-5 overflow-x-auto border-b border-system-200">
-        {([
-          ["todas", "Todas las campañas", filtered.length],
-          ["favoritas", "Campañas favoritas", favoritasVisibles.length],
-          ["participadas", "Campañas participadas", participadas.length],
-          ["paraTi", "Campañas para ti", paraTiVisibles.length],
-        ] as const).map(([clave, titulo, cantidad]) => (
-          <button key={clave} id={`pestana-${clave}`} type="button" role="tab" aria-selected={pestanaActiva === clave} aria-controls={`panel-${clave}`} disabled={(cargando || Boolean(error)) && clave !== "todas"} onClick={() => setPestanaActiva(clave)} className={`shrink-0 border-b-2 px-1 pb-3 text-[14px] font-semibold disabled:opacity-50 ${pestanaActiva === clave ? "border-brand-600 text-brand-700" : "border-transparent text-system-600 hover:text-system-900"}`}>
-            {titulo} <span className="ml-1 text-[12px]">({cantidad})</span>
-          </button>
-        ))}
+      <div ref={barraDePestanas} className={`mb-6 ${estilosDePestanas.barra}`}>
+        <div role="tablist" aria-label="Secciones de campañas" className={estilosDePestanas.lista}>
+          {([
+            ["todas", "Todas las campañas", filtered.length],
+            ["favoritas", "Campañas favoritas", favoritasVisibles.length],
+            ["participadas", "Campañas participadas", participadas.length],
+            ["paraTi", "Campañas para ti", paraTiVisibles.length],
+          ] as const).map(([clave, titulo, cantidad]) => (
+            <button
+              key={clave}
+              id={`pestana-${clave}`}
+              type="button"
+              role="tab"
+              aria-selected={pestanaActiva === clave}
+              aria-controls={`panel-${clave}`}
+              disabled={(cargando || Boolean(error)) && clave !== "todas"}
+              onClick={() => setPestanaActiva(clave)}
+              className={estilosDePestanas.pestana}
+            >
+              {titulo}
+              <span className={estilosDePestanas.cantidad}>({cantidad})</span>
+            </button>
+          ))}
+        </div>
       </div>
 
       {pestanaActiva === "favoritas" && (

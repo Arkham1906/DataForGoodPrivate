@@ -1,0 +1,139 @@
+.barra {
+  display: flex;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.lista {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: end;
+  padding: 10px 4px 0;
+  background: linear-gradient(var(--color-brand-400), var(--color-brand-400)) bottom / 100% 1px no-repeat;
+}
+
+.grupo {
+  display: flex;
+  flex: 1 0 auto;
+  align-items: end;
+}
+
+.pestana {
+  --borde: var(--color-system-300);
+  --fondo: #f0f1f4;
+
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: 1 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 76px;
+  min-height: 49px;
+  padding: 7px 17px 0 14px;
+  color: var(--color-system-800);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pestana::before,
+.pestana::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 12px 12px 0 0;
+  pointer-events: none;
+}
+
+.pestana::before {
+  inset: 0 0 0 0;
+  background: var(--borde);
+}
+
+.pestana::after {
+  inset: 1px 1px 1px;
+  background: var(--fondo);
+}
+
+@supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
+  .pestana {
+    --contorno: shape(
+      from 0 100%,
+      line to 0 13px,
+      curve to 13px 0 with 0 6px / 6px 0,
+      line to 36px 0,
+      curve to 48px 8px with 42px 0 / 44px 8px,
+      line to calc(100% - 22px) 8px,
+      curve to calc(100% - 10px) 18px with calc(100% - 15px) 8px / calc(100% - 12px) 12px,
+      line to 100% 100%,
+      close
+    );
+  }
+
+  .pestana::before,
+  .pestana::after {
+    border-radius: 0;
+    clip-path: var(--contorno);
+  }
+}
+
+.pestana:is([aria-selected="true"], [aria-current="page"]) {
+  --borde: var(--color-brand-600);
+  --fondo: var(--color-white);
+
+  z-index: 1;
+  min-height: 53px;
+  color: var(--color-system-900);
+}
+
+.pestana:is([aria-selected="true"], [aria-current="page"])::after {
+  inset-block: 2px 0;
+}
+
+@media (hover: hover) {
+  .pestana:hover:not(:disabled, [aria-disabled="true"], [aria-selected="true"], [aria-current="page"]) {
+    --borde: var(--color-brand-300);
+    --fondo: var(--color-white);
+
+    z-index: 2;
+    color: var(--color-system-900);
+    filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--color-brand-600) 35%, transparent));
+  }
+}
+
+.pestana:is(:disabled, [aria-disabled="true"]) {
+  color: var(--color-system-500);
+  cursor: not-allowed;
+}
+
+.pestana:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: -5px;
+}
+
+.cantidad {
+  color: var(--color-system-600);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (forced-colors: active) {
+  .pestana::before,
+  .pestana::after {
+    forced-color-adjust: none;
+  }
+
+  .pestana {
+    --borde: GrayText;
+    --fondo: Canvas;
+  }
+
+  .pestana:is([aria-selected="true"], [aria-current="page"]) {
+    --borde: Highlight;
+    --fondo: Canvas;
+  }
+}

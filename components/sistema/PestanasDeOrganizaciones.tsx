@@ -13,7 +13,7 @@ export default function PestanasDeOrganizaciones() {
       pestanas={PESTANAS_ORGANIZACIONES.map((p) =>
         p.href === RUTA_POR_REVISAR ? { ...p, pendientes: { ruta: RUTA_POR_REVISAR } } : p,
       )}
-      distribuidasEnMovil
+      apariencia="carpeta"
     />
   );
 }

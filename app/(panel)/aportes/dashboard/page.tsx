@@ -55,7 +55,7 @@ export default async function DashboardDeAportesPage({
 
   return (
     <div>
-      <Subtabs pestanas={PESTANAS_APORTES} etiquetaAria="Secciones de aportes" distribuidasEnMovil />
+      <Subtabs pestanas={PESTANAS_APORTES} etiquetaAria="Secciones de aportes" apariencia="carpeta" />
 
       <Encabezado
         titulo="Aportes recolectados"

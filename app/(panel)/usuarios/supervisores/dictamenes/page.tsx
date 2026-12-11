@@ -84,7 +84,7 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
 
   return (
     <div>
-      <Subtabs pestanas={PESTANAS_SUPERVISORES} etiquetaAria="Secciones de supervisores" />
+      <Subtabs pestanas={PESTANAS_SUPERVISORES} etiquetaAria="Secciones de supervisores" apariencia="carpeta" />
 
       <Encabezado
         titulo="Dictámenes"

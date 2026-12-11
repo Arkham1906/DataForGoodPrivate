@@ -36,7 +36,7 @@ export default async function PestanasDelRevisor() {
         { href: RUTA_DE_AMONESTACIONES, etiqueta: "Amonestaciones", cantidad: amonestaciones.status === "fulfilled" ? amonestaciones.value : undefined },
       ]}
       etiquetaAria="Secciones del revisor de aportes"
-      distribuidasEnMovil
+      apariencia="carpeta"
     />
   );
 }

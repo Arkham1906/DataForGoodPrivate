@@ -443,6 +443,7 @@ export default function MisCampanasPage() {
       {campaigns.length > 0 && (
         <div className="mt-4">
           <PestanasDeEstado
+            apariencia="carpeta"
             etiqueta="Estado de tus campañas"
             idPanel="panel-de-mis-campanas"
             elegida={actual.clave}

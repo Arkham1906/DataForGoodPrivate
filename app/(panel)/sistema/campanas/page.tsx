@@ -95,7 +95,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
       <Subtabs
         pestanas={PESTANAS_CAMPANAS}
         etiquetaAria="Secciones de campañas"
-        distribuidasEnMovil
+        apariencia="carpeta"
       />
 
       <Encabezado

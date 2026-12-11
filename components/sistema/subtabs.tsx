@@ -9,6 +9,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import { MarcaDelUsuario, type SeleccionDePendientes } from "@/components/pendientes/PendientesDelUsuario";
+import estilosDeCarpeta from "@/components/ui/PestanasDeCarpeta.module.css";
+import { usePestanaVisible } from "@/components/ui/usePestanaVisible";
 
 /** `tambienEn` (2026-11-13): otras rutas exactas donde la pestaña también se marca (p. ej. "Campañas" del
  * revisor en /revisiones/finalizadas). `numero` indica cuántos pendientes representa el aviso junto a la etiqueta;
@@ -33,6 +35,7 @@ export default function Subtabs({
   volverAlMenuEnMovil = false,
   menuInicialMovil = false,
   estiloSupervision,
+  apariencia,
   seguidoDeEstados = false,
 }: {
   pestanas: Pestana[];
@@ -44,12 +47,20 @@ export default function Subtabs({
   volverAlMenuEnMovil?: boolean;
   menuInicialMovil?: boolean;
   estiloSupervision?: "principal" | "estados";
+  apariencia?: "carpeta";
   seguidoDeEstados?: boolean;
 }) {
   const pathname = usePathname();
+  const comoCarpetas = apariencia === "carpeta";
+  const barra = usePestanaVisible<HTMLElement>(comoCarpetas ? hrefActivo ?? pathname : null);
+  const margen = seguidoDeEstados ? "mb-3" : "mb-6";
 
   return (
-    <nav aria-label={etiquetaAria} className={seguidoDeEstados ? "mb-3 min-w-0" : estiloSupervision ? "mb-6 min-w-0" : "mb-6"}>
+    <nav
+      ref={comoCarpetas ? barra : undefined}
+      aria-label={etiquetaAria}
+      className={`${margen} ${comoCarpetas ? estilosDeCarpeta.barra : seguidoDeEstados || estiloSupervision ? "min-w-0" : ""}`}
+    >
       {volverAlMenuEnMovil && (
         <Link
           href="/usuarios?movil=menu"
@@ -61,8 +72,9 @@ export default function Subtabs({
       )}
 
       <div
-        className={`${
-          estiloSupervision === "estados"
+        className={
+          comoCarpetas ? estilosDeCarpeta.lista
+          : estiloSupervision === "estados"
             ? "flex w-full gap-1.5 overflow-x-auto rounded-lg bg-system-100 p-1.5"
             : estiloSupervision === "principal"
               ? "flex w-full gap-1 overflow-x-auto border-b border-system-200"
@@ -75,7 +87,7 @@ export default function Subtabs({
                 : distribuidasEnMovil
                 ? "grid grid-cols-2 gap-2 md:flex md:flex-wrap md:gap-1 md:border-b md:border-system-200"
               : "flex flex-wrap gap-1 border-b border-system-200"
-        }`}
+        }
       >
         {pestanas.map(({ href, etiqueta, tambienEn, cantidad, numero, textoDelNumero, pendientes }) => {
           const activa = hrefActivo === undefined ? pathname === href || (tambienEn?.includes(pathname) ?? false) : hrefActivo === href;
@@ -85,7 +97,7 @@ export default function Subtabs({
               key={href}
               href={href}
               aria-current={activa && !esDirectorioDesdeMenu ? "page" : undefined}
-              className={`${!estiloSupervision && cantidad !== undefined ? "max-md:flex-wrap" : ""} ${
+              className={comoCarpetas ? estilosDeCarpeta.pestana : `${!estiloSupervision && cantidad !== undefined ? "max-md:flex-wrap" : ""} ${
                 estiloSupervision === "estados"
                   ? `inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
                       activa ? "bg-brand-600 font-bold text-white" : "bg-transparent text-system-600 hover:bg-white hover:text-system-900"
@@ -122,9 +134,13 @@ export default function Subtabs({
               }`}
             >
               {etiqueta}
-              {cantidad !== undefined && <span className={`ml-1.5 font-mono text-[12px] ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>({cantidad})</span>}
-              {pendientes && <MarcaDelUsuario {...pendientes} className="ml-1.5" />}
-              <MarcaDePendientes cantidad={numero} texto={textoDelNumero} className="ml-1.5" />
+              {cantidad !== undefined && (
+                <span className={comoCarpetas ? estilosDeCarpeta.cantidad : `ml-1.5 font-mono text-[12px] ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>
+                  ({cantidad})
+                </span>
+              )}
+              {pendientes && <MarcaDelUsuario {...pendientes} className={comoCarpetas ? undefined : "ml-1.5"} />}
+              <MarcaDePendientes cantidad={numero} texto={textoDelNumero} className={comoCarpetas ? undefined : "ml-1.5"} />
             </Link>
           );
         })}

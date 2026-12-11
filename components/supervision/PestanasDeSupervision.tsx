@@ -28,7 +28,7 @@ export default async function PestanasDeSupervision({ estado, totalDelHistorial 
     <>
       <Subtabs
         etiquetaAria="Secciones de supervisión"
-        estiloSupervision="principal"
+        apariencia="carpeta"
         seguidoDeEstados={enCampanas}
         hrefActivo={enCampanas ? rutas.campanas : estado === PESTANA_HISTORIAL_DE_SUPERVISION ? hrefHistorial : undefined}
         pestanas={[

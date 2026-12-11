@@ -37,7 +37,7 @@ export default async function SupervisoresPage({
 
   return (
     <div>
-      <Subtabs pestanas={PESTANAS_SUPERVISORES} etiquetaAria="Secciones de supervisores" />
+      <Subtabs pestanas={PESTANAS_SUPERVISORES} etiquetaAria="Secciones de supervisores" apariencia="carpeta" />
 
       <Encabezado
         titulo="Supervisores"

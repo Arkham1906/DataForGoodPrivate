@@ -9,11 +9,13 @@
 import Link from "next/link";
 import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
+import estilos from "./PestanasDeCarpeta.module.css";
+import { usePestanaVisible } from "./usePestanaVisible";
 
 // La sombra interna subraya la fila sin provocar desplazamiento vertical.
-export const CLASE_DE_BARRA_DE_PESTANAS = "mb-4 flex gap-x-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-system-200)]";
+const CLASE_DE_BARRA_DE_PESTANAS = "mb-4 flex gap-x-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--color-system-200)]";
 
-export function claseDePestana(activa: boolean) {
+function claseDePestana(activa: boolean) {
   return `inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-0.5 py-1.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
     activa ? "border-brand-600 text-system-900" : "border-transparent text-system-700 hover:text-system-900"
   }`;
@@ -49,6 +51,7 @@ export default function PestanasDeEstado({
   idPanel,
   etiqueta,
   enlaceFinal,
+  apariencia,
 }: {
   pestanas: PestanaDeEstado[];
   elegida: string;
@@ -57,8 +60,11 @@ export default function PestanasDeEstado({
   /** Nombre del grupo para el lector de pantalla. */
   etiqueta: string;
   enlaceFinal?: { href: string; titulo: string };
+  apariencia?: "carpeta";
 }) {
   const botones = useRef<Record<string, HTMLButtonElement | null>>({});
+  const comoCarpetas = apariencia === "carpeta";
+  const barra = usePestanaVisible<HTMLDivElement>(comoCarpetas ? elegida : null);
 
   function alTeclear(event: KeyboardEvent<HTMLDivElement>) {
     const indice = pestanas.findIndex((p) => p.clave === elegida);
@@ -76,9 +82,15 @@ export default function PestanasDeEstado({
     botones.current[clave]?.focus();
   }
 
-  return (
-    <div className={CLASE_DE_BARRA_DE_PESTANAS}>
-      <div role="tablist" aria-label={etiqueta} onKeyDown={alTeclear} className="flex shrink-0 gap-x-5">
+  const contenido = (
+    <>
+      <div
+        role="tablist"
+        aria-label={etiqueta}
+        onKeyDown={alTeclear}
+        className={comoCarpetas ? estilos.grupo : "flex shrink-0 gap-x-5"}
+        style={comoCarpetas && enlaceFinal ? { flexGrow: pestanas.length } : undefined}
+      >
         {pestanas.map((p) => {
           const activa = p.clave === elegida;
           return (
@@ -95,19 +107,31 @@ export default function PestanasDeEstado({
               tabIndex={activa ? 0 : -1}
               onClick={() => onElegir(p.clave)}
               data-sin-respuesta
-              className={claseDePestana(activa)}
+              className={comoCarpetas ? estilos.pestana : claseDePestana(activa)}
             >
               {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
               {p.titulo}
               {p.avisoPendiente
                 ? <MarcaDePendientes cantidad={p.cantidad} />
-                : p.cantidad !== undefined && <span className="font-mono text-[12px] text-system-500">({p.cantidad})</span>}
+                : p.cantidad !== undefined && (
+                  <span className={comoCarpetas ? estilos.cantidad : "font-mono text-[12px] text-system-500"}>({p.cantidad})</span>
+                )}
               {p.aviso}
             </button>
           );
         })}
       </div>
-      {enlaceFinal && <Link href={enlaceFinal.href} className={claseDePestana(false)}>{enlaceFinal.titulo}</Link>}
+      {enlaceFinal && (
+        <Link href={enlaceFinal.href} className={comoCarpetas ? estilos.pestana : claseDePestana(false)}>
+          {enlaceFinal.titulo}
+        </Link>
+      )}
+    </>
+  );
+
+  return (
+    <div ref={comoCarpetas ? barra : undefined} className={comoCarpetas ? `mb-5 ${estilos.barra}` : CLASE_DE_BARRA_DE_PESTANAS}>
+      {comoCarpetas ? <div className={estilos.lista}>{contenido}</div> : contenido}
     </div>
   );
 }

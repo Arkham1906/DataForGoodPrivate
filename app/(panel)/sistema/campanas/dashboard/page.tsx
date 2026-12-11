@@ -59,7 +59,7 @@ export default async function DashboardDeCampanasPage({
 
   return (
     <div>
-      <Subtabs pestanas={PESTANAS_CAMPANAS} etiquetaAria="Secciones de campañas" distribuidasEnMovil />
+      <Subtabs pestanas={PESTANAS_CAMPANAS} etiquetaAria="Secciones de campañas" apariencia="carpeta" />
 
       <Encabezado
         titulo="Campañas"

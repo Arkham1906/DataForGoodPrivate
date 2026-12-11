@@ -18,17 +18,26 @@ export default function PestanasDeUsuarios({
   menuInicialMovil?: boolean;
   volverAlMenuEnMovil?: boolean;
 }) {
+  const pestanas = PESTANAS_USUARIOS.map((p) =>
+    p.href === "/reportes-y-apelaciones"
+      ? { ...p, pendientes: { seccion: ["tickets", "moderacion"], excluirClaves: ["reportes"] } }
+      : p,
+  );
+
   return (
-    <Subtabs
-      etiquetaAria="Secciones de usuarios"
-      pestanas={PESTANAS_USUARIOS.map((p) =>
-        p.href === "/reportes-y-apelaciones"
-          ? { ...p, pendientes: { seccion: ["tickets", "moderacion"], excluirClaves: ["reportes"] } }
-          : p,
-      )}
-      listaEnMovil={listaEnMovil}
-      menuInicialMovil={menuInicialMovil}
-      volverAlMenuEnMovil={volverAlMenuEnMovil}
-    />
+    <>
+      <div className="md:hidden">
+        <Subtabs
+          etiquetaAria="Secciones de usuarios"
+          pestanas={pestanas}
+          listaEnMovil={listaEnMovil}
+          menuInicialMovil={menuInicialMovil}
+          volverAlMenuEnMovil={volverAlMenuEnMovil}
+        />
+      </div>
+      <div className="hidden md:block">
+        <Subtabs etiquetaAria="Secciones de usuarios" pestanas={pestanas} apariencia="carpeta" />
+      </div>
+    </>
   );
 }

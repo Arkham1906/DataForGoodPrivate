@@ -155,6 +155,7 @@ export default function ListaDeMisAportes() {
     </div>
 
     <PestanasDeEstado
+      apariencia="carpeta"
       etiqueta="Estado de tus aportes"
       idPanel="panel-de-mis-aportes"
       elegida={actual.clave}
