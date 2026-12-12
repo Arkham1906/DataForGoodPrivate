@@ -10,7 +10,7 @@ import HistorialDeSupervision from "@/components/supervision/HistorialDeSupervis
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import { CAMPANAS_POR_PAGINA } from "@/lib/campanas/paginacion";
 import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
-import { PESTANA_HISTORIAL_DE_SUPERVISION } from "@/lib/moderacion/rutas";
+import { PESTANA_ABANDONADAS_DE_SUPERVISION, PESTANA_HISTORIAL_DE_SUPERVISION, rutaDelHistorialDeSupervision } from "@/lib/moderacion/rutas";
 import { exigirUsuario } from "@/lib/session";
 import { listarHistorialDeSupervision } from "@/lib/supervision/historial";
 import { filtrosDelHistorial, type ConsultaDelHistorial } from "@/lib/supervision/filtros-de-historial";
@@ -27,16 +27,20 @@ export default async function CampanasDeSupervisionPage({ searchParams }: {
   if (!usuario.role.includes("supervisor")) redirect("/campanas");
 
   if (estado === PESTANA_HISTORIAL_DE_SUPERVISION) {
-    const filtros = filtrosDelHistorial(consulta);
-    const historial = await listarHistorialDeSupervision(usuario, paginaDeLaUrl(pagina), CAMPANAS_POR_PAGINA, filtros).catch((error) => {
-      console.error("No se pudo cargar el historial de supervisión", error);
+    redirect(rutaDelHistorialDeSupervision(paginaDeLaUrl(pagina), true, filtrosDelHistorial(consulta), true));
+  }
+
+  if (estado === PESTANA_ABANDONADAS_DE_SUPERVISION) {
+    const filtros = { ...filtrosDelHistorial(consulta), filtro: "dejadas" as const };
+    const historial = await listarHistorialDeSupervision(usuario, paginaDeLaUrl(pagina), CAMPANAS_POR_PAGINA, filtros, true).catch((error) => {
+      console.error("No se pudieron cargar las campañas abandonadas", error);
       return null;
     });
 
     return (
       <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
-        <PestanasDeSupervision estado={estado} totalDelHistorial={historial?.total} />
-        <HistorialDeSupervision historial={historial} filtros={filtros} enCampanas />
+        <PestanasDeSupervision estado={estado} totalAbandonadas={historial?.total} />
+        <HistorialDeSupervision historial={historial} filtros={filtros} enCampanas soloAbandonadas />
       </div>
     );
   }

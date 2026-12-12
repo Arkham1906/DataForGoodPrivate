@@ -11,7 +11,7 @@ import { exigirUsuario } from "@/lib/session";
 export const RUTA_DE_CAMPANAS_DEL_REVISOR = "/revisiones/campanas";
 export const RUTA_DEL_HISTORIAL_DE_REVISION = "/revisiones/historial";
 
-export default async function PestanasDelRevisor({ totalDelHistorial }: { totalDelHistorial?: number } = {}) {
+export default async function PestanasDelRevisor({ totalDelHistorial, bandeja }: { totalDelHistorial?: number; bandeja?: BandejaDeRevision } = {}) {
   const usuario = await exigirUsuario();
   const historial = { href: RUTA_DEL_HISTORIAL_DE_REVISION, etiqueta: "Historial", cantidad: totalDelHistorial };
 
@@ -24,8 +24,11 @@ export default async function PestanasDelRevisor({ totalDelHistorial }: { totalD
     contarBandejasDelRevisor(usuario.id),
     contarAmonestacionesDelRevisor(usuario.id),
   ]);
+  const bandejas = ["todos", "por-revisar", "revisados", "rechazados"] as const satisfies readonly BandejaDeRevision[];
+  const rutaDeRevision = rutaDeBandejaDeRevision("todos");
 
   return (
+    <>
     <Subtabs
       pestanas={[
         { href: "/revisiones", etiqueta: "Tablero" },
@@ -36,17 +39,33 @@ export default async function PestanasDelRevisor({ totalDelHistorial }: { totalD
           cantidad: campanas.status === "fulfilled" ? campanas.value : undefined,
           pendientes: { seccion: "revision" },
         },
-        ...(["todos", "por-revisar", "revisados", "rechazados"] as const satisfies readonly BandejaDeRevision[]).map((bandeja) => ({
-          href: rutaDeBandejaDeRevision(bandeja),
-          etiqueta: BANDEJAS_DE_REVISION[bandeja].titulo,
-          cantidad: aportes.status === "fulfilled" ? aportes.value[bandeja] : undefined,
-          pendientes: BANDEJAS_DE_REVISION[bandeja].pendientes ? { seccion: "revision" } : undefined,
-        })),
-        { href: RUTA_DE_AMONESTACIONES, etiqueta: "Amonestaciones", cantidad: amonestaciones.status === "fulfilled" ? amonestaciones.value : undefined },
+        {
+          href: rutaDeRevision,
+          etiqueta: "Revisión de aportes",
+          tambienEn: bandejas.map(rutaDeBandejaDeRevision),
+          cantidad: aportes.status === "fulfilled" ? aportes.value.todos : undefined,
+          pendientes: { seccion: "revision" },
+        },
         historial,
+        { href: RUTA_DE_AMONESTACIONES, etiqueta: "Amonestaciones", cantidad: amonestaciones.status === "fulfilled" ? amonestaciones.value : undefined },
       ]}
       etiquetaAria="Secciones del revisor de aportes"
       apariencia="carpeta"
+      seguidoDeEstados={bandeja !== undefined}
     />
+    {bandeja !== undefined && (
+      <Subtabs
+        etiquetaAria="Bandejas de revisión de aportes"
+        estiloSupervision="estados"
+        hrefActivo={rutaDeBandejaDeRevision(bandeja)}
+        pestanas={bandejas.map((estado) => ({
+          href: rutaDeBandejaDeRevision(estado),
+          etiqueta: BANDEJAS_DE_REVISION[estado].titulo,
+          cantidad: aportes.status === "fulfilled" ? aportes.value[estado] : undefined,
+          pendientes: BANDEJAS_DE_REVISION[estado].pendientes ? { seccion: "revision" } : undefined,
+        }))}
+      />
+    )}
+    </>
   );
 }

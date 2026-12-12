@@ -23,6 +23,7 @@ export type CampanaDelHistorialDeRevision = {
   id: string;
   nombre: string;
   estadoDeCampana: string | null;
+  tematica: string | null;
   /** Se puede abrir: en /revisiones/campanas/[id] si la revisa, o en /campanas/[id] si es pública. */
   href: string | null;
   situacion: SituacionDeRevision;
@@ -82,6 +83,7 @@ export async function listarHistorialDeRevision(usuarioId: number | string): Pro
     id: string;
     nombre: string | null;
     estado_de_campana: string | null;
+    tematica: string | null;
     asignacion: string | null;
     aceptada_en: Date | null;
     salida_en: Date | null;
@@ -91,6 +93,7 @@ export async function listarHistorialDeRevision(usuarioId: number | string): Pro
   }>(
     `${CAMPANAS_REVISADAS}
      SELECT r.campana_id::text AS id, c.name AS nombre, c.status AS estado_de_campana,
+            COALESCE(NULLIF(BTRIM(c.tematica), ''), NULLIF(BTRIM(c.tag), '')) AS tematica,
             asig.estado AS asignacion,
             COALESCE(asig.aceptado_en, ac.fecha) AS aceptada_en,
             sal.fecha AS salida_en, sal.accion AS salida,
@@ -123,6 +126,7 @@ export async function listarHistorialDeRevision(usuarioId: number | string): Pro
       id: fila.id,
       nombre: fila.nombre || `Campaña #${fila.id}`,
       estadoDeCampana: fila.estado_de_campana,
+      tematica: fila.tematica,
       href: activa ? `/revisiones/campanas/${fila.id}` : publica ? `/campanas/${fila.id}` : null,
       situacion,
       aceptadaEn: fila.aceptada_en?.toISOString() ?? null,

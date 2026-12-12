@@ -133,7 +133,7 @@ export default function Subtabs({
                     }`
               }`}
             >
-              {etiqueta}
+              <span className={comoCarpetas ? estilosDeCarpeta.etiqueta : undefined}>{etiqueta}</span>
               {cantidad !== undefined && (
                 <span className={comoCarpetas ? estilosDeCarpeta.cantidad : `ml-1.5 font-mono text-[12px] ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>
                   ({cantidad})

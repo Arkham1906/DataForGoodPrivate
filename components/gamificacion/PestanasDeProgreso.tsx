@@ -16,18 +16,18 @@ export default function PestanasDeProgreso() {
     <nav ref={barra} aria-label="Secciones de Mi progreso" className={estilos.barra}>
       <ul className={estilos.lista}>
         {PANTALLAS_DE_PROGRESO.map((p) => (
-          <li key={p.clave} className="flex flex-[1_0_auto]">
+          <li key={p.clave} className="flex min-w-0">
             {p.href ? (
               <Link
                 href={p.href}
                 aria-current={ruta === p.href ? "page" : undefined}
                 className={estilos.pestana}
               >
-                {p.etiqueta}
+                <span className={estilos.etiqueta}>{p.etiqueta}</span>
               </Link>
             ) : (
               <span aria-disabled="true" title="Próximamente" className={estilos.pestana}>
-                {p.etiqueta}
+                <span className={estilos.etiqueta}>{p.etiqueta}</span>
                 <span className="sr-only"> (próximamente)</span>
               </span>
             )}

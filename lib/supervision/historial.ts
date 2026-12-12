@@ -103,17 +103,19 @@ export async function tieneHistorialDeSupervision(usuarioId: string | number): P
   return rows[0]?.existe ?? false;
 }
 
-export async function contarHistorialDeSupervision(usuarioId: string | number): Promise<number> {
+export async function contarHistorialDeSupervision(usuarioId: string | number, soloAbandonadas = false): Promise<number> {
   const { rows } = await pool.query<{ total: number }>(
-    `SELECT COUNT(DISTINCT campana_id)::int AS total FROM (${EVENTOS_DEL_SUPERVISOR}) AS eventos`,
-    [usuarioId],
+    `SELECT COUNT(DISTINCT eventos.campana_id)::int AS total FROM (${EVENTOS_DEL_SUPERVISOR}) AS eventos
+       LEFT JOIN campanas c ON c.id = eventos.campana_id
+      WHERE NOT $2::boolean OR (eventos.tipo IN ${TIPOS_DE_SALIDA} AND c.supervisor_id IS DISTINCT FROM $1)`,
+    [usuarioId, soloAbandonadas],
   );
   return rows[0]?.total ?? 0;
 }
 
-export async function listarHistorialDeSupervision(usuario: SessionUser, pagina: number, porPagina: number, filtros: FiltrosDelHistorial = filtrosDelHistorial()): Promise<PaginaDelHistorialDeSupervision> {
+export async function listarHistorialDeSupervision(usuario: SessionUser, pagina: number, porPagina: number, filtros: FiltrosDelHistorial = filtrosDelHistorial(), soloAbandonadas = false): Promise<PaginaDelHistorialDeSupervision> {
   const q = busquedaDeLaUrl(filtros.q);
-  const parametros = [usuario.id, porPagina, pagina, filtros.filtro, q ? q.split(" ") : [], filtros.tematica];
+  const parametros = [usuario.id, porPagina, pagina, filtros.filtro, q ? q.split(" ") : [], filtros.tematica, soloAbandonadas];
   const visible = await condicionDeVisibilidad(usuario, "c", parametros.length + 1);
   const { rows } = await pool.query<FilaDelHistorial>(
     `WITH eventos AS (${EVENTOS_DEL_SUPERVISOR}),
@@ -141,6 +143,7 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
        LEFT JOIN campanas registro ON registro.id = h.campana_id
        LEFT JOIN campanas c ON c.id = h.campana_id AND (${visible.sql})
        LEFT JOIN nombres n ON n.campana_id = h.campana_id
+       WHERE NOT $7::boolean OR (h.salida_en IS NOT NULL AND registro.supervisor_id IS DISTINCT FROM $1)
      ), filtradas AS (
        SELECT * FROM clasificadas h
         WHERE ($4::text = '' OR $4::text = ANY(estados))
@@ -150,7 +153,7 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
           )
           AND ($6::text = '' OR h.tema = $6::text)
      ), totales AS (
-       SELECT (SELECT COUNT(*)::int FROM historial) AS total, COUNT(*)::int AS total_filtrado,
+       SELECT (SELECT COUNT(*)::int FROM clasificadas) AS total, COUNT(*)::int AS total_filtrado,
               ARRAY(SELECT DISTINCT tema FROM clasificadas WHERE tema IS NOT NULL ORDER BY tema) AS tematicas
          FROM filtradas
      ), pagina AS (

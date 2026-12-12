@@ -1,42 +1,57 @@
 .barra {
   display: flex;
   min-width: 0;
+  width: 100%;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
 }
 
 .lista {
-  display: flex;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 140px;
   flex: 1 0 auto;
-  align-items: end;
-  padding: 10px 4px 0;
-  background: linear-gradient(var(--color-brand-400), var(--color-brand-400)) bottom / 100% 1px no-repeat;
+  min-width: max-content;
+  align-items: stretch;
+  gap: 2px;
+  padding: 4px 2px 0;
+  background: linear-gradient(var(--color-system-200), var(--color-system-200)) bottom / 100% 1px no-repeat;
 }
 
 .grupo {
-  display: flex;
-  flex: 1 0 auto;
-  align-items: end;
+  display: contents;
 }
 
 .pestana {
-  --borde: var(--color-system-300);
-  --fondo: #f0f1f4;
+  --borde: var(--color-system-200);
+  --fondo: var(--color-system-100);
 
   position: relative;
   isolation: isolate;
   display: inline-flex;
-  flex: 1 0 auto;
+  flex: none;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 76px;
-  min-height: 49px;
-  padding: 7px 17px 0 14px;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  height: 100%;
+  padding: 6px 10px;
   color: var(--color-system-800);
-  font-size: 0.875rem;
-  font-weight: 700;
-  white-space: nowrap;
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  white-space: normal;
   cursor: pointer;
+}
+
+.etiqueta {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .pestana::before,
@@ -44,17 +59,17 @@
   content: "";
   position: absolute;
   z-index: -1;
-  border-radius: 12px 12px 0 0;
+  clip-path: polygon(0 100%, 12px 0, calc(100% - 12px) 0, 100% 100%);
   pointer-events: none;
 }
 
 .pestana::before {
-  inset: 0 0 0 0;
+  inset: 0;
   background: var(--borde);
 }
 
 .pestana::after {
-  inset: 1px 1px 1px;
+  inset: 1px;
   background: var(--fondo);
 }
 
@@ -62,20 +77,19 @@
   .pestana {
     --contorno: shape(
       from 0 100%,
-      line to 0 13px,
-      curve to 13px 0 with 0 6px / 6px 0,
-      line to 36px 0,
-      curve to 48px 8px with 42px 0 / 44px 8px,
-      line to calc(100% - 22px) 8px,
-      curve to calc(100% - 10px) 18px with calc(100% - 15px) 8px / calc(100% - 12px) 12px,
-      line to 100% 100%,
+      curve to 5px calc(100% - 5px) with 3px 100% / 4px calc(100% - 2px),
+      line to 12px 6px,
+      curve to 20px 0 with 13px 2px / 16px 0,
+      line to calc(100% - 20px) 0,
+      curve to calc(100% - 12px) 6px with calc(100% - 16px) 0 / calc(100% - 13px) 2px,
+      line to calc(100% - 5px) calc(100% - 5px),
+      curve to 100% 100% with calc(100% - 4px) calc(100% - 2px) / calc(100% - 3px) 100%,
       close
     );
   }
 
   .pestana::before,
   .pestana::after {
-    border-radius: 0;
     clip-path: var(--contorno);
   }
 }
@@ -85,12 +99,11 @@
   --fondo: var(--color-white);
 
   z-index: 1;
-  min-height: 53px;
-  color: var(--color-system-900);
+  color: var(--color-brand-800);
 }
 
 .pestana:is([aria-selected="true"], [aria-current="page"])::after {
-  inset-block: 2px 0;
+  inset-block-end: 0;
 }
 
 @media (hover: hover) {
@@ -100,7 +113,6 @@
 
     z-index: 2;
     color: var(--color-system-900);
-    filter: drop-shadow(0 2px 5px color-mix(in srgb, var(--color-brand-600) 35%, transparent));
   }
 }
 
@@ -116,8 +128,9 @@
 }
 
 .cantidad {
+  flex-shrink: 0;
   color: var(--color-system-600);
-  font-size: 0.75rem;
+  font-size: 0.6875rem;
   font-variant-numeric: tabular-nums;
 }
 

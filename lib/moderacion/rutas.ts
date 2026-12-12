@@ -13,6 +13,7 @@ export type ZonaDeModeracion = "supervisar" | "supervision";
 export const ZONAS_DE_MODERACION = new Set<string>(["supervisar", "supervision"]);
 export const RUTA_DEL_HISTORIAL_DE_SUPERVISION = "/cuenta/historial-supervision";
 export const PESTANA_HISTORIAL_DE_SUPERVISION = "historial";
+export const PESTANA_ABANDONADAS_DE_SUPERVISION = "abandonadas";
 export const RUTA_HISTORIAL_ROOT = "/supervisar/historial";
 export const RUTA_CAMPANAS_ABANDONADAS_ROOT = "/supervisar/abandonadas";
 
@@ -25,10 +26,10 @@ export function consultaDeHistorialRoot(consulta: { q?: unknown; movimiento?: un
   return params;
 }
 
-export function rutaDelHistorialDeSupervision(pagina: number, enCampanas: boolean, filtros: Partial<FiltrosDelHistorial> = {}): string {
+export function rutaDelHistorialDeSupervision(pagina: number, enCampanas: boolean, filtros: Partial<FiltrosDelHistorial> = {}, soloAbandonadas = false): string {
   const ruta = enCampanas ? rutasDeModeracion("supervision").campanas : RUTA_DEL_HISTORIAL_DE_SUPERVISION;
   const params = new URLSearchParams();
-  if (enCampanas) params.set("estado", PESTANA_HISTORIAL_DE_SUPERVISION);
+  if (enCampanas) params.set("estado", soloAbandonadas ? PESTANA_ABANDONADAS_DE_SUPERVISION : PESTANA_HISTORIAL_DE_SUPERVISION);
   for (const clave of CLAVES_DE_FILTROS_DEL_HISTORIAL) {
     const valor = filtros[clave];
     if (valor) params.set(clave, valor);
@@ -37,9 +38,9 @@ export function rutaDelHistorialDeSupervision(pagina: number, enCampanas: boolea
   return params.size ? `${ruta}?${params}` : ruta;
 }
 
-export function rutaDeCampanaDelHistorial(id: string, pagina: number, enCampanas: boolean, filtros: Partial<FiltrosDelHistorial> = {}): string {
+export function rutaDeCampanaDelHistorial(id: string, pagina: number, enCampanas: boolean, filtros: Partial<FiltrosDelHistorial> = {}, soloAbandonadas = false): string {
   const base = enCampanas ? "/supervision" : RUTA_DEL_HISTORIAL_DE_SUPERVISION;
-  const consulta = rutaDelHistorialDeSupervision(pagina, enCampanas, filtros).split("?")[1];
+  const consulta = rutaDelHistorialDeSupervision(pagina, enCampanas, filtros, soloAbandonadas).split("?")[1];
   return `${base}/${id}${consulta ? `?${consulta}` : ""}`;
 }
 

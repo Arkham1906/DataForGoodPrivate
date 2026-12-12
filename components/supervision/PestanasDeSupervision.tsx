@@ -5,23 +5,24 @@ import { exigirUsuario } from "@/lib/session";
 import { contarCampanasDeSupervision } from "@/lib/supervision/conteo-de-campanas";
 import { contarHistorialDeSupervision } from "@/lib/supervision/historial";
 import { parametrosDeListaDeSupervision, PESTANA_POR_SUPERVISAR, VALOR_DE_PESTANA } from "@/lib/supervision/descripcion-de-pestanas";
-import { PESTANA_HISTORIAL_DE_SUPERVISION, rutaDelHistorialDeSupervision, rutasDeModeracion } from "@/lib/moderacion/rutas";
+import { PESTANA_ABANDONADAS_DE_SUPERVISION, rutasDeModeracion } from "@/lib/moderacion/rutas";
 
-export default async function PestanasDeSupervision({ estado, totalDelHistorial }: { estado?: string | null; totalDelHistorial?: number } = {}) {
+export default async function PestanasDeSupervision({ estado, totalAbandonadas }: { estado?: string | null; totalAbandonadas?: number } = {}) {
   const usuario = await exigirUsuario();
   if (!usuario.role.includes("supervisor")) redirect("/campanas");
 
   const usuarioId = Number(usuario.id);
-  const [campanas, reportes, historial] = await Promise.allSettled([
+  const [campanas, reportes, abandonadas] = await Promise.allSettled([
     contarCampanasDeSupervision(usuarioId),
     contarReportesVisiblesDelSupervisor(usuarioId),
-    totalDelHistorial ?? contarHistorialDeSupervision(usuarioId),
+    totalAbandonadas ?? contarHistorialDeSupervision(usuarioId, true),
   ]);
   const rutas = rutasDeModeracion("supervision");
   const totales = campanas.status === "fulfilled" ? campanas.value : undefined;
-  const hrefCampanas = (valor: string | null) => rutas.campanas + parametrosDeListaDeSupervision(valor, 1);
-  const hrefHistorial = rutaDelHistorialDeSupervision(1, true);
-  const enCampanas = estado !== undefined && estado !== PESTANA_HISTORIAL_DE_SUPERVISION;
+  const hrefCampanas = (valor: string | null) => valor === PESTANA_ABANDONADAS_DE_SUPERVISION
+    ? `${rutas.campanas}?estado=${PESTANA_ABANDONADAS_DE_SUPERVISION}`
+    : rutas.campanas + parametrosDeListaDeSupervision(valor, 1);
+  const enCampanas = estado !== undefined;
   const pestanaCampanas = { href: rutas.campanas, etiqueta: "Campañas", cantidad: totales?.total, pendientes: { seccion: "supervision", excluirClaves: ["reportes"] } };
 
   return (
@@ -30,11 +31,10 @@ export default async function PestanasDeSupervision({ estado, totalDelHistorial 
         etiquetaAria="Secciones de supervisión"
         apariencia="carpeta"
         seguidoDeEstados={enCampanas}
-        hrefActivo={enCampanas ? rutas.campanas : estado === PESTANA_HISTORIAL_DE_SUPERVISION ? hrefHistorial : undefined}
+        hrefActivo={enCampanas ? rutas.campanas : undefined}
         pestanas={[
           { href: rutas.dashboard, etiqueta: "Tablero" },
           pestanaCampanas,
-          { href: hrefHistorial, etiqueta: "Historial", cantidad: historial.status === "fulfilled" ? historial.value : undefined },
           { href: rutas.reportes, etiqueta: "Amonestaciones", cantidad: reportes.status === "fulfilled" ? reportes.value : undefined, pendientes: { claves: ["reportes"] } },
         ]}
       />
@@ -49,6 +49,7 @@ export default async function PestanasDeSupervision({ estado, totalDelHistorial 
             { href: hrefCampanas(VALOR_DE_PESTANA.supervised), etiqueta: "Supervisadas", cantidad: totales?.supervisadas, pendientes: { seccion: "supervision", prefijosDeClave: ["reanudar-"] } },
             { href: hrefCampanas(VALOR_DE_PESTANA.flagged), etiqueta: "Reportadas o rechazadas", cantidad: totales?.reportadas },
             { href: hrefCampanas(VALOR_DE_PESTANA.finished), etiqueta: "Finalizadas", cantidad: totales?.finalizadas, pendientes: { seccion: "supervision", prefijosDeClave: ["datos-"] } },
+            { href: hrefCampanas(PESTANA_ABANDONADAS_DE_SUPERVISION), etiqueta: "Campañas abandonadas", cantidad: abandonadas.status === "fulfilled" ? abandonadas.value : undefined },
           ]}
         />
       )}

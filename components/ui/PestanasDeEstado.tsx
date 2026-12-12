@@ -89,7 +89,6 @@ export default function PestanasDeEstado({
         aria-label={etiqueta}
         onKeyDown={alTeclear}
         className={comoCarpetas ? estilos.grupo : "flex shrink-0 gap-x-5"}
-        style={comoCarpetas && enlaceFinal ? { flexGrow: pestanas.length } : undefined}
       >
         {pestanas.map((p) => {
           const activa = p.clave === elegida;
@@ -110,7 +109,7 @@ export default function PestanasDeEstado({
               className={comoCarpetas ? estilos.pestana : claseDePestana(activa)}
             >
               {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
-              {p.titulo}
+              <span className={comoCarpetas ? estilos.etiqueta : undefined}>{p.titulo}</span>
               {p.avisoPendiente
                 ? <MarcaDePendientes cantidad={p.cantidad} />
                 : p.cantidad !== undefined && (
