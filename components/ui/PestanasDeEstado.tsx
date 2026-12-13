@@ -65,6 +65,9 @@ export default function PestanasDeEstado({
   const botones = useRef<Record<string, HTMLButtonElement | null>>({});
   const comoCarpetas = apariencia === "carpeta";
   const barra = usePestanaVisible<HTMLDivElement>(comoCarpetas ? elegida : null);
+  const claseDeBarra = comoCarpetas
+    ? `mb-5 ${estilos.barra}`
+    : CLASE_DE_BARRA_DE_PESTANAS;
 
   function alTeclear(event: KeyboardEvent<HTMLDivElement>) {
     const indice = pestanas.findIndex((p) => p.clave === elegida);
@@ -122,14 +125,14 @@ export default function PestanasDeEstado({
       </div>
       {enlaceFinal && (
         <Link href={enlaceFinal.href} className={comoCarpetas ? estilos.pestana : claseDePestana(false)}>
-          {enlaceFinal.titulo}
+          <span className={comoCarpetas ? estilos.etiqueta : undefined}>{enlaceFinal.titulo}</span>
         </Link>
       )}
     </>
   );
 
   return (
-    <div ref={comoCarpetas ? barra : undefined} className={comoCarpetas ? `mb-5 ${estilos.barra}` : CLASE_DE_BARRA_DE_PESTANAS}>
+    <div ref={comoCarpetas ? barra : undefined} className={claseDeBarra}>
       {comoCarpetas ? <div className={estilos.lista}>{contenido}</div> : contenido}
     </div>
   );

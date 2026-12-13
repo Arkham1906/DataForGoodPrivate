@@ -12,7 +12,7 @@ import { pool } from "@/lib/db";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { avisarReporteASupervisores } from "@/lib/notificaciones/avisos-a-supervisores";
 import { notificar } from "@/lib/notificaciones/notificaciones";
-import { MAXIMO_DESCRIPCION_DE_REPORTE, MOTIVOS_DE_REPORTE_DE_APORTE } from "@/lib/reportes/motivos";
+import { MOTIVOS_DE_REPORTE_DE_APORTE } from "@/lib/reportes/motivos";
 import { recalcularContadores } from "@/lib/aportes/comun";
 import { descontarAportePorReporte, type DescuentoPorReporte } from "@/lib/gamificacion/recompensas";
 import { actualizarMisiones } from "@/lib/gamificacion/misiones";
@@ -44,7 +44,7 @@ export async function rechazarPorReporte(
     [entrada.aporteId],
   );
   const fila = rows[0];
-  const motivo = `Reportado: ${entrada.motivo}`.slice(0, 500);
+  const motivo = `Reportado: ${entrada.motivo}`;
   const base = {
     rechazado: false,
     usuarioId: fila?.user_id == null ? null : Number(fila.user_id),
@@ -107,9 +107,6 @@ function motivoYDescripcion(motivoCrudo: unknown, descripcionCruda: unknown): { 
     motivo = "";
   }
   if (!motivo && !descripcion) return { error: "Elige un motivo o describe por qué reportas este aporte" };
-  if (descripcion.length > MAXIMO_DESCRIPCION_DE_REPORTE) {
-    return { error: `La descripción no puede pasar de ${MAXIMO_DESCRIPCION_DE_REPORTE} caracteres` };
-  }
   return { motivo, descripcion };
 }
 

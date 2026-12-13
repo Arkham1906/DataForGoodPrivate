@@ -1,4 +1,4 @@
-// Pestañas del tablero, las campañas, las bandejas de aportes y el historial del revisor.
+// Pestañas del tablero, las campañas, las bandejas de aportes y las amonestaciones del revisor.
 // Desde el 2026-12-11, quien ya no tiene el rol de revisor (renunció a su última campaña, se la quitaron o el SuperUsuario
 // le retiró el rol) solo ve «Historial»: las demás pestañas dependen de las campañas que revisa ahora.
 
@@ -16,7 +16,7 @@ export default async function PestanasDelRevisor({ totalDelHistorial, bandeja }:
   const historial = { href: RUTA_DEL_HISTORIAL_DE_REVISION, etiqueta: "Historial", cantidad: totalDelHistorial };
 
   if (!usuario.role.includes("revisor")) {
-    return <Subtabs pestanas={[historial]} etiquetaAria="Secciones del revisor de aportes" apariencia="carpeta" />;
+    return <Subtabs pestanas={[historial]} etiquetaAria="Secciones del revisor de aportes" apariencia="rectangular" />;
   }
 
   const [campanas, aportes, amonestaciones] = await Promise.allSettled([
@@ -46,11 +46,10 @@ export default async function PestanasDelRevisor({ totalDelHistorial, bandeja }:
           cantidad: aportes.status === "fulfilled" ? aportes.value.todos : undefined,
           pendientes: { seccion: "revision" },
         },
-        historial,
         { href: RUTA_DE_AMONESTACIONES, etiqueta: "Amonestaciones", cantidad: amonestaciones.status === "fulfilled" ? amonestaciones.value : undefined },
       ]}
       etiquetaAria="Secciones del revisor de aportes"
-      apariencia="carpeta"
+      apariencia="rectangular"
       seguidoDeEstados={bandeja !== undefined}
     />
     {bandeja !== undefined && (

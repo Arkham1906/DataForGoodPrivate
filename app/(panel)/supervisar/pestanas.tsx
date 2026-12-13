@@ -106,6 +106,7 @@ export default function ListaDeCampanasRoot({ listas, vista }: {
         </div>
       )}
       <SelectorDeVistaCampanas
+        vistaInicial="lista"
         toolbar={<span className="text-[12px] text-system-500">Vista</span>}
         orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
         persistKey="dfg:root:supervision:campanas:vista"

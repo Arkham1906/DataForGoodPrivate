@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
-import PestanasDelRevisor, { RUTA_DEL_HISTORIAL_DE_REVISION } from "@/components/revisiones/PestanasDelRevisor";
+import { RUTA_DEL_HISTORIAL_DE_REVISION } from "@/components/revisiones/PestanasDelRevisor";
 import { listarAportesDelRevisor } from "@/lib/revisiones/aportes";
 import { BANDEJAS_DE_REVISION, esBandejaDeRevision } from "@/lib/revisiones/bandejas";
 import { exigirUsuario } from "@/lib/session";
@@ -28,8 +28,6 @@ export default async function AportesDelRevisorPage({ params }: Props) {
 
   return (
     <>
-      <PestanasDelRevisor bandeja={estado} />
-      <h1 className="mb-4 text-2xl font-extrabold text-system-900 max-md:text-xl">Revisión de aportes</h1>
       {aportes ? <BandejaDeAportes key={estado} bandeja={estado} aportes={aportes} /> : (
         <p role="alert" className="rounded-lg border border-error-200 bg-error-50 p-4 text-sm text-error-700">No se pudieron cargar los aportes.</p>
       )}

@@ -18,14 +18,15 @@ import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
 import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 import BotonRenunciarComoRevisor from "@/components/revisiones/BotonRenunciarComoRevisor";
+import DetallesDeCampana from "@/components/revisiones/DetallesDeCampana";
 
 const CLAVE_VISTA_APORTES_PENDIENTES = "dfg:revisiones:aportes-pendientes:vista";
 const EVENTO_VISTA_APORTES_PENDIENTES = "dfg:revisiones:aportes-pendientes:vista-cambio";
-let vistaAportesPendientesEnMemoria = true;
+let vistaAportesPendientesEnMemoria = false;
 
 function leerVistaAportesPendientes(): boolean {
   try {
-    return window.localStorage.getItem(CLAVE_VISTA_APORTES_PENDIENTES) !== "lista";
+    return window.localStorage.getItem(CLAVE_VISTA_APORTES_PENDIENTES) === "cuadricula";
   } catch {
     return vistaAportesPendientesEnMemoria;
   }
@@ -54,7 +55,7 @@ export default function ReviewerCampaignPage() {
   const { campaignId } = useParams<{ campaignId: string }>();
   const [campaign, setCampaign] = useState<Campaign | null>(null);
   const [contributions, setContributions] = useState<Contribution[]>([]);
-  const vistaCuadricula = useSyncExternalStore(suscribirVistaAportesPendientes, leerVistaAportesPendientes, () => true);
+  const vistaCuadricula = useSyncExternalStore(suscribirVistaAportesPendientes, leerVistaAportesPendientes, () => false);
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState(FILTROS_DE_APORTES_INICIALES);
   const [pagina, setPagina] = useState(1);
@@ -99,6 +100,8 @@ export default function ReviewerCampaignPage() {
         <Tag tone={campaign.status === "finalizada" ? "default" : "on"}>{campaign.status === "finalizada" ? "Finalizada" : "En curso"}</Tag>
       </div>
 
+      <DetallesDeCampana campana={campaign} titulo="Descripción de la campaña" />
+
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <section className="flex min-h-32 flex-col rounded-lg border border-warning-200 bg-warning-50 p-4 sm:min-h-36">
           <p className="text-[12px] font-bold uppercase tracking-wide text-warning-800">Por evaluar</p>
@@ -113,6 +116,10 @@ export default function ReviewerCampaignPage() {
             <span className="shrink-0 font-bold text-brand-600">Ver aportes →</span>
           </p>
         </Link>
+      </div>
+
+      <div className="mb-5">
+        <BotonRenunciarComoRevisor campaignId={campaignId} />
       </div>
 
       <section className="rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5">
@@ -216,7 +223,6 @@ export default function ReviewerCampaignPage() {
           </>
         )}
       </section>
-      <BotonRenunciarComoRevisor campaignId={campaignId} />
     </div>
   );
 }

@@ -24,7 +24,7 @@ export default function GraficasDeCampanasDelSupervisor({ esperaPorTramo, avance
   const consultaSupervisadas = root ? parametrosDeListaRoot("supervised") : CONSULTA_DE_SUPERVISADAS;
 
   return (
-    <div className="mb-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
+    <div data-reporte-bloque="graficas" className="mb-4 grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-2">
       <Panel titulo="Campañas pendientes por tiempo de espera">
         {pendientes === 0 ? (
           <p className="text-[13px] text-system-600">No hay campañas pendientes de dictamen.</p>

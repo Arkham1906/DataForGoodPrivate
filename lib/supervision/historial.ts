@@ -117,6 +117,14 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
   const q = busquedaDeLaUrl(filtros.q);
   const parametros = [usuario.id, porPagina, pagina, filtros.filtro, q ? q.split(" ") : [], filtros.tematica, soloAbandonadas];
   const visible = await condicionDeVisibilidad(usuario, "c", parametros.length + 1);
+  // Se ordena antes de paginar; solo se interpolan expresiones de esta lista fija.
+  const fechaDeOrden = soloAbandonadas ? "h.salida_en" : "h.ultimo_evento";
+  const ordenSql = {
+    "": `${fechaDeOrden} DESC NULLS LAST`,
+    antiguas: `${fechaDeOrden} ASC NULLS LAST`,
+    nombre_asc: "lower(h.nombre) ASC NULLS LAST",
+    nombre_desc: "lower(h.nombre) DESC NULLS LAST",
+  }[filtros.orden] ?? `${fechaDeOrden} DESC NULLS LAST`;
   const { rows } = await pool.query<FilaDelHistorial>(
     `WITH eventos AS (${EVENTOS_DEL_SUPERVISOR}),
      historial AS (
@@ -157,7 +165,7 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
               ARRAY(SELECT DISTINCT tema FROM clasificadas WHERE tema IS NOT NULL ORDER BY tema) AS tematicas
          FROM filtradas
      ), pagina AS (
-       SELECT * FROM filtradas ORDER BY ultimo_evento DESC NULLS LAST, campana_id DESC
+       SELECT * FROM filtradas h ORDER BY ${ordenSql}, h.campana_id DESC
         LIMIT $2::int
         OFFSET (SELECT (GREATEST(1, LEAST($3::bigint, (total_filtrado::bigint + $2::int - 1) / $2::int)) - 1) * $2::int FROM totales)
      )
@@ -167,7 +175,7 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
             c.banner_path, c.banner_scale, c.banner_position_x, c.banner_position_y, c.updated_at, ${columnaDeTipos("c")}
        FROM totales t LEFT JOIN pagina h ON TRUE
        LEFT JOIN campanas c ON c.id = h.campana_id AND h.visible
-      ORDER BY h.ultimo_evento DESC NULLS LAST, h.campana_id DESC`,
+      ORDER BY ${ordenSql}, h.campana_id DESC`,
     [...parametros, ...visible.params],
   );
   const total = rows[0]?.total ?? 0;

@@ -1,12 +1,14 @@
 "use client";
 
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
+import { useRouter } from "next/navigation";
+import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import Tag from "@/components/ui/Tag";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
-import { rutaDeCampanaDelHistorial } from "@/lib/moderacion/rutas";
+import { rutaDeCampanaDelHistorial, rutaDelHistorialDeSupervision } from "@/lib/moderacion/rutas";
 import type { PaginaDelHistorialDeSupervision } from "@/lib/supervision/historial";
-import { ESTADOS_DEL_HISTORIAL, type FiltrosDelHistorial } from "@/lib/supervision/filtros-de-historial";
+import { ESTADOS_DEL_HISTORIAL, filtrosDelHistorial, ORDENES_DEL_HISTORIAL, type FiltrosDelHistorial } from "@/lib/supervision/filtros-de-historial";
 import PaginacionDelHistorial from "./PaginacionDelHistorial";
 import TarjetaDeCampanaDeSupervision, { VISTA_DE_CAMPANAS_DE_SUPERVISION } from "./TarjetaDeCampanaDeSupervision";
 
@@ -20,9 +22,10 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
   sinRol?: boolean;
   soloAbandonadas?: boolean;
 }) {
+  const router = useRouter();
   return (
     <>
-      <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">{soloAbandonadas ? "Campañas abandonadas" : "Historial de supervisión"}</h1>
+      <h1 className={soloAbandonadas ? "font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600" : "text-2xl font-extrabold text-system-900 max-md:text-xl"}>{soloAbandonadas ? "Supervisión" : "Historial de supervisión"}</h1>
       <p className="mb-5 mt-1 text-[13px] text-system-600">
         {soloAbandonadas
           ? "Campañas que dejaste de supervisar y que actualmente están fuera de tu supervisión."
@@ -37,7 +40,17 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
       ) : (
         <>
           <SelectorDeVistaCampanas
+            vistaInicial="lista"
             toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+            orden={soloAbandonadas && (
+              <div className="flex w-36 min-w-0 sm:w-40">
+                <SelectorDeOrden
+                  valor={filtros.orden}
+                  opciones={[...ORDENES_DEL_HISTORIAL]}
+                  onCambiar={(orden) => router.push(rutaDelHistorialDeSupervision(1, enCampanas, filtrosDelHistorial({ ...filtros, orden }), soloAbandonadas))}
+                />
+              </div>
+            )}
             afterToolbar={(
               <FiltrosEnLaUrl
                 acomodo="fila"

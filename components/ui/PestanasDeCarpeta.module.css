@@ -1,21 +1,26 @@
 .barra {
   display: flex;
+  container-type: inline-size;
   min-width: 0;
   width: 100%;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+}
+
+.barra::-webkit-scrollbar {
+  display: none;
 }
 
 .lista {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: 140px;
+  grid-auto-columns: 116px;
   flex: 1 0 auto;
   min-width: max-content;
   align-items: stretch;
-  gap: 2px;
-  padding: 4px 2px 0;
+  gap: 4px;
+  padding: 2px 0 0;
   background: linear-gradient(var(--color-system-200), var(--color-system-200)) bottom / 100% 1px no-repeat;
 }
 
@@ -33,12 +38,14 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   width: 100%;
   min-width: 0;
-  min-height: 42px;
-  height: 100%;
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 3px 7px;
+  border: 1px solid var(--borde);
+  border-radius: 4px 4px 0 0;
+  background: var(--fondo);
   color: var(--color-system-800);
   font-size: 0.75rem;
   font-weight: 600;
@@ -54,56 +61,13 @@
   text-wrap: balance;
 }
 
-.pestana::before,
-.pestana::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  clip-path: polygon(0 100%, 12px 0, calc(100% - 12px) 0, 100% 100%);
-  pointer-events: none;
-}
-
-.pestana::before {
-  inset: 0;
-  background: var(--borde);
-}
-
-.pestana::after {
-  inset: 1px;
-  background: var(--fondo);
-}
-
-@supports (clip-path: shape(from 0 0, line to 100% 100%, close)) {
-  .pestana {
-    --contorno: shape(
-      from 0 100%,
-      curve to 5px calc(100% - 5px) with 3px 100% / 4px calc(100% - 2px),
-      line to 12px 6px,
-      curve to 20px 0 with 13px 2px / 16px 0,
-      line to calc(100% - 20px) 0,
-      curve to calc(100% - 12px) 6px with calc(100% - 16px) 0 / calc(100% - 13px) 2px,
-      line to calc(100% - 5px) calc(100% - 5px),
-      curve to 100% 100% with calc(100% - 4px) calc(100% - 2px) / calc(100% - 3px) 100%,
-      close
-    );
-  }
-
-  .pestana::before,
-  .pestana::after {
-    clip-path: var(--contorno);
-  }
-}
-
 .pestana:is([aria-selected="true"], [aria-current="page"]) {
   --borde: var(--color-brand-600);
   --fondo: var(--color-white);
 
   z-index: 1;
   color: var(--color-brand-800);
-}
-
-.pestana:is([aria-selected="true"], [aria-current="page"])::after {
-  inset-block-end: 0;
+  border-bottom-color: transparent;
 }
 
 @media (hover: hover) {
@@ -134,12 +98,22 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (forced-colors: active) {
-  .pestana::before,
-  .pestana::after {
-    forced-color-adjust: none;
+@container (min-width: 58rem) {
+  .lista {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
   }
 
+  .lista > .pestana,
+  .lista > li,
+  .grupo > .pestana {
+    flex: 0 1 148px;
+    min-width: 0;
+  }
+}
+
+@media (forced-colors: active) {
   .pestana {
     --borde: GrayText;
     --fondo: Canvas;

@@ -43,7 +43,7 @@ export default function BotonDejarSupervision({ campana, disabled }: { campana?:
 
   return (
     <>
-      <Button type="button" size="sm" variant="secondary" disabled={disabled || ocupado} onClick={confirmarSalida}>
+      <Button type="button" size="sm" variant="danger" disabled={disabled || ocupado} onClick={confirmarSalida}>
         {campana ? "Dejar de supervisar esta campaña" : "Dejar de ser supervisor"}
       </Button>
       {ventana}

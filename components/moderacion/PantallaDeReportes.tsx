@@ -157,13 +157,13 @@ export default async function PantallaDeReportes({
         </>
       )}
 
-      <Aviso tono="neutro" className="mt-5">
+      {!esAmonestacion && <Aviso tono="neutro" className="mt-5">
         Una campaña la reporta cualquier persona con cuenta que no la creó (va contra su creador); un aporte, quien
         creó la campaña o un revisor (va contra quien lo envió). La persona reportada no se entera ni sabe quién
         la reportó: si das el aviso, recibe solo el aviso, que queda en el registro de sanciones. Escala de
         avisos: 1.º mensaje, 2.º suspensión de 2 días, 3.º de 7 días, 4.º baneo y correo a la lista negra.
         Se muestran los últimos 300 casos resueltos.{propia ? ` ${esAmonestacion ? "Las" : "Los"} ${plural} contra ti no aparecen aquí: ${esAmonestacion ? "las" : "los"} resuelve otro supervisor.` : ""}
-      </Aviso>
+      </Aviso>}
     </div>
   );
 }

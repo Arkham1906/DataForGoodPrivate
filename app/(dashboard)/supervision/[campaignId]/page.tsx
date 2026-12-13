@@ -304,15 +304,6 @@ export default function CampaignDetailPage() {
           </p>
         </div>
 
-        {accionDeSalida && (
-          <div className="ml-auto flex max-w-full flex-col items-end gap-2">
-            {puedeCambiarEstado && (
-              <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} compacto />
-            )}
-            {accionDeSalida}
-          </div>
-        )}
-
         {isCreator ? (
           // Un supervisor no supervisa sus propias campañas (el PATCH también lo rechaza).
           <Tag>Tu campaña · no puedes supervisarla</Tag>
@@ -320,6 +311,17 @@ export default function CampaignDetailPage() {
           <Tag>{similarDe || desdeHistorial ? "No supervisas esta campaña" : "La supervisa otro supervisor"}</Tag>
         ) : null}
       </div>
+
+      {accionDeSalida && (
+        <section aria-label="Acciones de supervisión" className="mb-5 rounded-lg border border-system-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+            {accionDeSalida}
+            {puedeCambiarEstado && (
+              <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} compacto />
+            )}
+          </div>
+        </section>
+      )}
 
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">
         La decisión queda registrada y vinculada al supervisor que la toma.

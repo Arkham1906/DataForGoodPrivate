@@ -97,13 +97,13 @@ export default function DashboardDelSupervisor({
   );
 
   return (
-    <section aria-labelledby="resumen-del-supervisor" className="mb-8 min-w-0">
+    <section id="tablero-del-supervisor" aria-labelledby="resumen-del-supervisor" className="mb-8 min-w-0">
       <h2 id="resumen-del-supervisor" className="sr-only">
         Tu resumen como supervisor
       </h2>
 
       <div className="mb-4 space-y-4">
-        <section aria-label="Conteos">
+        <section data-reporte-bloque="metricas" aria-label="Conteos">
           <h3 className={TITULO_DE_METRICAS}>Conteos</h3>
           <div className={`${REJILLA_DE_METRICAS} lg:grid-cols-3 2xl:grid-cols-6`}>
             {conteos}
@@ -112,7 +112,7 @@ export default function DashboardDelSupervisor({
             ))}
           </div>
         </section>
-        <section aria-label="Porcentajes y tiempos">
+        <section data-reporte-bloque="metricas" aria-label="Porcentajes y tiempos">
           <h3 className={TITULO_DE_METRICAS}>Porcentajes y tiempos</h3>
           <div className={REJILLA_DE_METRICAS}>{porcentajesYTiempos}</div>
         </section>
@@ -125,9 +125,9 @@ export default function DashboardDelSupervisor({
         zona={zona}
       />
 
-      <div className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div data-reporte-bloque="graficas" className="mb-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <Panel titulo={`Tus dictámenes ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
-          <div className="mb-3">
+          <div data-reporte-omitir="" className="mb-3">
             <Suspense fallback={null}>
               <SelectorDePeriodo periodo={periodo} defecto="mes" />
             </Suspense>
@@ -175,7 +175,7 @@ export default function DashboardDelSupervisor({
       </div>
 
       {zona === "supervisar" && (
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <div data-reporte-bloque="graficas" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Panel titulo="Esperan tu dictamen" className="min-w-0">
             {datos.enEspera.length === 0 ? (
               <p className="text-[13px] text-system-600">No hay campañas en revisión esperándote.</p>

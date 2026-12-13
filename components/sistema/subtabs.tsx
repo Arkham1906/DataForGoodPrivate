@@ -47,11 +47,11 @@ export default function Subtabs({
   volverAlMenuEnMovil?: boolean;
   menuInicialMovil?: boolean;
   estiloSupervision?: "principal" | "estados";
-  apariencia?: "carpeta";
+  apariencia?: "carpeta" | "rectangular";
   seguidoDeEstados?: boolean;
 }) {
   const pathname = usePathname();
-  const comoCarpetas = apariencia === "carpeta";
+  const comoCarpetas = apariencia === "carpeta" || apariencia === "rectangular";
   const barra = usePestanaVisible<HTMLElement>(comoCarpetas ? hrefActivo ?? pathname : null);
   const margen = seguidoDeEstados ? "mb-3" : "mb-6";
 

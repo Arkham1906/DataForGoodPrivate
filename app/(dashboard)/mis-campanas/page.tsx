@@ -2,7 +2,7 @@
 
 // Pantalla /mis-campanas: campañas que creaste. Desde el 2026-11-28 (a pedido del usuario, "lo mismo que en Mis
 // aportes") van separadas por estado en pestañas (ui/PestanasDeEstado; PESTANAS_DE_CAMPANA), también vacías.
-// La elegida va en ?estado= y, sin ella, abre «Todas las campañas». Las pestañas reemplazan los estados del select
+// La elegida va en ?estado= y, sin ella, abre «Todas». Las pestañas reemplazan los estados del select
 // "Mostrar" filtra por fecha de cierre prevista. Búsqueda, temática, subtemática, tipo de dato y orden están en todas las pestañas.
 // Componente cliente. Datos: GET /api/campanas?mine=true.
 // Acciones secundarias en "Más", con PATCH /api/campanas/[id] { status }: "Pausar" (activa → pausada),
@@ -108,7 +108,7 @@ const PESTANAS_DE_CAMPANA: {
   vacia: string;
   punto?: string;
 }[] = [
-  { estado: "todas", clave: "todas", titulo: "Todas las campañas", descripcion: "Abre una campaña para consultar sus detalles.", vacia: "Todavía no has creado campañas." },
+  { estado: "todas", clave: "todas", titulo: "Todas", descripcion: "Abre una campaña para consultar sus detalles.", vacia: "Todavía no has creado campañas." },
   { estado: "activa", clave: "activas", titulo: "Activas", descripcion: "Reciben aportes ahora.", vacia: "No tienes campañas activas.", punto: "bg-success-500" },
   { estado: "pausada", clave: "pausadas", titulo: "Pausadas", descripcion: "No reciben aportes hasta que se reanuden.", vacia: "No tienes campañas pausadas.", punto: "bg-warning-500" },
   { estado: "aceptada", clave: "aceptadas", titulo: "Aceptadas", descripcion: "La supervisión las aceptó: empiezan en su fecha de inicio o cuando las actives.", vacia: "No tienes campañas aceptadas.", punto: "bg-brand-700" },
