@@ -14,11 +14,11 @@ import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campana
 
 const CLAVE_VISTA = "dfg:revisiones:aportes-aceptados:vista";
 const EVENTO_VISTA = "dfg:revisiones:aportes-aceptados:vista-cambio";
-let vistaCuadriculaEnMemoria = true;
+let vistaCuadriculaEnMemoria = false;
 
 function leerVistaCuadricula(): boolean {
   try {
-    return window.localStorage.getItem(CLAVE_VISTA) !== "lista";
+    return window.localStorage.getItem(CLAVE_VISTA) === "cuadricula";
   } catch {
     return vistaCuadriculaEnMemoria;
   }
@@ -66,7 +66,7 @@ export default function VistaAportesAceptados({
   campaignId: string;
   aportes: AporteAceptado[];
 }) {
-  const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => true);
+  const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => false);
   const [filtros, setFiltros] = useState<ValoresDeFiltros>({ ...FILTROS_DE_APORTES_INICIALES, calificacion: "", origen: "" });
   const [pagina, setPagina] = useState(1);
   const tipos = [...new Set(aportes.map((aporte) => aporte.fileType))].sort();

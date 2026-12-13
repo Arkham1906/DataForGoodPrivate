@@ -37,7 +37,7 @@ import { resumenDeCuotaPorTipo } from "@/lib/campanas/cuota-por-tipo";
 import { resumenDeLimites } from "@/lib/campanas/limite-por-tipo";
 import { quienOrganiza } from "@/lib/campanas/organizacion";
 import { textoDelProposito } from "@/lib/campanas/proposito";
-import { PESTANA_HISTORIAL_DE_SUPERVISION, rutaDelHistorialDeSupervision, rutasDeModeracion } from "@/lib/moderacion/rutas";
+import { PESTANA_ABANDONADAS_DE_SUPERVISION, PESTANA_HISTORIAL_DE_SUPERVISION, rutaDelHistorialDeSupervision, rutasDeModeracion } from "@/lib/moderacion/rutas";
 import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import type { RegistroHistoricoDeSupervision } from "@/lib/supervision/historial";
 import { filtrosDelHistorial } from "@/lib/supervision/filtros-de-historial";
@@ -92,12 +92,16 @@ export default function CampaignDetailPage() {
   const similarDe = searchParams.get("similarDe");
   const idDeOrigen = similarDe && /^\d{1,15}$/.test(similarDe) && similarDe !== campaignId ? similarDe : null;
   const estadoDeLista = searchParams.get("estado");
-  const desdeHistorial = estadoDeLista === PESTANA_HISTORIAL_DE_SUPERVISION;
+  const desdeAbandonadas = estadoDeLista === PESTANA_ABANDONADAS_DE_SUPERVISION;
+  const desdeHistorial = desdeAbandonadas || estadoDeLista === PESTANA_HISTORIAL_DE_SUPERVISION;
   const paginaDeLista = paginaDeLaUrl(searchParams.get("pagina"));
   const consultaDeLista = parametrosDeListaDeSupervision(estadoDeLista, paginaDeLista, searchParams);
   const regreso = idDeOrigen
     ? { href: `/supervision/${idDeOrigen}`, texto: "Volver a la campaña en revisión" }
-    : desdeHistorial ? { href: rutaDelHistorialDeSupervision(paginaDeLista, true, filtrosDelHistorial(Object.fromEntries(searchParams))), texto: "Volver al historial" }
+    : desdeHistorial ? {
+        href: rutaDelHistorialDeSupervision(paginaDeLista, true, filtrosDelHistorial(Object.fromEntries(searchParams)), true),
+        texto: "Volver a Campañas abandonadas",
+      }
       : { href: `/supervision/campanas${consultaDeLista}`, texto: "Volver a Campañas" };
   const reporteDeEstaCampana = claveDeReporte === `campana-${campaignId}`;
   const [campaign, setCampaign] = useState<Campaign | null>(null);
@@ -308,6 +312,17 @@ export default function CampaignDetailPage() {
         ) : null}
       </div>
 
+      {accionDeSalida && (
+        <section aria-label="Acciones de supervisión" className="mb-5 rounded-lg border border-system-200 bg-white p-3 shadow-sm sm:p-4">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
+            {accionDeSalida}
+            {puedeCambiarEstado && (
+              <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} compacto />
+            )}
+          </div>
+        </section>
+      )}
+
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">
         La decisión queda registrada y vinculada al supervisor que la toma.
       </div>
@@ -451,14 +466,9 @@ export default function CampaignDetailPage() {
 
       {campaign.status === "en_revision" && similares && <CampanasSimilares similares={similares} rutaBase="/supervision" origenId={campaign.id} />}
 
-      {puedeCambiarEstado ? (
-        <div className="mt-6">
-          <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} accionIzquierda={accionDeSalida} />
-        </div>
-      ) : (puedeDictaminar || accionDeSalida) && (
+      {puedeDictaminar && (
         <div className="mt-6 border-t border-system-200 pt-4">
           <div className="flex flex-wrap items-center gap-3">
-            {accionDeSalida}
             {puedeDictaminar && (
               <div className="ml-auto flex flex-wrap justify-end gap-2">
                 <button

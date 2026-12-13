@@ -6,16 +6,16 @@ import Button from "@/components/ui/Button";
 const EVENTO_CAMBIO_VISTA = "dfg:selector-vista-campanas:cambio";
 const vistasEnMemoria = new Map<string, boolean>();
 
-function leerVistaGuardada(clave: string | undefined): boolean {
-  if (!clave) return true;
+function leerVistaGuardada(clave: string | undefined, inicial: boolean): boolean {
+  if (!clave) return inicial;
   try {
     const guardada = window.localStorage.getItem(clave);
     if (guardada === "lista") return false;
     if (guardada === "cuadricula") return true;
   } catch {
-    return vistasEnMemoria.get(clave) ?? true;
+    return vistasEnMemoria.get(clave) ?? inicial;
   }
-  return vistasEnMemoria.get(clave) ?? true;
+  return vistasEnMemoria.get(clave) ?? inicial;
 }
 
 function suscribirVistaGuardada(clave: string | undefined, alCambiar: () => void): () => void {
@@ -49,6 +49,7 @@ export default function SelectorDeVistaCampanas({
   afterToolbar,
   renderChildren,
   persistKey,
+  vistaInicial = "cuadricula",
   uniformListRows = false,
 }: {
   children?: ReactNode;
@@ -57,15 +58,17 @@ export default function SelectorDeVistaCampanas({
   afterToolbar?: ReactNode;
   renderChildren?: (vistaCuadricula: boolean) => ReactNode;
   persistKey?: string;
+  vistaInicial?: "lista" | "cuadricula";
   uniformListRows?: boolean;
 }) {
-  const [vistaLocal, setVistaLocal] = useState(true);
+  const inicial = vistaInicial === "cuadricula";
+  const [vistaLocal, setVistaLocal] = useState(inicial);
   const suscribir = useCallback(
     (alCambiar: () => void) => suscribirVistaGuardada(persistKey, alCambiar),
     [persistKey]
   );
-  const leer = useCallback(() => leerVistaGuardada(persistKey), [persistKey]);
-  const vistaGuardada = useSyncExternalStore(suscribir, leer, () => true);
+  const leer = useCallback(() => leerVistaGuardada(persistKey, inicial), [persistKey, inicial]);
+  const vistaGuardada = useSyncExternalStore(suscribir, leer, () => inicial);
   const vistaCuadricula = persistKey ? vistaGuardada : vistaLocal;
 
   function cambiarVista(vista: boolean) {

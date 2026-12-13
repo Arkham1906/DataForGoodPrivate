@@ -38,6 +38,7 @@ import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacio
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { RUTA_DE_AMONESTACIONES, esBandejaDeRevision, rutaDeBandejaDeRevision } from "@/lib/revisiones/bandejas";
+import DatosDeCampanaDelAporte from "@/components/revisiones/DatosDeCampanaDelAporte";
 
 const STATUS_LABELS: Record<string, string> = {
   pendiente: "Sin revisar",
@@ -240,6 +241,8 @@ export default function RevisionAportePage() {
       )}
 
       {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">{error}</p>}
+
+      {!desdeMisAportes && item.canReview && <DatosDeCampanaDelAporte key={item.campaignId} campaignId={item.campaignId} />}
 
       <div className="grid gap-6">
         <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">

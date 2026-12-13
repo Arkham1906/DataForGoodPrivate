@@ -57,11 +57,11 @@ const ESTADOS_DEL_REVISOR = [
 
 const CLAVE_VISTA_REVISIONES = "dfg:revisiones:campanas:vista";
 const EVENTO_VISTA_REVISIONES = "dfg:revisiones:campanas:vista-cambio";
-let vistaCuadriculaEnMemoria = true;
+let vistaCuadriculaEnMemoria = false;
 
 function leerVistaCuadricula(): boolean {
   try {
-    return window.localStorage.getItem(CLAVE_VISTA_REVISIONES) !== "lista";
+    return window.localStorage.getItem(CLAVE_VISTA_REVISIONES) === "cuadricula";
   } catch {
     return vistaCuadriculaEnMemoria;
   }
@@ -94,7 +94,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState<FiltrosLocales>(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
-  const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => true);
+  const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => false);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();

@@ -213,6 +213,7 @@ export default function ListaDeSupervision({ pestanas }: {
 
   const renderCampaignList = () => (
     <SelectorDeVistaCampanas
+      vistaInicial="lista"
       toolbar={<span className="text-[12px] text-system-500">Vista</span>}
       orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
       persistKey={VISTA_DE_CAMPANAS_DE_SUPERVISION}

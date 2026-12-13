@@ -59,9 +59,9 @@ async function deSupervision(): Promise<Pendiente[]> {
        JOIN LATERAL (
          SELECT a.accion, a.created_at FROM audit_log a
           WHERE a.objetivo_tipo = 'campana' AND a.objetivo_id = c.id::text
-            AND a.accion IN ('supervision.dejar_campana', 'supervision.cambiar', 'supervision.tomar', 'supervision.asignar')
+            AND a.accion IN ('supervision.dejar_campana', 'supervision.retirar_rol', 'supervision.cambiar', 'supervision.tomar', 'supervision.asignar')
           ORDER BY a.id DESC LIMIT 1
-       ) salida ON salida.accion = 'supervision.dejar_campana'
+       ) salida ON salida.accion IN ('supervision.dejar_campana', 'supervision.retirar_rol')
       WHERE c.supervisado_por_root AND c.supervisor_id IS NULL AND c.status <> 'en_revision'
      UNION ALL
      SELECT 'sin_supervisores', 0, '', NULL, NULL, false, NULL, ''

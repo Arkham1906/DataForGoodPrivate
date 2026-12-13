@@ -24,6 +24,8 @@ import { retirarComoRevisorDeTodasLasCampanas } from "@/lib/usuarios/revisor";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { cancelarPendiente, invitar } from "@/lib/usuarios/invitacion-supervisor";
+import { retirarRolDeSupervisor } from "@/lib/supervision/retiro-de-rol";
+import { RUTA_DEL_HISTORIAL_DE_SUPERVISION } from "@/lib/moderacion/rutas";
 
 export type ResultadoDeAccion = { ok: true } | { ok: false; error: string };
 
@@ -53,7 +55,8 @@ const AVISO_AL_ASIGNAR: Record<Exclude<RolAsignable, "REVISOR_DE_APORTES">, Avis
 const AVISO_AL_QUITAR: Record<RolAsignable, Aviso> = {
   SUPERVISOR: {
     titulo: `Ya no eres ${NOMBRE_DE_ROL.SUPERVISOR.toLowerCase()}`,
-    mensaje: "La administración retiró tu rol de supervisor. Las campañas que tomaste sin dictaminar quedaron libres.",
+    mensaje: "La administración retiró tu rol de supervisor. Ya no supervisas tus campañas; tu historial de supervisión sigue en «Supervisión», en el menú.",
+    enlace: RUTA_DEL_HISTORIAL_DE_SUPERVISION,
   },
   REVISOR_DE_APORTES: {
     titulo: `Ya no eres ${NOMBRE_DE_ROL.REVISOR_DE_APORTES.toLowerCase()}`,
@@ -211,21 +214,17 @@ export async function revocarRol(
     }
 
     // Ya no son mutuamente excluyentes: se retira solo el rol indicado, sin
-    // tocar el otro si también lo tenía. Revocar no detiene las campañas
-    // activas de esa persona: pasan a la tutela del supervisor del área (esa
-    // reasignación aún no existe).
+    // tocar el otro si también lo tenía.
     const codigo = CODIGO_DE_ROL[rol];
     const teniaElRol = (actual.rows[0].role ?? []).includes(codigo);
-    await quitarRol(pool, numericId, codigo);
 
     if (rol === "SUPERVISOR") {
-      // Una campaña tiene un solo supervisor: las que tomó y aún no dictamina
-      // vuelven a quedar libres para que otro supervisor las tome.
-      await pool.query(
-        `UPDATE campanas SET supervisor_id = NULL, updated_at = NOW()
-         WHERE supervisor_id = $1 AND status = 'en_revision'`,
-        [numericId],
-      );
+      // Desde el 2026-12-11 suelta todas sus campañas, como al renunciar: las de en revisión vuelven a Por supervisar
+      // y de las demás se encarga el SuperUsuario (antes solo soltaba las de en revisión y las demás quedaban sin
+      // nadie que las atendiera). Avisa a cada creador y cierra sus invitaciones a supervisar campañas.
+      await retirarRolDeSupervisor(numericId);
+    } else {
+      await quitarRol(pool, numericId, codigo);
     }
 
     if (rol === "REVISOR_DE_APORTES") {

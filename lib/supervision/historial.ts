@@ -69,7 +69,7 @@ const EVENTOS_DEL_SUPERVISOR = `
           'supervision.dejar_campana', 'supervision.finalizar', 'supervision.tomar', 'supervision.pausar', 'supervision.reanudar'))
        OR (al.actor_tipo = 'superusuario' AND (
            (al.accion IN ('supervision.asignar', 'supervision.cambiar') AND al.detalle->>'supervisorId' = $1::int::text)
-           OR (al.accion = 'supervision.cambiar' AND al.detalle->>'anteriorId' = $1::int::text)))
+           OR (al.accion IN ('supervision.cambiar', 'supervision.retirar_rol') AND al.detalle->>'anteriorId' = $1::int::text)))
        OR (al.accion = 'supervision.aceptar_invitacion_campana' AND al.actor_tipo = 'usuario'
            AND (al.actor_id = $1 OR al.detalle->>'anteriorId' = $1::int::text))
        OR ((al.accion = 'campana.finalizar' OR (al.accion = 'supervision.finalizar' AND al.actor_tipo = 'superusuario'))
@@ -86,31 +86,45 @@ const EVENTOS_DEL_SUPERVISOR = `
     FROM campanas
    WHERE supervisor_id = $1 AND status IN ('en_revision', 'aceptada', 'activa', 'pausada', 'finalizada')`;
 
-const TIPOS_DE_SALIDA = "('supervision.dejar_campana', 'supervision.reasignada')";
+const TIPOS_DE_SALIDA = "('supervision.dejar_campana', 'supervision.reasignada', 'supervision.retirar_rol')";
 const TIPOS_DE_CIERRE = "('supervision.finalizar', 'campana.finalizar')";
 
 export async function tieneHistorialDeSupervision(usuarioId: string | number): Promise<boolean> {
   const { rows } = await pool.query<{ existe: boolean }>(
     `SELECT EXISTS (${EVENTOS_DEL_SUPERVISOR}) OR EXISTS (
        SELECT 1 FROM audit_log WHERE actor_tipo = 'usuario' AND actor_id = $1 AND accion = 'supervisor.renunciar'
+     ) OR EXISTS (
+       -- Desde el 2026-12-11 también quien perdió el rol porque el SuperUsuario se lo retiró.
+       SELECT 1 FROM audit_log WHERE accion = 'rol.revocar' AND objetivo_tipo = 'usuario' AND objetivo_id = $1::text
+          AND detalle->>'rol' = 'SUPERVISOR'
      ) AS existe`,
     [usuarioId],
   );
   return rows[0]?.existe ?? false;
 }
 
-export async function contarHistorialDeSupervision(usuarioId: string | number): Promise<number> {
+export async function contarHistorialDeSupervision(usuarioId: string | number, soloAbandonadas = false): Promise<number> {
   const { rows } = await pool.query<{ total: number }>(
-    `SELECT COUNT(DISTINCT campana_id)::int AS total FROM (${EVENTOS_DEL_SUPERVISOR}) AS eventos`,
-    [usuarioId],
+    `SELECT COUNT(DISTINCT eventos.campana_id)::int AS total FROM (${EVENTOS_DEL_SUPERVISOR}) AS eventos
+       LEFT JOIN campanas c ON c.id = eventos.campana_id
+      WHERE NOT $2::boolean OR (eventos.tipo IN ${TIPOS_DE_SALIDA} AND c.supervisor_id IS DISTINCT FROM $1)`,
+    [usuarioId, soloAbandonadas],
   );
   return rows[0]?.total ?? 0;
 }
 
-export async function listarHistorialDeSupervision(usuario: SessionUser, pagina: number, porPagina: number, filtros: FiltrosDelHistorial = filtrosDelHistorial()): Promise<PaginaDelHistorialDeSupervision> {
+export async function listarHistorialDeSupervision(usuario: SessionUser, pagina: number, porPagina: number, filtros: FiltrosDelHistorial = filtrosDelHistorial(), soloAbandonadas = false): Promise<PaginaDelHistorialDeSupervision> {
   const q = busquedaDeLaUrl(filtros.q);
-  const parametros = [usuario.id, porPagina, pagina, filtros.filtro, q ? q.split(" ") : [], filtros.tematica];
+  const parametros = [usuario.id, porPagina, pagina, filtros.filtro, q ? q.split(" ") : [], filtros.tematica, soloAbandonadas];
   const visible = await condicionDeVisibilidad(usuario, "c", parametros.length + 1);
+  // Se ordena antes de paginar; solo se interpolan expresiones de esta lista fija.
+  const fechaDeOrden = soloAbandonadas ? "h.salida_en" : "h.ultimo_evento";
+  const ordenSql = {
+    "": `${fechaDeOrden} DESC NULLS LAST`,
+    antiguas: `${fechaDeOrden} ASC NULLS LAST`,
+    nombre_asc: "lower(h.nombre) ASC NULLS LAST",
+    nombre_desc: "lower(h.nombre) DESC NULLS LAST",
+  }[filtros.orden] ?? `${fechaDeOrden} DESC NULLS LAST`;
   const { rows } = await pool.query<FilaDelHistorial>(
     `WITH eventos AS (${EVENTOS_DEL_SUPERVISOR}),
      historial AS (
@@ -137,6 +151,7 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
        LEFT JOIN campanas registro ON registro.id = h.campana_id
        LEFT JOIN campanas c ON c.id = h.campana_id AND (${visible.sql})
        LEFT JOIN nombres n ON n.campana_id = h.campana_id
+       WHERE NOT $7::boolean OR (h.salida_en IS NOT NULL AND registro.supervisor_id IS DISTINCT FROM $1)
      ), filtradas AS (
        SELECT * FROM clasificadas h
         WHERE ($4::text = '' OR $4::text = ANY(estados))
@@ -146,11 +161,11 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
           )
           AND ($6::text = '' OR h.tema = $6::text)
      ), totales AS (
-       SELECT (SELECT COUNT(*)::int FROM historial) AS total, COUNT(*)::int AS total_filtrado,
+       SELECT (SELECT COUNT(*)::int FROM clasificadas) AS total, COUNT(*)::int AS total_filtrado,
               ARRAY(SELECT DISTINCT tema FROM clasificadas WHERE tema IS NOT NULL ORDER BY tema) AS tematicas
          FROM filtradas
      ), pagina AS (
-       SELECT * FROM filtradas ORDER BY ultimo_evento DESC NULLS LAST, campana_id DESC
+       SELECT * FROM filtradas h ORDER BY ${ordenSql}, h.campana_id DESC
         LIMIT $2::int
         OFFSET (SELECT (GREATEST(1, LEAST($3::bigint, (total_filtrado::bigint + $2::int - 1) / $2::int)) - 1) * $2::int FROM totales)
      )
@@ -160,7 +175,7 @@ export async function listarHistorialDeSupervision(usuario: SessionUser, pagina:
             c.banner_path, c.banner_scale, c.banner_position_x, c.banner_position_y, c.updated_at, ${columnaDeTipos("c")}
        FROM totales t LEFT JOIN pagina h ON TRUE
        LEFT JOIN campanas c ON c.id = h.campana_id AND h.visible
-      ORDER BY h.ultimo_evento DESC NULLS LAST, h.campana_id DESC`,
+      ORDER BY ${ordenSql}, h.campana_id DESC`,
     [...parametros, ...visible.params],
   );
   const total = rows[0]?.total ?? 0;

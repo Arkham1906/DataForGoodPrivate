@@ -15,11 +15,12 @@ const CLAVE_VISTA_MIS_APORTES = "dfg:mis-aportes:vista";
 const EVENTO_VISTA_MIS_APORTES = "dfg:mis-aportes:vista-cambio";
 const vistasEnMemoria = new Map<string, boolean>();
 
-function leerVistaDeMisAportes(clave: string): boolean {
+function leerVistaDeMisAportes(clave: string, inicial: boolean): boolean {
   try {
-    return window.localStorage.getItem(clave) === "cuadricula";
+    const guardada = window.localStorage.getItem(clave);
+    return guardada === null ? inicial : guardada === "cuadricula";
   } catch {
-    return vistasEnMemoria.get(clave) ?? false;
+    return vistasEnMemoria.get(clave) ?? inicial;
   }
 }
 
@@ -46,14 +47,15 @@ function guardarVistaDeMisAportes(clave: string, vistaCuadricula: boolean): void
   window.dispatchEvent(new Event(EVENTO_VISTA_MIS_APORTES));
 }
 
-export function useVistaDeAportes(clave = CLAVE_VISTA_MIS_APORTES) {
+export function useVistaDeAportes(clave = CLAVE_VISTA_MIS_APORTES, vistaInicial: "lista" | "cuadricula" = "cuadricula") {
+  const inicial = vistaInicial === "cuadricula";
   const suscribir = useCallback((alCambiar: () => void) => suscribirVistaDeMisAportes(clave, alCambiar), [clave]);
-  const leer = useCallback(() => leerVistaDeMisAportes(clave), [clave]);
-  return useSyncExternalStore(suscribir, leer, () => false);
+  const leer = useCallback(() => leerVistaDeMisAportes(clave, inicial), [clave, inicial]);
+  return useSyncExternalStore(suscribir, leer, () => inicial);
 }
 
-export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES }: { persistKey?: string }) {
-  const vistaCuadricula = useVistaDeAportes(persistKey);
+export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES, vistaInicial = "cuadricula" }: { persistKey?: string; vistaInicial?: "lista" | "cuadricula" }) {
+  const vistaCuadricula = useVistaDeAportes(persistKey, vistaInicial);
   return (
     <div role="group" aria-label="Cambiar vista de aportes" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
       <span aria-hidden="true" className={`pointer-events-none absolute left-[3px] top-[3px] z-0 h-8 w-8 rounded-md bg-brand-600 shadow-inner transition-transform duration-200 ease-out motion-reduce:transition-none ${vistaCuadricula ? "translate-x-full" : "translate-x-0"}`} />
@@ -70,15 +72,16 @@ export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES }:
 
 export type AporteEnListado = Pick<Contribution, "id" | "campaignId" | "campaignName" | "campaignTematica" | "fileType" | "fileMimeType" | "sinArchivo" | "archivoBorrado" | "status" | "calificacion" | "expOtorgada" | "submittedAt"> & Partial<Pick<Contribution, "participantName" | "description">>;
 
-export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevisor, persistKey = CLAVE_VISTA_MIS_APORTES, formato, marcarPorRevisar = false }: {
+export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevisor, persistKey = CLAVE_VISTA_MIS_APORTES, formato, marcarPorRevisar = false, vistaInicial = "cuadricula" }: {
   items: AporteEnListado[];
   vistaDelCreador?: boolean;
   vistaDelRevisor?: BandejaDeRevision;
   persistKey?: string;
+  vistaInicial?: "lista" | "cuadricula";
   formato?: "lista" | "cuadricula";
   marcarPorRevisar?: boolean;
 }) {
-  const vistaGuardada = useVistaDeAportes(persistKey);
+  const vistaGuardada = useVistaDeAportes(persistKey, vistaInicial);
   const vistaCuadricula = formato ? formato === "cuadricula" : vistaGuardada;
   return (<div className={vistaCuadricula ? "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4" : "flex flex-col gap-2 sm:gap-3"}>{items.map((item) => {
         const requiereRevision = marcarPorRevisar && item.status === "pendiente";

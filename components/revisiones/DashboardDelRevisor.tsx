@@ -58,21 +58,26 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
   };
   const coloresDeTipo = ["brand", "brand-light", "warning", "error", "system"] as const;
   const cantidadesPorTipo = new Map(datos.porTipo.map((dato) => [dato.tipo, dato.cantidad]));
+  const [tiempoDeRespuesta, unidadDeTiempo] = datos.medianaDeRespuesta === null
+    ? ["—"]
+    : duracion(datos.medianaDeRespuesta).split(" ");
 
   return (
-    <section aria-labelledby="resumen-del-revisor" className="mb-8 min-w-0">
+    <section id="tablero-del-revisor" aria-labelledby="resumen-del-revisor" className="mb-8 min-w-0">
       <h2 id="resumen-del-revisor" className="sr-only">
         Tu resumen como revisor
       </h2>
 
-      <div className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-3 2xl:grid-cols-6">
+      <div data-reporte-bloque="metricas" className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-3 2xl:grid-cols-6">
         <MetricCard
           label="Campañas donde eres revisor"
           value={nf.format(datos.campanas)}
+          unidad={datos.campanas === 1 ? "campaña" : "campañas"}
         />
         <MetricCard
-          label="Por revisar"
+          label="Aportes por revisar"
           value={nf.format(datos.porRevisar)}
+          unidad={datos.porRevisar === 1 ? "aporte" : "aportes"}
           detalle={
             datos.pendienteMasAntiguo
               ? `El más antiguo espera desde hace ${esperaDesde(datos.pendienteMasAntiguo, ahora)}`
@@ -82,6 +87,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         <MetricCard
           label="Aportes revisados"
           value={nf.format(datos.revisados)}
+          unidad={datos.revisados === 1 ? "aporte" : "aportes"}
           detalle={
             periodo.clave === "historico"
               ? "Todos los que has aceptado"
@@ -89,7 +95,12 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
           }
           links={[{ label: "Ver aportes revisados", href: rutaDeBandejaDeRevision("revisados") }]}
         />
-        <MetricCard label="Revisados hoy" value={nf.format(datos.hoy)} detalle={`${nf.format(datos.semana)} en los últimos 7 días`} />
+        <MetricCard
+          label="Aportes revisados hoy"
+          value={nf.format(datos.hoy)}
+          unidad={datos.hoy === 1 ? "aporte" : "aportes"}
+          detalle={`${nf.format(datos.semana)} en los últimos 7 días`}
+        />
         <MetricCard
           label="Aceptas"
           value={tasa === null ? "—" : `${tasa}%`}
@@ -101,7 +112,8 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         />
         <MetricCard
           label="Tiempo de respuesta"
-          value={datos.medianaDeRespuesta === null ? "—" : duracion(datos.medianaDeRespuesta)}
+          value={tiempoDeRespuesta}
+          unidad={unidadDeTiempo}
           detalle="Mediana del envío a tu decisión, últimos 30 días"
         />
       </div>
@@ -116,7 +128,22 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         </Suspense>
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div data-reporte-bloque="graficas" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <Panel titulo="Distribución de aportes" className="h-full">
+          <GraficaCircular
+            datos={[
+              { etiqueta: "Aceptados", valor: datos.distribucion.aceptados, color: "brand" },
+              { etiqueta: "Rechazados", valor: datos.distribucion.rechazados, color: "error" },
+              { etiqueta: "Pendientes de revisión", valor: datos.distribucion.pendientes, color: "warning" },
+            ]}
+            vacio="Aún no hay aportes asociados a tu revisión."
+            descripcion={`Distribución de ${nf.format(distribucionTotal)} aportes asociados a tu revisión`}
+          />
+          <p className="mt-3 text-[11px] leading-4 text-system-500">
+            Las decisiones corresponden al periodo elegido; los pendientes son la cola actual.
+          </p>
+        </Panel>
+
         <Panel titulo={`Tus decisiones ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]} · ${textoDelPeriodo(periodo)}`} className="min-w-0 overflow-hidden">
           <GraficaDeTiempo
             serie={datos.actividad}
@@ -126,6 +153,70 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
             ]}
             descripcion={`Tus decisiones ${NOMBRE_DE_UNIDAD[datos.actividad.unidad]}, ${textoDelPeriodo(periodo)}`}
             vacio="Aún no decides aportes en este periodo."
+          />
+        </Panel>
+      </div>
+
+      <div data-reporte-bloque="graficas" className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel titulo={`Evolución del tiempo de respuesta · ${textoDelPeriodo(periodo)}`} className="h-full min-w-0 overflow-hidden">
+          <GraficaDeLinea
+            datos={datos.respuestaPorPeriodo}
+            vacio="Aún no hay decisiones registradas en este periodo."
+            descripcion={`Mediana del tiempo de respuesta por periodo, ${textoDelPeriodo(periodo)}`}
+          />
+        </Panel>
+
+        <Panel titulo="Antigüedad de aportes pendientes" className="h-full">
+          <BarrasHorizontales
+            datos={datos.antiguedadPendientes.map((dato) => ({
+              clave: dato.clave,
+              etiqueta: etiquetasDeAntiguedad[dato.clave],
+              valor: dato.cantidad,
+              color: coloresDeAntiguedad[dato.clave],
+            }))}
+            vacio="No tienes aportes pendientes."
+            descripcion="Aportes pendientes según su antigüedad"
+          />
+        </Panel>
+      </div>
+
+      <div data-reporte-bloque="graficas" className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel titulo={`Aportes revisados por campaña · ${textoDelPeriodo(periodo)}`} className="h-full">
+          <BarrasHorizontales
+            datos={datos.porCampana.map((campana) => ({
+              clave: String(campana.id),
+              etiqueta: campana.nombre,
+              valor: campana.revisados,
+            }))}
+            vacio="No revisaste aportes en campañas durante este periodo."
+            descripcion={`Aportes revisados por campaña, ${textoDelPeriodo(periodo)}`}
+          />
+        </Panel>
+
+        <Panel titulo={`Aportes revisados por tipo de dato · ${textoDelPeriodo(periodo)}`} className="h-full">
+          <GraficaCircular
+            datos={tipos.map((tipo, i) => ({
+              etiqueta: nombresDeTipo[tipo],
+              valor: cantidadesPorTipo.get(tipo) ?? 0,
+              color: coloresDeTipo[i],
+            }))}
+            vacio="No hay aportes revisados por tipo de dato en este periodo."
+            descripcion={`Distribución de aportes revisados por tipo de dato, ${textoDelPeriodo(periodo)}`}
+          />
+          <p className="mt-3 text-[11px] leading-4 text-system-500">
+            Cada aporte tiene un único tipo registrado; se cuenta una sola vez.
+          </p>
+        </Panel>
+      </div>
+
+      <div data-reporte-bloque="graficas" className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Panel titulo={`Actividad de revisión · ${textoDelPeriodo(periodo)}`} className="h-full">
+          <MapaDeCalor
+            desde={datos.actividadDiaria.desde}
+            hasta={datos.actividadDiaria.hasta}
+            dias={datos.actividadDiaria.dias}
+            vacio="No hay revisiones registradas en este periodo."
+            descripcion={`Actividad diaria de revisión, ${textoDelPeriodo(periodo)}`}
           />
         </Panel>
 
@@ -165,85 +256,6 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
               </ul>
             </>
           )}
-        </Panel>
-      </div>
-
-      <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <Panel titulo="Distribución de aportes" className="h-full">
-          <GraficaCircular
-            datos={[
-              { etiqueta: "Aceptados", valor: datos.distribucion.aceptados, color: "brand" },
-              { etiqueta: "Rechazados", valor: datos.distribucion.rechazados, color: "error" },
-              { etiqueta: "Pendientes de revisión", valor: datos.distribucion.pendientes, color: "warning" },
-            ]}
-            vacio="Aún no hay aportes asociados a tu revisión."
-            descripcion={`Distribución de ${nf.format(distribucionTotal)} aportes asociados a tu revisión`}
-          />
-          <p className="mt-3 text-[11px] leading-4 text-system-500">
-            Las decisiones corresponden al periodo elegido; los pendientes son la cola actual.
-          </p>
-        </Panel>
-
-        <Panel titulo={`Evolución del tiempo de respuesta · ${textoDelPeriodo(periodo)}`} className="h-full min-w-0 overflow-hidden">
-          <GraficaDeLinea
-            datos={datos.respuestaPorPeriodo}
-            vacio="Aún no hay decisiones registradas en este periodo."
-            descripcion={`Mediana del tiempo de respuesta por periodo, ${textoDelPeriodo(periodo)}`}
-          />
-        </Panel>
-      </div>
-
-      <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel titulo={`Aportes revisados por campaña · ${textoDelPeriodo(periodo)}`} className="h-full">
-          <BarrasHorizontales
-            datos={datos.porCampana.map((campana) => ({
-              clave: String(campana.id),
-              etiqueta: campana.nombre,
-              valor: campana.revisados,
-            }))}
-            vacio="No revisaste aportes en campañas durante este periodo."
-            descripcion={`Aportes revisados por campaña, ${textoDelPeriodo(periodo)}`}
-          />
-        </Panel>
-
-        <Panel titulo="Antigüedad de aportes pendientes" className="h-full">
-          <BarrasHorizontales
-            datos={datos.antiguedadPendientes.map((dato) => ({
-              clave: dato.clave,
-              etiqueta: etiquetasDeAntiguedad[dato.clave],
-              valor: dato.cantidad,
-              color: coloresDeAntiguedad[dato.clave],
-            }))}
-            vacio="No tienes aportes pendientes."
-            descripcion="Aportes pendientes según su antigüedad"
-          />
-        </Panel>
-      </div>
-
-      <div className="mt-4 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Panel titulo={`Actividad de revisión · ${textoDelPeriodo(periodo)}`} className="h-full">
-          <MapaDeCalor
-            desde={datos.actividadDiaria.desde}
-            hasta={datos.actividadDiaria.hasta}
-            dias={datos.actividadDiaria.dias}
-            vacio="No hay revisiones registradas en este periodo."
-            descripcion={`Actividad diaria de revisión, ${textoDelPeriodo(periodo)}`}
-          />
-        </Panel>
-
-        <Panel titulo={`Aportes revisados por tipo de dato · ${textoDelPeriodo(periodo)}`} className="h-full">
-          <GraficaCircular
-            datos={tipos.map((tipo, i) => ({
-              etiqueta: nombresDeTipo[tipo],
-              valor: cantidadesPorTipo.get(tipo) ?? 0,
-              color: coloresDeTipo[i],
-            }))}
-            vacio="No hay aportes revisados por tipo de dato en este periodo."
-            descripcion={`Distribución de aportes revisados por tipo de dato, ${textoDelPeriodo(periodo)}`}
-          />
-          <p className="mt-3 text-[11px] leading-4 text-system-500">
-            Cada aporte tiene un único tipo registrado; se cuenta una sola vez.
-          </p>
         </Panel>
       </div>
 

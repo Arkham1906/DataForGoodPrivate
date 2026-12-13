@@ -67,9 +67,6 @@ export const MOTIVOS_DE_REPORTE_DE_APORTE = [
   "Acoso o amenazas",
 ];
 
-/** Largo máximo de la descripción de un reporte. */
-export const MAXIMO_DESCRIPCION_DE_REPORTE = 500;
-
 export type TipoDeReporte = "campana" | "aporte";
 export type EstadoDeReporte = "pendiente" | "descartado" | "sancionado";
 

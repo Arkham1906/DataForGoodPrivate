@@ -47,11 +47,11 @@ export default function Subtabs({
   volverAlMenuEnMovil?: boolean;
   menuInicialMovil?: boolean;
   estiloSupervision?: "principal" | "estados";
-  apariencia?: "carpeta";
+  apariencia?: "carpeta" | "rectangular";
   seguidoDeEstados?: boolean;
 }) {
   const pathname = usePathname();
-  const comoCarpetas = apariencia === "carpeta";
+  const comoCarpetas = apariencia === "carpeta" || apariencia === "rectangular";
   const barra = usePestanaVisible<HTMLElement>(comoCarpetas ? hrefActivo ?? pathname : null);
   const margen = seguidoDeEstados ? "mb-3" : "mb-6";
 
@@ -133,7 +133,7 @@ export default function Subtabs({
                     }`
               }`}
             >
-              {etiqueta}
+              <span className={comoCarpetas ? estilosDeCarpeta.etiqueta : undefined}>{etiqueta}</span>
               {cantidad !== undefined && (
                 <span className={comoCarpetas ? estilosDeCarpeta.cantidad : `ml-1.5 font-mono text-[12px] ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>
                   ({cantidad})

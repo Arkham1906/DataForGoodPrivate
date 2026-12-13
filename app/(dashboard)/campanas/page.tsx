@@ -415,7 +415,7 @@ export default function CampanasPage() {
               onClick={() => setPestanaActiva(clave)}
               className={estilosDePestanas.pestana}
             >
-              {titulo}
+              <span className={estilosDePestanas.etiqueta}>{titulo}</span>
               <span className={estilosDePestanas.cantidad}>({cantidad})</span>
             </button>
           ))}

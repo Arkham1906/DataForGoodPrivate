@@ -4,6 +4,8 @@
 // campaña en revisión y libre. La lista son los supervisores activos que la tienen en su alcance temático
 // (opcionesDeAsignacion de lib/supervision/asignacion.ts, armada en el servidor), de quien tiene menos a su cargo al
 // que más. Cada botón abre una ventana con el selector y confirma la invitación o asignación directa.
+// Desde el 2026-12-11 la lista es ElegirSupervisor (antes un <select>), marca quién ya tiene invitación pendiente y
+// el recuadro explica la diferencia entre invitar y asignar.
 // Sin ninguno elegible, explica por qué y lleva a Usuarios › Especialidades, donde se arman los grupos de temáticas.
 
 import Link from "next/link";
@@ -14,26 +16,23 @@ import Button from "@/components/sistema/Button";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { asignarSupervisorComoSuperUsuario, invitarSupervisorComoSuperUsuario } from "@/lib/supervision/acciones-root";
 import type { SupervisorElegible } from "@/lib/supervision/asignacion";
+import ElegirSupervisor from "./elegir-supervisor";
 
-const CLASE_SELECT =
-  "min-h-[38px] w-full rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
-
-function textoDeCarga(n: number) {
-  if (n === 0) return "sin campañas en revisión a su cargo";
-  return n === 1 ? "1 campaña en revisión a su cargo" : `${n} campañas en revisión a su cargo`;
-}
 
 export default function AsignarSupervisor({
   campaignId,
   nombre,
   tematica,
   supervisores,
+  invitados = [],
 }: {
   campaignId: string;
   /** Nombre de la campaña, para la pregunta de confirmación. */
   nombre: string;
   tematica: string;
   supervisores: SupervisorElegible[];
+  /** Quiénes tienen una invitación pendiente para esta campaña. */
+  invitados?: number[];
 }) {
   const router = useRouter();
   const id = useId();
@@ -103,11 +102,16 @@ export default function AsignarSupervisor({
         <div className="min-w-0 flex-[1_1_20rem]">
           <h2 id={`${id}-titulo`} className="text-[13.5px] font-bold text-system-900">Supervisor de la campaña</h2>
           <p className="mt-1 text-[12.5px] text-system-600 [overflow-wrap:anywhere]">
-            Elige si quieres invitar a un supervisor compatible o asignarla directamente.
+            Nadie la supervisa todavía. {supervisores.length === 1 ? "Hay 1 supervisor" : `Hay ${supervisores.length} supervisores`} con
+            «{temaTexto}» en su especialidad.
           </p>
+          <ul className="mt-1.5 list-disc pl-5 text-[12.5px] text-system-600">
+            <li><span className="font-semibold text-system-800">Invitar:</span> le llega una notificación y decide; mientras tanto la campaña sigue libre.</li>
+            <li><span className="font-semibold text-system-800">Asignar directamente:</span> queda a su cargo de inmediato, sin que tenga que aceptar.</li>
+          </ul>
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => abrir("invitar")} disabled={ocupado}>Invitar a participar en la campaña</Button>
+          <Button size="sm" onClick={() => abrir("invitar")} disabled={ocupado}>Invitar a supervisarla</Button>
           <Button size="sm" variant="secondary" onClick={() => abrir("asignar")} disabled={ocupado}>Asignar directamente</Button>
         </div>
       </div>
@@ -129,31 +133,23 @@ export default function AsignarSupervisor({
       >
         <p className="mb-4 text-[13.5px] text-system-600">
           {modo === "invitar"
-            ? "La campaña seguirá disponible mientras el supervisor invitado responde."
+            ? "Le llega una notificación para aceptar o rechazar. La campaña seguirá libre mientras responde, y puedes cancelar la invitación desde esta ficha."
             : "La campaña quedará a su cargo de inmediato y recibirá un aviso para emitir su dictamen."}
         </p>
 
-        <label htmlFor={`${id}-supervisor`} className="mb-2 block text-[15px] font-semibold text-system-900">
-          Supervisor compatible <span className="text-error-700">*</span>
-        </label>
-        <select
-          id={`${id}-supervisor`}
-          value={elegido}
-          onChange={(e) => {
-            setElegido(e.target.value);
+        <ElegirSupervisor
+          id={id}
+          etiqueta="Supervisor compatible"
+          supervisores={supervisores}
+          elegido={elegido}
+          onElegir={(valor) => {
+            setElegido(valor);
             setError(null);
           }}
-          disabled={ocupado}
-          className={CLASE_SELECT}
-        >
-          <option value="">Elige un supervisor ({supervisores.length})</option>
-          {supervisores.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.nombre}
-              {s.especialidad ? ` · ${s.especialidad}` : ""} · {textoDeCarga(s.enRevision)}
-            </option>
-          ))}
-        </select>
+          invitados={invitados}
+          alInvitar={modo === "invitar"}
+          deshabilitado={ocupado}
+        />
         <p className="mt-2 text-[12px] text-system-500">
           Solo se muestran supervisores activos con «{temaTexto}» en su especialidad.
         </p>

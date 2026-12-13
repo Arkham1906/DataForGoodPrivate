@@ -15,7 +15,6 @@ import BotonDeIcono, { IconoReportar } from "@/components/ui/BotonDeIcono";
 import { Field, Textarea } from "@/components/ui/Input";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { BASE_PATH } from "@/lib/base-path";
-import { MAXIMO_DESCRIPCION_DE_REPORTE } from "@/lib/reportes/motivos";
 
 export default function ReportarAPlataforma({
   url,
@@ -136,7 +135,6 @@ export default function ReportarAPlataforma({
       <Field label="Describe lo que viste (opcional si elegiste un motivo)">
         <Textarea
           rows={3}
-          maxLength={MAXIMO_DESCRIPCION_DE_REPORTE}
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           placeholder={placeholder}

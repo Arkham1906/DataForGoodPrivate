@@ -52,6 +52,9 @@ export default async function SupervisionPage({
         {datos && <BotonDescargarTablero datos={datos} periodo={periodo} zona="supervision" alcance={alcance} />}
       </div>
       {alcance?.fuente === "ninguna" && <AvisoDeAlcance alcance={alcance} className="mb-5" />}
+      <div className="mb-4 flex justify-start">
+        <BotonDejarSupervision />
+      </div>
       {datos ? (
         <DashboardDelSupervisor datos={datos} periodo={periodo} />
       ) : (
@@ -63,9 +66,6 @@ export default async function SupervisionPage({
           .
         </p>
       )}
-      <div className="mt-8 flex justify-end border-t border-system-200 pt-4">
-        <BotonDejarSupervision />
-      </div>
     </div>
   );
 }

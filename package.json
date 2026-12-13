@@ -16,6 +16,7 @@
     "archiver": "^8.0.0",
     "bcryptjs": "^3.0.3",
     "google-auth-library": "^11.0.2",
+    "html-to-image": "^1.11.13",
     "jszip": "^3.10.1",
     "minio": "^8.0.7",
     "next": "16.4.6",

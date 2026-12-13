@@ -44,7 +44,7 @@ export default function BandejaDeAportes({ bandeja, aportes }: { bandeja: Bandej
         </p>
         <div className="flex items-center gap-2">
           <OrdenDeAportes conCalificacion={conCalificacion} valor={filtros.orden} onCambiar={(orden) => cambiarFiltros({ orden })} />
-          <SelectorDeVistaAportes persistKey={CLAVE_VISTA} />
+          <SelectorDeVistaAportes persistKey={CLAVE_VISTA} vistaInicial="lista" />
         </div>
       </div>
       <FiltrosDeAportes filtros={filtros} tipos={tipos} campanas={campanas} tematicas={tematicas} alCambiar={cambiarFiltros} />
@@ -64,6 +64,7 @@ export default function BandejaDeAportes({ bandeja, aportes }: { bandeja: Bandej
             vistaDelRevisor={bandeja}
             marcarPorRevisar
             persistKey={CLAVE_VISTA}
+            vistaInicial="lista"
           />
           <PaginacionDeCampanas pagina={paginaActual} total={filtrados.length} alCambiar={setPagina} nombre={titulo.toLowerCase()} />
         </>

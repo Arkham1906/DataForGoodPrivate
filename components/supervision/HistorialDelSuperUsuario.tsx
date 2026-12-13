@@ -76,7 +76,8 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
               const etiqueta = ETIQUETAS_DE_MOVIMIENTO[registro.tipo];
               const salida = registro.tipo === "supervision.dejar_campana";
               const invitacion = registro.tipo === "supervision.invitar_campana";
-              const nuevoSupervisor = salida || etiqueta.grupo === "reasignaciones" || etiqueta.grupo === "asignaciones";
+              // Rol retirado (2026-12-11): como una salida, muestra a quién se le retiró y quién quedó a cargo.
+              const nuevoSupervisor = salida || registro.tipo === "supervision.retirar_rol" || etiqueta.grupo === "reasignaciones" || etiqueta.grupo === "asignaciones";
               return (
                 <li key={registro.clave} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">

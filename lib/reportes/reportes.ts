@@ -17,7 +17,6 @@ import { sqlReporteVisibleParaSupervisor } from "@/lib/reportes/alcance";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { avisarReporteASupervisores } from "@/lib/notificaciones/avisos-a-supervisores";
 import {
-  MAXIMO_DESCRIPCION_DE_REPORTE,
   MOTIVOS_DE_REPORTE_DE_CAMPANA,
   escribirClaveDeReportes,
   type ClaveDeReportes,
@@ -34,9 +33,6 @@ export type ResultadoDeReporte =
 function errorDeMotivo(motivo: string, descripcion: string, lista: string[]): string | null {
   if (motivo && !lista.includes(motivo)) return "Motivo no válido";
   if (!motivo && !descripcion) return "Elige un motivo o describe por qué haces el reporte";
-  if (descripcion.length > MAXIMO_DESCRIPCION_DE_REPORTE) {
-    return `La descripción no puede pasar de ${MAXIMO_DESCRIPCION_DE_REPORTE} caracteres`;
-  }
   return null;
 }
 

@@ -25,6 +25,7 @@ const nombreDeMovimiento: Record<string, string> = {
   "supervision.aceptar_invitacion_campana": "Aceptaste supervisar la campaña",
   "supervision.reasignada": "Se reasignó la campaña",
   "supervision.dejar_campana": "Dejaste de supervisar la campaña",
+  "supervision.retirar_rol": "El SuperUsuario retiró tu rol de supervisor",
   "supervision.pausar": "Pausaste la campaña",
   "supervision.reanudar": "Reanudaste la campaña",
   "supervision.finalizar": "Finalizaste la campaña",

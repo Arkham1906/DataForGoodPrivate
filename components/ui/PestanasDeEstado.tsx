@@ -65,6 +65,9 @@ export default function PestanasDeEstado({
   const botones = useRef<Record<string, HTMLButtonElement | null>>({});
   const comoCarpetas = apariencia === "carpeta";
   const barra = usePestanaVisible<HTMLDivElement>(comoCarpetas ? elegida : null);
+  const claseDeBarra = comoCarpetas
+    ? `mb-5 ${estilos.barra}`
+    : CLASE_DE_BARRA_DE_PESTANAS;
 
   function alTeclear(event: KeyboardEvent<HTMLDivElement>) {
     const indice = pestanas.findIndex((p) => p.clave === elegida);
@@ -89,7 +92,6 @@ export default function PestanasDeEstado({
         aria-label={etiqueta}
         onKeyDown={alTeclear}
         className={comoCarpetas ? estilos.grupo : "flex shrink-0 gap-x-5"}
-        style={comoCarpetas && enlaceFinal ? { flexGrow: pestanas.length } : undefined}
       >
         {pestanas.map((p) => {
           const activa = p.clave === elegida;
@@ -110,7 +112,7 @@ export default function PestanasDeEstado({
               className={comoCarpetas ? estilos.pestana : claseDePestana(activa)}
             >
               {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
-              {p.titulo}
+              <span className={comoCarpetas ? estilos.etiqueta : undefined}>{p.titulo}</span>
               {p.avisoPendiente
                 ? <MarcaDePendientes cantidad={p.cantidad} />
                 : p.cantidad !== undefined && (
@@ -123,14 +125,14 @@ export default function PestanasDeEstado({
       </div>
       {enlaceFinal && (
         <Link href={enlaceFinal.href} className={comoCarpetas ? estilos.pestana : claseDePestana(false)}>
-          {enlaceFinal.titulo}
+          <span className={comoCarpetas ? estilos.etiqueta : undefined}>{enlaceFinal.titulo}</span>
         </Link>
       )}
     </>
   );
 
   return (
-    <div ref={comoCarpetas ? barra : undefined} className={comoCarpetas ? `mb-5 ${estilos.barra}` : CLASE_DE_BARRA_DE_PESTANAS}>
+    <div ref={comoCarpetas ? barra : undefined} className={claseDeBarra}>
       {comoCarpetas ? <div className={estilos.lista}>{contenido}</div> : contenido}
     </div>
   );

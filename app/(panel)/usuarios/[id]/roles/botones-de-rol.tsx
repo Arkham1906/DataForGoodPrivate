@@ -7,6 +7,7 @@
 // (components/sistema/useConfirmacion); antes, solo revocar y quitar, con un "Confirmar" sin explicación.
 // BotonInvitarASupervisar y BotonCancelarInvitacion (2026-12-09, a pedido del usuario: "invitar a supervisar en vez
 // de obligarlo"): llaman a invitarASupervisar y cancelarInvitacionASupervisar.
+// Desde el 2026-12-11 invitar y asignar Supervisor muestran en su ventana qué supervisaría (`alcance`, de la página).
 
 import Button from "@/components/sistema/Button";
 import Tag from "@/components/sistema/Tag";
@@ -27,7 +28,7 @@ const AL_ASIGNAR: Partial<Record<RolAsignable, string>> = {
 
 const AL_REVOCAR: Partial<Record<RolAsignable, string>> = {
   SUPERVISOR:
-    "Deja de supervisar: las campañas que tomó sin dictaminar quedan libres, y sus campañas activas siguen corriendo y pasan a la tutela del supervisor del área.",
+    "Deja de supervisar: las campañas que tiene en revisión vuelven a «Por supervisar» y de las demás te encargas tú hasta reasignarlas; sus creadores reciben un aviso. Si tenía invitaciones para supervisar campañas sin responder, se cierran.",
   REVISOR_DE_APORTES: "Sale de todas las campañas donde revisa aportes. Los aportes que ya decidió no cambian.",
 };
 
@@ -36,11 +37,14 @@ export function BotonAsignar({
   usuario,
   rol,
   asignado,
+  alcance = null,
 }: {
   usuarioId: string;
   usuario: string;
   rol: RolAsignable;
   asignado: boolean;
+  /** Supervisor: qué temáticas supervisaría (o por qué no vería ninguna). */
+  alcance?: string | null;
 }) {
   const { pedirConfirmacion, ventana, ocupado } = useConfirmacion();
 
@@ -56,11 +60,14 @@ export function BotonAsignar({
           pedirConfirmacion({
             pregunta: `¿Seguro que quieres hacer ${NOMBRE_DE_ROL[rol].toLowerCase()} a ${usuario}?`,
             detalle: (
-              <p>
-                {AL_ASIGNAR[rol] ?? "Le llega un aviso."}
-                {rol === "SUPERVISOR" && " Recibe el rol sin que tenga que aceptarlo; si tenía una invitación pendiente, se retira."}{" "}
-                Puedes revocarlo después desde esta pantalla.
-              </p>
+              <>
+                <p>
+                  {AL_ASIGNAR[rol] ?? "Le llega un aviso."}
+                  {rol === "SUPERVISOR" && " Recibe el rol sin que tenga que aceptarlo; si tenía una invitación pendiente, se retira."}{" "}
+                  Puedes revocarlo después desde esta pantalla.
+                </p>
+                {rol === "SUPERVISOR" && alcance && <p>{alcance}</p>}
+              </>
             ),
             textoConfirmar: "Sí, asignar",
             textoOcupado: "Asignando…",
@@ -77,7 +84,7 @@ export function BotonAsignar({
 }
 
 /** Invitar a ser supervisor: el rol llega solo si la persona acepta desde su notificación. */
-export function BotonInvitarASupervisar({ usuarioId, usuario }: { usuarioId: string; usuario: string }) {
+export function BotonInvitarASupervisar({ usuarioId, usuario, alcance = null }: { usuarioId: string; usuario: string; alcance?: string | null }) {
   const { pedirConfirmacion, ventana, ocupado } = useConfirmacion();
 
   return (
@@ -90,11 +97,14 @@ export function BotonInvitarASupervisar({ usuarioId, usuario }: { usuarioId: str
           pedirConfirmacion({
             pregunta: `¿Invitar a ${usuario} a ser supervisor?`,
             detalle: (
-              <p>
-                Le llega una notificación para aceptar o rechazar. Si acepta, podrá tomar campañas en revisión,
-                aceptarlas o rechazarlas, moderar reportes y sancionar. Puedes cancelar la invitación mientras no
-                responda.
-              </p>
+              <>
+                <p>
+                  Le llega una notificación para aceptar o rechazar. Si acepta, podrá tomar campañas en revisión,
+                  aceptarlas o rechazarlas, moderar reportes y sancionar. Puedes cancelar la invitación mientras no
+                  responda.
+                </p>
+                {alcance && <p>{alcance}</p>}
+              </>
             ),
             textoConfirmar: "Sí, invitar",
             textoOcupado: "Invitando…",

@@ -35,6 +35,10 @@ export type AccionAuditada =
   // El SuperUsuario pasó la campaña a otro supervisor, con motivo (lib/supervision/asignacion.ts, 2026-12-09).
   | "supervision.cambiar"
   | "supervision.dejar_campana"
+  // El SuperUsuario le retiró el rol de supervisor y la campaña quedó libre o a su cargo (lib/supervision/retiro-de-rol.ts, 2026-12-11).
+  | "supervision.retirar_rol"
+  // El SuperUsuario retiró una invitación a supervisar una campaña que no se había respondido (2026-12-11).
+  | "supervision.cancelar_invitacion_campana"
   | "supervision.invitar_campana"
   | "supervision.aceptar_invitacion_campana"
   | "supervision.rechazar_invitacion_campana"

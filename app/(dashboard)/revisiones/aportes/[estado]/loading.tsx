@@ -1,5 +1,13 @@
-import PantallaEsqueleto from "@/components/ui/Esqueletos";
+import { EsqueletoDeFilas, EsqueletoDeFiltros } from "@/components/ui/Esqueletos";
 
 export default function Loading() {
-  return <PantallaEsqueleto tipo="tabla" etiqueta="Cargando aportes…" />;
+  return (
+    <div role="status" aria-live="polite">
+      <span className="sr-only">Cargando aportes…</span>
+      <div aria-hidden="true">
+        <EsqueletoDeFiltros />
+        <EsqueletoDeFilas />
+      </div>
+    </div>
+  );
 }

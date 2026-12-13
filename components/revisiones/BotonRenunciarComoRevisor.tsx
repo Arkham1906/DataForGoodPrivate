@@ -34,11 +34,8 @@ export default function BotonRenunciarComoRevisor({ campaignId }: { campaignId: 
   }
 
   return (
-    <div className="mt-8 border-t border-system-200 pt-5">
-      <p className="mb-2 text-[12px] text-system-500">
-        Tus decisiones anteriores se conservan. Ya no recibirás aportes nuevos de esta campaña.
-      </p>
-      <Button type="button" variant="danger" size="sm" onClick={() => setAbierto(true)}>
+    <div>
+      <Button type="button" variant="danger" size="sm" disabled={ocupado} onClick={() => setAbierto(true)}>
         Dejar de ser revisor de esta campaña
       </Button>
       <VentanaDeConfirmacion

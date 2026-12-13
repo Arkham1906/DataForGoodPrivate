@@ -22,6 +22,7 @@ import { textoDelProposito } from "@/lib/campanas/proposito";
 import AccionesDeSupervision, { DatosAbiertosComoSuperUsuario, EstadoComoSuperUsuario } from "./acciones";
 import AsignarSupervisor from "./asignar";
 import CambiarSupervisor from "./cambiar-supervisor";
+import InvitacionesDeSupervision from "./invitaciones";
 import { opcionesDeAsignacion, opcionesDeCambio } from "@/lib/supervision/asignacion";
 import { listarInvitacionesDeCampana } from "@/lib/supervision/invitaciones-de-campana";
 import type { Metadata } from "next";
@@ -82,6 +83,7 @@ export default async function SupervisarCampanaPage({
     campaign.supervision !== "libre" ? opcionesDeCambio(campaign.id) : null,
     listarInvitacionesDeCampana(campaign.id),
   ]);
+  const invitadosPendientes = invitaciones.filter((i) => i.estado === "invitado").map((i) => i.usuarioId);
 
   const currentStatus = statusMap[campaign.status as keyof typeof statusMap] ?? { label: "En revisión", tone: "warn" };
   const dataTypes = campaign.dataTypes.length > 0 ? campaign.dataTypes : ["texto"];
@@ -159,6 +161,7 @@ export default async function SupervisarCampanaPage({
           nombre={campaign.name}
           tematica={asignacion.tematica}
           supervisores={asignacion.supervisores}
+          invitados={invitadosPendientes}
         />
       )}
 
@@ -170,23 +173,13 @@ export default async function SupervisarCampanaPage({
           tematica={cambio.tematica}
           actual={cambio.actual}
           supervisores={cambio.supervisores}
+          invitados={invitadosPendientes}
         />
       )}
 
       {invitaciones.length > 0 && (
-        <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm">
-          <h2 className="text-[13.5px] font-bold text-system-900">Invitaciones de supervisión</h2>
-          <ul className="mt-2 divide-y divide-system-200 text-[13px] text-system-700">
-            {invitaciones.map(({ usuarioId, nombre, estado }) => (
-              <li key={usuarioId} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>{nombre}</span>
-                <Tag tone={estado === "aceptado" ? "ok" : estado === "rechazado" ? "danger" : estado === "invitado" ? "warn" : "default"}>
-                  {{ invitado: "Pendiente", aceptado: "Aceptó", rechazado: "Rechazó", cancelado: "Cerrada" }[estado]}
-                </Tag>
-              </li>
-            ))}
-          </ul>
-        </section>
+        // Con «Cancelar» en las pendientes (2026-12-11).
+        <InvitacionesDeSupervision campaignId={campaign.id} nombre={campaign.name} invitaciones={invitaciones} />
       )}
 
       {claveDeReporte && campaign.creatorId && (

@@ -58,11 +58,11 @@ export function PestanasEnCalificaciones() {
             href={pestana.estado === "todos" ? "/mis-aportes" : `/mis-aportes?estado=${pestana.clave}`}
             className={estilos.pestana}
           >
-            {pestana.titulo}
+            <span className={estilos.etiqueta}>{pestana.titulo}</span>
           </Link>
         ))}
         <Link href={ENLACE_A_CALIFICACIONES.href} aria-current="page" className={estilos.pestana}>
-          {ENLACE_A_CALIFICACIONES.titulo}
+          <span className={estilos.etiqueta}>{ENLACE_A_CALIFICACIONES.titulo}</span>
         </Link>
       </div>
     </nav>

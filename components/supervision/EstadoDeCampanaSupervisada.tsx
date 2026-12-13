@@ -22,11 +22,13 @@ export default function EstadoDeCampanaSupervisada({
   pausa,
   onCambiar,
   accionIzquierda,
+  compacto = false,
 }: {
   status: string;
   pausa: PausaDeCampana | null | undefined;
   onCambiar: (cambio: CambioDeEstado, motivo: string) => Promise<string | null>;
   accionIzquierda?: ReactNode;
+  compacto?: boolean;
 }) {
   const [ventana, setVentana] = useState<"pausar" | "finalizar" | null>(null);
   const [motivo, setMotivo] = useState("");
@@ -87,7 +89,7 @@ export default function EstadoDeCampanaSupervisada({
 
   const ocupado = enCurso !== null || confirmacion.ocupado;
   const acciones = (
-    <div className={`flex flex-wrap gap-2${accionIzquierda ? " ml-auto justify-end" : ""}`}>
+    <div className={`flex flex-wrap gap-2${accionIzquierda || compacto ? " ml-auto justify-end" : ""}`}>
       {status === "activa" && (
         <button
           type="button"
@@ -121,9 +123,12 @@ export default function EstadoDeCampanaSupervisada({
   );
 
   return (
-    <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm">
+    <section
+      aria-label="Estado de la campaña"
+      className={compacto ? "min-w-0 max-w-xl" : "mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm"}
+    >
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="min-w-0">
+        {!compacto && <div className="min-w-0">
           <h2 className="text-[13.5px] font-bold text-system-900">Estado de la campaña</h2>
           <p className="mt-0.5 text-[12.5px] text-system-600">
             {status === "activa"
@@ -132,7 +137,7 @@ export default function EstadoDeCampanaSupervisada({
                 ? "La pausó la supervisión: no recibe aportes hasta que se reanude, y se reanuda cuando quien la organiza haga los ajustes."
                 : "La pausó quien la organiza: solo esa persona puede reanudarla."}
           </p>
-        </div>
+        </div>}
         {!accionIzquierda && acciones}
       </div>
 

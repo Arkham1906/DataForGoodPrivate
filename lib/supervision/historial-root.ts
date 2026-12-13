@@ -7,7 +7,9 @@ export const ETIQUETAS_DE_MOVIMIENTO = {
   "supervision.asignar": { grupo: "asignaciones", texto: "Asignación directa", tono: "ok" },
   "supervision.cambiar": { grupo: "reasignaciones", texto: "Reasignación directa", tono: "info" },
   "supervision.dejar_campana": { grupo: "salidas", texto: "Salida voluntaria", tono: "warn" },
+  "supervision.retirar_rol": { grupo: "salidas", texto: "Rol de supervisor retirado", tono: "danger" },
   "supervision.invitar_campana": { grupo: "invitaciones", texto: "Invitación enviada", tono: "info" },
+  "supervision.cancelar_invitacion_campana": { grupo: "invitaciones", texto: "Invitación cancelada", tono: "default" },
   "supervision.aceptar_invitacion_campana": { grupo: "asignaciones", texto: "Supervisión aceptada por invitación", tono: "ok" },
   "supervision.rechazar_invitacion_campana": { grupo: "invitaciones", texto: "Invitación rechazada", tono: "default" },
   "supervision.reasignar_por_invitacion": { grupo: "reasignaciones", texto: "Reasignación por invitación", tono: "info" },
@@ -24,7 +26,7 @@ export const ETIQUETAS_DE_MOVIMIENTO = {
 
 export const GRUPOS_DEL_HISTORIAL_ROOT = {
   asignaciones: "Tomas y asignaciones",
-  salidas: "Salidas voluntarias",
+  salidas: "Salidas y retiros del rol",
   reasignaciones: "Reasignaciones",
   invitaciones: "Invitaciones",
   dictamenes: "Dictámenes y reportes",
@@ -127,7 +129,7 @@ export async function listarHistorialRoot(
                      WHEN e.detalle->>'anteriorId' IS NOT NULL THEN COALESCE(
                        NULLIF(TRIM(CONCAT_WS(' ', anterior.nombre, anterior.apellidos)), ''), 'Usuario #' || (e.detalle->>'anteriorId'))
                 END) AS anterior,
-              CASE WHEN e.tipo = 'supervision.dejar_campana' THEN
+              CASE WHEN e.tipo IN ('supervision.dejar_campana', 'supervision.retirar_rol') THEN
                      CASE WHEN e.detalle->>'estado' = 'en_revision' THEN 'Sin asignar'
                           WHEN e.detalle->>'estado' IS NOT NULL THEN 'SuperUsuario' END
                    ELSE COALESCE(NULLIF(e.detalle->>'supervisor', ''),
