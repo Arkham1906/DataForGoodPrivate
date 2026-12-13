@@ -30,7 +30,8 @@ import {
 } from "./avatar-capas";
 import { capaConPelo, capaTintada } from "./avatar-tinte";
 import type { AvatarDeProgreso } from "./progreso-tipos";
-import { POSES_DE_MANO, RANURAS_DE_OBJETO, type OrigenDeObjeto, type PoseDeMano, type RanuraDeObjeto } from "./objetos-avatar";
+import { OBJETOS_DE_ROL, POSES_DE_MANO, RANURAS_DE_OBJETO, type OrigenDeObjeto, type PoseDeMano, type RanuraDeObjeto } from "./objetos-avatar";
+import { rolesDelAvatar } from "./avatar-roles";
 import { TEXTOS } from "./textos";
 
 /** Etapa visual de la cuenta, por su mayor rango alcanzado (rango_actual nunca baja). Sin progreso: etapa 1. */
@@ -44,16 +45,39 @@ export async function etapaDeLaCuenta(usuarioId: number | string): Promise<numbe
 
 export type ObjetoPoseido = { clave: string; nombre: string; ranura: RanuraDeObjeto; origen: OrigenDeObjeto };
 
-/** Objetos del avatar que tiene la cuenta (activos en el catálogo), del más antiguo al más nuevo. */
+/**
+ * Objetos del avatar que tiene la cuenta (activos en el catálogo): los de rango y sorpresa, del más antiguo al más nuevo,
+ * y al final los de los roles vigentes (2026-12-11). Los de rol no están en usuario_objetos: se tienen mientras dure el rol.
+ */
 export async function objetosDeLaCuenta(usuarioId: number | string): Promise<ObjetoPoseido[]> {
-  const { rows } = await pool.query<ObjetoPoseido>(
-    `SELECT o.clave, o.nombre, o.categoria AS ranura, o.origen
-       FROM usuario_objetos uo JOIN objetos o ON o.id = uo.objeto_id
-      WHERE uo.usuario_id = $1 AND o.origen IS NOT NULL AND o.activo
-      ORDER BY uo.obtenido_en, o.id`,
-    [usuarioId],
+  const [{ rows }, roles] = await Promise.all([
+    pool.query<ObjetoPoseido>(
+      `SELECT o.clave, o.nombre, o.categoria AS ranura, o.origen
+         FROM usuario_objetos uo JOIN objetos o ON o.id = uo.objeto_id
+        WHERE uo.usuario_id = $1 AND o.origen IS NOT NULL AND o.origen <> 'rol' AND o.activo
+        ORDER BY uo.obtenido_en, o.id`,
+      [usuarioId],
+    ),
+    rolesDelAvatar(usuarioId),
+  ]);
+  const deRol = OBJETOS_DE_ROL.filter((o) => o.rol && roles.has(o.rol)).map((o) => o.clave);
+  if (deRol.length === 0) return rows;
+  const { rows: delRol } = await pool.query<ObjetoPoseido>(
+    `SELECT clave, nombre, categoria AS ranura, origen FROM objetos WHERE clave = ANY($1::text[]) AND activo ORDER BY id`,
+    [deRol],
   );
-  return rows;
+  return [...rows, ...delRol];
+}
+
+/**
+ * Nombres de los objetos de rol que la persona dejó puestos y hoy no puede llevar porque perdió el rol (2026-12-11).
+ * Siguen guardados: guardarAvatar no los suelta y vuelven en cuanto recupera el rol.
+ */
+export async function objetosDeRolSinRol(usuarioId: number | string): Promise<string[]> {
+  const [fila, roles] = await Promise.all([filaDeAvatar(usuarioId), rolesDelAvatar(usuarioId)]);
+  if (!fila) return [];
+  const puestos = new Set([fila.cabeza, fila.cuello, fila.espalda, fila.mano, fila.compania].filter((c): c is string => !!c));
+  return OBJETOS_DE_ROL.filter((o) => puestos.has(o.clave) && !(o.rol && roles.has(o.rol))).map((o) => o.nombre);
 }
 
 type FilaDeAvatar = {
@@ -181,7 +205,16 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
     mano: actual.mano?.objeto ?? null,
     compania: actual.compania ?? null,
   };
-  let pose: PoseDeMano = actual.mano?.pose ?? "colgado";
+  // Un objeto de rol puesto cuyo rol se perdió no se dibuja (actual lo da como vacío), pero sigue guardado: si la persona
+  // cambia otra cosa y guarda, no se suelta. Solo se suelta si ella toca esa ranura (2026-12-11).
+  const guardada = await filaDeAvatar(usuarioId);
+  const deRolGuardados: Partial<Record<RanuraDeObjeto, string>> = {};
+  for (const r of RANURAS_DE_OBJETO) {
+    const clave = guardada?.[r];
+    if (clave && !equipo[r] && OBJETOS_DE_ROL.some((o) => o.clave === clave && o.ranura === r)) deRolGuardados[r] = clave;
+  }
+  const tocadas = new Set<RanuraDeObjeto>();
+  let pose: PoseDeMano = actual.mano?.pose ?? guardada?.mano_pose ?? "colgado";
   if (cambios.equipar !== undefined) {
     const lista = Array.isArray(cambios.equipar) ? cambios.equipar : [cambios.equipar];
     if (lista.length > RANURAS_DE_OBJETO.length) return { error: T.ranura };
@@ -190,6 +223,7 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
       const { ranura, objeto, pose: nuevaPose } = (cambio ?? {}) as CambioDeRanura;
       if (!RANURAS_DE_OBJETO.includes(ranura as RanuraDeObjeto)) return { error: T.ranura };
       const r = ranura as RanuraDeObjeto;
+      tocadas.add(r);
       if (objeto === null) {
         equipo[r] = null;
       } else {
@@ -204,6 +238,10 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
         pose = nuevaPose as PoseDeMano;
       }
     }
+  }
+
+  for (const [r, clave] of Object.entries(deRolGuardados) as [RanuraDeObjeto, string][]) {
+    if (!tocadas.has(r)) equipo[r] = clave;
   }
 
   await pool.query(

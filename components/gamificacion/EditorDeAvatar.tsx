@@ -59,6 +59,8 @@ export type DatosDelEditor = {
    */
   objetosVisibles: ObjetoDelAvatar[];
   sorpresasPorDescubrir: Record<Ranura, number>;
+  /** Nombres de los objetos de rol que dejó puestos y hoy no puede llevar por haber perdido el rol (siguen guardados). */
+  sinRol: string[];
   huella: string;
   capas: CapasDelManifiesto;
 };
@@ -193,7 +195,8 @@ function objetosDeLaRanura(ranura: Ranura, poseidos: ReadonlySet<string>, datos:
   const todos = datos.objetosVisibles.filter((o) => o.ranura === ranura);
   const porRango = (a: ObjetoDelAvatar, b: ObjetoDelAvatar) => (a.rango ?? 99) - (b.rango ?? 99);
   const tiene = todos.filter((o) => poseidos.has(o.clave)).sort(porRango);
-  const faltan = todos.filter((o) => !poseidos.has(o.clave) && o.origen === "rango").sort(porRango);
+  // Los de rango primero, por rango; después los de rol (2026-12-11).
+  const faltan = todos.filter((o) => !poseidos.has(o.clave) && (o.origen === "rango" || o.origen === "rol")).sort((a, b) => (a.origen === b.origen ? porRango(a, b) : a.origen === "rango" ? -1 : 1));
   const porDescubrir = datos.sorpresasPorDescubrir[ranura] ?? 0;
   return { total: todos.length + porDescubrir, tiene, faltan, porDescubrir };
 }
@@ -518,6 +521,9 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                   {o.origen === "sorpresa" && (
                     <span className="absolute left-1 top-1 rounded bg-warning-100 px-1 font-mono text-[8.5px] font-bold uppercase tracking-wide text-warning-700">{T.sorpresa}</span>
                   )}
+                  {o.origen === "rol" && o.rol && (
+                    <span className="absolute left-1 top-1 rounded bg-brand-100 px-1 font-mono text-[8.5px] font-bold uppercase tracking-wide text-brand-700">{T.roles[o.rol]}</span>
+                  )}
                   <IconoDelObjeto clave={o.clave} huella={huella} />
                   <span className="line-clamp-2 md:line-clamp-3">{o.nombre}</span>
                 </Casilla>
@@ -531,10 +537,10 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           ))}
           {faltan.map((o) => (
             <li key={o.clave} className="w-[88px] shrink-0 md:w-auto">
-              <Casilla bloqueada etiqueta={T.bloqueadoPorRango(o.nombre, o.rango ?? 0)}>
+              <Casilla bloqueada etiqueta={o.origen === "rol" && o.rol ? T.bloqueadoPorRol(o.nombre, o.rol) : T.bloqueadoPorRango(o.nombre, o.rango ?? 0)}>
                 <Icono trazo={TRAZOS.candado} className="h-4 w-4 text-system-500" />
                 <span className="line-clamp-3">{o.nombre}</span>
-                <span className={ETIQUETA_MONO}>{T.rango(o.rango ?? 0)}</span>
+                <span className={ETIQUETA_MONO}>{o.origen === "rol" && o.rol ? T.rolDe[o.rol] : T.rango(o.rango ?? 0)}</span>
               </Casilla>
             </li>
           ))}
@@ -575,6 +581,12 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     </div>
   ) : (
     <div className="space-y-6">
+      {datos.sinRol.length > 0 && (
+        <div role="status" className="rounded-xl bg-brand-50 px-4 py-3">
+          <p className="text-[14px] font-extrabold text-system-900">{T.sinRolTitulo(datos.sinRol)}</p>
+          <p className="mt-0.5 text-[13.5px] text-system-600">{T.sinRolTexto}</p>
+        </div>
+      )}
       {RANURAS.map((r) => (
         <div key={r}>{ranuraDelInventario(r)}</div>
       ))}

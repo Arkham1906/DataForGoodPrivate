@@ -5,10 +5,10 @@
 // Lo usan db-schema (sincronizar la tabla `objetos`), avatar-iconos y la pantalla del avatar.
 
 import sorpresas from "@/lib/datos/objetos-sorpresa.json";
-import { OBJETOS_DE_RANGO, RANURAS_DE_OBJETO, type ObjetoDelAvatar, type RanuraDeObjeto } from "./objetos-avatar";
+import { OBJETOS_DE_RANGO, OBJETOS_DE_ROL, RANURAS_DE_OBJETO, type ObjetoDelAvatar, type RanuraDeObjeto } from "./objetos-avatar";
 
 export const OBJETOS_DE_SORPRESA = sorpresas.objetos as ObjetoDelAvatar[];
-export const OBJETOS_DEL_AVATAR: ObjetoDelAvatar[] = [...OBJETOS_DE_RANGO, ...OBJETOS_DE_SORPRESA];
+export const OBJETOS_DEL_AVATAR: ObjetoDelAvatar[] = [...OBJETOS_DE_RANGO, ...OBJETOS_DE_ROL, ...OBJETOS_DE_SORPRESA];
 
 const POR_CLAVE = new Map(OBJETOS_DEL_AVATAR.map((o) => [o.clave, o]));
 export const objetoDelAvatar = (clave: string): ObjetoDelAvatar | undefined => POR_CLAVE.get(clave);
@@ -24,6 +24,7 @@ export function sorpresasPorDescubrir(poseidos: ReadonlySet<string>): Record<Ran
 export function erroresDeLosArchivosDeObjetos(): string[] {
   return [
     ...OBJETOS_DE_RANGO.filter((o) => o.origen !== "rango").map((o) => `objeto «${o.clave}»: objetos-avatar.json solo lleva objetos de origen «rango».`),
+    ...OBJETOS_DE_ROL.filter((o) => o.origen !== "rol").map((o) => `objeto «${o.clave}»: objetos-rol.json solo lleva objetos de origen «rol».`),
     ...OBJETOS_DE_SORPRESA.filter((o) => o.origen !== "sorpresa").map((o) => `objeto «${o.clave}»: objetos-sorpresa.json solo lleva objetos de origen «sorpresa».`),
   ];
 }
