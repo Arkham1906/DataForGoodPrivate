@@ -51,7 +51,7 @@ export default function OrganizacionesPorRevisar({
           <p>
             Avisaremos a {cuantos(e.personas, "la persona que la tiene", "las personas que la tienen")} en su perfil
             {e.campanas > 0 ? ` y a quien organiza ${cuantos(e.campanas, "la campaña que la usa", "las campañas que la usan")}` : ""}.
-            Después se puede editar o borrar desde el catálogo.
+            Después se puede editar o borrar desde el listado.
           </p>
         </>
       ),

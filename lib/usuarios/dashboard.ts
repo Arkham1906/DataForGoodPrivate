@@ -17,7 +17,8 @@ import { condicionDePeriodo, parametrosDelPeriodo, serieDeTiempo, type SerieDeTi
  * Especialidades son opciones del menú lateral (components/sistema/Sidebar), no pestañas. */
 export const PESTANAS_USUARIOS: Pestana[] = [
   { href: "/usuarios/dashboard", etiqueta: "Tablero" },
-  { href: "/usuarios", etiqueta: "Directorio" },
+  // "Listado" desde el 2026-12-13 (a pedido del usuario; antes "Directorio"), como en Campañas y Aportes.
+  { href: "/usuarios", etiqueta: "Listado" },
   // Supervisores y Especialidades salieron de aquí el 2026-12-05 (a pedido del usuario): son opciones del menú lateral.
   // Tickets, Apelaciones y Sanciones, en ese orden (2026-11-28, a pedido del usuario).
   // Reportes de supervisores y Apelaciones juntos, como conversación (2026-12-05, a pedido del usuario).

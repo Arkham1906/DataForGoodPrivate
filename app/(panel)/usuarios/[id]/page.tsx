@@ -53,7 +53,7 @@ export default async function FichaDeUsuarioPage({
 
   return (
     <div>
-      <Volver href="/usuarios">Volver al directorio</Volver>
+      <Volver href="/usuarios">Volver al listado</Volver>
 
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <Identidad

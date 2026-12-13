@@ -7,7 +7,8 @@
 //   (Hasta el 2026-12-01 también "Aportes sin revisar": campañas con aportes de más de 7 días en revisión. Se quitó a
 //   pedido del usuario: el SuperUsuario no revisa aportes; los revisa el creador o su revisor.)
 //   - Temáticas y subtemáticas propuestas, cada una.
-// También es la fuente de "Requiere atención" de /sistema (2026-11-24): lib/sistema/resumen.ts los agrupa por `tipo`.
+// lib/sistema/resumen.ts toma de aquí los reportes pendientes de la tarjeta de Moderación de /sistema ("Requiere atención",
+// que los agrupaba por `tipo`, se quitó el 2026-12-13).
 
 import { pool } from "@/lib/db";
 import { listarApelacionesDelPanel } from "@/lib/apelaciones/apelaciones";

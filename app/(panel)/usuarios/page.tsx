@@ -22,7 +22,7 @@ import {
 import Filtros from "./filtros";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
-export const metadata: Metadata = { title: "Directorio de usuarios" };
+export const metadata: Metadata = { title: "Listado de usuarios" };
 export const dynamic = "force-dynamic";
 
 type Busqueda = {
@@ -77,7 +77,7 @@ export default async function DirectorioPage({
       <div className={sp.movil === "menu" ? "hidden md:block" : undefined}>
         <Encabezado
           titulo="Usuarios"
-          descripcion="El directorio de cuentas de la plataforma. Busca o filtra por rol, estado, organización o especialidad y abre una para ver su ficha."
+          descripcion="El listado de cuentas de la plataforma. Busca o filtra por rol, estado, organización o especialidad y abre una para ver su ficha."
           subtitulo={`${formatearNumero(total)} registrados`}
           acciones={<EnlaceBoton href="/usuarios/dashboard">Ver tablero</EnlaceBoton>}
         />

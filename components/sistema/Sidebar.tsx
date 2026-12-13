@@ -35,34 +35,39 @@ type Entrada = {
   exacto?: boolean;
 };
 
+// Desde el 2026-12-13 (a pedido del usuario) las opciones que tienen tablero lo abren primero (Usuarios, Campañas,
+// Aportes y Organizaciones), como Modo supervisor; antes abrían el directorio, el listado, la bandeja o el catálogo,
+// que siguen en sus pestañas. Supervisores, Especialidades y Temáticas no tienen tablero.
+// Orden desde el 2026-12-13 (a pedido del usuario): Temáticas, Especialidades, Organizaciones, Usuarios, Supervisores,
+// Campañas y Aportes, después de Inicio y antes de Modo supervisor, que va aparte.
 const MENU: Entrada[] = [
   { href: "/sistema", etiqueta: "Inicio", Icono: IconoInicio, seccion: ["/sistema"], exacto: true },
   // "Pendientes" (2026-11-24) pasó el mismo día a la barra superior (components/layout/BotonDePendientes en sistema/Topbar).
+  // Lleva el número de temáticas nuevas por revisar (2026-10-19).
+  { href: "/sistema/tematicas", etiqueta: "Temáticas", Icono: IconoEtiqueta, seccion: ["/sistema/tematicas"] },
+  // El grupo de temáticas de cada especialidad decide qué supervisa cada supervisor (2026-11-28).
+  { href: "/sistema/especialidades", etiqueta: "Especialidades", Icono: IconoBirrete, seccion: ["/sistema/especialidades"] },
+  // Organizaciones del perfil (2026-10-26).
+  { href: "/sistema/organizaciones/dashboard", etiqueta: "Organizaciones", Icono: IconoEdificio, seccion: ["/sistema/organizaciones"] },
   {
-    href: "/usuarios?movil=menu",
+    href: "/usuarios/dashboard",
     etiqueta: "Usuarios",
     Icono: IconoUsuarios,
     // Sanciones (con Tickets y Apelaciones) volvió a Usuarios el 2026-11-28 por orden del PM.
     // Supervisores y Especialidades dejaron de ser pestañas de Usuarios el 2026-12-05 (a pedido del usuario): son
-    // opciones propias, aquí abajo.
+    // opciones propias del menú.
     seccion: ["/usuarios", "/sanciones", "/reportes-y-apelaciones", "/tickets", "/apelaciones"],
   },
   // Con sus pestañas Supervisores · Dictámenes; marca también la actividad de cada uno (/usuarios/supervisores/[id]).
   { href: "/usuarios/supervisores", etiqueta: "Supervisores", Icono: IconoRevisar, seccion: ["/usuarios/supervisores"] },
-  // Junto a Supervisores: el grupo de temáticas de cada especialidad decide qué supervisa cada uno (2026-11-28).
-  { href: "/sistema/especialidades", etiqueta: "Especialidades", Icono: IconoBirrete, seccion: ["/sistema/especialidades"] },
   {
     // Bajo /sistema: /campanas es la pantalla del usuario común.
-    href: "/sistema/campanas",
+    href: "/sistema/campanas/dashboard",
     etiqueta: "Campañas",
     Icono: IconoCampanas,
     seccion: ["/sistema/campanas"],
   },
-  { href: "/aportes", etiqueta: "Aportes", Icono: IconoAportes, seccion: ["/aportes"] },
-  // Lleva el número de temáticas nuevas por revisar (2026-10-19).
-  { href: "/sistema/tematicas", etiqueta: "Temáticas", Icono: IconoEtiqueta, seccion: ["/sistema/tematicas"] },
-  // Catálogo de organizaciones del perfil (2026-10-26).
-  { href: "/sistema/organizaciones", etiqueta: "Organizaciones", Icono: IconoEdificio, seccion: ["/sistema/organizaciones"] },
+  { href: "/aportes/dashboard", etiqueta: "Aportes", Icono: IconoAportes, seccion: ["/aportes"] },
   {
     // Reportes y sanciones están dentro (2026-10-13): lleva el número de reportes pendientes.
     // Abre el Dashboard (2026-11-26), como /supervision del supervisor con cuenta; la lista sigue en /supervisar.
@@ -83,7 +88,7 @@ type Tarea = TareasDelPanel[number];
  */
 const PENDIENTES_DEL_MENU: Record<string, { cuenta: (t: Tarea) => boolean; texto: string }> = {
   // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes y apelaciones» (2026-11-28).
-  "/usuarios?movil=menu": {
+  "/usuarios/dashboard": {
     cuenta: (t) => t.seccion === "tickets" || t.clave.startsWith("apelacion-"),
     texto: "reportes de supervisores y apelaciones por resolver",
   },
@@ -95,7 +100,7 @@ const PENDIENTES_DEL_MENU: Record<string, { cuenta: (t: Tarea) => boolean; texto
   },
   // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
   "/sistema/tematicas": { cuenta: (t) => t.href === "/sistema/tematicas", texto: "temáticas o subtemáticas por revisar" },
-  "/sistema/organizaciones": { cuenta: (t) => t.clave.startsWith("organizacion-"), texto: "organizaciones por revisar" },
+  "/sistema/organizaciones/dashboard": { cuenta: (t) => t.clave.startsWith("organizacion-"), texto: "organizaciones por revisar" },
 };
 
 export default function Sidebar({

@@ -20,7 +20,7 @@ export type Pendiente = {
   detalle?: string;
   /** Instante de referencia (ISO) para ordenar: lo que lleva más esperando o vence antes, primero. */
   desde?: string;
-  /** Qué clase de pendiente es ("supervisar", "reportes"...): con él, "Requiere atención" de /sistema los agrupa. */
+  /** Qué clase de pendiente es ("supervisar", "reportes"...): con él se cuentan por clase (p. ej. los reportes de /sistema). */
   tipo?: string;
   /** Cuántas cosas abarca el renglón (aportes que esperan, reportes); sin él, 1. */
   cantidad?: number;

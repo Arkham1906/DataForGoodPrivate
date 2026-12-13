@@ -22,7 +22,7 @@ import {
   editarOrganizacion,
 } from "@/lib/usuarios/acciones-organizaciones";
 
-export const metadata: Metadata = { title: "Organizaciones" };
+export const metadata: Metadata = { title: "Listado de organizaciones" };
 export const dynamic = "force-dynamic";
 
 export default async function OrganizacionesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {

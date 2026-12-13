@@ -8,7 +8,7 @@ import { useState } from "react";
 export type SegmentoCircular = {
   etiqueta: string;
   valor: number;
-  color: "brand" | "brand-light" | "error" | "warning" | "system";
+  color: "brand" | "brand-light" | "error" | "warning" | "system" | "system-light";
 };
 
 const COLOR: Record<SegmentoCircular["color"], string> = {
@@ -17,6 +17,8 @@ const COLOR: Record<SegmentoCircular["color"], string> = {
   error: "var(--color-error-500)",
   warning: "var(--color-warning-400)",
   system: "var(--color-system-500)",
+  // Gris claro para "Otros estados" en el inicio del SuperUsuario (2026-12-13).
+  "system-light": "var(--color-system-300)",
 };
 
 const nf = new Intl.NumberFormat("es-MX");

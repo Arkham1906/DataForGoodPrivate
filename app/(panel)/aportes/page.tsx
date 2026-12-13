@@ -36,7 +36,7 @@ import AportesEliminados from "./eliminados";
 import ListaDeAportes from "./lista";
 import PestanasDeEtapa from "./pestanas";
 
-export const metadata: Metadata = { title: "Bandeja de aportes" };
+export const metadata: Metadata = { title: "Listado de aportes" };
 export const dynamic = "force-dynamic";
 
 type Busqueda = {

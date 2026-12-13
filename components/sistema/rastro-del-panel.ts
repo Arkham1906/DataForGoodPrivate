@@ -161,7 +161,7 @@ export function destinoDelRastro(crudo: string, rutaActual: string): { url: stri
   return { url: anterior, conAtras: lista[i].atras && i === lista.length - 1 };
 }
 
-/** Cómo se llama cada pantalla del panel en "Volver …" ("al directorio", "a la campaña"...). */
+/** Cómo se llama cada pantalla del panel en "Volver …" ("al listado de usuarios", "a la campaña"...). */
 const NOMBRES: [RegExp, string][] = [
   [/^\/sistema$/, "al inicio del panel"],
   [/^\/sistema\/pendientes$/, "a pendientes"],
@@ -170,13 +170,13 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/sistema\/campanas\/\d+$/, "a la campaña"],
   [/^\/sistema\/tematicas$/, "a temáticas"],
   [/^\/sistema\/especialidades$/, "a especialidades"],
-  [/^\/sistema\/organizaciones$/, "a organizaciones"],
+  [/^\/sistema\/organizaciones$/, "al listado de organizaciones"],
   [/^\/sistema\/organizaciones\/dashboard$/, "al tablero de organizaciones"],
   [/^\/sistema\/organizaciones\/por-revisar$/, "a organizaciones por revisar"],
-  [/^\/aportes$/, "a la bandeja de aportes"],
+  [/^\/aportes$/, "al listado de aportes"],
   [/^\/aportes\/dashboard$/, "al tablero de aportes"],
   [/^\/reportes-y-apelaciones$/, "a reportes y apelaciones"],
-  [/^\/usuarios$/, "al directorio"],
+  [/^\/usuarios$/, "al listado de usuarios"],
   [/^\/usuarios\/dashboard$/, "al tablero de usuarios"],
   [/^\/usuarios\/supervisores$/, "a supervisores"],
   [/^\/usuarios\/supervisores\/dictamenes$/, "a los dictámenes"],

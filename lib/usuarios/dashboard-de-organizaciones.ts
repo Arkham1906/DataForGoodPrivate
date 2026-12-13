@@ -19,11 +19,12 @@ import type { OrigenDelCatalogo } from "@/lib/catalogos/catalogo-de-perfil";
 /** Pestaña de las organizaciones que esperan revisión (2026-11-29). */
 export const RUTA_POR_REVISAR = "/sistema/organizaciones/por-revisar";
 
-/** Pestañas de la sección Organizaciones; "Organizaciones" del menú lateral sigue abriendo el catálogo. Las pinta
+/** Pestañas de la sección Organizaciones; "Organizaciones" del menú lateral abre el Tablero desde el 2026-12-13. Las pinta
  * components/sistema/PestanasDeOrganizaciones, con el número de "Por revisar". */
 export const PESTANAS_ORGANIZACIONES: Pestana[] = [
   { href: "/sistema/organizaciones/dashboard", etiqueta: "Tablero" },
-  { href: "/sistema/organizaciones", etiqueta: "Catálogo" },
+  // "Listado" desde el 2026-12-13 (a pedido del usuario; antes "Catálogo"), como en Usuarios, Campañas y Aportes.
+  { href: "/sistema/organizaciones", etiqueta: "Listado" },
   { href: RUTA_POR_REVISAR, etiqueta: "Por revisar" },
 ];
 

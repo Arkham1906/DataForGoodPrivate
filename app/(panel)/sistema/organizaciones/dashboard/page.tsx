@@ -61,7 +61,7 @@ export default async function DashboardDeOrganizacionesPage({
             <Suspense fallback={null}>
               <SelectorDePeriodo periodo={periodo} defecto="mes" variante="botones" />
             </Suspense>
-            <EnlaceBoton href="/sistema/organizaciones">Ver catálogo</EnlaceBoton>
+            <EnlaceBoton href="/sistema/organizaciones">Ver listado</EnlaceBoton>
           </>
         }
       />

@@ -180,7 +180,7 @@ export default async function DashboardDeUsuariosPage({
                   x.sinPermisoDeCrear > 0 ? (
                     <Link href="/usuarios?rol=sin_creador" className={ENLACE}>
                       {formatearNumero(x.sinPermisoDeCrear)}
-                      <span className="sr-only">: verlos en el directorio</span>
+                      <span className="sr-only">: verlos en el listado</span>
                     </Link>
                   ) : (
                     "0"
@@ -192,7 +192,7 @@ export default async function DashboardDeUsuariosPage({
                   x.sinPermisoDeAportar > 0 ? (
                     <Link href="/usuarios?rol=sin_aportador" className={ENLACE}>
                       {formatearNumero(x.sinPermisoDeAportar)}
-                      <span className="sr-only">: verlos en el directorio</span>
+                      <span className="sr-only">: verlos en el listado</span>
                     </Link>
                   ) : (
                     "0"

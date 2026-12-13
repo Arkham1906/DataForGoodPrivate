@@ -125,7 +125,7 @@ export default async function DashboardDeAportesPage({
               titulo="Cómo están hoy los que llegaron"
               nota={
                 <>
-                  Ver todos en la bandeja:{" "}
+                  Ver todos en el listado:{" "}
                   <Link href="/aportes?etapa=pendientes" className={CLASE_ENLACE}>
                     en revisión
                   </Link>
@@ -137,7 +137,7 @@ export default async function DashboardDeAportesPage({
                   <Link href="/aportes?etapa=rechazado" className={CLASE_ENLACE}>
                     rechazados
                   </Link>{" "}
-                  (la bandeja no tiene periodo).
+                  (el listado no tiene periodo).
                 </>
               }
             >
@@ -241,7 +241,7 @@ export default async function DashboardDeAportesPage({
                 valor: (
                   <Link href="/aportes?etapa=pendientes" className={CLASE_ENLACE}>
                     {formatearNumero(d.pendientes)}
-                    <span className="sr-only">: verlos en la bandeja</span>
+                    <span className="sr-only">: verlos en el listado</span>
                   </Link>
                 ),
               },
@@ -268,7 +268,7 @@ export default async function DashboardDeAportesPage({
                 valor: (
                   <Link href={`/aportes?campana=${c.id}&etapa=pendientes`} className={CLASE_ENLACE}>
                     {formatearNumero(c.aportes)}
-                    <span className="sr-only"> en revisión: verlos en la bandeja</span>
+                    <span className="sr-only"> en revisión: verlos en el listado</span>
                   </Link>
                 ),
               }))}
