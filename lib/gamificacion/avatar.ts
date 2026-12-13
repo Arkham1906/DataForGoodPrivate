@@ -32,6 +32,7 @@ import { capaConPelo, capaTintada } from "./avatar-tinte";
 import type { AvatarDeProgreso } from "./progreso-tipos";
 import { OBJETOS_DE_ROL, POSES_DE_MANO, RANURAS_DE_OBJETO, type OrigenDeObjeto, type PoseDeMano, type RanuraDeObjeto } from "./objetos-avatar";
 import { rolesDelAvatar } from "./avatar-roles";
+import { DISENO_DE_LA_COMPANIA, lugarDeLaCompania } from "./avatar-compania";
 import { TEXTOS } from "./textos";
 
 /** Etapa visual de la cuenta, por su mayor rango alcanzado (rango_actual nunca baja). Sin progreso: etapa 1. */
@@ -324,7 +325,7 @@ export async function componerRetrato(etapa: number, apariencia: Apariencia): Pr
 
 /** Versión de la figura de un participante: la del retrato más la compañía, que en la figura sí se dibuja. */
 export function versionDeLaFigura(huella: string, etapa: number, apariencia: Apariencia): string {
-  return `${versionDelAvatar(huella, etapa, apariencia)}.${(apariencia.compania ?? "").replace(/[^a-z0-9]/gi, "")}`;
+  return `${versionDelAvatar(huella, etapa, apariencia)}.${(apariencia.compania ?? "").replace(/[^a-z0-9]/gi, "")}.${DISENO_DE_LA_COMPANIA}`;
 }
 
 /**
@@ -375,7 +376,14 @@ export async function componerFiguraDeParticipante(etapa: number, apariencia: Ap
     const relativa = datos.manifiesto.capas[`mascota/${apariencia.compania}`]?.reposo;
     const archivo = relativa ? rutaDeArchivo(datos.manifiesto, relativa) : null;
     if (archivo) {
-      capas.push({ input: await sharp(await readFile(archivo.ruta)).resize(170, 170).png().toBuffer(), left: 35, top: 590 });
+      // Mismo tamaño y lugar que en el navegador (avatar-compania.ts): ancho, izquierda y abajo como parte del cuadro.
+      const { ancho, izquierda, abajo } = lugarDeLaCompania(apariencia.compania);
+      const lado = Math.round((CUADRO.ancho * ancho) / 100);
+      capas.push({
+        input: await sharp(await readFile(archivo.ruta)).resize(lado, lado).png().toBuffer(),
+        left: Math.round((CUADRO.ancho * izquierda) / 100),
+        top: CUADRO.alto - Math.round((CUADRO.alto * abajo) / 100) - lado,
+      });
     }
   }
   const imagen = await sharp({

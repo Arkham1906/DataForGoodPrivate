@@ -10,6 +10,7 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { BASE_PATH } from "@/lib/base-path";
+import { lugarDeLaCompania } from "@/lib/gamificacion/avatar-compania";
 import {
   ANGULOS,
   COLOR_DE_PELO_POR_DEFECTO,
@@ -24,18 +25,11 @@ export type VistaDeLaFigura = "frente" | "espalda";
 const urlDeCapa = (relativa: string, huella: string, color?: string) =>
   `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}${color ? `&c=${encodeURIComponent(color)}` : ""}`;
 
-/**
- * Tamaño y lugar de la compañía, como parte de la figura (2026-12-12, a pedido del Dr: «bastante más grandes»). Las
- * imágenes de recursos/avatar/mascotas son de 400 px, así que ampliarlas no pierde nitidez. Los animales de por sí
- * pequeños (tortuga, ajolote) y los que vuelan (colibrí, dron) quedan más chicos para que no parezcan de otra escala.
- */
-const POSICION_POR_DEFECTO = "left-[2%] w-[42%]";
-const POSICION_DE_LA_COMPANIA: Record<string, string> = {
-  tortuga: "left-[5%] w-[26%]",
-  ajolote: "left-[5%] w-[30%]",
-  colibri: "left-[3%] w-[36%]",
-  dron: "left-[3%] w-[36%]",
-};
+/** Tamaño y lugar de la compañía (tabla compartida con la figura que arma el servidor para el perfil de otra persona). */
+function estiloDeLaCompania(clave: string | null | undefined) {
+  const { ancho, izquierda, abajo } = lugarDeLaCompania(clave);
+  return { width: `${ancho}%`, left: `${izquierda}%`, bottom: `${abajo}%` };
+}
 
 type Capa = { clave: string; url: string };
 
@@ -181,7 +175,7 @@ export default function FiguraDelAvatar({
       </span>
       {conCompania && companiaVista && estado.completa && (
         // eslint-disable-next-line @next/next/no-img-element -- imagen privada del servidor, ya optimizada (WebP 400x400)
-        <img src={companiaVista} alt="" draggable={false} className={`pointer-events-none absolute bottom-[6%] select-none ${POSICION_DE_LA_COMPANIA[apariencia.compania ?? ""] ?? POSICION_POR_DEFECTO}`} />
+        <img src={companiaVista} alt="" draggable={false} style={estiloDeLaCompania(apariencia.compania)} className="pointer-events-none absolute select-none" />
       )}
     </span>
   );
