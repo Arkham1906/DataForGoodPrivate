@@ -66,7 +66,7 @@ export default async function PantallaDeSancionar({
           }
           riesgo={u.estado !== "ACTIVA"}
         />
-        <p className="mt-2 text-[12.5px] text-system-600">
+        <p className="mt-2 text-12 text-system-600">
           Lleva {u.strikes} de {AVISOS_PARA_BANEO} avisos.
         </p>
       </header>

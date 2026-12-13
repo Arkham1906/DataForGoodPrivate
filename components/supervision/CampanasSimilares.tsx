@@ -55,16 +55,16 @@ export default function CampanasSimilares({
 
   return (
     <section aria-labelledby="campanas-similares" className="mt-5 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-      <h2 id="campanas-similares" className="text-[14px] font-bold text-system-900">
+      <h2 id="campanas-similares" className="text-14 font-bold text-system-900">
         Campañas similares <span className="font-mono text-system-600">({total})</span>
       </h2>
-      <p className="mt-0.5 text-[12.5px] text-system-600">
+      <p className="mt-0.5 text-12 text-system-600">
         {total === 0
           ? "No hay otras campañas parecidas en el sistema."
           : "El porcentaje compara título, descripción, temática, subtemática, propósito, tipos de dato y lugar. En los textos reconoce sinónimos de la temática, algunas palabras equivalentes y objetivos similares. Si ambas no tienen subtemática o ambas abarcan todo el país, esos aspectos coinciden. Se muestran primero las más parecidas. Si rechazas por similitud, explica el motivo."}
       </p>
       {total > campanas.length && (
-        <p className="mt-1 text-[12px] text-system-600">Se muestran {campanas.length} de {total}: primero las más parecidas.</p>
+        <p className="mt-1 text-12 text-system-600">Se muestran {campanas.length} de {total}: primero las más parecidas.</p>
       )}
 
       {porNivel.length > 0 && (
@@ -80,7 +80,7 @@ export default function CampanasSimilares({
       )}
 
       {masParecida && nivelMaximo?.nivel === "muy_alta" && (
-        <div className="mt-3 rounded-lg border border-error-700/30 border-l-4 border-l-error-700 bg-error-50 p-3 text-[13px] text-error-700">
+        <div className="mt-3 rounded-lg border border-error-700/30 border-l-4 border-l-error-700 bg-error-50 p-3 text-13 text-error-700">
           <p className="font-semibold">
             «{masParecida.name}» tiene una similitud de {masParecida.similitud.indice} % con esta campaña
             {masParecida.status === "en_revision" ? " y también está en revisión." : "."}
@@ -107,7 +107,7 @@ export default function CampanasSimilares({
               <li key={campana.id} className="flex min-w-0 flex-col rounded-lg border border-system-200 bg-system-50 p-3 sm:p-4">
                 <IndiceDeSimilitud similitud={campana.similitud} />
                 {campana.status === "en_revision" && (
-                  <p className="mt-2 rounded-md border border-warning-200 bg-warning-50 px-2.5 py-1.5 text-[12px] text-system-800">
+                  <p className="mt-2 rounded-md border border-warning-200 bg-warning-50 px-2.5 py-1.5 text-12 text-system-800">
                     {AVISO_EN_REVISION}
                   </p>
                 )}
@@ -125,7 +125,7 @@ export default function CampanasSimilares({
                   </div>
                   <div className="flex flex-1 flex-col p-4">
                     <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-                      <h3 className="min-w-0 flex-1 break-words text-[16px] font-semibold leading-snug text-system-900" title={campana.name}>{campana.name}</h3>
+                      <h3 className="min-w-0 flex-1 break-words text-16 font-semibold leading-snug text-system-900" title={campana.name}>{campana.name}</h3>
                       <Tag tone={etiqueta?.tono ?? "default"}>{estado}</Tag>
                     </div>
                     <div className="mt-3"><Tag tone="ok">{campana.tematica || "Sin temática"}</Tag></div>
@@ -134,7 +134,7 @@ export default function CampanasSimilares({
                       <div className="mt-3 flex min-h-14 flex-wrap content-start gap-1.5">
                         {campana.dataTypes.map((tipo) => <Tag key={tipo}>{NOMBRE_DE_TIPO[tipo as DataType] ?? tipo}</Tag>)}
                       </div>
-                      <div className="mt-2 flex flex-wrap items-start justify-between gap-x-2 gap-y-1 border-t border-system-200 pt-2 text-[11px] text-system-600">
+                      <div className="mt-2 flex flex-wrap items-start justify-between gap-x-2 gap-y-1 border-t border-system-200 pt-2 text-11 text-system-600">
                         <span>{cierre}</span>
                         <span>{fechasDeTarjeta(campana)}</span>
                       </div>
@@ -156,10 +156,10 @@ function IndiceDeSimilitud({ similitud }: { similitud: Similitud }) {
   const aspectos = Object.keys(NOMBRE_DE_ASPECTO) as Aspecto[];
   return (
     <div>
-      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
+      <dl className="grid grid-cols-2 gap-x-3 gap-y-1.5 text-11 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
           <div className="col-span-full flex items-baseline gap-2 border-b border-system-200 pb-1">
             <dt className="font-semibold text-system-600">Similitud total</dt>
-            <dd className="font-mono text-[18px] font-bold text-system-900">{similitud.indice} %</dd>
+            <dd className="font-mono text-16 font-bold text-system-900">{similitud.indice} %</dd>
           </div>
           {aspectos.map((aspecto) => (
             <div key={aspecto} className="flex min-w-0 items-baseline justify-between gap-1">
@@ -168,7 +168,7 @@ function IndiceDeSimilitud({ similitud }: { similitud: Similitud }) {
             </div>
           ))}
       </dl>
-      {nivel && <p className="mt-1 text-[12px] text-system-600"><span className="font-semibold">{nivel.nombre}.</span> {nivel.mensaje}</p>}
+      {nivel && <p className="mt-1 text-12 text-system-600"><span className="font-semibold">{nivel.nombre}.</span> {nivel.mensaje}</p>}
     </div>
   );
 }

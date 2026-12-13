@@ -427,13 +427,13 @@ export default function MisCampanasPage() {
       <div className="mb-2 flex items-start justify-between gap-4 max-md:gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl max-md:leading-tight">Mis campañas</h1>
-          <p className="mt-1 text-[13px] text-system-600 max-md:text-[12px] max-md:leading-5">Administra las campañas que has creado.</p>
+          <p className="mt-1 text-13 text-system-600 max-md:text-12 max-md:leading-5">Administra las campañas que has creado.</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <BotonCrearCampana
             variant="primary"
             size="sm"
-            className="whitespace-nowrap max-md:max-w-[126px] max-md:px-2.5 max-md:py-1.5 max-md:text-[11.5px] max-md:leading-4"
+            className="whitespace-nowrap max-md:max-w-[126px] max-md:px-2.5 max-md:py-1.5 max-md:text-11 max-md:leading-4"
           >
             Nueva campaña
           </BotonCrearCampana>
@@ -488,7 +488,7 @@ export default function MisCampanasPage() {
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">Todavía no has creado campañas.</p>
       ) : (
         <div role="tabpanel" id="panel-de-mis-campanas" aria-labelledby={idDePestana(actual.clave)}>
-        <p className="mb-3 text-[12.5px] text-system-600">{actual.descripcion}</p>
+        <p className="mb-3 text-12 text-system-600">{actual.descripcion}</p>
         {visibles.length === 0 ? (
         <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">
           {avisoSinResultados(
@@ -545,14 +545,14 @@ export default function MisCampanasPage() {
                       }}
                     />
                   ) : (
-                    <div className="flex h-full items-center justify-center text-[11px] font-semibold uppercase tracking-[0.08em] text-system-400">
+                    <div className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.08em] text-system-400">
                       Sin imagen
                     </div>
                   )}
                 </div>
                 <div className={vistaCuadricula ? "mb-1 flex items-start justify-between gap-2 max-md:h-12 max-md:shrink-0 max-md:overflow-hidden" : "relative mb-1 flex min-w-0 items-center justify-between gap-2 max-md:min-h-8 max-md:shrink-0 md:col-start-2 md:row-start-1 md:mb-0 md:min-w-0 md:content-center md:overflow-hidden xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-3"}>
                   <div className={vistaCuadricula ? "contents" : "flex min-w-0 flex-1 items-center gap-2"}>
-                    <p className={`line-clamp-2 min-w-0 break-words font-medium leading-4 text-system-900 ${vistaCuadricula ? "text-[12px] max-md:text-[11.5px]" : "text-[13.5px] max-md:flex-1 max-md:truncate max-md:whitespace-nowrap max-md:text-[13px] md:w-auto md:shrink xl:w-[140px] xl:shrink-0"}`} title={campaign.name}>
+                    <p className={`line-clamp-2 min-w-0 break-words font-medium leading-4 text-system-900 ${vistaCuadricula ? "text-12 max-md:text-11" : "text-13 max-md:flex-1 max-md:truncate max-md:whitespace-nowrap max-md:text-13 md:w-auto md:shrink xl:w-[140px] xl:shrink-0"}`} title={campaign.name}>
                       {campaign.name}
                     </p>
                     {campaign.especial && campaign.especial.etapa !== "terminada" && <Tag tone="warn">Especial ×{campaign.especial.multiplicador}</Tag>}
@@ -577,7 +577,7 @@ export default function MisCampanasPage() {
                   // quién, cuándo y la sanción, y el motivo en 2 (completo en el title y arriba del
                   // formulario al corregirla).
                   <div
-                    className="mb-2.5 h-[65px] overflow-hidden rounded-lg border border-error-200 bg-error-50 px-2.5 py-2 text-[11px] leading-[15px] text-system-900"
+                    className="mb-2.5 h-[65px] overflow-hidden rounded-lg border border-error-200 bg-error-50 px-2.5 py-2 text-11 leading-[15px] text-system-900"
                     title={campaign.rechazo?.motivo}
                   >
                     <p className="truncate font-semibold text-error-700">
@@ -602,21 +602,21 @@ export default function MisCampanasPage() {
                       </>
                     )}
                     {campaign.especial && (
-                      <p className={`${vistaCuadricula ? "-mt-1 mb-2 text-[10px] max-md:text-[9px]" : "-mt-1 mb-2.5 line-clamp-2 text-[12px] max-md:text-[11px]"} text-system-600 max-md:line-clamp-1 max-md:overflow-hidden`}>{resumenDeIncentivos(campaign.especial)}</p>
+                      <p className={`${vistaCuadricula ? "-mt-1 mb-2 text-11 max-md:text-[9px]" : "-mt-1 mb-2.5 line-clamp-2 text-12 max-md:text-11"} text-system-600 max-md:line-clamp-1 max-md:overflow-hidden`}>{resumenDeIncentivos(campaign.especial)}</p>
                     )}
                   </>
                 )}
                 {campaign.status === "pausada" && campaign.pausa?.por === "supervision" ? (
-                  <div className="mb-2.5 rounded-lg border border-warning-200 bg-warning-50 p-2.5 text-[11.5px] text-system-900 max-md:max-h-[76px] max-md:overflow-hidden">
+                  <div className="mb-2.5 rounded-lg border border-warning-200 bg-warning-50 p-2.5 text-11 text-system-900 max-md:max-h-[76px] max-md:overflow-hidden">
                     <p className="font-semibold">La supervisión pausó esta campaña</p>
                     <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-system-600">Motivo: {campaign.pausa.motivo || "sin motivo registrado"}</p>
                     <p className="mt-0.5 text-system-600">{campaign.pausa.ajustesEn ? "Guardaste ajustes: la supervisión decidirá si la reanuda." : "Haz los ajustes en Editar: solo la supervisión puede reanudarla."}</p>
                   </div>
                 ) : campaign.status === "pausada" && (
-                  <p className="mb-2.5 line-clamp-2 text-[11.5px] text-system-600">Pausada: no recibe aportes ni aparece en Campañas hasta que la reanudes.</p>
+                  <p className="mb-2.5 line-clamp-2 text-11 text-system-600">Pausada: no recibe aportes ni aparece en Campañas hasta que la reanudes.</p>
                 )}
                 {campaign.datosAbiertos && (
-                  <p className="mb-2.5 line-clamp-2 text-[11.5px] text-system-600">{textoDeDatosAbiertos(campaign.datosAbiertos)}</p>
+                  <p className="mb-2.5 line-clamp-2 text-11 text-system-600">{textoDeDatosAbiertos(campaign.datosAbiertos)}</p>
                 )}
                   {/* La tarjeta abre los detalles; en estos estados también se puede abrir la bandeja de aportes. */}
                 </div>
@@ -696,7 +696,7 @@ export default function MisCampanasPage() {
                   </div>
                   <div className="flex w-full shrink-0 justify-start md:hidden">
                     <MenuDeAcciones
-                      className={`w-full [&>button]:w-full ${vistaCuadricula ? "" : "[&>button]:!px-3.5 [&>button]:!py-2 [&>button]:!text-[12.5px] [&>button]:!justify-center"}`}
+                      className={`w-full [&>button]:w-full ${vistaCuadricula ? "" : "[&>button]:!px-3.5 [&>button]:!py-2 [&>button]:!text-12 [&>button]:!justify-center"}`}
                       compacto={vistaCuadricula}
                       texto="Más"
                       etiqueta={`Más acciones de ${campaign.name}`}
@@ -774,7 +774,7 @@ export default function MisCampanasPage() {
                   /> */}
                 </div>
                 {cambioError[campaign.id] && (
-                  <p role="alert" className="mt-2 text-[11.5px] text-error-700 max-md:absolute max-md:bottom-1 max-md:left-3 max-md:right-3 max-md:z-20 max-md:line-clamp-1 max-md:bg-white md:absolute md:bottom-1 md:left-4 md:right-4 md:z-20 md:mt-0 md:truncate md:bg-white">{cambioError[campaign.id]}</p>
+                  <p role="alert" className="mt-2 text-11 text-error-700 max-md:absolute max-md:bottom-1 max-md:left-3 max-md:right-3 max-md:z-20 max-md:line-clamp-1 max-md:bg-white md:absolute md:bottom-1 md:left-4 md:right-4 md:z-20 md:mt-0 md:truncate md:bg-white">{cambioError[campaign.id]}</p>
                 )}
               </div>
             );
@@ -930,14 +930,14 @@ export default function MisCampanasPage() {
           </p>
         )}
         {/* Siempre se escribe el nombre para confirmar, tenga aportes o no (2026-10-31, a pedido del usuario). */}
-        <label className="mt-3 block text-[15px] text-system-600">
+        <label className="mt-3 block text-14 text-system-600">
           Para confirmar, escribe el nombre de la campaña:
           <input
             type="text"
             value={nombreParaEliminar}
             onChange={(e) => setNombreParaEliminar(e.target.value)}
             autoComplete="off"
-            className="mt-1.5 w-full rounded border border-system-300 bg-white px-3 py-2 text-[15px] text-system-900 outline-none focus:border-brand-600"
+            className="mt-1.5 w-full rounded border border-system-300 bg-white px-3 py-2 text-14 text-system-900 outline-none focus:border-brand-600"
           />
         </label>
         {porEliminar && cambioError[porEliminar.id] && (

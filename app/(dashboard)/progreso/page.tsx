@@ -40,7 +40,7 @@ const T = TEXTOS.resumen;
 function Aviso({ que }: { que: string }) {
   return (
     <Card>
-      <p className="text-[13px] text-system-600">{T.error(que)}</p>
+      <p className="text-13 text-system-600">{T.error(que)}</p>
     </Card>
   );
 }

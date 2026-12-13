@@ -76,7 +76,7 @@ export default async function DashboardDeAportesPage({
         <MetricCard label="En revisión" value={formatearNumero(d.pendientes)} />
         <MetricCard label="Tasa de aprobación" value={d.tasaDeAprobacion === null ? "—" : `${d.tasaDeAprobacion}%`} />
       </div>
-      <p className="mb-8 text-[12px] text-system-500">
+      <p className="mb-8 text-12 text-system-500">
         Total y en revisión son de hoy (en revisión: los que esperan la decisión del creador o del revisor); recibidos y
         tasa de aprobación (aprobados entre revisados), de los enviados {enElPeriodo}.
       </p>

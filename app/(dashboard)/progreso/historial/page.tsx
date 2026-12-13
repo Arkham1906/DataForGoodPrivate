@@ -99,7 +99,7 @@ function ComoSeCalcula({ reglas, hayDescuentos }: { reglas: ReglasDeExp; hayDesc
           {hayDescuentos && <li>{T.comoDescuento}</li>}
         </ul>
       </SeccionDeAyuda>
-      <p className="text-[13px]">{T.comoPie}</p>
+      <p className="text-13">{T.comoPie}</p>
     </div>
   );
 }
@@ -111,7 +111,7 @@ export default async function HistorialDeExpPage() {
   if (!datos) {
     return (
       <Card>
-        <p className="text-[13px] text-system-600">{T.error}</p>
+        <p className="text-13 text-system-600">{T.error}</p>
       </Card>
     );
   }
@@ -139,7 +139,7 @@ export default async function HistorialDeExpPage() {
       />
 
       {datos.enCamino > 0 && (
-        <p role="status" className="flex items-center gap-2.5 rounded-lg border border-dashed border-brand-200 bg-brand-50 px-4 py-2.5 text-[13px] text-brand-800">
+        <p role="status" className="flex items-center gap-2.5 rounded-lg border border-dashed border-brand-200 bg-brand-50 px-4 py-2.5 text-13 text-brand-800">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">
             <path d="M5 22h14 M5 2h14 M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22 M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
           </svg>
@@ -159,8 +159,8 @@ export default async function HistorialDeExpPage() {
                 <path d="M8 1.2c.3 0 .5.2.6.5l.9 3.3c.1.4.4.7.8.8l3.3.9c.3.1.5.3.5.6s-.2.5-.5.6l-3.3.9c-.4.1-.7.4-.8.8l-.9 3.3c-.1.3-.3.5-.6.5s-.5-.2-.6-.5l-.9-3.3c-.1-.4-.4-.7-.8-.8l-3.3-.9c-.3-.1-.5-.3-.5-.6s.2-.5.5-.6l3.3-.9c.4-.1.7-.4.8-.8l.9-3.3c.1-.3.3-.5.6-.5Z" />
               </svg>
             </span>
-            <h2 className="text-[15px] font-bold text-system-900">{T.vacioTitulo}</h2>
-            <p className="max-w-sm text-[13.5px] text-system-600">{T.vacioTexto}</p>
+            <h2 className="text-14 font-bold text-system-900">{T.vacioTitulo}</h2>
+            <p className="max-w-sm text-13 text-system-600">{T.vacioTexto}</p>
             <ButtonLink href="/campanas" variant="primary">{T.vacioCta}</ButtonLink>
           </div>
         </Card>

@@ -177,13 +177,13 @@ export default function SenderoDeRangos({
   return (
     <section aria-labelledby="sendero-titulo" className={`flex min-w-0 flex-col gap-2.5 rounded-lg border border-system-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 ${className}`}>
       <div className="flex items-center justify-between gap-3">
-        <h2 id="sendero-titulo" className="text-[15px] font-extrabold text-system-900">
+        <h2 id="sendero-titulo" className="text-14 font-extrabold text-system-900">
           Tu sendero · rangos 1 a {total}
         </h2>
         <button
           type="button"
           onClick={() => irATuRango(true)}
-          className={`inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-brand-200 bg-brand-50 px-3 text-[13px] font-bold text-brand-800 transition-colors duration-150 hover:bg-brand-100 ${FOCO}`}
+          className={`inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-brand-200 bg-brand-50 px-3 text-13 font-bold text-brand-800 transition-colors duration-150 hover:bg-brand-100 ${FOCO}`}
         >
           <svg viewBox="0 0 24 24" aria-hidden="true" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
             <circle cx="12" cy="12" r="3" />
@@ -237,7 +237,7 @@ export default function SenderoDeRangos({
                   >
                     {esActual && <span className="sendero-halo absolute -inset-3 rounded-pill bg-brand-200 opacity-35" />}
                     <span
-                      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-pill text-[17px] font-extrabold transition-transform duration-150 ease-salida group-hover:scale-[1.06] group-active:scale-[0.97] motion-reduce:transition-none ${CIRCULO[e.estado]}`}
+                      className={`relative flex h-full w-full items-center justify-center overflow-hidden rounded-pill text-16 font-extrabold transition-transform duration-150 ease-salida group-hover:scale-[1.06] group-active:scale-[0.97] motion-reduce:transition-none ${CIRCULO[e.estado]}`}
                     >
                       {esActual ? (
                         <AvatarDeGamificacion etapa={avatar?.etapa ?? actual} retrato={avatar?.retrato} tamano="llenar" forma="circulo" />
@@ -254,14 +254,14 @@ export default function SenderoDeRangos({
                     </span>
                   </span>
                   <span className="absolute top-1/2 right-2 -translate-y-1/2" style={{ left: COLUMNA_DE_TEXTO }}>
-                    <span className={`block text-[12px] font-bold ${ANTETITULO[e.estado]}`}>{textos.antes}</span>
+                    <span className={`block text-12 font-bold ${ANTETITULO[e.estado]}`}>{textos.antes}</span>
                     <span
-                      className={`block font-extrabold leading-snug text-system-900 [overflow-wrap:anywhere] ${esActual || e.estado === "siguiente" ? "text-[17px] max-sm:text-[15px]" : "text-[14.5px]"}`}
+                      className={`block font-extrabold leading-snug text-system-900 [overflow-wrap:anywhere] ${esActual || e.estado === "siguiente" ? "text-16 max-sm:text-14" : "text-14"}`}
                     >
                       {textos.titulo}
                     </span>
                     {/* En teléfono la nota no cabe y se oculta (la tarjeta de tu rango y la ficha ya la dicen), salvo la de «Incluye». */}
-                    {textos.nota && <span className={`block text-[12.5px] text-system-600 ${textos.notaEnMovil ? "" : "max-sm:hidden"}`}>{textos.nota}</span>}
+                    {textos.nota && <span className={`block text-12 text-system-600 ${textos.notaEnMovil ? "" : "max-sm:hidden"}`}>{textos.nota}</span>}
                   </span>
                 </button>
               </li>
@@ -269,7 +269,7 @@ export default function SenderoDeRangos({
           })}
         </ol>
       </div>
-      <p className="flex items-center gap-1 text-[12.5px] text-system-600">
+      <p className="flex items-center gap-1 text-12 text-system-600">
         {TEXTOS.camino.guia}
         <Ayuda concepto="nombreOculto" />
       </p>

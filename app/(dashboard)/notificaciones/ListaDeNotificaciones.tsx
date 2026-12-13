@@ -116,7 +116,7 @@ export default function ListaDeNotificaciones({
   return (
     <div className="space-y-3">
       {/* Qué significa cada color (2026-10-27). */}
-      <ul aria-label="Qué significa cada color" className="flex flex-wrap gap-x-4 gap-y-1.5 text-[12px] text-system-600">
+      <ul aria-label="Qué significa cada color" className="flex flex-wrap gap-x-4 gap-y-1.5 text-12 text-system-600">
         {ORDEN_DE_CATEGORIAS.map((c) => (
           <li key={c} className="flex items-center gap-1.5">
             <span aria-hidden className={`h-2.5 w-2.5 rounded-full ${CATEGORIAS_DE_NOTIFICACION[c].punto}`} />
@@ -161,13 +161,13 @@ export default function ListaDeNotificaciones({
       </VentanaDeConfirmacion>
 
       {error && (
-        <p role="alert" className="rounded-lg border border-error-700 bg-error-50 px-4 py-2.5 text-[13px] text-error-700">
+        <p role="alert" className="rounded-lg border border-error-700 bg-error-50 px-4 py-2.5 text-13 text-error-700">
           {error}
         </p>
       )}
 
       {items.length === 0 ? (
-        <div className="rounded-lg border border-system-200 bg-white px-4 py-10 text-center text-[13px] text-system-600">{vacio}</div>
+        <div className="rounded-lg border border-system-200 bg-white px-4 py-10 text-center text-13 text-system-600">{vacio}</div>
       ) : (
         // Sin overflow-hidden: cortaría el menú "Más". Las esquinas redondeadas van en el primer y
         // el último renglón, para que el fondo de las no leídas no se salga del borde.
@@ -185,20 +185,20 @@ export default function ListaDeNotificaciones({
                     type="button"
                     onClick={() => void abrir(item)}
                     disabled={ocupado === item.id}
-                    className={`text-left text-[14px] text-system-900 hover:underline ${item.readAt ? "font-semibold" : "font-bold"}`}
+                    className={`text-left text-14 text-system-900 hover:underline ${item.readAt ? "font-semibold" : "font-bold"}`}
                   >
                     {item.title}
                     {!item.readAt && <span className="sr-only"> (sin leer)</span>}
                     <span className="sr-only">. {CATEGORIAS_DE_NOTIFICACION[categoriaDeNotificacion(item.type)].nombre}</span>
                   </button>
-                  <time dateTime={item.createdAt} className="shrink-0 text-[11.5px] text-system-500">
+                  <time dateTime={item.createdAt} className="shrink-0 text-11 text-system-500">
                     {fechaDeNotificacion(item.createdAt)}
                   </time>
                 </div>
-                <p className="mt-1 break-words text-[13px] leading-5 text-system-600">{item.message}</p>
-                {item.relatedCampaignHref && <Link href={item.relatedCampaignHref} className="mt-2 inline-flex rounded-pill border border-brand-600 px-3 py-1.5 text-[12px] font-semibold text-brand-600 hover:bg-brand-50">Ver campaña relacionada</Link>}
+                <p className="mt-1 break-words text-13 leading-5 text-system-600">{item.message}</p>
+                {item.relatedCampaignHref && <Link href={item.relatedCampaignHref} className="mt-2 inline-flex rounded-pill border border-brand-600 px-3 py-1.5 text-12 font-semibold text-brand-600 hover:bg-brand-50">Ver campaña relacionada</Link>}
 
-                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12px] font-semibold">
+                <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-12 font-semibold">
                   {item.invitationPending && item.type !== "invitacion_revisor" && (
                     <>
                       <Button

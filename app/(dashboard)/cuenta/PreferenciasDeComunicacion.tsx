@@ -116,7 +116,7 @@ export default function PreferenciasDeComunicacion({
       <div className="flex items-center justify-between gap-4">
         <div>
           <p className="text-sm font-bold text-system-900">Preferencias</p>
-          <p className="text-[12.5px] text-system-600">Notificaciones, ubicación y clasificación</p>
+          <p className="text-12 text-system-600">Notificaciones, ubicación y clasificación</p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => dialogo.current?.showModal()}>
           Ver
@@ -137,7 +137,7 @@ export default function PreferenciasDeComunicacion({
             <h2 id="preferencias-titulo" className="text-xl font-extrabold md:text-2xl text-system-900">
               Notificaciones, ubicación y clasificación
             </h2>
-            <p className="mt-1 text-[15px] text-system-600">
+            <p className="mt-1 text-14 text-system-600">
               Los avisos llegan a la campana, a Notificaciones y, si los activaste, al teléfono. Las preferencias de notificación se guardan con el botón; la ubicación, la clasificación y los aportes destacados se guardan al momento.
             </p>
           </div>
@@ -149,7 +149,7 @@ export default function PreferenciasDeComunicacion({
                   <p id="pref-notificaciones" className="text-base font-bold text-system-900">
                     {PREFERENCIA_GENERAL.titulo}
                   </p>
-                  <p id="pref-notificaciones-detalle" className="text-[15px] text-system-600">
+                  <p id="pref-notificaciones-detalle" className="text-14 text-system-600">
                     {generalActiva ? PREFERENCIA_GENERAL.encendida : PREFERENCIA_GENERAL.apagada}
                   </p>
                 </div>
@@ -191,7 +191,7 @@ export default function PreferenciasDeComunicacion({
                         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${activa ? "left-[18px]" : "left-0.5"}`} />
                       </button>
                     </div>
-                    <p id={`${etiqueta}-detalle`} className="mt-2 text-[14px] text-system-600">
+                    <p id={`${etiqueta}-detalle`} className="mt-2 text-14 text-system-600">
                       {activa ? opcion.encendida : opcion.apagada}
                     </p>
                   </div>
@@ -206,7 +206,7 @@ export default function PreferenciasDeComunicacion({
               <p id="pref-progreso" className="text-base font-semibold text-system-900">
                 Avisos de tu progreso
               </p>
-              <p className="text-[14px] text-system-600">Elige de qué parte de tu progreso quieres que te avisemos.</p>
+              <p className="text-14 text-system-600">Elige de qué parte de tu progreso quieres que te avisemos.</p>
               <ul className="mt-2 grid gap-x-6 sm:grid-cols-2">
                 {AVISOS_DE_PROGRESO.map((aviso) => {
                   const activo = avisos[aviso.clave];
@@ -214,10 +214,10 @@ export default function PreferenciasDeComunicacion({
                   return (
                     <li key={aviso.clave} className="flex items-start justify-between gap-3 border-t border-system-200 py-2.5">
                       <div className="min-w-0">
-                        <span id={etiqueta} className="text-[14.5px] font-semibold text-system-900">
+                        <span id={etiqueta} className="text-14 font-semibold text-system-900">
                           {aviso.titulo}
                         </span>
-                        <p id={`${etiqueta}-detalle`} className="text-[13px] text-system-600">
+                        <p id={`${etiqueta}-detalle`} className="text-13 text-system-600">
                           {aviso.detalle}
                         </p>
                       </div>
@@ -249,7 +249,7 @@ export default function PreferenciasDeComunicacion({
 
           <div className="flex justify-end border-t border-system-200 px-5 py-4 md:px-8 md:py-5">
             <div className="flex flex-wrap items-center justify-end gap-3">
-              {error && <p role="alert" className="text-[12.5px] text-error-700">{error}</p>}
+              {error && <p role="alert" className="text-12 text-error-700">{error}</p>}
               {hayCambios ? (
                 <>
                   <Button type="button" variant="secondary" onClick={cerrar} disabled={guardando}>

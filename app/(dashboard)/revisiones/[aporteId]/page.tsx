@@ -181,30 +181,30 @@ export default function RevisionAportePage() {
   return (
     <div className="mx-auto w-full max-w-6xl" data-pantalla-de-concentracion="">
       {desdeMisAportes ? (
-        <Link href="/mis-aportes" className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
+        <Link href="/mis-aportes" className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
           ← Volver a mis aportes
         </Link>
       ) : desdeAmonestaciones ? (
-        <Link href={RUTA_DE_AMONESTACIONES} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
+        <Link href={RUTA_DE_AMONESTACIONES} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
           ← Volver a Amonestaciones
         </Link>
       ) : volverABandeja ? (
-        <Link href={volverABandeja} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
+        <Link href={volverABandeja} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
           ← Volver a la bandeja
         </Link>
       ) : (
-        <button type="button" onClick={() => router.back()} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">
+        <button type="button" onClick={() => router.back()} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
           ← Volver a revisiones
         </button>
       )}
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">
             {item.canReview ? "Revisor de aportes" : "Tu aporte"}
           </p>
           <h1 className="mt-2 text-2xl font-extrabold text-system-900">Vista previa del aporte</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             {item.canReview
               ? "Revisa el contenido y decide si se acepta o se rechaza."
               : "Consulta su estado y, si aún está en revisión o fue rechazado, corrígelo aquí."}
@@ -240,16 +240,16 @@ export default function RevisionAportePage() {
         </p>
       )}
 
-      {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">{error}</p>}
+      {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-12 text-error-700">{error}</p>}
 
       {!desdeMisAportes && item.canReview && <DatosDeCampanaDelAporte key={item.campaignId} campaignId={item.campaignId} />}
 
       <div className="grid gap-6">
         <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 text-center text-lg font-extrabold text-system-900">Aporte enviado</h2>
+          <h2 className="mb-4 text-center text-base font-extrabold text-system-900">Aporte enviado</h2>
           <div className="relative mx-auto w-full max-w-3xl">
             {item.archivoBorrado ? (
-              <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500">
+              <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-12 text-system-500">
                 El creador borró este archivo
               </div>
             ) : (
@@ -271,43 +271,43 @@ export default function RevisionAportePage() {
               </BotonPantallaCompletaDeAporte>
             )}
           </div>
-          <p className="mx-auto mt-3 w-full max-w-3xl font-mono text-[11.5px] text-system-500">
+          <p className="mx-auto mt-3 w-full max-w-3xl font-mono text-11 text-system-500">
             {item.fileType} {item.fileSizeBytes ? `· ${formatearTamano(item.fileSizeBytes)}` : ""}
           </p>
         </section>
 
         <section className="order-1 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-extrabold text-system-900">Datos del aporte</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-4 text-[13px] sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:gap-6">
-            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Participante</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
-            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
+          <h2 className="text-base font-extrabold text-system-900">Datos del aporte</h2>
+          <dl className="mt-4 grid grid-cols-2 gap-4 text-13 sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:gap-6">
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Participante</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
             {item.caracteristicas && item.caracteristicas.length > 0 && (
-              <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
+              <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
             )}
-            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Enviado</dt><dd className="truncate font-mono text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
-            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
-            <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">Calificación</dt><dd className="truncate">{calificacionVisual == null ? "Sin calificación" : <EstrellasDeCalificacion valor={calificacionVisual} />}</dd></div>
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Enviado</dt><dd className="truncate font-mono text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Calificación</dt><dd className="truncate">{calificacionVisual == null ? "Sin calificación" : <EstrellasDeCalificacion valor={calificacionVisual} />}</dd></div>
             {/* Solo quien aportó recibe expOtorgada (RF-GAM-88); al revisor no le llega y la fila no sale. */}
-            {item.status === "aceptado" && item.expOtorgada !== undefined && <div className="min-w-0"><dt className="text-[11px] font-semibold uppercase text-system-500">EXP obtenida</dt><dd><ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} /></dd></div>}
+            {item.status === "aceptado" && item.expOtorgada !== undefined && <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">EXP obtenida</dt><dd><ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} /></dd></div>}
           </dl>
         </section>
       </div>
 
       {item.status === "rechazado" && item.rejectionReason && (
-        <p className="mt-6 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">
+        <p className="mt-6 rounded border border-error-700 bg-error-50 p-3 text-12 text-error-700">
           Motivo del rechazo: {item.rejectionReason}
         </p>
       )}
 
       {item.canReview && rechazando && !yaDecidido && (
         <form onSubmit={confirmarRechazo} className="mt-6 rounded-lg border border-error-700 bg-white p-4">
-          <p className="mb-2 text-[13px] font-medium text-system-900">
+          <p className="mb-2 text-13 font-medium text-system-900">
             Motivo del rechazo <span className="text-error-700">*</span>
           </p>
           <select
             value={motivo}
             onChange={(e) => setMotivo(e.target.value)}
-            className="mb-2.5 w-full rounded border border-system-300 bg-white px-3 py-2.5 text-[13px] text-system-900 outline-none focus:border-brand-600"
+            className="mb-2.5 w-full rounded border border-system-300 bg-white px-3 py-2.5 text-13 text-system-900 outline-none focus:border-brand-600"
           >
             <option value="">Selecciona un motivo ▾</option>
             {MOTIVOS_DE_RECHAZO.map((m) => (
@@ -325,18 +325,18 @@ export default function RevisionAportePage() {
             />
           </Field>
           {item.userId === null && !item.inapropiado && (
-            <label className="mb-3 flex items-start gap-2 text-[12.5px] text-system-900">
+            <label className="mb-3 flex items-start gap-2 text-12 text-system-900">
               <input type="checkbox" checked={inapropiado} onChange={(e) => setInapropiado(e.target.checked)} className="mt-0.5" />
               <span>
                 <span className="font-medium">Contenido inapropiado</span>
-                <span className="block text-[11.5px] text-system-500">
+                <span className="block text-11 text-system-500">
                   Úsalo solo si el contenido es ofensivo, ilegal o dañino. Si un mismo dispositivo junta varios, se
                   bloquea en toda la plataforma.
                 </span>
               </span>
             </label>
           )}
-          <p className="mb-3 text-[11.5px] text-system-500">
+          <p className="mb-3 text-11 text-system-500">
             {item.userId === null
               ? "Obligatorio al rechazar. Es un aporte anónimo: queda registrado, pero nadie lo recibe."
               : "Obligatorio al rechazar. El participante lo recibirá en una notificación y lo verá en Mis aportes."}
@@ -352,17 +352,17 @@ export default function RevisionAportePage() {
         </form>
       )}
 
-      {aviso && <p className="mt-6 rounded border border-success-700 bg-success-50 p-3 text-[12.5px] text-success-700">{aviso}</p>}
+      {aviso && <p className="mt-6 rounded border border-success-700 bg-success-50 p-3 text-12 text-success-700">{aviso}</p>}
 
       {item.canReview && item.reporte ? (
-        <p className="mt-6 rounded border border-warning-500 bg-warning-50 p-3 text-[12.5px] text-warning-800">
+        <p className="mt-6 rounded border border-warning-500 bg-warning-50 p-3 text-12 text-warning-800">
           Reportado a supervisión · {item.reporte.motivo}
         </p>
       ) : null}
 
       {item.canReview && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-system-200 pt-5">
-          {yaDecidido && <p className="max-w-xl text-[12.5px] text-system-600">Este aporte ya tiene una decisión.</p>}
+          {yaDecidido && <p className="max-w-xl text-12 text-system-600">Este aporte ya tiene una decisión.</p>}
           <div className="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
             <div className="order-2 flex flex-wrap justify-end gap-2 sm:order-1">
             {item.userId === null && !item.inapropiado && !yaDecidido && (
@@ -414,9 +414,9 @@ export default function RevisionAportePage() {
         onCancelar={() => { setCalificando(false); setCalificacion(0); }}
         onConfirmar={() => void decidir("aceptado")}
       >
-        <p className="mb-3 text-[13px] text-system-600">Elige una calificación de 1 a 5 estrellas para aceptar este aporte.</p>
+        <p className="mb-3 text-13 text-system-600">Elige una calificación de 1 a 5 estrellas para aceptar este aporte.</p>
         <SelectorDeCalificacion value={calificacion} onChange={setCalificacion} disabled={submitting} />
-        {error && <p className="mt-3 text-[12px] text-error-700">{error}</p>}
+        {error && <p className="mt-3 text-12 text-error-700">{error}</p>}
       </VentanaDeConfirmacion>
 
       <VentanaDeConfirmacion

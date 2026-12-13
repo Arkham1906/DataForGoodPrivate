@@ -26,7 +26,7 @@ export function camposDelAporteCompletos(soloTexto: boolean, descripcion: string
 function Contador({ actual, maximo, id }: { actual: number; maximo: number; id?: string }) {
   const pasado = actual > maximo;
   return (
-    <p id={id} className={`mb-4 text-right font-mono text-[11px] ${pasado ? "font-semibold text-error-700" : "text-system-500"}`}>
+    <p id={id} className={`mb-4 text-right font-mono text-11 ${pasado ? "font-semibold text-error-700" : "text-system-500"}`}>
       {nf.format(actual)} / {nf.format(maximo)}
     </p>
   );

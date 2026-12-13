@@ -41,8 +41,8 @@ function Ficha({ anillo, titulo, texto, colorDelTexto = "text-brand-200" }: { an
   return (
     <li className="flex min-w-[92px] flex-col items-center gap-1.5 text-center">
       {anillo}
-      <span className="text-[13px] font-extrabold leading-tight text-white">{titulo}</span>
-      <span className={`text-[12px] leading-tight ${colorDelTexto}`}>{texto}</span>
+      <span className="text-13 font-extrabold leading-tight text-white">{titulo}</span>
+      <span className={`text-12 leading-tight ${colorDelTexto}`}>{texto}</span>
     </li>
   );
 }
@@ -166,10 +166,10 @@ export default function EncabezadoDelResumen({
       className="grid gap-6 rounded-lg bg-brand-950 px-5 py-6 text-white md:px-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,auto)] lg:items-center lg:gap-8"
     >
       <div className="min-w-0">
-        <h2 id="resumen-encabezado" className="text-[28px] font-extrabold leading-tight max-md:text-2xl">
+        <h2 id="resumen-encabezado" className="text-28 font-extrabold leading-tight max-md:text-2xl">
           {frase.titulo}
         </h2>
-        <p className="mt-1 text-[14px] text-brand-100">{frase.texto}</p>
+        <p className="mt-1 text-14 text-brand-100">{frase.texto}</p>
       </div>
 
       <ul aria-label="Tu avance de hoy" className="flex flex-wrap items-start justify-center gap-x-6 gap-y-4">
@@ -198,7 +198,7 @@ export default function EncabezadoDelResumen({
           <Ficha
             anillo={
               <AnilloDeFicha fraccion={siguiente.cumplidos / Math.max(1, siguiente.activos)}>
-                <span className="text-[18px] font-extrabold text-white">{siguiente.numero}</span>
+                <span className="text-16 font-extrabold text-white">{siguiente.numero}</span>
               </AnilloDeFicha>
             }
             titulo={T.rango.titulo(siguiente.numero)}
@@ -214,7 +214,7 @@ export default function EncabezadoDelResumen({
         >
           {T.aportar}
         </Link>
-        <p className="flex min-w-0 items-center gap-1.5 text-[12.5px] text-brand-100">
+        <p className="flex min-w-0 items-center gap-1.5 text-12 text-brand-100">
           {campana ? (
             <>
               <span className="min-w-0 truncate">{T.campana(campana.nombre, campana.aportaronHoy)}</span>

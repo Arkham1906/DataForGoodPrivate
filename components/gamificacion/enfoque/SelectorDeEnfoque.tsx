@@ -58,10 +58,10 @@ export default function SelectorDeEnfoque({
             </span>
             <span className="flex min-w-0 flex-col gap-0.5">
               {actual === opcion.clave && (
-                <span className="text-[12px] font-bold text-success-700">{TEXTOS.enfoque.cambio.actual}</span>
+                <span className="text-12 font-bold text-success-700">{TEXTOS.enfoque.cambio.actual}</span>
               )}
-              <span className={`font-extrabold text-system-900 ${enTarjetas ? "text-base lg:text-lg" : "text-base"}`}>{opcion.nombre}</span>
-              <span className="text-[13px] leading-snug text-system-600">{opcion.subtitulo}</span>
+              <span className={`font-extrabold text-system-900 ${enTarjetas ? "text-base lg:text-base" : "text-base"}`}>{opcion.nombre}</span>
+              <span className="text-13 leading-snug text-system-600">{opcion.subtitulo}</span>
             </span>
             {/* Círculo de la esquina: vacío o con palomita. Solo decorativo: el radio ya dice si está elegido. */}
             <span
@@ -87,7 +87,7 @@ export default function SelectorDeEnfoque({
 export function ExplicacionDelEnfoque({ conElige = true }: { conElige?: boolean }) {
   const T = TEXTOS.enfoque;
   return (
-    <div className="space-y-1.5 text-[13px] leading-relaxed text-system-600">
+    <div className="space-y-1.5 text-13 leading-relaxed text-system-600">
       {conElige && <p>{T.elige}</p>}
       <p>
         <strong className="font-bold text-system-900">{T.noEsEspecialidad}</strong> {T.diferencia}

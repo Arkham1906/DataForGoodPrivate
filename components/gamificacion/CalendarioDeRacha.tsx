@@ -84,12 +84,12 @@ function Celda({ dia, elegido, onElegir }: { dia: DiaDelCalendario; elegido: boo
       disabled={dia.estado === "por_venir"}
       aria-pressed={elegido}
       aria-label={`${dia.numero}${hoy}: ${estado.nombre}${dia.inicioDeRacha ? ", inicio de tu racha" : ""}`}
-      className={`flex h-11 w-full flex-col items-center justify-center rounded-[10px] text-[15px] font-bold leading-none ${estado.celda} ${
+      className={`flex h-11 w-full flex-col items-center justify-center rounded-[10px] text-14 font-bold leading-none ${estado.celda} ${
         dia.hoy ? "outline-2 -outline-offset-2 outline-dashed outline-brand-600" : ""
       } ${elegido ? "ring-2 ring-brand-600 ring-offset-2" : ""} disabled:cursor-default`}
     >
       {dia.numero}
-      {(dia.hoy || dia.inicioDeRacha) && <span className="mt-0.5 text-[13px] font-semibold">{dia.hoy ? "hoy" : "inicio"}</span>}
+      {(dia.hoy || dia.inicioDeRacha) && <span className="mt-0.5 text-13 font-semibold">{dia.hoy ? "hoy" : "inicio"}</span>}
       {dia.estado === "protegido" && !dia.hoy && (
         <GlifoDeObjeto objeto="protector" className="mt-0.5 h-3.5 w-3.5" />
       )}
@@ -108,11 +108,11 @@ function DetalleDelDia({ dia }: { dia: DiaDelCalendario }) {
           <Tag tone={estado.tono}>{estado.nombre}</Tag>
         </span>
       </div>
-      <p className="text-[15px] text-system-700">{textoDelDia(dia)}</p>
+      <p className="text-14 text-system-700">{textoDelDia(dia)}</p>
       {dia.aportes.length > 0 && (
         <ul className="flex flex-col gap-1.5">
           {dia.aportes.map((a) => (
-            <li key={a.id} className="flex justify-between gap-2.5 text-[15px]">
+            <li key={a.id} className="flex justify-between gap-2.5 text-14">
               <span className="min-w-0 text-system-900">
                 {a.descripcion}
                 <span className="block text-system-600">
@@ -139,7 +139,7 @@ function DetalleDelDia({ dia }: { dia: DiaDelCalendario }) {
 export default function CalendarioDeRacha({
   racha,
   texto = "Ver calendario de racha",
-  className = "self-start py-1 text-[12.5px] font-bold text-brand-700 hover:underline",
+  className = "self-start py-1 text-12 font-bold text-brand-700 hover:underline",
 }: {
   racha: ResumenDeRacha;
   /** Lo que dice el botón (el Resumen dice «Ver calendario →»). */
@@ -209,14 +209,14 @@ export default function CalendarioDeRacha({
 
           <div className="flex flex-1 flex-col gap-3.5 overflow-y-auto px-5 pb-4 pt-3">
             <p className="text-base text-system-700">
-              <strong className="text-[22px] text-system-900">
+              <strong className="text-20 text-system-900">
                 {racha.actual} {racha.actual === 1 ? "día" : "días"}
               </strong>{" "}
               de racha actual · máxima {racha.maxima}
               {PROTECTORES_ACTIVOS && ` · protectores ${racha.protectores} de ${MAXIMO_DE_PROTECTORES}`}
             </p>
             {calendario?.inicioDeRacha && (
-              <p className="rounded-[10px] bg-brand-50 px-3.5 py-2.5 text-[15px] text-brand-800">
+              <p className="rounded-[10px] bg-brand-50 px-3.5 py-2.5 text-14 text-brand-800">
                 Tu racha empezó el <strong>{calendario.inicioDeRacha.fecha}</strong>
                 {calendario.inicioDeRacha.descripcion
                   ? ` con «${calendario.inicioDeRacha.descripcion}», en ${calendario.inicioDeRacha.campana}.`
@@ -225,7 +225,7 @@ export default function CalendarioDeRacha({
             )}
 
             {fallo ? (
-              <div role="alert" className="rounded-[10px] bg-error-50 p-3.5 text-[15px] text-error-700">
+              <div role="alert" className="rounded-[10px] bg-error-50 p-3.5 text-14 text-error-700">
                 <p>No pudimos cargar el calendario.</p>
                 <Button type="button" variant="secondary" className="mt-2.5" onClick={() => void cargar(calendario?.mes)}>
                   Reintentar
@@ -248,7 +248,7 @@ export default function CalendarioDeRacha({
                   >
                     <Icono trazo="M15 18l-6-6 6-6" />
                   </button>
-                  <span aria-live="polite" className="text-[15px] font-bold">
+                  <span aria-live="polite" className="text-14 font-bold">
                     {calendario.titulo}
                   </span>
                   <button
@@ -264,7 +264,7 @@ export default function CalendarioDeRacha({
 
                 <div className="grid grid-cols-7 gap-1.5" role="group" aria-label={`Días de ${calendario.titulo}`}>
                   {DIAS_DE_LA_SEMANA.map(([letra, nombre]) => (
-                    <span key={nombre} className="text-center text-[13.5px] font-bold text-system-500">
+                    <span key={nombre} className="text-center text-13 font-bold text-system-500">
                       <span aria-hidden="true">{letra}</span>
                       <span className="sr-only">{nombre}</span>
                     </span>
@@ -277,7 +277,7 @@ export default function CalendarioDeRacha({
                   ))}
                 </div>
 
-                <ul aria-label="Significado de los colores" className="flex flex-wrap gap-x-3 gap-y-1 text-[13.5px] text-system-700">
+                <ul aria-label="Significado de los colores" className="flex flex-wrap gap-x-3 gap-y-1 text-13 text-system-700">
                   {[...LEYENDA, ...(conSuspendidos ? (["suspendido"] as const) : [])].map((e) => (
                     <li key={e} className="inline-flex items-center gap-1.5">
                       <span aria-hidden="true" className={`h-3 w-3 rounded ${ESTADOS[e].celda}`} />
@@ -289,13 +289,13 @@ export default function CalendarioDeRacha({
                 {dia && <DetalleDelDia dia={dia} />}
 
                 <section aria-labelledby="calendario-racha-eventos">
-                  <h3 id="calendario-racha-eventos" className="mb-1.5 text-[15px] font-extrabold">
+                  <h3 id="calendario-racha-eventos" className="mb-1.5 text-14 font-extrabold">
                     Eventos de tu racha
                   </h3>
                   {calendario.eventos.length === 0 ? (
-                    <p className="text-[15px] text-system-600">Sin eventos este mes.</p>
+                    <p className="text-14 text-system-600">Sin eventos este mes.</p>
                   ) : (
-                    <ul className="text-[15px]">
+                    <ul className="text-14">
                       {calendario.eventos.map((e) => (
                         <li key={e.id} className="grid grid-cols-[56px_1fr] gap-2 border-t border-system-100 py-1.5">
                           <span className="font-mono text-system-500">{e.fecha}</span>

@@ -113,7 +113,7 @@ export default function CampaignContributionsPage() {
     <div className="mx-auto max-w-6xl">
       <Link
         href="/mis-aportes"
-        className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900"
+        className="mb-4 inline-block text-13 text-system-600 hover:text-system-900"
       >
         ← Volver a mis aportes
       </Link>
@@ -121,10 +121,10 @@ export default function CampaignContributionsPage() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-system-900">{campaign.name}</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Los aportes que enviaste a esta campaña. Puedes eliminarlos antes de que termine.
           </p>
-          <p className="mt-1 text-[13px] text-system-500">{campaign.tag} · campaña {ETIQUETA_DE_CAMPANA[campaign.status].texto.toLowerCase()}</p>
+          <p className="mt-1 text-13 text-system-500">{campaign.tag} · campaña {ETIQUETA_DE_CAMPANA[campaign.status].texto.toLowerCase()}</p>
         </div>
         <div className="flex gap-2">
           <Link href={`/campanas/${campaign.id}`}><Button size="sm">Ver campaña</Button></Link>
@@ -133,14 +133,14 @@ export default function CampaignContributionsPage() {
       </div>
 
       <div className="mb-6 rounded-lg border border-system-200 bg-white p-4">
-        <div className="mb-2 flex items-center justify-between gap-4 text-[13px] font-semibold text-system-900">
+        <div className="mb-2 flex items-center justify-between gap-4 text-13 font-semibold text-system-900">
           <span>Tu cuota en esta campaña</span><span className="font-mono">{visible.length} de {campaign.quotaPerUser} aportes</span>
         </div>
         <ProgressBar pct={progress} />
         <div className="mt-3 grid grid-cols-3 gap-3">
-          <div><p className="font-mono text-[15px] font-bold text-success-700">{accepted.length}</p><p className="text-[11px] text-system-500">{TEXTOS.cuotaDeCampana.aceptados(expDeAceptados)}</p></div>
-          <div><p className="font-mono text-[15px] font-bold text-warning-800">{pending.length}</p><p className="text-[11px] text-system-500">en revisión</p></div>
-          <div><p className="font-mono text-[15px] font-bold text-system-900">{Math.max(campaign.quotaPerUser - visible.length, 0)}</p><p className="text-[11px] text-system-500">disponibles</p></div>
+          <div><p className="font-mono text-14 font-bold text-success-700">{accepted.length}</p><p className="text-11 text-system-500">{TEXTOS.cuotaDeCampana.aceptados(expDeAceptados)}</p></div>
+          <div><p className="font-mono text-14 font-bold text-warning-800">{pending.length}</p><p className="text-11 text-system-500">en revisión</p></div>
+          <div><p className="font-mono text-14 font-bold text-system-900">{Math.max(campaign.quotaPerUser - visible.length, 0)}</p><p className="text-11 text-system-500">disponibles</p></div>
         </div>
       </div>
 
@@ -151,7 +151,7 @@ export default function CampaignContributionsPage() {
         className="dashboard-nav mb-4 flex w-full min-w-0 max-w-full touch-pan-x flex-nowrap gap-2 overflow-x-auto overscroll-x-contain pb-2 [-webkit-overflow-scrolling:touch] max-md:gap-1.5 md:flex-wrap md:overflow-visible md:pb-0"
       >
         {[{ id: "todos", label: "Todos", count: visible.length }, { id: "aceptados", label: "Aceptados", count: accepted.length }, { id: "revision", label: "En revisión", count: pending.length }, { id: "rechazados", label: "Rechazados", count: rejected.length }].map((filter) => (
-          <button key={filter.id} type="button" aria-pressed={statusFilter === filter.id} onClick={() => setStatusFilter(filter.id)} className={`shrink-0 whitespace-nowrap rounded-pill border px-3.5 py-1.5 text-[13px] font-semibold transition-colors max-md:px-2.5 max-md:py-1 max-md:text-[12px] ${statusFilter === filter.id ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-600 hover:border-brand-600"}`}>
+          <button key={filter.id} type="button" aria-pressed={statusFilter === filter.id} onClick={() => setStatusFilter(filter.id)} className={`shrink-0 whitespace-nowrap rounded-pill border px-3.5 py-1.5 text-13 font-semibold transition-colors max-md:px-2.5 max-md:py-1 max-md:text-12 ${statusFilter === filter.id ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-600 hover:border-brand-600"}`}>
             {filter.label} <span className="ml-1 font-mono">{filter.count}</span>
           </button>
         ))}

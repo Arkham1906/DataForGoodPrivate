@@ -7,10 +7,10 @@ import { BASE_PATH } from "@/lib/base-path";
 import { inicialesDe, type DatosDeAvatar, type IconoPredefinido } from "@/lib/usuarios/avatar-opciones";
 
 const TAMANOS = {
-  sm: "h-9 w-9 text-[12px] font-bold",
+  sm: "h-9 w-9 text-12 font-bold",
   md: "h-12 w-12 text-sm font-extrabold",
-  lg: "h-16 w-16 text-lg font-extrabold",
-  xl: "h-28 w-28 text-3xl font-extrabold",
+  lg: "h-16 w-16 text-base font-extrabold",
+  xl: "h-28 w-28 text-28 leading-tight font-extrabold",
 };
 
 const FONDO: Record<IconoPredefinido, string> = {

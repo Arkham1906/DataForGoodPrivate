@@ -79,7 +79,7 @@ export default function GraficaDeTiempo({
   return (
     <figure className="m-0 w-full min-w-0 max-w-full">
       {series.length > 1 && (
-        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-system-600">
+        <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-12 text-system-600">
           {series.map((s) => (
             <span key={s.nombre} className="inline-flex items-center gap-1.5">
               <span aria-hidden="true" className={`size-2.5 rounded-sm ${COLOR[s.color]}`} />
@@ -90,11 +90,11 @@ export default function GraficaDeTiempo({
       )}
 
       {total === 0 ? (
-        <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">{vacio}</p>
+        <p className="rounded-lg bg-system-100 p-4 text-center text-13 text-system-600">{vacio}</p>
       ) : (
         <div className="flex min-w-0 gap-2" aria-hidden="true">
           {/* Eje Y: cifras redondas, alineadas con sus líneas guía. */}
-          <div className="relative h-40 w-8 shrink-0 font-mono text-[10.5px] tabular-nums text-system-500">
+          <div className="relative h-40 w-8 shrink-0 font-mono text-11 tabular-nums text-system-500">
             {marcas.map((m) => (
               <span key={m} className="absolute right-0 -translate-y-1/2" style={{ top: `${(1 - m / tope) * 100}%` }}>
                 {nf.format(m)}
@@ -152,7 +152,7 @@ export default function GraficaDeTiempo({
                 return (
                   <span
                     key={c.inicio}
-                    className={`absolute top-0 whitespace-nowrap font-mono text-[10px] leading-4 text-system-500 ${alineacion} ${visibilidad}`}
+                    className={`absolute top-0 whitespace-nowrap font-mono text-11 leading-4 text-system-500 ${alineacion} ${visibilidad}`}
                     style={{ left: centro < 6 ? 0 : centro > 94 ? "100%" : `${centro}%` }}
                   >
                     {c.eje}
@@ -173,7 +173,7 @@ export default function GraficaDeTiempo({
             {elegido && activo !== null && (
               // Al lado de la columna (a la izquierda en la mitad derecha), para no tapar la que se está viendo.
               <div
-                className="pointer-events-none absolute top-4 z-10 w-52 rounded-lg border border-system-200 bg-white p-2.5 text-[12px] shadow-md"
+                className="pointer-events-none absolute top-4 z-10 w-52 rounded-lg border border-system-200 bg-white p-2.5 text-12 shadow-md"
                 style={
                   (activo + 0.5) / cubetas.length > 0.5
                     ? { right: `calc(${100 - (activo / cubetas.length) * 100}% + 6px)` }

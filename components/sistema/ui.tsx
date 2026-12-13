@@ -12,7 +12,7 @@ export function formatearNumero(n: number): string {
 }
 
 const CLASES_ENLACE_BOTON =
-  "inline-flex items-center justify-center gap-1.5 rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-system-900 transition-colors hover:border-system-400 hover:bg-system-100";
+  "inline-flex items-center justify-center gap-1.5 rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-12 font-semibold text-system-900 transition-colors hover:border-system-400 hover:bg-system-100";
 
 /** Link con la misma apariencia de botón secundario que ya usa `/sistema`. */
 export function EnlaceBoton({ href, children }: { href: string; children: ReactNode }) {
@@ -46,9 +46,9 @@ export function Encabezado({
     <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
       <div>
         <h1 className="text-xl font-extrabold text-system-900">{titulo}</h1>
-        {descripcion ? <p className="mt-1 text-[13px] text-system-600">{descripcion}</p> : null}
+        {descripcion ? <p className="mt-1 text-13 text-system-600">{descripcion}</p> : null}
         {subtitulo ? (
-          <p className={`mt-1 text-[13px] ${descripcion ? "text-system-500" : "text-system-600"} ${subtituloMono ? "font-mono" : ""}`}>
+          <p className={`mt-1 text-13 ${descripcion ? "text-system-500" : "text-system-600"} ${subtituloMono ? "font-mono" : ""}`}>
             {subtitulo}
           </p>
         ) : null}
@@ -63,7 +63,7 @@ export function Encabezado({
  * una sola columna y el título es lo que separa una de otra.
  */
 export function TituloDeSeccion({ children }: { children: ReactNode }) {
-  return <h2 className="mb-3 text-[15px] font-bold text-system-900">{children}</h2>;
+  return <h2 className="mb-3 text-14 font-bold text-system-900">{children}</h2>;
 }
 
 /**
@@ -95,7 +95,7 @@ export function Aviso({
   className?: string;
 }) {
   return (
-    <div className={`rounded-lg p-4 text-[12.5px] leading-relaxed ${CLASES_AVISO[tono]} ${className}`}>
+    <div className={`rounded-lg p-4 text-12 leading-relaxed ${CLASES_AVISO[tono]} ${className}`}>
       {titulo ? <p className="mb-1 font-bold">{titulo}</p> : null}
       <p>{children}</p>
     </div>
@@ -128,7 +128,7 @@ export function Reparto({
   return (
     <div className="flex flex-col gap-2.5">
       {filas.map((f) => (
-        <div className="flex items-center gap-2.5 text-[12.5px]" key={f.etiqueta}>
+        <div className="flex items-center gap-2.5 text-12" key={f.etiqueta}>
           <span className="shrink-0 text-system-600" style={{ width: anchoEtiqueta }}>
             {f.etiqueta}
           </span>
@@ -155,7 +155,7 @@ export function ListaClaveValor({
   return (
     <div className="divide-y divide-system-200">
       {filas.map((f, i) => (
-        <div className="flex items-center justify-between gap-3.5 py-2.5 text-[13.5px]" key={i}>
+        <div className="flex items-center justify-between gap-3.5 py-2.5 text-13" key={i}>
           <span>{f.clave}</span>
           <span className="font-mono tabular-nums">{f.valor}</span>
         </div>
@@ -214,7 +214,7 @@ export function Identidad({
     <div className="flex items-center gap-3.5">
       <span
         aria-hidden="true"
-        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[15px] font-bold text-white ${
+        className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-14 font-bold text-white ${
           riesgo ? "bg-error-700" : "bg-brand-600"
         }`}
       >
@@ -222,8 +222,8 @@ export function Identidad({
       </span>
       <div>
         <h1 className="text-base font-extrabold text-system-900">{nombre}</h1>
-        <p className="mt-0.5 font-mono text-[13px] text-system-600">{detalle}</p>
-        {descripcion ? <p className="mt-1 text-[13px] text-system-600">{descripcion}</p> : null}
+        <p className="mt-0.5 font-mono text-13 text-system-600">{detalle}</p>
+        {descripcion ? <p className="mt-1 text-13 text-system-600">{descripcion}</p> : null}
       </div>
     </div>
   );
@@ -283,7 +283,7 @@ export function Paginacion({
       aria-label="Paginación"
       className="mt-5 flex flex-wrap items-center justify-between gap-3"
     >
-      <p className="font-mono text-[12.5px] text-system-500">
+      <p className="font-mono text-12 text-system-500">
         {formatearNumero(desde)}–{formatearNumero(hasta)} de {formatearNumero(total)}
       </p>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -299,7 +299,7 @@ export function Paginacion({
             <span
               key={p}
               aria-current="page"
-              className="inline-flex items-center justify-center rounded-pill border border-brand-600 bg-brand-600 px-3.5 py-1.5 text-[12.5px] font-bold text-white"
+              className="inline-flex items-center justify-center rounded-pill border border-brand-600 bg-brand-600 px-3.5 py-1.5 text-12 font-bold text-white"
             >
               {p}
             </span>

@@ -10,7 +10,7 @@ import { ETIQUETAS_DE_MOVIMIENTO, GRUPOS_DEL_HISTORIAL_ROOT, listarHistorialRoot
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
 const fechaYHora = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: ZONA_DE_CAMPANAS });
-const CLASE_PAGINA = "rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] font-semibold text-brand-700 hover:border-brand-600";
+const CLASE_PAGINA = "rounded-lg border border-system-300 bg-white px-3 py-2 text-13 font-semibold text-brand-700 hover:border-brand-600";
 
 export type FiltrosDelHistorialRoot = { q?: string; movimiento?: string; pagina?: string };
 
@@ -40,7 +40,7 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
     <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
       <PestanasDeModeracion zona="supervisar" vista={soloAbandonadas ? "abandonadas" : undefined} />
       <h1 className="text-2xl font-extrabold text-system-900">{soloAbandonadas ? "Campañas abandonadas" : "Historial de supervisión"}</h1>
-      <p className="mb-5 mt-1 text-[13px] text-system-600">
+      <p className="mb-5 mt-1 text-13 text-system-600">
         {soloAbandonadas
           ? "Consulta la salida voluntaria más reciente de cada campaña y quién la supervisa actualmente. Incluye campañas que ya fueron reasignadas."
           : "Consulta quién supervisó cada campaña, cuándo cambió la asignación y quién quedó a cargo."}
@@ -61,14 +61,14 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
           {soloAbandonadas ? "No se pudieron cargar las campañas abandonadas." : "No se pudo cargar el historial de supervisión."}
         </p>
       ) : historial.movimientos.length === 0 ? (
-        <p className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+        <p className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
           {soloAbandonadas
             ? typeof filtros.q === "string" && filtros.q.trim() ? "No hay campañas abandonadas que coincidan con la búsqueda." : "Todavía no hay campañas con salidas voluntarias de supervisión."
             : "No hay movimientos que coincidan con la búsqueda."}
         </p>
       ) : (
         <>
-          <p role="status" className="mb-3 text-[13px] text-system-600">
+          <p role="status" className="mb-3 text-13 text-system-600">
             {historial.total} {soloAbandonadas ? (historial.total === 1 ? "campaña" : "campañas") : (historial.total === 1 ? "movimiento" : "movimientos")}
           </p>
           <ul className="space-y-3">
@@ -81,14 +81,14 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
               return (
                 <li key={registro.clave} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
-                    <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">
+                    <h2 className="min-w-0 break-words text-14 font-extrabold text-system-900">
                       {registro.existe ? (
                         <Link className="text-brand-700 hover:underline" href={`/supervisar/${registro.campana_id}?${consultaDeDetalle}`}>{registro.nombre}</Link>
                       ) : registro.nombre}
                     </h2>
                     <Tag tone={etiqueta.tono}>{etiqueta.texto}</Tag>
                   </div>
-                  <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-[13px] text-system-700">
+                  <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-13 text-system-700">
                     {registro.fecha && (
                       <div><dt className="inline font-semibold">Fecha </dt><dd className="inline"><time dateTime={registro.fecha.toISOString()}>{fechaYHora.format(registro.fecha)}</time></dd></div>
                     )}
@@ -99,7 +99,7 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
                     )}
                     {registro.actual && <div><dt className="inline font-semibold">Supervisión actual </dt><dd className="inline">{registro.actual}</dd></div>}
                   </dl>
-                  {registro.motivo && <p className="mt-2 break-words text-[13px] text-system-600">{registro.motivo}</p>}
+                  {registro.motivo && <p className="mt-2 break-words text-13 text-system-600">{registro.motivo}</p>}
                 </li>
               );
             })}
@@ -107,7 +107,7 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
           {paginas > 1 && (
             <nav aria-label={soloAbandonadas ? "Páginas de campañas abandonadas" : "Páginas del historial"} className="mt-5 flex flex-wrap items-center justify-center gap-2">
               {pagina > 1 && <Link href={rutaDePagina(pagina - 1)} className={CLASE_PAGINA}>Anterior</Link>}
-              <span aria-current="page" className="px-2 text-[13px] text-system-700">Página {pagina} de {paginas}</span>
+              <span aria-current="page" className="px-2 text-13 text-system-700">Página {pagina} de {paginas}</span>
               {pagina < paginas && <Link href={rutaDePagina(pagina + 1)} className={CLASE_PAGINA}>Siguiente</Link>}
             </nav>
           )}

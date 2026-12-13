@@ -32,12 +32,12 @@ export function Mensaje({
   const tuyo = de === "tu";
   return (
     <li className={`flex flex-col ${tuyo ? "items-end" : "items-start"}`}>
-      <p className={`mb-1 px-1 text-[11.5px] text-system-500 ${tuyo ? "text-right" : ""}`}>
+      <p className={`mb-1 px-1 text-11 text-system-500 ${tuyo ? "text-right" : ""}`}>
         <span className="font-semibold text-system-700">{autor}</span>
         {cuando ? ` · ${cuando}` : ""}
       </p>
       <div
-        className={`max-w-[92%] whitespace-pre-line break-words px-4 py-2.5 text-[13.5px] leading-relaxed md:max-w-[75%] ${
+        className={`max-w-[92%] whitespace-pre-line break-words px-4 py-2.5 text-13 leading-relaxed md:max-w-[75%] ${
           tuyo
             ? "rounded-2xl rounded-tr-sm bg-brand-600 text-white"
             : "rounded-2xl rounded-tl-sm border border-system-200 bg-white text-system-900 shadow-sm"
@@ -52,7 +52,7 @@ export function Mensaje({
 /** Aviso de contexto al centro (p. ej. la decisión que se apeló), sin autor de la conversación. */
 export function Contexto({ children }: { children: ReactNode }) {
   return (
-    <li className="mx-auto w-full max-w-xl rounded-lg border border-dashed border-system-300 bg-system-100 px-4 py-2.5 text-center text-[12.5px] leading-relaxed text-system-700">
+    <li className="mx-auto w-full max-w-xl rounded-lg border border-dashed border-system-300 bg-system-100 px-4 py-2.5 text-center text-12 leading-relaxed text-system-700">
       {children}
     </li>
   );

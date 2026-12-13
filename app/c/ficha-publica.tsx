@@ -170,13 +170,13 @@ function Invitacion({
             <h1 className="text-xl font-extrabold text-system-900">{campana.nombre}</h1>
             <Tag tone="ok">Activa</Tag>
           </div>
-          <p className="text-[12.5px] text-system-600">
+          <p className="text-12 text-system-600">
             {campana.organizador}
             {lugar ? ` · ${lugar}` : ""}
           </p>
         </div>
         <div className="mt-3 lg:mt-0">
-          <p className="text-[13.5px] leading-relaxed text-system-600">{campana.descripcion}</p>
+          <p className="text-13 leading-relaxed text-system-600">{campana.descripcion}</p>
           {campana.tematica && (
             <div className="mt-3">
               <Tag>{campana.tematica}</Tag>
@@ -185,7 +185,7 @@ function Invitacion({
         </div>
         <div className="mt-4 lg:mt-0">
           <ProgressBar pct={pct} tone="ok" />
-          <p className="mt-2 font-mono text-[11px] text-system-500">
+          <p className="mt-2 font-mono text-11 text-system-500">
             {numero.format(campana.aportesAprobados)} de {numero.format(campana.meta)} aportes aprobados · hasta{" "}
             {numero.format(campana.cuotaPorPersona)} por persona
             {resumenDeCuotaPorTipo(campana.tiposDeArchivo, campana.cuotaPorTipo)
@@ -233,7 +233,7 @@ function Invitacion({
         <>
       <Link
         href={`/campanas/${campana.id}`}
-        className="mb-3 inline-flex items-center gap-1.5 rounded-pill px-1 text-[13px] font-semibold text-system-600 hover:text-brand-700"
+        className="mb-3 inline-flex items-center gap-1.5 rounded-pill px-1 text-13 font-semibold text-system-600 hover:text-brand-700"
       >
         <IconoFlechaAtras className="size-4" />
         Volver a la campaña
@@ -247,15 +247,15 @@ function Invitacion({
           ) : <IconoFoto className="size-8" />}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-brand-600">Nuevo aporte</p>
+          <p className="text-11 font-bold uppercase tracking-[0.08em] text-brand-600">Nuevo aporte</p>
           <h1 className="mt-0.5 line-clamp-2 break-words text-xl font-extrabold text-system-900" title={campana.nombre}>{campana.nombre}</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Prepara tu aporte siguiendo los pasos y envíalo sin cuenta. Quien organiza la campaña lo aceptará o lo rechazará.
           </p>
           <div className="mt-2.5 max-w-md">
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-[12px] text-system-600">
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-12 text-system-600">
               <span>{restantes <= 0 ? "Cuota completa" : <>Este es tu aporte <b className="font-semibold text-system-900">1</b> de 1</>}</span>
-              <span className="font-mono text-[11px]">{restantes <= 0 ? "1 enviado" : "0 enviados"}</span>
+              <span className="font-mono text-11">{restantes <= 0 ? "1 enviado" : "0 enviados"}</span>
             </div>
             <ProgressBar pct={restantes <= 0 ? 100 : 0} tone="ok" />
           </div>
@@ -275,9 +275,9 @@ function Invitacion({
     </div>
   ) : sinFormulario ? (
     <>
-      <p className="mt-5 rounded-lg bg-system-100 p-3.5 text-[12.5px] text-system-600">{sinFormulario}</p>
+      <p className="mt-5 rounded-lg bg-system-100 p-3.5 text-12 text-system-600">{sinFormulario}</p>
       <div className="mt-5 flex flex-col gap-2.5">
-        <p className="text-center text-[12px] text-system-500">Puedes aportar con una cuenta.</p>
+        <p className="text-center text-12 text-system-500">Puedes aportar con una cuenta.</p>
         <BotonesDeCuenta entrar={conDestino("/entrar", detalle)} registro={conDestino("/registro", detalle)} />
       </div>
     </>
@@ -295,7 +295,7 @@ export function Aviso({ titulo, texto, explorar = false }: { titulo: string; tex
   return (
     <Card className="mx-auto max-w-xl">
       <h1 className="mb-2 text-xl font-extrabold text-system-900">{titulo}</h1>
-      <p className="text-[13.5px] text-system-600">{texto}</p>
+      <p className="text-13 text-system-600">{texto}</p>
       {explorar && (
         <ButtonLink href="/explorar" className="mt-4">
           Ver campañas activas

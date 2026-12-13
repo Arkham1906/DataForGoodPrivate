@@ -54,7 +54,7 @@ export default async function HistorialDeRevisionPage({ searchParams }: {
     <div className="mx-auto w-full min-w-0 max-w-5xl overflow-x-clip lg:mx-0 lg:max-w-none">
       <PestanasDelRevisor totalDelHistorial={historial?.length} />
       <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Historial de revisión</h1>
-      <p className="mb-5 mt-1 text-[13px] text-system-600">
+      <p className="mb-5 mt-1 text-13 text-system-600">
         {esRevisor
           ? "Las campañas donde eres o fuiste revisor de aportes y lo que decidiste en cada una."
           : "Ya no eres revisor de aportes, pero aquí queda el registro de las campañas que revisaste y lo que decidiste en cada una."}
@@ -92,7 +92,7 @@ export default async function HistorialDeRevisionPage({ searchParams }: {
               },
             ]}
           />
-          <p className="mb-3 text-[12.5px] text-system-500">
+          <p className="mb-3 text-12 text-system-500">
             {filtradas.length} de {plural(historial.length, "campaña", "campañas")}
           </p>
         </>
@@ -103,11 +103,11 @@ export default async function HistorialDeRevisionPage({ searchParams }: {
           No se pudo cargar tu historial de revisión.
         </p>
       ) : historial.length === 0 ? (
-        <p className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+        <p className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
           Aún no tienes campañas en tu historial de revisión.
         </p>
       ) : filtradas.length === 0 ? (
-        <p className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+        <p className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
           No hay campañas que coincidan con los filtros.
         </p>
       ) : (
@@ -121,7 +121,7 @@ export default async function HistorialDeRevisionPage({ searchParams }: {
             return (
               <li key={campana.id} className="flex min-w-0 flex-col gap-2 rounded-lg border border-system-200 bg-white p-4">
                 <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-                  <p className="min-w-0 text-[14px] font-bold text-system-900 [overflow-wrap:anywhere]">
+                  <p className="min-w-0 text-14 font-bold text-system-900 [overflow-wrap:anywhere]">
                     {campana.href ? (
                       <Link href={campana.href} className="hover:text-brand-700 hover:underline">{campana.nombre}</Link>
                     ) : (
@@ -131,17 +131,17 @@ export default async function HistorialDeRevisionPage({ searchParams }: {
                   <Tag tone={situacion.tono}>{situacion.etiqueta}</Tag>
                 </div>
                 {campana.estadoDeCampana && (
-                  <p className="text-[12.5px] text-system-500">
+                  <p className="text-12 text-system-500">
                     Campaña #{campana.id} · {ETIQUETA_DE_CAMPANA[campana.estadoDeCampana as EstadoDeCampana]?.texto ?? campana.estadoDeCampana}
                   </p>
                 )}
-                {campana.tematica && <p className="text-[12.5px] text-system-600">{campana.tematica}</p>}
+                {campana.tematica && <p className="text-12 text-system-600">{campana.tematica}</p>}
                 {fechas.map(({ texto, fecha }) => fecha && (
-                  <p key={texto} className="text-[12.5px] text-system-600">
+                  <p key={texto} className="text-12 text-system-600">
                     {texto} <time dateTime={fecha}>{formatoDeFecha.format(new Date(fecha))}</time>
                   </p>
                 ))}
-                <p className="mt-auto border-t border-system-100 pt-2 text-[12.5px] text-system-700">
+                <p className="mt-auto border-t border-system-100 pt-2 text-12 text-system-700">
                   {campana.aceptados + campana.rechazados === 0
                     ? "No decidiste aportes en esta campaña."
                     : `Decidiste ${plural(campana.aceptados + campana.rechazados, "aporte", "aportes")}: ${plural(campana.aceptados, "aceptado", "aceptados")} y ${plural(campana.rechazados, "rechazado", "rechazados")}.`}

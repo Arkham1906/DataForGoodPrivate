@@ -116,11 +116,11 @@ export default async function RolesPage({
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-system-900">Roles de {u.nombre}</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Los roles y permisos de esta cuenta. Invita a supervisar, asigna o quita el rol de Supervisor, o los permisos
             de crear campañas y de aportar.
           </p>
-          <p className="mt-1 font-mono text-[13px] text-system-600">{detalle}{retirados}</p>
+          <p className="mt-1 font-mono text-13 text-system-600">{detalle}{retirados}</p>
         </div>
         <EnlaceBoton href={`/usuarios/${u.id}`}>Ver ficha completa</EnlaceBoton>
       </header>
@@ -128,7 +128,7 @@ export default async function RolesPage({
       <div className="flex flex-col gap-8">
         <section>
           <TituloDeSeccion>Permisos de usuario común</TituloDeSeccion>
-          <p className="mb-2.5 text-[13px] text-system-600">
+          <p className="mb-2.5 text-13 text-system-600">
             Toda cuenta los tiene desde que se registra. Quitarlos no toca lo que ya hizo.
           </p>
           <div className="mb-6 flex flex-col gap-2">
@@ -138,12 +138,12 @@ export default async function RolesPage({
                 <Tarjeta key={permiso} className={tiene ? "" : "border-warning-200"}>
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-system-900">
+                      <p className="flex flex-wrap items-center gap-2 text-13 font-semibold text-system-900">
                         {NOMBRE_DE_ROL[permiso]}
                         <Tag tone={tiene ? "ok" : "warn"}>{tiene ? "Lo tiene" : "Retirado"}</Tag>
                       </p>
-                      <p className="mt-1 text-[12.5px] text-system-500">{QUIEN_ASIGNA[permiso]}</p>
-                      {tiene && <p className="mt-1 text-[12.5px] text-system-600">Al quitarlo: {AL_QUITAR[permiso]}</p>}
+                      <p className="mt-1 text-12 text-system-500">{QUIEN_ASIGNA[permiso]}</p>
+                      {tiene && <p className="mt-1 text-12 text-system-600">Al quitarlo: {AL_QUITAR[permiso]}</p>}
                     </div>
                     <BotonDePermiso usuarioId={u.id} usuario={u.nombre} permiso={permiso} tiene={tiene} />
                   </div>
@@ -164,10 +164,10 @@ export default async function RolesPage({
                   }`}
                 >
                   <div className="min-w-0">
-                    <p className="text-[13.5px] font-semibold text-system-900">{NOMBRE_DE_ROL[rol]}</p>
-                    <p className="text-[12.5px] text-system-500">{QUIEN_ASIGNA[rol]}</p>
+                    <p className="text-13 font-semibold text-system-900">{NOMBRE_DE_ROL[rol]}</p>
+                    <p className="text-12 text-system-500">{QUIEN_ASIGNA[rol]}</p>
                     {rol === "SUPERVISOR" && textoDeAlcance && (
-                      <p className={`mt-1 text-[12.5px] ${sinAlcance ? "font-semibold text-warning-800" : "text-system-600"}`}>
+                      <p className={`mt-1 text-12 ${sinAlcance ? "font-semibold text-warning-800" : "text-system-600"}`}>
                         {textoDeAlcance}
                         {sinAlcance && (
                           <>
@@ -178,12 +178,12 @@ export default async function RolesPage({
                       </p>
                     )}
                     {rol === "SUPERVISOR" && !asignado && !invitacionPendiente && (
-                      <p className="mt-1 text-[12.5px] text-system-500">
+                      <p className="mt-1 text-12 text-system-500">
                         Invitar: le llega una notificación y decide si acepta. Asignar: recibe el rol de inmediato.
                       </p>
                     )}
                     {rol === "SUPERVISOR" && textoDeInvitacion && (
-                      <p className="mt-1 text-[12.5px] text-system-600">{textoDeInvitacion}</p>
+                      <p className="mt-1 text-12 text-system-600">{textoDeInvitacion}</p>
                     )}
                   </div>
                   {rol === "REVISOR_DE_APORTES" ? (
@@ -218,14 +218,14 @@ export default async function RolesPage({
               {/* Hasta el 2026-12-11 decía que la especialidad era "solo informativa": desde el 2026-11-28 decide qué ve. */}
               <TituloDeSeccion>Campañas bajo supervisión</TituloDeSeccion>
               <Tarjeta className="mb-4">
-                <p className="text-[13.5px] font-semibold text-system-900">
+                <p className="text-13 font-semibold text-system-900">
                   {carga
                     ? `${carga.en_revision === 1 ? "1 campaña" : `${formatearNumero(carga.en_revision)} campañas`} en revisión y ${
                         carga.otras === 1 ? "1 ya dictaminada" : `${formatearNumero(carga.otras)} ya dictaminadas`
                       } a su cargo`
                     : "No se pudo contar sus campañas"}
                 </p>
-                <p className="mt-1 text-[12.5px] text-system-600">
+                <p className="mt-1 text-12 text-system-600">
                   Ve y dictamina solo las campañas de las temáticas de su especialidad. Para darle una campaña, ábrela en{" "}
                   <Link href="/supervisar" className="text-brand-700 underline">Supervisión</Link> e invítale o asígnasela.
                 </p>
@@ -237,8 +237,8 @@ export default async function RolesPage({
             <>
               <TituloDeSeccion>Revisor de aportes</TituloDeSeccion>
               <Tarjeta className="mb-4">
-                <p className="mb-1 text-[13.5px] font-semibold text-system-900">Revisor de aportes</p>
-                <p className="text-[12.5px] text-system-600">
+                <p className="mb-1 text-13 font-semibold text-system-900">Revisor de aportes</p>
+                <p className="text-12 text-system-600">
                   Aceptó una invitación de al menos una campaña. Revocar aquí lo
                   retira de todas las campañas donde esté aceptado.
                 </p>
@@ -250,8 +250,8 @@ export default async function RolesPage({
             <>
               <TituloDeSeccion>Rol vigente</TituloDeSeccion>
               <Tarjeta tenue className="mb-4">
-                <p className="mb-1 text-[13.5px] font-semibold text-system-900">Sin rol asignado</p>
-                <p className="text-[12.5px] text-system-600">
+                <p className="mb-1 text-13 font-semibold text-system-900">Sin rol asignado</p>
+                <p className="text-12 text-system-600">
                   Es usuario común. Ha creado {formatearNumero(u.campanasCreadas)}{" "}
                   campañas y lleva {formatearNumero(u.aportesEnviados)} aportes enviados.
                 </p>
@@ -290,20 +290,20 @@ export default async function RolesPage({
               secciones y, si estaba vacía, no se veía nada. */}
           <div className="mt-6">
             <TituloDeSeccion>Intereses declarados</TituloDeSeccion>
-            <p className="mb-2.5 text-[13px] text-system-600">
+            <p className="mb-2.5 text-13 text-system-600">
               Se usan para participar en campañas; no deciden qué supervisa (eso lo decide su especialidad).
             </p>
             {u.interesesDeclarados.length === 0 ? (
-              <p className="rounded border border-system-200 bg-white px-3.5 py-2.5 text-[13px] text-system-500">No declaró intereses.</p>
+              <p className="rounded border border-system-200 bg-white px-3.5 py-2.5 text-13 text-system-500">No declaró intereses.</p>
             ) : (
               <div className="flex flex-col gap-2">
                 {u.interesesDeclarados.map((i) => (
                   <div
                     key={i.tema}
-                    className="flex items-center justify-between rounded border border-system-300 bg-white px-3.5 py-2.5 text-[13px] text-system-900"
+                    className="flex items-center justify-between rounded border border-system-300 bg-white px-3.5 py-2.5 text-13 text-system-900"
                   >
                     <span>{i.tema}</span>
-                    <span className="font-mono text-[12px] text-system-500">{i.campanas} campañas</span>
+                    <span className="font-mono text-12 text-system-500">{i.campanas} campañas</span>
                   </div>
                 ))}
               </div>

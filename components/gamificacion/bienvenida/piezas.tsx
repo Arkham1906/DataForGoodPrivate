@@ -30,7 +30,7 @@ export function DiasDeLaSemana({ dia, dias, etiqueta, oscuro = false }: { dia: n
                 ? "bg-white/15 text-white/70"
                 : "bg-system-100 text-system-500";
         return (
-          <li key={n} aria-hidden="true" className={`grid h-5 w-5 place-items-center rounded-full font-mono text-[10px] font-extrabold ${clase}`}>
+          <li key={n} aria-hidden="true" className={`grid h-5 w-5 place-items-center rounded-full font-mono text-11 font-extrabold ${clase}`}>
             {n}
           </li>
         );

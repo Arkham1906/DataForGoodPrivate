@@ -26,13 +26,13 @@ export default function ChipDeCelebraciones() {
       type="button"
       onClick={liberarCelebraciones}
       aria-label={T.etiqueta(nombres)}
-      className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-warning-300 bg-warning-50 px-3 text-[13px] font-extrabold text-warning-900 transition-colors hover:bg-warning-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:w-9 max-md:justify-center max-md:px-0"
+      className="relative flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-warning-300 bg-warning-50 px-3 text-13 font-extrabold text-warning-900 transition-colors hover:bg-warning-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:w-9 max-md:justify-center max-md:px-0"
     >
-      <span aria-hidden="true" className="text-[15px] leading-none">🎉</span>
+      <span aria-hidden="true" className="text-14 leading-none">🎉</span>
       <span aria-hidden="true" className="max-md:hidden">{T.texto(cantidad)}</span>
       <span
         aria-hidden="true"
-        className="absolute -right-0.5 -top-0.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-warning-700 px-1 text-[10px] font-bold text-white max-md:flex"
+        className="absolute -right-0.5 -top-0.5 hidden h-4 min-w-4 items-center justify-center rounded-full bg-warning-700 px-1 text-11 font-bold text-white max-md:flex"
       >
         {cantidad > 99 ? "99+" : cantidad}
       </span>

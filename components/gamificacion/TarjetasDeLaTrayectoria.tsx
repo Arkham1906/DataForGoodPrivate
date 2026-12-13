@@ -48,7 +48,7 @@ export function TarjetaDelRangoActual({
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <Tag tone="ok">Tu rango</Tag>
-          <h2 id="tu-rango-titulo" className="mt-2 text-[26px] font-extrabold leading-tight max-md:text-xl">
+          <h2 id="tu-rango-titulo" className="mt-2 text-24 font-extrabold leading-tight max-md:text-xl">
             {ficha.nombre}
           </h2>
           {ficha.descripcion && <p className="mt-1.5 text-sm text-system-700">{ficha.descripcion}</p>}
@@ -57,8 +57,8 @@ export function TarjetaDelRangoActual({
       </div>
 
       <div className="rounded-lg bg-system-100 px-3.5 py-3">
-        <p className="text-[15px] font-bold text-system-900 max-md:text-sm">{ficha.textoQueFalta}</p>
-        <p className="mt-0.5 text-[13px] text-system-700">
+        <p className="text-14 font-bold text-system-900 max-md:text-sm">{ficha.textoQueFalta}</p>
+        <p className="mt-0.5 text-13 text-system-700">
           Cumples {ficha.cumplidos} de {ficha.requisitos.length}. Completas tu rango cuando cumplas todos a la vez.
         </p>
       </div>
@@ -72,7 +72,7 @@ export function TarjetaDelRangoActual({
               {r.clave === "racha" && <Ayuda concepto="rachaMaxima" />}
               {r.clave === "excelentes" && <Ayuda concepto="sobresalientes" />}
             </span>
-            <span className={`font-mono text-[13px] font-bold ${r.cumplido ? "text-success-800" : "text-system-900"}`}>{r.textoAvance}</span>
+            <span className={`font-mono text-13 font-bold ${r.cumplido ? "text-success-800" : "text-system-900"}`}>{r.textoAvance}</span>
             <span className="col-start-2 col-end-4">
               <ProgressBar pct={r.porcentaje} color={fondoDeAvance(r.cumplido ? 1 : r.porcentaje / 100)} />
             </span>
@@ -99,10 +99,10 @@ export function TrayectoriaCompleta({ total, className = "" }: { total: number; 
       <Tag tone="ok" className="self-start">
         {TEXTOS.camino.completoEtiqueta}
       </Tag>
-      <h2 id="completa-titulo" className="text-[26px] font-extrabold leading-tight max-md:text-xl">
+      <h2 id="completa-titulo" className="text-24 font-extrabold leading-tight max-md:text-xl">
         {TEXTOS.camino.completoTitulo}
       </h2>
-      <p className="max-w-xl text-[15px] text-system-700 max-md:text-sm">
+      <p className="max-w-xl text-14 text-system-700 max-md:text-sm">
         {TEXTOS.camino.completoTexto(total)}
       </p>
       <div className="mt-2 flex flex-wrap gap-2.5">

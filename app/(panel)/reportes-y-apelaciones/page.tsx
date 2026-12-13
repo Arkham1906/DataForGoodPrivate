@@ -127,11 +127,11 @@ export default async function ReportesYApelacionesPage({
           {resueltos ? "Todavía no se ha resuelto ningún reporte ni apelación." : "No hay reportes ni apelaciones por resolver."}
         </Aviso>
       ) : casos.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">Ninguno coincide con los filtros.</p>
+        <p className="py-7 text-13 text-system-600">Ninguno coincide con los filtros.</p>
       ) : (
         <>
           {casos.length < todos.length && (
-            <p className="mb-3 text-[12.5px] text-system-500">{cuantosDeCuantos(casos.length, todos.length)} casos</p>
+            <p className="mb-3 text-12 text-system-500">{cuantosDeCuantos(casos.length, todos.length)} casos</p>
           )}
           <ListaDeReportesYApelaciones casos={casos} />
         </>

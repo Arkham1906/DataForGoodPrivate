@@ -49,7 +49,7 @@ export function IconoDeEnfoque({ clave, className }: { clave: string; className:
 export function ChipDeEnfoque({ clave, nombre, soloIconoEnTelefono = false }: { clave: string; nombre: string; soloIconoEnTelefono?: boolean }) {
   const estilo = estiloDeEnfoque(clave);
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold ${estilo.fondo} ${estilo.trazo}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-11 font-bold ${estilo.fondo} ${estilo.trazo}`}>
       <IconoDeEnfoque clave={clave} className="size-3.5" />
       <span className={soloIconoEnTelefono ? "max-sm:sr-only" : undefined}>{nombre}</span>
     </span>

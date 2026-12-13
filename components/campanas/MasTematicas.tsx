@@ -60,20 +60,20 @@ export default function MasTematicas({
             <h2 id="mas-tematicas-titulo" className="text-xl font-extrabold md:text-2xl text-system-900">
               Más temáticas
             </h2>
-            <p className="mt-1 text-[15px] text-system-600">Elige una para ver solo sus campañas.</p>
+            <p className="mt-1 text-14 text-system-600">Elige una para ver solo sus campañas.</p>
             <input
               type="search"
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
               placeholder="Buscar temática"
               aria-label="Buscar temática"
-              className="mt-3 w-full rounded border border-system-300 bg-white px-3 py-2 text-[15px] text-system-900 outline-none focus:border-brand-600"
+              className="mt-3 w-full rounded border border-system-300 bg-white px-3 py-2 text-14 text-system-900 outline-none focus:border-brand-600"
             />
           </div>
 
           <div className="flex-1 overflow-y-auto px-5 py-5 md:px-8 md:py-6">
             {visibles.length === 0 ? (
-              <p className="text-[15px] text-system-500">Ninguna temática coincide con «{busqueda}».</p>
+              <p className="text-14 text-system-500">Ninguna temática coincide con «{busqueda}».</p>
             ) : (
               <div className="flex flex-wrap gap-2">
                 {visibles.map(([tema, cuantas]) => (
@@ -81,7 +81,7 @@ export default function MasTematicas({
                     key={tema}
                     type="button"
                     onClick={() => elegir(tema)}
-                    className="rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-[15px] font-semibold text-system-600 transition-colors hover:border-brand-600"
+                    className="rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-14 font-semibold text-system-600 transition-colors hover:border-brand-600"
                   >
                     {tema}
                     <span className="ml-1.5 font-mono">{cuantas}</span>

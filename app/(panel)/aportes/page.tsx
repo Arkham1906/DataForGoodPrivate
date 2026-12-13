@@ -167,14 +167,14 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
       <PestanasDeEtapa pestanas={pestanas} elegida={elegida}>
         {verEliminados ? (
           eliminados.length === 0 ? (
-            <p className="py-7 text-[13px] text-system-600">
+            <p className="py-7 text-13 text-system-600">
               {cuantosEliminados === 0 && Object.values(sinEtapa).every((v) => !v)
                 ? "Nadie ha eliminado un aporte todavía."
                 : "Ningún aporte eliminado coincide con estos filtros."}
             </p>
           ) : (
             <>
-              <p className="mb-3 text-[12.5px] text-system-600">
+              <p className="mb-3 text-12 text-system-600">
                 {formatearNumero(total)} {total === 1 ? "aporte eliminado" : "aportes eliminados"} por quien{" "}
                 {total === 1 ? "lo envió" : "los envió"}, del más reciente al más viejo. Solo tú ves este registro; los
                 archivos ya se borraron.
@@ -184,14 +184,14 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
             </>
           )
         ) : grupos.length === 0 ? (
-          <p className="py-7 text-[13px] text-system-600">
+          <p className="py-7 text-13 text-system-600">
             {cuantos.todos > 0 && etapa
               ? `No hay aportes${nombreDeLaPestana} con estos filtros.`
               : "Ningún aporte coincide con estos filtros. Prueba quitando alguno o buscando por otro término."}
           </p>
         ) : (
           <>
-            <p className="mb-3 text-[12.5px] text-system-600">
+            <p className="mb-3 text-12 text-system-600">
               {formatearNumero(total)} {total === 1 ? "participante" : "participantes"}
               {etapa ? ` con aportes${nombreDeLaPestana}` : ""}: haz clic en uno para ver sus aportes.
             </p>

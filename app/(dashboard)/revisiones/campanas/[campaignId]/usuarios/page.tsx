@@ -50,11 +50,11 @@ export default async function ReviewerUsersPage({ params }: { params: Promise<{ 
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href={`/revisiones/campanas/${campaignId}`} className="mb-5 inline-block text-[13px] text-system-600 hover:text-system-900">← Volver a campaña</Link>
+      <Link href={`/revisiones/campanas/${campaignId}`} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">← Volver a campaña</Link>
       <div className="mb-6">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Aportes aceptados por ti</p>
+        <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Aportes aceptados por ti</p>
         <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}</h1>
-        <p className="mt-1 text-[13px] text-system-600">Consulta los aportes y la información de cada participante.</p>
+        <p className="mt-1 text-13 text-system-600">Consulta los aportes y la información de cada participante.</p>
       </div>
       <VistaAportesAceptados campaignId={String(campaignId)} aportes={contributions} />
     </div>

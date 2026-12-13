@@ -25,8 +25,8 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
   const router = useRouter();
   return (
     <>
-      <h1 className={soloAbandonadas ? "font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600" : "text-2xl font-extrabold text-system-900 max-md:text-xl"}>{soloAbandonadas ? "Supervisión" : "Historial de supervisión"}</h1>
-      <p className="mb-5 mt-1 text-[13px] text-system-600">
+      <h1 className={soloAbandonadas ? "font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600" : "text-2xl font-extrabold text-system-900 max-md:text-xl"}>{soloAbandonadas ? "Supervisión" : "Historial de supervisión"}</h1>
+      <p className="mb-5 mt-1 text-13 text-system-600">
         {soloAbandonadas
           ? "Campañas que dejaste de supervisar y que actualmente están fuera de tu supervisión."
           : sinRol
@@ -41,7 +41,7 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
         <>
           <SelectorDeVistaCampanas
             vistaInicial="lista"
-            toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+            toolbar={<span className="text-12 text-system-500">Vista</span>}
             orden={soloAbandonadas && (
               <div className="flex w-36 min-w-0 sm:w-40">
                 <SelectorDeOrden
@@ -75,7 +75,7 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
             persistKey={VISTA_DE_CAMPANAS_DE_SUPERVISION}
             uniformListRows
             renderChildren={(vistaCuadricula) => historial.totalFiltrado === 0 ? (
-              <p className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+              <p className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
                 {historial.total === 0
                   ? soloAbandonadas ? "No tienes campañas abandonadas." : "Aún no tienes campañas en tu historial de supervisión."
                   : "No hay campañas que coincidan con los filtros."}
@@ -95,7 +95,7 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
                   { texto: "Rechazada el", fecha: campana.rechazadaEn },
                   { texto: "Fin de tu supervisión el", fecha: campana.salidaEn },
                 ].map(({ texto, fecha }) => fecha && (
-                  <p key={texto} className="mt-1 text-[12.5px] text-system-600">
+                  <p key={texto} className="mt-1 text-12 text-system-600">
                     {texto} <time dateTime={fecha}>{formatoFecha.format(new Date(fecha))}</time>
                   </p>
                 ))}

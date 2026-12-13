@@ -44,10 +44,10 @@ export default async function CampaignUsersPage({
     <div className="mx-auto max-w-5xl">
       <BackLink href={`/supervisar/${campaignId}`}>Volver al detalle de campaña</BackLink>
       <div className="mb-6">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Participantes</p>
+        <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Participantes</p>
         <h1 className="mt-2 text-2xl font-extrabold text-system-900">Usuarios · {campaign.name}</h1>
-        <p className="mt-1 text-[13px] text-system-600">Las personas que enviaron aportes a esta campaña. Abre una para ver sus aportes y en qué etapa están.</p>
-        <p className="mt-1 text-[13px] text-system-500">{cuantosDeCuantos(participantes.length, result.rows.length)} participantes con al menos un aporte</p>
+        <p className="mt-1 text-13 text-system-600">Las personas que enviaron aportes a esta campaña. Abre una para ver sus aportes y en qué etapa están.</p>
+        <p className="mt-1 text-13 text-system-500">{cuantosDeCuantos(participantes.length, result.rows.length)} participantes con al menos un aporte</p>
       </div>
 
       {result.rows.length > 0 && (
@@ -55,9 +55,9 @@ export default async function CampaignUsersPage({
       )}
 
       {result.rowCount === 0 ? (
-        <div className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">Todavía no hay usuarios participantes.</div>
+        <div className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">Todavía no hay usuarios participantes.</div>
       ) : participantes.length === 0 ? (
-        <div className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">Ningún participante coincide con «{(await searchParams).q}».</div>
+        <div className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">Ningún participante coincide con «{(await searchParams).q}».</div>
       ) : (
         // Renglones como la vista de lista de Mis aportes (2026-11-25; antes una tabla): toda la tarjeta abre sus
         // aportes. Sin tarjetas propias para el teléfono, así que se ven igual en todos los anchos.
@@ -76,7 +76,7 @@ export default async function CampaignUsersPage({
           ))}
         </ListaDeRenglones>
       )}
-      <div className="mt-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">Vista exclusiva del SuperUsuario como supervisor de esta campaña. Los archivos de los aportes no están disponibles en esta sección.</div>
+      <div className="mt-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">Vista exclusiva del SuperUsuario como supervisor de esta campaña. Los archivos de los aportes no están disponibles en esta sección.</div>
     </div>
   );
 }

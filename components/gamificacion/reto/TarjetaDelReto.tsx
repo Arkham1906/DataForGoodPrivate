@@ -74,7 +74,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
           <AyudaDelReto />
         </div>
         {reto.estado === "en_curso" && segundos !== null && (
-          <span className="rounded-pill border border-warning-300 bg-warning-50 px-3 py-1 text-[12.5px] font-bold tabular-nums text-warning-900">
+          <span className="rounded-pill border border-warning-300 bg-warning-50 px-3 py-1 text-12 font-bold tabular-nums text-warning-900">
             {T.quedan(segundos)}
           </span>
         )}
@@ -83,8 +83,8 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
       {reto.estado === "disponible" && (
         <>
           <div>
-            <h3 className="text-[19px] font-extrabold leading-tight text-system-900">{T.ayuda(HORAS_DEL_RETO)}</h3>
-            {reto.hasta && <p className="mt-1 text-[13.5px] text-system-600">{T.hasta(reto.hasta)}</p>}
+            <h3 className="text-20 font-extrabold leading-tight text-system-900">{T.ayuda(HORAS_DEL_RETO)}</h3>
+            {reto.hasta && <p className="mt-1 text-13 text-system-600">{T.hasta(reto.hasta)}</p>}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <PuntosDeRecompensa cumplidos={0} />
@@ -92,7 +92,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
               type="button"
               onClick={() => void (enviando || empezar())}
               disabled={enviando}
-              className="ml-auto rounded-pill bg-brand-700 px-5 py-2.5 text-[14px] font-bold text-white hover:bg-brand-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="ml-auto rounded-pill bg-brand-700 px-5 py-2.5 text-14 font-bold text-white hover:bg-brand-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               {T.tarjeta.empezar}
             </button>
@@ -104,7 +104,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
         <>
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg bg-system-50 px-3 py-2.5">
             <PuntosDeRecompensa cumplidos={reto.cumplidos} />
-            <p className="text-[12.5px] text-system-700">
+            <p className="text-12 text-system-700">
               <strong className="text-base text-system-900">{reto.cumplidos}</strong> {T.completadas(reto.cumplidos)}
             </p>
           </div>
@@ -115,16 +115,16 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
 
       {reto.estado === "terminado" && (
         <div>
-          <h3 className="text-[19px] font-extrabold text-system-900">{T.terminado.titulo(reto.cumplidos)}</h3>
-          <p className="mt-1 text-[13.5px] text-system-600">{T.terminado.texto(T.podio.hora)}</p>
+          <h3 className="text-20 font-extrabold text-system-900">{T.terminado.titulo(reto.cumplidos)}</h3>
+          <p className="mt-1 text-13 text-system-600">{T.terminado.texto(T.podio.hora)}</p>
         </div>
       )}
 
-      {reto.estado === "vencido" && <p className="text-[13.5px] text-system-700">{T.tarjeta.vencido}</p>}
+      {reto.estado === "vencido" && <p className="text-13 text-system-700">{T.tarjeta.vencido}</p>}
 
-      {podio && <p className="text-[13px] text-system-700">{textoDeLaLinea(podio)}</p>}
+      {podio && <p className="text-13 text-system-700">{textoDeLaLinea(podio)}</p>}
 
-      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-system-100 pt-3 text-[12.5px] text-system-600">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-system-100 pt-3 text-12 text-system-600">
         <span>{[reto.confirmadas ? T.confirmadas(reto.confirmadas) : null, reto.pendientes ? T.enRevision(reto.pendientes) : null].filter(Boolean).join(" · ")}</span>
         <Link
           href="/progreso/leaderboard?categoria=reto"

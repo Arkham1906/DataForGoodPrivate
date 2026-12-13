@@ -26,7 +26,7 @@ export default function RecoleccionDeCampana({
   return (
     <section className="rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5" aria-label={titulo}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-[13px] font-bold text-system-900">
+        <h2 className="text-13 font-bold text-system-900">
           {titulo} <span className="font-normal text-system-500">· {enElPeriodo}</span>
         </h2>
         <Suspense fallback={null}>

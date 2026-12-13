@@ -15,8 +15,8 @@ export const TU_LOCALIDAD = "localidad";
 // Temáticas que se muestran como botón; las demás, en "Más temáticas".
 const MAXIMO_DE_TEMAS_VISIBLES = 5;
 const CLASE_DEL_FILTRO =
-  "shrink-0 whitespace-nowrap rounded-pill border px-3.5 py-1.5 text-[13px] font-semibold transition-colors max-md:px-2.5 max-md:py-1 max-md:text-[12px]";
-const CLASE_DE_CHIP = "shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 text-[12px] font-semibold transition-colors";
+  "shrink-0 whitespace-nowrap rounded-pill border px-3.5 py-1.5 text-13 font-semibold transition-colors max-md:px-2.5 max-md:py-1 max-md:text-12";
+const CLASE_DE_CHIP = "shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 text-12 font-semibold transition-colors";
 const CLASE_INACTIVO = "border-system-300 bg-white text-system-600 hover:border-brand-600";
 const CLASE_ACTIVO = "border-brand-600 bg-brand-600 text-white";
 const CLASE_DE_FILA =
@@ -174,7 +174,7 @@ export default function FilasDeFiltros({
 
       {filtro.etiquetasDelTema.length > 0 && (
         <div className={CLASE_DE_FILA} role="group" aria-label={`Subtemáticas de ${filtro.tema}`}>
-          <span className="mr-1 shrink-0 text-[12px] text-system-500">Etiquetas:</span>
+          <span className="mr-1 shrink-0 text-12 text-system-500">Etiquetas:</span>
           {filtro.etiquetasDelTema.map(([nombreDeEtiqueta, total]) => {
             const activa = filtro.etiqueta === nombreDeEtiqueta;
             return (
@@ -194,7 +194,7 @@ export default function FilasDeFiltros({
       )}
 
       <div className={CLASE_DE_FILA} role="group" aria-label="Filtrar campañas para ti por tipo de dato">
-        <span className="mr-1 shrink-0 text-[12px] text-system-500">Tipo de dato (uno o varios):</span>
+        <span className="mr-1 shrink-0 text-12 text-system-500">Tipo de dato (uno o varios):</span>
         {filtro.tiposDeLaLista.map(([tipo, total]) => {
           const activo = filtro.tipos.includes(tipo);
           return (

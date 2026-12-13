@@ -71,12 +71,12 @@ function PotenciadorActivo({ p, caja }: { p: Extract<NonNullable<ObjetoGanado["p
           <p role="timer" aria-label={P.quedan(segundos)} className="font-mono text-2xl font-extrabold leading-none text-system-900">
             {P.reloj(segundos)}
           </p>
-          <p className="mt-1 text-[13px]">
+          <p className="mt-1 text-13">
             {p.alVolver ? G.activoAlVolver : G.activo} {P.suma(p.bonificacion)}
           </p>
         </div>
       </div>
-      <p className="text-[12.5px] text-system-600">{G.dondeVerlo}</p>
+      <p className="text-12 text-system-600">{G.dondeVerlo}</p>
     </>
   );
 }
@@ -87,10 +87,10 @@ function Detalle({ datos }: { datos: ObjetoGanado }) {
     return (
       <>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-system-100 px-3.5 py-2.5">
-          <span className="text-[13.5px] font-semibold text-system-700">{I.tienes("protector", datos.protectores, false, 0)}</span>
+          <span className="text-13 font-semibold text-system-700">{I.tienes("protector", datos.protectores, false, 0)}</span>
           <Casillas objeto="protector" llenas={Math.min(datos.protectores, MAXIMO_DE_PROTECTORES)} total={MAXIMO_DE_PROTECTORES} />
         </div>
-        <p className={`rounded-xl px-3.5 py-2.5 text-[13.5px] ${estilo.caja}`}>
+        <p className={`rounded-xl px-3.5 py-2.5 text-13 ${estilo.caja}`}>
           {I.explica.protector} {G.protectorSolo}
         </p>
       </>
@@ -102,20 +102,20 @@ function Detalle({ datos }: { datos: ObjetoGanado }) {
     return (
       <>
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-system-100 px-3.5 py-2.5">
-          <span className="text-[13.5px] font-semibold text-system-700">{G.enEspera(datos.potenciadoresEnEspera, MAXIMO_DE_POTENCIADORES_EN_ESPERA)}</span>
+          <span className="text-13 font-semibold text-system-700">{G.enEspera(datos.potenciadoresEnEspera, MAXIMO_DE_POTENCIADORES_EN_ESPERA)}</span>
           <Casillas
             objeto="potenciador"
             llenas={Math.min(datos.potenciadoresEnEspera, MAXIMO_DE_POTENCIADORES_EN_ESPERA)}
             total={MAXIMO_DE_POTENCIADORES_EN_ESPERA}
           />
         </div>
-        <p className={`rounded-xl px-3.5 py-2.5 text-[13.5px] ${estilo.caja}`}>
+        <p className={`rounded-xl px-3.5 py-2.5 text-13 ${estilo.caja}`}>
           {G.espera(p.segundosDelActivo !== null ? P.reloj(p.segundosDelActivo) : null)}
         </p>
       </>
     );
   }
-  return <p className={`rounded-xl px-3.5 py-2.5 text-[13.5px] ${estilo.caja}`}>{G.usado}</p>;
+  return <p className={`rounded-xl px-3.5 py-2.5 text-13 ${estilo.caja}`}>{G.usado}</p>;
 }
 
 export default function CelebracionDeObjetoGanado({
@@ -161,10 +161,10 @@ export default function CelebracionDeObjetoGanado({
         <p className={`cel-linea text-sm font-bold ${estilo.eyebrow}`} style={retraso(520)}>
           {alVolver ? G.eyebrowAlVolver : G.eyebrow}
         </p>
-        <h2 id="celebracion-titulo" className="cel-linea text-[30px] font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(570)}>
+        <h2 id="celebracion-titulo" className="cel-linea text-28 font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(570)}>
           {G.titulo(datos.objeto)}
         </h2>
-        <span className={`cel-linea rounded-lg px-2.5 py-0.5 text-[12.5px] font-bold ${estilo.etiqueta}`} style={retraso(620)}>
+        <span className={`cel-linea rounded-lg px-2.5 py-0.5 text-12 font-bold ${estilo.etiqueta}`} style={retraso(620)}>
           {datos.mision}
         </span>
       </div>

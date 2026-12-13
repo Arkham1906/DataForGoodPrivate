@@ -61,30 +61,30 @@ export default function ContributionCard({
     >
       <div className="min-w-0 lg:order-2">
         <div className="flex items-start justify-between gap-3">
-          {mostrarCampana && <p className="text-[14px] font-bold text-system-900">{contribution.campaignName}</p>}
+          {mostrarCampana && <p className="text-14 font-bold text-system-900">{contribution.campaignName}</p>}
           <Tag tone={status.tone}>{status.label}</Tag>
         </div>
-        <p className="mt-1 text-[13px] text-system-600">{contribution.description}</p>
-        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[11.5px] text-system-500">
+        <p className="mt-1 text-13 text-system-600">{contribution.description}</p>
+        <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-11 text-system-500">
           <span>{formatDateTime(contribution.submittedAt)}</span>
           <span>{contribution.fileType}</span>
           <span>{formatearTamano(contribution.fileSizeBytes)}</span>
         </div>
         {contribution.status === "aceptado" ? (
-          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-[12px] text-system-600">
-            <span className="font-semibold">Calificación:</span> {contribution.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={contribution.calificacion} className="text-[14px]" />}
+          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-12 text-system-600">
+            <span className="font-semibold">Calificación:</span> {contribution.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={contribution.calificacion} className="text-14" />}
             {/* La EXP solo llega a quien aportó (RF-GAM-88). */}
             <ExpDelAporte estado={contribution.status} expOtorgada={contribution.expOtorgada} className="ml-1" />
           </p>
         ) : (
           (contribution.calificacion != null || contribution.status === "rechazado") && (
-            <p className="mt-2 flex items-center gap-1.5 text-[12px] text-system-600">
-              <span className="font-semibold">Calificación:</span> {contribution.status === "rechazado" ? "Sin calificación" : <EstrellasDeCalificacion valor={contribution.calificacion} className="text-[14px]" />}
+            <p className="mt-2 flex items-center gap-1.5 text-12 text-system-600">
+              <span className="font-semibold">Calificación:</span> {contribution.status === "rechazado" ? "Sin calificación" : <EstrellasDeCalificacion valor={contribution.calificacion} className="text-14" />}
             </p>
           )
         )}
         {contribution.status === "rechazado" && contribution.rejectionReason && (
-          <p className="mt-2 rounded border border-error-700 bg-error-50 px-3 py-2 text-[12px] text-system-900">
+          <p className="mt-2 rounded border border-error-700 bg-error-50 px-3 py-2 text-12 text-system-900">
             <span className="font-semibold">Motivo del rechazo:</span> {contribution.rejectionReason}
           </p>
         )}
@@ -92,7 +92,7 @@ export default function ContributionCard({
       <div className="min-w-0 lg:order-1 lg:self-center">
         <div>
           {contribution.archivoBorrado ? (
-            <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12.5px] text-system-500">
+            <div className="flex aspect-video items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-12 text-system-500">
               El creador borró este archivo
             </div>
           ) : contribution.fileType === "foto" && !contribution.sinArchivo ? (

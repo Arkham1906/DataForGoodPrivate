@@ -162,7 +162,7 @@ export default function NotificationsBell() {
       >
         <BellIcon />
         {noLeidas > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-[10px] font-bold text-white">
+          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-brand-600 px-1 text-11 font-bold text-white">
             {noLeidas > 9 ? "9+" : noLeidas}
           </span>
         )}
@@ -177,16 +177,16 @@ export default function NotificationsBell() {
           <div className="flex min-w-0 items-center justify-between gap-2 border-b border-system-200 px-3 py-2.5">
             <p className="text-sm font-bold text-system-900">Notificaciones</p>
             {noLeidas > 0 && (
-              <button type="button" onClick={() => void marcarTodas()} className="text-[11.5px] font-bold text-brand-600 hover:underline">
+              <button type="button" onClick={() => void marcarTodas()} className="text-11 font-bold text-brand-600 hover:underline">
                 Marcar todas como leídas
               </button>
             )}
           </div>
 
-          {error && <p className="mx-3 mt-2 rounded bg-error-50 px-2.5 py-1.5 text-[12px] text-error-700">{error}</p>}
+          {error && <p className="mx-3 mt-2 rounded bg-error-50 px-2.5 py-1.5 text-12 text-error-700">{error}</p>}
 
           {items.length === 0 ? (
-            <p className="px-3 py-6 text-center text-[12.5px] text-system-600">No tienes notificaciones.</p>
+            <p className="px-3 py-6 text-center text-12 text-system-600">No tienes notificaciones.</p>
           ) : (
             <ul className="max-h-96 divide-y divide-system-200 overflow-x-hidden overflow-y-auto max-md:max-h-[calc(100dvh-var(--dashboard-topbar-height,76px)-7rem)]">
               {items.map((item) => (
@@ -203,12 +203,12 @@ export default function NotificationsBell() {
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className={`min-w-0 flex-1 break-words text-[12.5px] text-system-900 ${item.readAt ? "font-semibold" : "font-bold"}`}>
+                        <span className={`min-w-0 flex-1 break-words text-12 text-system-900 ${item.readAt ? "font-semibold" : "font-bold"}`}>
                           {item.title}
                         </span>
-                        <span className="shrink-0 text-[10.5px] text-system-500">{haceCuanto(item.createdAt, ahora)}</span>
+                        <span className="shrink-0 text-11 text-system-500">{haceCuanto(item.createdAt, ahora)}</span>
                       </span>
-                      <span className="mt-0.5 line-clamp-3 block text-[12px] leading-5 text-system-600">{item.message}</span>
+                      <span className="mt-0.5 line-clamp-3 block text-12 leading-5 text-system-600">{item.message}</span>
                       {!item.readAt && <span className="sr-only">Sin leer</span>}
                     </span>
                   </button>
@@ -218,7 +218,7 @@ export default function NotificationsBell() {
                         type="button"
                         onClick={() => void responderInvitacion(item, "aceptar")}
                         disabled={loadingId === item.id}
-                        className="rounded-pill bg-brand-600 px-3 py-1.5 text-[11.5px] font-bold text-white disabled:opacity-60"
+                        className="rounded-pill bg-brand-600 px-3 py-1.5 text-11 font-bold text-white disabled:opacity-60"
                       >
                         {loadingId === item.id && respuestaEnCurso === "aceptar" ? "Aceptando…" : "Aceptar invitación"}
                       </button>
@@ -226,20 +226,20 @@ export default function NotificationsBell() {
                         type="button"
                         onClick={() => void responderInvitacion(item, "rechazar")}
                         disabled={loadingId === item.id}
-                        className="rounded-pill border border-system-300 bg-white px-3 py-1.5 text-[11.5px] font-bold text-system-700 hover:bg-system-100 disabled:opacity-60"
+                        className="rounded-pill border border-system-300 bg-white px-3 py-1.5 text-11 font-bold text-system-700 hover:bg-system-100 disabled:opacity-60"
                       >
                         {loadingId === item.id && respuestaEnCurso === "rechazar" ? "Rechazando…" : "Rechazar"}
                       </button>
                     </div>
                   )}
-                  {item.relatedCampaignHref && <div className="px-3 pb-2.5 pl-[1.85rem]"><Link href={item.relatedCampaignHref} onClick={() => setOpen(false)} className="text-[12px] font-semibold text-brand-600 hover:underline">Ver campaña relacionada</Link></div>}
+                  {item.relatedCampaignHref && <div className="px-3 pb-2.5 pl-[1.85rem]"><Link href={item.relatedCampaignHref} onClick={() => setOpen(false)} className="text-12 font-semibold text-brand-600 hover:underline">Ver campaña relacionada</Link></div>}
                 </li>
               ))}
             </ul>
           )}
 
           <div className="border-t border-system-200 px-3 py-2 text-center">
-            <Link href="/notificaciones" onClick={() => setOpen(false)} className="text-[12px] font-bold text-brand-600 hover:underline">
+            <Link href="/notificaciones" onClick={() => setOpen(false)} className="text-12 font-bold text-brand-600 hover:underline">
               Ver todas
             </Link>
           </div>

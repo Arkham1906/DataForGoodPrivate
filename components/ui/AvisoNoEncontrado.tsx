@@ -9,9 +9,9 @@ import Logo from "@/components/layout/Logo";
 function Contenido({ volverA, textoVolver }: { volverA: string; textoVolver: string }) {
   return (
     <>
-      <p className="font-mono text-[12px] uppercase tracking-wide text-brand-600">Error 404</p>
+      <p className="font-mono text-12 uppercase tracking-wide text-brand-600">Error 404</p>
       <h1 className="mt-2 text-2xl font-extrabold text-system-900">No encontramos esta página</h1>
-      <p className="mt-2 text-[13.5px] text-system-600">
+      <p className="mt-2 text-13 text-system-600">
         Puede que el enlace esté mal escrito, que la página ya no exista o que no tengas acceso a ella.
       </p>
       <ButtonLink href={volverA} variant="primary" className="mt-6 inline-flex">

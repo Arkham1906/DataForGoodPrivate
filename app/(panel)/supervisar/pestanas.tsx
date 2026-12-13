@@ -89,25 +89,25 @@ export default function ListaDeCampanasRoot({ listas, vista }: {
   return (
     <>
       <header className="mb-5">
-        <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión · SuperUsuario</h1>
-        <p className="mt-1 text-[13px] text-system-600">
+        <h1 className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión · SuperUsuario</h1>
+        <p className="mt-1 text-13 text-system-600">
           {vista === "todas" ? "Campañas en revisión, supervisadas, reportadas o rechazadas y finalizadas." : DESCRIPCION_DE_PESTANA[vista]}
         </p>
-        <p role="status" className="mt-1 text-[13px] text-system-500">{visibles.length} {visibles.length === 1 ? "campaña" : "campañas"}</p>
+        <p role="status" className="mt-1 text-13 text-system-500">{visibles.length} {visibles.length === 1 ? "campaña" : "campañas"}</p>
       </header>
       {datosPorDecidir > 0 && (
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-warning-500 bg-warning-50 p-4" role="status">
-          <p className="text-[13px] text-warning-900">
+          <p className="text-13 text-warning-900">
             {datosPorDecidir} {datosPorDecidir === 1 ? "campaña finalizada espera" : "campañas finalizadas esperan"} tu decisión sobre sus datos abiertos.
           </p>
-          <Link href={`/supervisar${parametrosDeListaRoot("finished")}`} className="rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-[13px] font-semibold text-system-900 hover:border-brand-600">
+          <Link href={`/supervisar${parametrosDeListaRoot("finished")}`} className="rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-13 font-semibold text-system-900 hover:border-brand-600">
             Ver campañas finalizadas
           </Link>
         </div>
       )}
       <SelectorDeVistaCampanas
         vistaInicial="lista"
-        toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+        toolbar={<span className="text-12 text-system-500">Vista</span>}
         orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
         persistKey="dfg:root:supervision:campanas:vista"
         uniformListRows
@@ -130,7 +130,7 @@ export default function ListaDeCampanasRoot({ listas, vista }: {
           />
         )}
         renderChildren={(vistaCuadricula) => paginaDeCampanas.length === 0 ? (
-          <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+          <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
             {avisoSinResultados(campanas.length, "No hay campañas en esta pestaña.", {
               tipo: filtros.tipo,
               sinFiltroDeTipo: filtrarCampanas(seleccion, { ...filtros, tipo: "" }, tematicaDe).length,
@@ -148,7 +148,7 @@ export default function ListaDeCampanasRoot({ listas, vista }: {
               href={href + enlaceDeRegreso}
               rutaPendiente={href}
               vistaCuadricula={vistaCuadricula}
-              detalle={<p className="mt-1 text-[12px] text-system-600">Supervisa: {campana.supervisadaPor ?? "Sin asignar"}</p>}
+              detalle={<p className="mt-1 text-12 text-system-600">Supervisa: {campana.supervisadaPor ?? "Sin asignar"}</p>}
               mostrarAvance={vista === "supervised"}
               etiquetas={(
                 <>

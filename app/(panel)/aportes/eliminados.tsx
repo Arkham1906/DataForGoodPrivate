@@ -40,12 +40,12 @@ export default function AportesEliminados({ eliminados }: { eliminados: AporteEl
             `Eliminado: ${formatear(e.eliminadoEn)}`,
             e.conArchivo ? "Su archivo se borró" : null,
           ]}
-          debajo={e.resumen ? <p className="mt-1 break-words text-[12.5px] text-system-600">«{e.resumen}»</p> : null}
+          debajo={e.resumen ? <p className="mt-1 break-words text-12 text-system-600">«{e.resumen}»</p> : null}
           lateral={
             <>
               <Tag tone={e.etapa.tono}>Estaba: {e.etapa.texto.toLocaleLowerCase("es-MX")}</Tag>
               {e.usuarioId ? (
-                <Link href={`/usuarios/${e.usuarioId}`} className="whitespace-nowrap text-[12px] font-semibold text-brand-600 hover:underline">
+                <Link href={`/usuarios/${e.usuarioId}`} className="whitespace-nowrap text-12 font-semibold text-brand-600 hover:underline">
                   Ver ficha<span className="sr-only"> de {e.participante}</span>
                 </Link>
               ) : null}

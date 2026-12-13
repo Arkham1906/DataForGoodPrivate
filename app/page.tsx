@@ -13,6 +13,7 @@ import ContadorAnimado from "@/components/ui/ContadorAnimado";
 import BuscadorDeCampanas from "@/components/landing/BuscadorDeCampanas";
 import TarjetaDeConjunto from "@/components/landing/TarjetaDeConjunto";
 import { CUADRICULA_DE_PORTADA } from "@/components/landing/estilos";
+import FranjaDeCampo from "@/components/landing/FranjaDeCampo";
 import PalabraRotativa from "@/components/landing/PalabraRotativa";
 import CampanasDePortada, { type CampanaDePortada } from "@/components/landing/CampanasDePortada";
 import { buscarCampanasParaExplorar } from "@/lib/campanas/publicas";
@@ -22,7 +23,8 @@ import { activateScheduledCampaigns, calculateCampaignDaysRemaining, finalizeExp
 import { porcentajeDeMeta } from "@/lib/campanas/meta";
 import { sqlDatosPublicados } from "@/lib/campanas/datos-abiertos";
 import TablaDeLideres from "@/components/gamificacion/TablaDeLideres";
-import { obtenerTablasPorPeriodo, tablaTieneDatos } from "@/lib/gamificacion/clasificacion";
+import { tablaTieneDatos } from "@/lib/gamificacion/clasificacion";
+import { obtenerClasificacionDeLaPortada } from "@/lib/gamificacion/clasificacion-de-portada";
 import { DATA_TYPE_LABELS, buscarConjuntosAbiertos, contarConjuntosPublicados } from "@/lib/open-data";
 import type { DataType } from "@/types";
 import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
@@ -64,8 +66,8 @@ const GARANTIAS = [
 ];
 
 const ANCHO = "mx-auto max-w-[1180px] px-6";
-const TITULO_DE_SECCION = "text-[28px] font-semibold leading-tight tracking-tight text-system-900 md:text-[34px]";
-const ETIQUETA_DE_SECCION = "mb-3 font-mono text-[13px] text-system-600";
+const TITULO_DE_SECCION = "text-28 font-semibold leading-tight tracking-tight text-system-900 md:text-36";
+const ETIQUETA_DE_SECCION = "mb-3 font-mono text-13 text-system-600";
 
 interface CifrasReales {
   campanasActivas: number;
@@ -201,7 +203,7 @@ function EncabezadoDeSeccion({
         <h2 id={id} className={TITULO_DE_SECCION}>
           {titulo}
         </h2>
-        <p className="mt-3 text-[15px] leading-relaxed text-system-600">{texto}</p>
+        <p className="mt-3 text-14 leading-relaxed text-system-600">{texto}</p>
       </div>
       {enlace && (
         <ButtonLink href={enlace.href} variant="secondary" size="sm">
@@ -221,10 +223,11 @@ export default async function LandingPage() {
     obtenerVitrina(),
     buscarCampanasParaExplorar({ orden: "recientes", limite: CAMPANAS_POR_SECCION }),
   ]);
-  // Tabla de líderes (datos reales de la BD). Sin datos (BD vacía o recién construida), la sección no se pinta.
-  // Con datos desde siempre se pinta la sección; los periodos cortos pueden venir vacíos (lo dice la tabla).
-  const tablas = await obtenerTablasPorPeriodo();
-  const tablaDeLideres = tablaTieneDatos(tablas.siempre) ? tablas : null;
+  // Clasificación global (datos reales de la BD; desde el 2026-12-11 la misma que la de Mi progreso). Sin datos (BD
+  // vacía o recién construida), la sección no se pinta. Con datos desde siempre se pinta; los periodos cortos y el
+  // reto pueden venir vacíos (lo dice la tabla).
+  const clasificacion = await obtenerClasificacionDeLaPortada();
+  const tablaDeLideres = tablaTieneDatos(clasificacion.porPeriodo.siempre) ? clasificacion : null;
 
   return (
     <div className="min-h-screen bg-white">
@@ -234,16 +237,16 @@ export default async function LandingPage() {
       <main id="contenido">
         <section className="pt-14 text-center md:pt-20">
           <div className="mx-auto max-w-3xl px-6">
-            <p className="landing-entrada mb-4 font-mono text-[13px] text-system-600">
+            <p className="landing-entrada mb-4 font-mono text-13 text-system-600">
               <PalabraRotativa inicio="DataForGood es para" palabras={PUBLICOS} />
             </p>
             <h1
               style={retraso(90)}
-              className="landing-entrada text-[36px] font-semibold leading-[1.1] tracking-tight text-system-900 md:text-[48px]"
+              className="landing-entrada text-36 font-semibold leading-[1.1] tracking-tight text-system-900 md:text-48"
             >
               Cada dato cuenta, cuando lo cuenta la comunidad
             </h1>
-            <p style={retraso(180)} className="landing-entrada mx-auto mt-5 max-w-xl text-[17px] leading-relaxed text-system-600 md:text-[19px]">
+            <p style={retraso(180)} className="landing-entrada mx-auto mt-5 max-w-xl text-16 leading-relaxed text-system-600 md:text-20">
               <span className="marca-animada">DataForGood</span> conecta a quienes quieren ayudar con quienes están en el lugar de los hechos.
               Crea una campaña y deja que tu comunidad la alimente con fotos, videos, audios, documentos o testimonios para causas
               sociales, ambientales y comunitarias.
@@ -258,8 +261,11 @@ export default async function LandingPage() {
             </div>
           </div>
 
-          <section aria-label="La plataforma en cifras" className={`${ANCHO} pt-8 md:pt-10`}>
-            <p className="mb-6 text-center font-mono text-[13px] text-system-600">DataForGood, en cifras reales</p>
+          {/* Las cifras van dentro de la franja ilustrada y la barra de búsqueda, fuera, debajo (2026-12-11, a pedido del usuario). */}
+          <FranjaDeCampo style={retraso(240)} className="landing-entrada mt-10">
+          <section aria-label="La plataforma en cifras" className={`relative ${ANCHO} py-9`}>
+            <div className="rounded-[18px] bg-white px-4 py-6 shadow-sm md:px-8">
+            <p className="mb-6 text-center font-mono text-13 text-system-600">DataForGood, en cifras reales</p>
             {/* 5 cifras: en 2 columnas la última ocupa la fila entera para quedar centrada. */}
             <div className="grid grid-cols-2 gap-6 text-center sm:grid-cols-5 max-sm:[&>*:last-child]:col-span-2">
               {[
@@ -270,14 +276,16 @@ export default async function LandingPage() {
                 { valor: cifras.campanasCreadas, etiqueta: "Bases de datos disponibles" },
               ].map((k) => (
                 <div key={k.etiqueta}>
-                  <ContadorAnimado valor={k.valor} className="block text-[30px] font-semibold tracking-tight text-system-900" />
-                  <p className="mt-1 text-[13px] text-system-600">{k.etiqueta}</p>
+                  <ContadorAnimado valor={k.valor} className="block text-28 font-semibold tracking-tight text-system-900" />
+                  <p className="mt-1 text-13 text-system-600">{k.etiqueta}</p>
                 </div>
               ))}
             </div>
+            </div>
           </section>
+          </FranjaDeCampo>
 
-          <BuscadorDeCampanas />
+          <BuscadorDeCampanas sinFranja />
         </section>
 
         {/* Lo más reciente: las campañas activas más nuevas de todas las temáticas. */}
@@ -358,16 +366,18 @@ export default async function LandingPage() {
         )}
 
         {tablaDeLideres && (
-          <section aria-labelledby="tabla-de-lideres" className="bg-system-100">
+          // Fondo blanco con el recuadro gris adentro, como Clasificación global de Mi progreso (2026-12-11).
+          <section aria-labelledby="tabla-de-lideres">
             <div className={`${ANCHO} py-14 md:py-20`}>
               <EncabezadoDeSeccion
                 id="tabla-de-lideres"
+                etiqueta="Clasificación global"
                 titulo="Quienes más aportan a la comunidad"
-                texto="Solo cuentan los aportes aprobados. Mira quién más aportó hoy, este mes, este año o desde siempre."
+                texto="Por aportes, por rango, por temática o en el Reto del día. Mira quién más aportó hoy, este mes, este año o desde siempre."
                 enlace={{ href: "/progreso/leaderboard", texto: "Ver tabla completa" }}
               />
               <div className="landing-revelar">
-                <TablaDeLideres tablas={tablaDeLideres} />
+                <TablaDeLideres datos={tablaDeLideres} />
               </div>
             </div>
           </section>
@@ -378,7 +388,7 @@ export default async function LandingPage() {
             <h2 id="titulo-como-funciona" className={TITULO_DE_SECCION}>
               Tres pasos, de la idea al dato
             </h2>
-            <p className="mt-3 text-[15px] leading-relaxed text-system-600">
+            <p className="mt-3 text-14 leading-relaxed text-system-600">
               Tú defines qué necesitas, la comunidad lo recolecta y tú decides qué sirve.
             </p>
             <ButtonLink href="/registro" variant="secondary" size="sm" className="mt-6">
@@ -391,11 +401,11 @@ export default async function LandingPage() {
                 key={p.numero}
                 className={`landing-revelar rounded-[18px] border-2 border-system-900 bg-white p-5 ${i === 1 ? "md:mt-8" : i === 2 ? "md:mt-16" : ""}`}
               >
-                <p className="mb-6 font-mono text-[13px] text-system-600" aria-hidden="true">
+                <p className="mb-6 font-mono text-13 text-system-600" aria-hidden="true">
                   {p.numero}
                 </p>
-                <h3 className="mb-1.5 text-[16px] font-semibold text-system-900">{p.titulo}</h3>
-                <p className="text-[13.5px] leading-relaxed text-system-600">{p.texto}</p>
+                <h3 className="mb-1.5 text-16 font-semibold text-system-900">{p.titulo}</h3>
+                <p className="text-13 leading-relaxed text-system-600">{p.texto}</p>
               </li>
             ))}
           </ol>
@@ -408,7 +418,7 @@ export default async function LandingPage() {
               <h2 id="sobre-dataforgood" className={TITULO_DE_SECCION}>
                 ¿Tienes un proyecto con impacto social?
               </h2>
-              <p className="mt-3 text-[15px] leading-relaxed text-system-600">
+              <p className="mt-3 text-14 leading-relaxed text-system-600">
                 Publica tu primera campaña y empieza a recolectar datos en minutos.
               </p>
               <ButtonLink href="/registro" variant="primary" className="mt-6">
@@ -417,7 +427,7 @@ export default async function LandingPage() {
             </div>
             <ul className="landing-revelar flex flex-col justify-center gap-3">
               {GARANTIAS.map((g) => (
-                <li key={g} className="flex items-start gap-2.5 text-[15px] text-system-900">
+                <li key={g} className="flex items-start gap-2.5 text-14 text-system-900">
                   <span aria-hidden="true" className="font-bold text-success-700">
                     ✓
                   </span>

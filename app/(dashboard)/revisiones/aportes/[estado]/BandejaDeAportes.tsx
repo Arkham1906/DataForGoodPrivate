@@ -39,7 +39,7 @@ export default function BandejaDeAportes({ bandeja, aportes }: { bandeja: Bandej
   return (
     <>
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <p aria-live="polite" className="text-[13px] text-system-600">
+        <p aria-live="polite" className="text-13 text-system-600">
           {filtrados.length === aportes.length ? plural(aportes.length, "aporte", "aportes") : `${filtrados.length} de ${plural(aportes.length, "aporte", "aportes")}`}
         </p>
         <div className="flex items-center gap-2">
@@ -54,7 +54,7 @@ export default function BandejaDeAportes({ bandeja, aportes }: { bandeja: Bandej
         </div>
       )}
       {filtrados.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-system-300 p-6 text-[13px] text-system-600">
+        <p className="rounded-lg border border-dashed border-system-300 p-6 text-13 text-system-600">
           {aportes.length ? "Ningún aporte coincide con los filtros." : vacio}
         </p>
       ) : (

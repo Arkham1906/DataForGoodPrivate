@@ -85,11 +85,11 @@ function Una({ m }: { m: CelebracionDeMedalla }) {
         <p className={`cel-linea text-sm font-bold ${fuego ? "text-[var(--fuego-300)]" : "text-success-300"}`} style={retraso(textos)}>
           {eyebrow}
         </p>
-        <h2 id="celebracion-titulo" className="cel-linea text-[30px] font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(textos + 50)}>
+        <h2 id="celebracion-titulo" className="cel-linea text-28 font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(textos + 50)}>
           {m.nombre}
         </h2>
         <span
-          className={`cel-linea rounded-lg px-2.5 py-0.5 text-[12.5px] font-bold ${fuego ? "bg-[var(--fuego-100)] text-[var(--fuego-800)]" : "bg-success-50 text-success-800"}`}
+          className={`cel-linea rounded-lg px-2.5 py-0.5 text-12 font-bold ${fuego ? "bg-[var(--fuego-100)] text-[var(--fuego-800)]" : "bg-success-50 text-success-800"}`}
           style={retraso(textos + 100)}
         >
           {estado(m)}
@@ -109,10 +109,10 @@ function Una({ m }: { m: CelebracionDeMedalla }) {
         </div>
         {m.secreta ? (
           // Secreta (Primeros Pasos): qué la dio y que no se ve hasta ganarla, sin cifra.
-          <p className="rounded-xl bg-warning-50 px-3.5 py-2.5 text-[13.5px] text-warning-900">{T.medallaSecretaTexto(m.descripcion)}</p>
+          <p className="rounded-xl bg-warning-50 px-3.5 py-2.5 text-13 text-warning-900">{T.medallaSecretaTexto(m.descripcion)}</p>
         ) : (
-          <p className={`flex items-baseline gap-2.5 rounded-xl px-3.5 py-2.5 text-[13.5px] ${fuego ? "bg-[var(--fuego-50)] text-[var(--fuego-800)]" : "bg-brand-50 text-brand-800"}`}>
-            <strong className={`font-mono text-[22px] ${fuego ? "text-[var(--fuego-900)]" : "text-brand-950"}`}>{m.valor}</strong>
+          <p className={`flex items-baseline gap-2.5 rounded-xl px-3.5 py-2.5 text-13 ${fuego ? "bg-[var(--fuego-50)] text-[var(--fuego-800)]" : "bg-brand-50 text-brand-800"}`}>
+            <strong className={`font-mono text-20 ${fuego ? "text-[var(--fuego-900)]" : "text-brand-950"}`}>{m.valor}</strong>
             <span>
               {M.valorHoy(unidad, faltan, m.siguiente?.nombre ?? null)}
               {m.intermedios.length > 0 && ` ${T.pasastePor(m.intermedios)}`}
@@ -129,7 +129,7 @@ function Varias({ medallas }: { medallas: CelebracionDeMedalla[] }) {
     <>
       <div className="px-6 pb-2 pt-6 text-center">
         <p className="text-sm font-bold text-success-800">{T.medallasEyebrow}</p>
-        <h2 id="celebracion-titulo" className="mt-1 text-[26px] font-extrabold tracking-[-0.015em] text-system-900">
+        <h2 id="celebracion-titulo" className="mt-1 text-24 font-extrabold tracking-[-0.015em] text-system-900">
           {T.medallasTitulo(medallas.length)}
         </h2>
       </div>
@@ -139,11 +139,11 @@ function Varias({ medallas }: { medallas: CelebracionDeMedalla[] }) {
             <span aria-hidden="true" className="relative mb-6 block h-28 w-28">
               <Ilustraciones m={m} lado={112} entrada="aparece" inicio={i * 80} />
             </span>
-            <strong className="text-[15px] text-system-900">{m.nombre}</strong>
-            <span className={`rounded-lg px-2.5 py-0.5 text-[12.5px] font-bold ${m.conFuego ? "bg-[var(--fuego-100)] text-[var(--fuego-800)]" : "bg-success-50 text-success-800"}`}>
+            <strong className="text-14 text-system-900">{m.nombre}</strong>
+            <span className={`rounded-lg px-2.5 py-0.5 text-12 font-bold ${m.conFuego ? "bg-[var(--fuego-100)] text-[var(--fuego-800)]" : "bg-success-50 text-success-800"}`}>
               {estado(m)}
             </span>
-            <span className="text-[12.5px] text-system-600">
+            <span className="text-12 text-system-600">
               {m.valor} {M.unidad(m.mide, m.valor)}
             </span>
           </li>

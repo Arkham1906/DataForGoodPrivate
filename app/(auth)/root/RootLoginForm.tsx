@@ -70,7 +70,7 @@ export default function RootLoginForm() {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col" noValidate>
       {error && (
-        <div id={idError} role="alert" className="mb-4 rounded-lg border border-error-700/40 bg-error-50 p-3 text-[13px] font-semibold text-error-700">
+        <div id={idError} role="alert" className="mb-4 rounded-lg border border-error-700/40 bg-error-50 p-3 text-13 font-semibold text-error-700">
           {error}
         </div>
       )}

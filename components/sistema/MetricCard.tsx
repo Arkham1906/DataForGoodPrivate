@@ -16,7 +16,7 @@ interface MetricCardProps {
 function Contador({ label, value }: { label: string; value: string | number }) {
   return (
     <div>
-      <p className="mb-1 text-[12px] text-system-600">{label}</p>
+      <p className="mb-1 text-12 text-system-600">{label}</p>
       <p className="text-2xl font-extrabold text-system-900">{value}</p>
     </div>
   );
@@ -49,7 +49,7 @@ export default function MetricCard({ label, value, secundario, links, centrado =
             <Link
               key={link.href}
               href={link.href}
-              className={`text-[12px] font-semibold text-brand-600 hover:text-brand-800 hover:underline ${
+              className={`text-12 font-semibold text-brand-600 hover:text-brand-800 hover:underline ${
                 i > 0 ? "ml-3.5 border-l border-system-300 pl-3.5" : ""
               }`}
             >

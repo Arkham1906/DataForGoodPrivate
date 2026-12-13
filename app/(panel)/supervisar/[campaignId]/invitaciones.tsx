@@ -27,15 +27,15 @@ export default function InvitacionesDeSupervision({ campaignId, nombre, invitaci
 
   return (
     <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm" aria-labelledby="invitaciones-de-supervision">
-      <h2 id="invitaciones-de-supervision" className="text-[13.5px] font-bold text-system-900">Invitaciones de supervisión</h2>
+      <h2 id="invitaciones-de-supervision" className="text-13 font-bold text-system-900">Invitaciones de supervisión</h2>
       {pendientes > 0 && (
-        <p className="mt-1 text-[12.5px] text-system-600">
+        <p className="mt-1 text-12 text-system-600">
           {pendientes === 1 ? "Hay 1 invitación sin responder" : `Hay ${pendientes} invitaciones sin responder`}. La campaña
           sigue como está hasta que alguien acepte; la primera persona que acepte se queda con ella y las demás
           invitaciones se cierran.
         </p>
       )}
-      <ul className="mt-2 divide-y divide-system-200 text-[13px] text-system-700">
+      <ul className="mt-2 divide-y divide-system-200 text-13 text-system-700">
         {invitaciones.map(({ usuarioId, nombre: persona, estado }) => (
           <li key={usuarioId} className="flex flex-wrap items-center justify-between gap-2 py-2">
             <span className="min-w-0 [overflow-wrap:anywhere]">{persona}</span>

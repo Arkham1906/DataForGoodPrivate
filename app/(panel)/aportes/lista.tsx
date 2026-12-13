@@ -125,28 +125,28 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
                 className="flex w-full items-start justify-between gap-3 p-4 text-left"
               >
                 <span className="min-w-0">
-                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{g.participante}</span>
-                  <span className="mt-1 block text-[12px] text-system-600">
+                  <span className="block break-words text-14 font-bold leading-snug text-system-900">{g.participante}</span>
+                  <span className="mt-1 block text-12 text-system-600">
                     {g.campanas.length === 1 ? g.campanas[0].nombre : `${g.campanas.length} campañas`}
                   </span>
-                  <span className="mt-1 block font-mono text-[11px] text-system-500">Último: {formatearEnvio(g.ultimoEnvio)}</span>
+                  <span className="mt-1 block font-mono text-11 text-system-500">Último: {formatearEnvio(g.ultimoEnvio)}</span>
                   <span className="mt-2 block"><Etapas g={g} /></span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-brand-600">
+                <span className="flex shrink-0 items-center gap-1.5 text-12 font-semibold text-brand-600">
                   {g.total} <Chevron abierto={abierto} />
                 </span>
               </button>
               {abierto && (
                 <div id={idPanel} className="space-y-3 border-t border-system-200 bg-system-50 p-3">
                   {g.usuarioId && (
-                    <Link href={`/usuarios/${g.usuarioId}`} className="block text-[12px] font-semibold text-brand-600 hover:underline">
+                    <Link href={`/usuarios/${g.usuarioId}`} className="block text-12 font-semibold text-brand-600 hover:underline">
                       Ver ficha de {g.participante}
                     </Link>
                   )}
                   {g.aportes.map((a) => (
                     <TarjetaDeAporte key={a.id} a={a} />
                   ))}
-                  <p className="text-[12px] text-system-500"><Faltan g={g} /></p>
+                  <p className="text-12 text-system-500"><Faltan g={g} /></p>
                 </div>
               )}
             </article>
@@ -175,11 +175,11 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
                 <>
                   <Etapas g={g} />
                   {g.usuarioId ? (
-                    <Link href={`/usuarios/${g.usuarioId}`} className="whitespace-nowrap text-[12px] font-semibold text-brand-600 hover:underline">
+                    <Link href={`/usuarios/${g.usuarioId}`} className="whitespace-nowrap text-12 font-semibold text-brand-600 hover:underline">
                       Ver ficha<span className="sr-only"> de {g.participante}</span>
                     </Link>
                   ) : (
-                    <span className="text-[11px] text-system-500">Sin cuenta</span>
+                    <span className="text-11 text-system-500">Sin cuenta</span>
                   )}
                 </>
               }
@@ -190,7 +190,7 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
                 ))}
               </ListaDeRenglones>
               {g.total > g.aportes.length && (
-                <p className="mt-3 text-[12px] text-system-500"><Faltan g={g} /></p>
+                <p className="mt-3 text-12 text-system-500"><Faltan g={g} /></p>
               )}
             </RenglonDesplegable>
           );
@@ -211,7 +211,7 @@ function TarjetaDeAporte({ a }: { a: FilaDeAporte }) {
       className="flex items-center gap-3 rounded-lg border border-system-200 bg-white p-2.5 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2"
     >
       {a.archivoBorrado ? (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-[9px] text-system-500">Archivo eliminado</span>
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-11 text-system-500">Archivo eliminado</span>
       ) : (
         <MiniaturaDeAporte
           aporteId={a.id}
@@ -223,12 +223,12 @@ function TarjetaDeAporte({ a }: { a: FilaDeAporte }) {
         />
       )}
       <div className="min-w-0 flex-1 text-left">
-        <div className="flex min-w-0 items-center gap-2 text-[12px]">
+        <div className="flex min-w-0 items-center gap-2 text-12">
           <span className="truncate font-bold text-system-900">{a.campana}</span>
           <span aria-hidden="true" className="shrink-0 text-system-400">•</span>
-          <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-system-500">{a.tipo}</span>
+          <span className="shrink-0 text-11 font-medium uppercase tracking-[0.08em] text-system-500">{a.tipo}</span>
         </div>
-        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-system-600">
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-11 text-system-600">
           <span className="min-w-0 truncate" title={a.resumen ?? SIN_REGISTRO}>{a.resumen || (a.anonimo ? SIN_REGISTRO : "Sin descripción")}</span>
           <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-system-300" />
           <span className="shrink-0">{formatearEnvio(a.enviadoEn)}</span>

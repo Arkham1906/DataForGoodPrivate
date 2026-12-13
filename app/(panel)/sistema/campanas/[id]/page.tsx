@@ -87,14 +87,14 @@ export default async function PanelDeCampanaSistemaPage({
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-system-900">{c.nombre}</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Ficha de la campaña: su avance hacia la meta, sus aportes aprobados por tipo de dato y quién la supervisa.
           </p>
-          <p className="mt-1 font-mono text-[13px] text-system-600">
+          <p className="mt-1 font-mono text-13 text-system-600">
             {c.fechaInicio ? formatearFechaCampana(c.fechaInicio) : "sin inicio"} –{" "}
             {c.fechaFin ? formatearFechaCampana(c.fechaFin) : "sin cierre"} · {et.texto.toLowerCase()}
           </p>
-          <p className="mt-1 text-[12.5px] text-system-500">
+          <p className="mt-1 text-12 text-system-500">
             {cabecera.tematica || "Sin temática"} · creada por {cabecera.creador || "—"} · supervisa: {cabecera.supervisadaPor}
           </p>
         </div>
@@ -141,7 +141,7 @@ export default async function PanelDeCampanaSistemaPage({
           <div role="img" aria-label={`${c.porcentajeMeta}% de la meta: ${c.metricas.recibidos} de ${c.meta} aportes`}>
             <ProgressBar pct={c.porcentajeMeta} tone="ok" />
           </div>
-          <div className="mb-1 mt-2 flex justify-between font-mono text-[12px] text-system-500">
+          <div className="mb-1 mt-2 flex justify-between font-mono text-12 text-system-500">
             <span>
               {formatearNumero(c.metricas.recibidos)} de {formatearNumero(c.meta)} aportes
             </span>
@@ -155,19 +155,19 @@ export default async function PanelDeCampanaSistemaPage({
                   : "sin fecha de cierre"}
             </span>
           </div>
-          <p className="mb-3.5 text-[11.5px] text-system-500">
+          <p className="mb-3.5 text-11 text-system-500">
             {formatearNumero(c.metricas.aprobados)} aprobados · {formatearNumero(c.metricas.pendientes)} pendientes ·{" "}
             {formatearNumero(c.metricas.rechazados)} rechazados
           </p>
           <Tarjeta tenue>
-            <p className="text-[12px] leading-relaxed text-system-600">{proyeccion}</p>
+            <p className="text-12 leading-relaxed text-system-600">{proyeccion}</p>
           </Tarjeta>
         </section>
 
         <section>
           <TituloDeSeccion>{finalizada ? "Resultado por tipo de dato" : "Por tipo de dato"} · aprobados</TituloDeSeccion>
           {c.porTipo.length === 0 || c.metricas.aprobados === 0 ? (
-            <p className="text-[12.5px] text-system-600">Todavía no hay aportes aprobados.</p>
+            <p className="text-12 text-system-600">Todavía no hay aportes aprobados.</p>
           ) : (
             <Reparto
               filas={c.porTipo.map((t) => ({ etiqueta: t.etiqueta, valor: t.valor }))}

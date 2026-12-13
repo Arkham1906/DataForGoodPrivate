@@ -30,7 +30,7 @@ export default function EsqueletoDelAvatar() {
             <Skeleton key={i} className="h-20 w-full rounded-xl" />
           ))}
         </div>
-        <p aria-hidden="true" className="text-[12.5px] text-system-600">
+        <p aria-hidden="true" className="text-12 text-system-600">
           {T.cargandoNota}
         </p>
       </div>

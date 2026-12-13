@@ -11,7 +11,7 @@ import { ID_DE_MI_LUGAR } from "./mi-lugar";
 
 const T = TEXTOS.lideres;
 const FOCO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const BOTON = `inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-brand-200 bg-brand-50 px-3 text-[13px] font-bold text-brand-800 transition-colors duration-150 hover:bg-brand-100 ${FOCO}`;
+const BOTON = `inline-flex min-h-9 items-center gap-1.5 rounded-pill border border-brand-200 bg-brand-50 px-3 text-13 font-bold text-brand-800 transition-colors duration-150 hover:bg-brand-100 ${FOCO}`;
 
 function Mira() {
   return (
@@ -57,14 +57,14 @@ export default function BarraDeMiLugar({
     return () => window.clearTimeout(espera);
   }, [alAbrir, aLaVista, ir]);
 
-  if (texto === null) return <p className="text-center text-[13px] text-system-700">{T.sinLugar}</p>;
+  if (texto === null) return <p className="text-center text-13 text-system-700">{T.sinLugar}</p>;
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <p className="text-[14px] font-bold text-system-900">{texto}</p>
+      <p className="text-14 font-bold text-system-900">{texto}</p>
       <div className="flex flex-wrap items-center gap-2">
         {rutaDesdeElPrimero && (
-          <Link href={rutaDesdeElPrimero} className={`inline-flex min-h-9 items-center rounded-pill px-3 text-[13px] font-bold text-brand-700 hover:bg-white ${FOCO}`}>
+          <Link href={rutaDesdeElPrimero} className={`inline-flex min-h-9 items-center rounded-pill px-3 text-13 font-bold text-brand-700 hover:bg-white ${FOCO}`}>
             {T.verDesdeElPrimero}
           </Link>
         )}

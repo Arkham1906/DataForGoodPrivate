@@ -35,14 +35,14 @@ export default async function RevisionesPage({
       <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Revisor de aportes</h1>
-          <p className="mt-1 text-[13px] text-system-600">Tu resumen como revisor de aportes.</p>
+          <p className="mt-1 text-13 text-system-600">Tu resumen como revisor de aportes.</p>
         </div>
         {datos && datos.campanas > 0 && <BotonDescargarTablero datos={datos} periodo={periodo} />}
       </div>
       {datos && datos.campanas > 0 ? (
         <DashboardDelRevisor datos={datos} periodo={periodo} />
       ) : (
-        <p className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+        <p className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
           {datos
             ? "Aún no revisas ninguna campaña: cuando aceptes una invitación de revisor, aquí verás tu resumen."
             : "No se pudo cargar tu resumen."}{" "}

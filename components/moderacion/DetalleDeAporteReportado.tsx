@@ -59,7 +59,7 @@ export default async function DetalleDeAporteReportado({ zona, aporteId }: { zon
       </div>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(280px,.8fr)]">
         <section className="rounded-xl border border-system-200 bg-white p-5 shadow-sm">
-          <h2 className="mb-4 text-lg font-bold text-system-900">Contenido del aporte</h2>
+          <h2 className="mb-4 text-base font-bold text-system-900">Contenido del aporte</h2>
           {aporte.archivo_borrado_en ? <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">El archivo fue eliminado.</p> : (
             <ArchivoDelAporte aporteId={id} tipo={aporte.file_type} mimeType={aporte.file_mime_type ?? undefined} sinArchivo={!aporte.file_path} alt={`Archivo del aporte ${id}`} />
           )}
@@ -70,7 +70,7 @@ export default async function DetalleDeAporteReportado({ zona, aporteId }: { zon
           {Array.isArray(aporte.caracteristicas) && aporte.caracteristicas.length > 0 && <div className="mt-5"><h3 className="text-sm font-bold text-system-900">Características</h3><div className="mt-2 flex flex-wrap gap-2">{aporte.caracteristicas.map((valor) => <Tag key={valor}>{valor}</Tag>)}</div></div>}
         </section>
         <section className="rounded-xl border border-system-200 bg-white p-5 shadow-sm">
-          <h2 className="text-lg font-bold text-system-900">Motivo del reporte</h2>
+          <h2 className="text-base font-bold text-system-900">Motivo del reporte</h2>
           <p className="mt-4 text-sm font-semibold text-system-900">{aporte.reporte_motivo || "Otro motivo"}</p>
           {aporte.reporte_descripcion && <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-system-700">{aporte.reporte_descripcion}</p>}
           {pendiente && <p className="mt-5 rounded-lg bg-warning-50 p-3 text-sm text-warning-800">El aportador no puede editar este contenido mientras se resuelve el reporte.</p>}

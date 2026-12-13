@@ -39,10 +39,10 @@ export default function FranjaDeLaPestana({
       className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-system-200 bg-white px-5 py-3.5 shadow-sm max-md:px-4"
     >
       <h2 id={id} className="flex items-baseline gap-2">
-        <span className="font-mono text-[28px] font-extrabold leading-none text-brand-950">{NUMEROS.format(cifra)}</span>
+        <span className="font-mono text-28 font-extrabold leading-none text-brand-950">{NUMEROS.format(cifra)}</span>
         <span className="text-sm font-bold text-system-900">{etiqueta}</span>
       </h2>
-      {contexto && <p className="min-w-[220px] flex-1 text-[13.5px] text-system-700">{contexto}</p>}
+      {contexto && <p className="min-w-[220px] flex-1 text-13 text-system-700">{contexto}</p>}
       {contenido && (
         <VentanaDeAyuda texto={comoFunciona} titulo={etiquetaDeLaAyuda} className="ml-auto">
           {contenido}

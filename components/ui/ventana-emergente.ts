@@ -16,10 +16,10 @@ const ANCHO: Record<TamanoDeVentana, string> = {
 /**
  * Tamaño de los campos de formulario dentro de la ventana. ui/CampoEtiquetado (etiqueta, pista y error),
  * ui/Input (Input y Textarea) y ui/ReportarAPlataforma leen estas variables; fuera de una ventana no
- * existen y usan su tamaño de siempre.
+ * existen y usan su tamaño de siempre. Desde el 2026-12-11 (escala única de letras, ver globals.css) son de 14 y 13 px.
  */
 const TEXTO_DE_CAMPOS =
-  "[--ventana-etiqueta:15px] [--ventana-pista:13.5px] [--ventana-error:14px] [--ventana-campo:15px]";
+  "[--ventana-etiqueta:14px] [--ventana-pista:13px] [--ventana-error:14px] [--ventana-campo:14px]";
 
 /**
  * Clases del <dialog>: centrado, con 1 rem de margen en móvil, esquinas grandes, sombra marcada y el fondo
@@ -36,10 +36,10 @@ export const VENTANA = {
   encabezado: "border-b border-system-200 px-5 py-5 md:px-8 md:py-6",
   titulo: "text-xl font-extrabold text-system-900 md:text-2xl",
   /** Texto bajo el título. */
-  subtitulo: "mt-1.5 text-[15px] leading-relaxed text-system-600",
-  cuerpo: "flex-1 overflow-y-auto px-5 py-5 text-[15px] leading-relaxed text-system-600 md:px-8 md:py-6",
+  subtitulo: "mt-1.5 text-14 leading-relaxed text-system-600",
+  cuerpo: "flex-1 overflow-y-auto px-5 py-5 text-14 leading-relaxed text-system-600 md:px-8 md:py-6",
   pie: "flex flex-wrap items-center justify-end gap-3 border-t border-system-200 px-5 py-4 md:px-8 md:py-5",
   /** Botón redondo "×" de la esquina. */
   cerrar:
-    "-mr-1 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-[22px] leading-none text-system-500 transition-colors hover:bg-system-100 hover:text-system-900",
+    "-mr-1 -mt-1 grid size-10 shrink-0 place-items-center rounded-full text-20 leading-none text-system-500 transition-colors hover:bg-system-100 hover:text-system-900",
 } as const;

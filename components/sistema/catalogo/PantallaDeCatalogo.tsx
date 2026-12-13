@@ -71,7 +71,7 @@ export default function PantallaDeCatalogo({
           dejar de escribir (antes un formulario con Enter, de 320 px); las cifras van debajo. */}
       <FiltrosEnLaUrl busqueda={{ etiqueta: textos.buscar, placeholder: textos.buscar }} className="mb-2" />
       <div className="mb-4">
-        <p className="font-mono text-[12px] text-system-500">
+        <p className="font-mono text-12 text-system-500">
           {formatearNumero(elementos.length)} {q ? "encontradas" : "en total"} · {formatearNumero(deUsuarios)} de usuarios ·{" "}
           {formatearNumero(delPanel)} creadas aquí
           {tematicas ? ` · ${formatearNumero(sinTematicas)} sin temáticas` : ""}
@@ -79,7 +79,7 @@ export default function PantallaDeCatalogo({
       </div>
 
       {elementos.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">{q ? `Ninguna coincide con «${q}».` : textos.ninguna}</p>
+        <p className="py-7 text-13 text-system-600">{q ? `Ninguna coincide con «${q}».` : textos.ninguna}</p>
       ) : (
         // Renglones como la vista de lista de Mis aportes (2026-11-26, a pedido del usuario; antes una lista dividida).
         <ListaDeRenglones etiqueta={titulo}>
@@ -95,7 +95,7 @@ export default function PantallaDeCatalogo({
               ]}
               debajo={
                 tematicas ? (
-                  <p className="text-[12px] text-system-600">
+                  <p className="text-12 text-system-600">
                     {tematicas.porElemento[e.id]?.length ? (
                       <>
                         <span className="text-system-500">Supervisa: </span>

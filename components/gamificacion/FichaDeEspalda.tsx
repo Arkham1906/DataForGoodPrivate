@@ -58,7 +58,7 @@ export default function FichaDeEspalda({
       <div className="space-y-4 p-6 max-md:p-4">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-brand-700">{T.ficha.origen(origen)}</p>
+            <p className="font-mono text-11 font-bold uppercase tracking-wide text-brand-700">{T.ficha.origen(origen)}</p>
             <h2 id="ficha-de-espalda" className="mt-0.5 text-xl font-extrabold">
               {objeto.nombre}
             </h2>
@@ -78,7 +78,7 @@ export default function FichaDeEspalda({
               <div className="aspect-[3/4] w-full max-w-[190px]">
                 <FiguraDelAvatar apariencia={conElObjeto} etapa={etapa} capas={capas} huella={huella} vista={vista} conCompania={false} className="h-full w-full" />
               </div>
-              <figcaption className="text-[12.5px] font-semibold text-system-700">{vista === "frente" ? T.ficha.deFrente : T.ficha.deEspalda}</figcaption>
+              <figcaption className="text-12 font-semibold text-system-700">{vista === "frente" ? T.ficha.deFrente : T.ficha.deEspalda}</figcaption>
             </figure>
           ))}
         </div>

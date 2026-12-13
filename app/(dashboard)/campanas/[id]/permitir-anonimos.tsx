@@ -128,7 +128,7 @@ export default function PermitirAnonimos({
     }
   }
 
-  const texto = compacto ? "text-[10px]" : "text-[11.5px]";
+  const texto = compacto ? "text-11" : "text-11";
 
   return (
     <div
@@ -138,7 +138,7 @@ export default function PermitirAnonimos({
           : "mb-4 rounded-lg border border-system-200 px-3.5 py-3"
       }
     >
-      <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-system-900">
+      <label className="flex cursor-pointer items-start gap-2.5 text-13 text-system-900">
         <input
           type="checkbox"
           role="switch"
@@ -149,7 +149,7 @@ export default function PermitirAnonimos({
           className="relative mt-0.5 h-6 w-11 shrink-0 cursor-pointer appearance-none rounded-full bg-system-300 transition-colors before:absolute before:left-1 before:top-1 before:size-4 before:rounded-full before:bg-white before:shadow-sm before:transition-transform checked:bg-brand-600 checked:before:translate-x-5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-wait disabled:opacity-60"
         />
         <span>
-          <span className={`font-medium ${compacto ? "text-[11.5px]" : ""}`}>Permitir aportes sin cuenta</span>
+          <span className={`font-medium ${compacto ? "text-11" : ""}`}>Permitir aportes sin cuenta</span>
           <span className={`block text-system-500 ${texto}`}>
             {permitir
               ? "Quien tenga el enlace podrá aportar sin iniciar sesión. Al desactivarlo, los aportes recibidos se conservan."
@@ -166,7 +166,7 @@ export default function PermitirAnonimos({
             void guardarPorcentaje();
           }}
         >
-          <label htmlFor={`limite-anonimos-${campanaId}`} className={`block font-medium text-system-900 ${compacto ? "text-[11.5px]" : "text-[13px]"}`}>
+          <label htmlFor={`limite-anonimos-${campanaId}`} className={`block font-medium text-system-900 ${compacto ? "text-11" : "text-13"}`}>
             ¿Qué porcentaje de la meta aceptas sin cuenta?
           </label>
           <p id={`limite-anonimos-ayuda-${campanaId}`} className={`mb-2 text-system-500 ${texto}`}>
@@ -195,16 +195,16 @@ export default function PermitirAnonimos({
               }}
               aria-describedby={`limite-anonimos-ayuda-${campanaId}`}
               aria-invalid={!valido ? true : undefined}
-              className="w-28 rounded border border-system-300 bg-white py-2 pl-3 pr-8 text-[14px] text-system-900 outline-none focus:border-brand-600 aria-invalid:border-error-700 aria-invalid:bg-error-50"
+              className="w-28 rounded border border-system-300 bg-white py-2 pl-3 pr-8 text-14 text-system-900 outline-none focus:border-brand-600 aria-invalid:border-error-700 aria-invalid:bg-error-50"
               />
-              <span aria-hidden="true" className="pointer-events-none absolute right-3 text-[14px] text-system-500">
+              <span aria-hidden="true" className="pointer-events-none absolute right-3 text-14 text-system-500">
                 %
               </span>
             </span>
             <button
               type="submit"
               disabled={guardando || !valido || sinCambios}
-              className="rounded-pill bg-brand-600 px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-45"
+              className="rounded-pill bg-brand-600 px-4 py-2 text-13 font-semibold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-45"
             >
               {guardando ? "Guardando…" : "Guardar"}
             </button>
@@ -223,12 +223,12 @@ export default function PermitirAnonimos({
       )}
 
       {aviso && (
-        <p className="mt-1.5 text-[12px] font-medium text-success-700" role="status">
+        <p className="mt-1.5 text-12 font-medium text-success-700" role="status">
           {aviso}
         </p>
       )}
       {error && (
-        <p className="mt-1.5 text-[12px] font-medium text-error-700" role="alert">
+        <p className="mt-1.5 text-12 font-medium text-error-700" role="alert">
           {error}
         </p>
       )}

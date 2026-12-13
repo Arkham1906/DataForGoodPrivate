@@ -85,16 +85,16 @@ export default function PanelDeCampanaSupervisor({
       {/* Se actualiza con los cambios de la base (ActualizacionEnVivo del layout), como las demás pantallas: hasta el
           2026-11-23 además se recargaba cada 3 s (RefrescoEnVivo, ya borrado). */}
 
-      <Link href={volverHref} className="mb-5 inline-block text-[13px] text-system-600 hover:text-brand-600">← {volverTexto}</Link>
+      <Link href={volverHref} className="mb-5 inline-block text-13 text-system-600 hover:text-brand-600">← {volverTexto}</Link>
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Panel de campaña</p>
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Panel de campaña</p>
           <h1 className="mt-2 text-2xl font-extrabold text-system-900">{panel.nombre}</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Cómo avanza la campaña: los aportes que recibe en el tiempo, su ritmo hacia la meta y cómo se reparten sus aportes.
           </p>
-          <p className="mt-1 font-mono text-[12px] text-system-600">
+          <p className="mt-1 font-mono text-12 text-system-600">
             {formatearFecha(panel.fechaInicio, false)} – {formatearFecha(panel.fechaFin)} · {ESTADO[panel.status] ?? panel.status}
           </p>
         </div>
@@ -104,8 +104,8 @@ export default function PanelDeCampanaSupervisor({
       <div className="supervision-metrics-grid mb-6 grid grid-cols-4 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {metricas.map(([etiqueta, valor]) => (
           <section key={etiqueta} className="min-w-0 rounded-lg border border-system-200 bg-white p-5 shadow-sm max-md:rounded-md max-md:p-2.5">
-            <p className="break-words text-[12.5px] text-system-600 max-md:text-[10px] max-md:leading-tight">{etiqueta}</p>
-            <p className="mt-2 text-3xl font-extrabold tracking-tight text-system-900 max-md:mt-1 max-md:text-xl">{valor}</p>
+            <p className="break-words text-12 text-system-600 max-md:text-[10px] max-md:leading-tight">{etiqueta}</p>
+            <p className="mt-2 text-28 leading-tight font-extrabold tracking-tight text-system-900 max-md:mt-1 max-md:text-xl">{valor}</p>
           </section>
         ))}
       </div>
@@ -115,18 +115,18 @@ export default function PanelDeCampanaSupervisor({
       </div>
 
         <section className="rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-          <h2 className="text-[13px] font-bold text-system-900">Progreso hacia la meta</h2>
+          <h2 className="text-13 font-bold text-system-900">Progreso hacia la meta</h2>
           <div className="mt-5 h-2.5 overflow-hidden rounded-pill bg-system-100">
             <div className="h-full rounded-pill bg-success-700" style={{ width: `${panel.porcentajeMeta}%` }} />
           </div>
-          <div className="mt-2 flex justify-between font-mono text-[11px] text-system-500">
+          <div className="mt-2 flex justify-between font-mono text-11 text-system-500">
             <span>{panel.metricas.recibidos} de {panel.meta} aportes</span>
             {panel.diasRestantes !== null && panel.status !== "finalizada" && <span>{panel.diasRestantes} días restantes</span>}
           </div>
-          <p className="mt-2 text-[11.5px] text-system-500">
+          <p className="mt-2 text-11 text-system-500">
             {panel.metricas.aprobados} aprobados · {panel.metricas.pendientes} pendientes · {panel.metricas.rechazados} rechazados
           </p>
-          <p className="mt-5 rounded-lg bg-system-100 p-4 text-[12.5px] leading-5 text-system-600">{mensajeRitmo}</p>
+          <p className="mt-5 rounded-lg bg-system-100 p-4 text-12 leading-5 text-system-600">{mensajeRitmo}</p>
         </section>
 
       {metricasGenerales ? <MetricasGenerales datos={metricasGenerales} /> : null}

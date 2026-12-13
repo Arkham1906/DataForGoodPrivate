@@ -94,7 +94,7 @@ export default function EditarAvatar({ actual }: { actual: DatosDeAvatar }) {
   }
 
   const claseOpcion = (activa: boolean) =>
-    `flex flex-col items-center gap-2 rounded-lg border p-3 text-[12.5px] font-semibold transition-colors ${
+    `flex flex-col items-center gap-2 rounded-lg border p-3 text-12 font-semibold transition-colors ${
       activa ? "border-brand-600 bg-brand-50 text-system-900" : "border-system-200 bg-white text-system-600 hover:border-brand-600"
     }`;
 
@@ -129,7 +129,7 @@ export default function EditarAvatar({ actual }: { actual: DatosDeAvatar }) {
         <div className="flex max-h-[88vh] flex-col">
           <div className="border-b border-system-200 px-5 py-5 md:px-8 md:py-6">
             <h2 id="editar-avatar-titulo" className="text-xl font-extrabold md:text-2xl text-system-900">Ícono del perfil</h2>
-            <p className="mt-1 text-[15px] text-system-600">Elige uno de los íconos o sube una foto tuya.</p>
+            <p className="mt-1 text-14 text-system-600">Elige uno de los íconos o sube una foto tuya.</p>
           </div>
 
           <div className="flex-1 overflow-y-auto px-5 py-5 md:px-8 md:py-6">
@@ -187,17 +187,17 @@ export default function EditarAvatar({ actual }: { actual: DatosDeAvatar }) {
                 className="sr-only"
                 onChange={elegirFoto}
               />
-              <label htmlFor="foto-de-perfil" className="cursor-pointer text-[15px] font-semibold text-brand-600 hover:underline">
+              <label htmlFor="foto-de-perfil" className="cursor-pointer text-14 font-semibold text-brand-600 hover:underline">
                 {archivo ? "Elegir otra foto" : actual.avatar === "foto" ? "Subir una foto nueva" : "Subir una foto"}
               </label>
-              <p className="mt-1 font-mono text-[13px] text-system-500">
+              <p className="mt-1 font-mono text-13 text-system-500">
                 {archivo ? archivo.name : ".jpg .jpeg .png · máximo 5 MB"}
               </p>
-              <p className="mt-1 text-[13.5px] text-system-500">Se recorta en cuadrado y se guarda sin la ubicación ni otros datos de la foto.</p>
+              <p className="mt-1 text-13 text-system-500">Se recorta en cuadrado y se guarda sin la ubicación ni otros datos de la foto.</p>
             </div>
 
             {error && (
-              <p role="alert" className="mt-3 rounded border border-error-700 bg-error-50 p-2 text-[14px] text-error-700">
+              <p role="alert" className="mt-3 rounded border border-error-700 bg-error-50 p-2 text-14 text-error-700">
                 {error}
               </p>
             )}

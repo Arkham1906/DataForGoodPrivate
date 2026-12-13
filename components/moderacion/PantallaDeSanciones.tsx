@@ -101,8 +101,8 @@ export default async function PantallaDeSanciones({
       {zona === "supervision" && <TicketsDelSupervisor tickets={tickets} />}
 
       <section aria-labelledby="sancionar-a-alguien" className="mb-8 max-w-xl">
-        <h2 id="sancionar-a-alguien" className="mb-1 text-[15px] font-bold text-system-900">Sancionar a alguien</h2>
-        <p className="mb-3 text-[12.5px] text-system-600">Busca a la persona por su nombre, su correo o su número de usuario.</p>
+        <h2 id="sancionar-a-alguien" className="mb-1 text-14 font-bold text-system-900">Sancionar a alguien</h2>
+        <p className="mb-3 text-12 text-system-600">Busca a la persona por su nombre, su correo o su número de usuario.</p>
         <form method="get" action={`${BASE_PATH}${rutas.sanciones}`} className="flex gap-2">
           <label htmlFor="buscar-usuario" className="sr-only">Nombre, correo o número de usuario</label>
           <Input id="buscar-usuario" name="buscar" defaultValue={texto} maxLength={100} placeholder="Nombre, correo o número" />
@@ -110,20 +110,20 @@ export default async function PantallaDeSanciones({
         </form>
         {encontrados && (
           encontrados.length === 0 ? (
-            <p className="mt-3 text-[12.5px] text-system-600">Nadie coincide con «{texto}».</p>
+            <p className="mt-3 text-12 text-system-600">Nadie coincide con «{texto}».</p>
           ) : (
             <ul className="mt-3 divide-y divide-system-200 rounded-lg border border-system-200 bg-white shadow-sm">
               {encontrados.map((u) => (
                 <li key={u.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-4 py-3">
                   <span className="min-w-0">
-                    <span className="block break-words text-[13.5px] font-semibold text-system-900">{u.nombre}</span>
-                    <span className="block text-[11.5px] text-system-500">
+                    <span className="block break-words text-13 font-semibold text-system-900">{u.nombre}</span>
+                    <span className="block text-11 text-system-500">
                       {u.rol} · {u.strikes} {u.strikes === 1 ? "aviso" : "avisos"}
                     </span>
                   </span>
                   <span className="flex items-center gap-3">
                     <Tag tone={ETIQUETA_DE_ESTADO[u.estado].tono}>{ETIQUETA_DE_ESTADO[u.estado].texto}</Tag>
-                    <Link href={rutas.sancionar(u.id)} className="whitespace-nowrap text-[12.5px] font-semibold text-brand-600 hover:underline">
+                    <Link href={rutas.sancionar(u.id)} className="whitespace-nowrap text-12 font-semibold text-brand-600 hover:underline">
                       Sancionar<span className="sr-only"> a {u.nombre}</span>
                     </Link>
                   </span>
@@ -135,7 +135,7 @@ export default async function PantallaDeSanciones({
       </section>
 
       {sanciones.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">
+        <p className="py-7 text-13 text-system-600">
           {zona === "supervision"
             ? "Todavía no hay sanciones de tus campañas ni de amonestaciones que hayas resuelto."
             : "Ningún usuario tiene sanciones."}
@@ -166,11 +166,11 @@ export default async function PantallaDeSanciones({
             className="mb-4"
           />
           {filtradas.length === 0 ? (
-            <p className="py-7 text-[13px] text-system-600">Ninguna sanción coincide con los filtros.</p>
+            <p className="py-7 text-13 text-system-600">Ninguna sanción coincide con los filtros.</p>
           ) : (
             <>
               {filtradas.length < sanciones.length && (
-                <p className="mb-3 text-[12.5px] text-system-500">
+                <p className="mb-3 text-12 text-system-500">
                   {cuantosDeCuantos(filtradas.length, sanciones.length)} sanciones
                 </p>
               )}
@@ -192,25 +192,25 @@ export default async function PantallaDeSanciones({
         {" "}Para dar un aviso o banear a alguien, búscalo arriba o entra desde {zona === "supervision" ? "una amonestación" : "un reporte"}.
       </Aviso>
 
-      <h2 className="mb-1 mt-10 text-[17px] font-extrabold text-system-900">Lista negra de correos</h2>
-      <p className="mb-4 text-[13px] text-system-600">
+      <h2 className="mb-1 mt-10 text-16 font-extrabold text-system-900">Lista negra de correos</h2>
+      <p className="mb-4 text-13 text-system-600">
         Correos de cuentas baneadas: no pueden registrarse otra vez ni entrar con Google como cuenta nueva.
         Para sacar uno, restaura el baneo de la cuenta.
       </p>
       {listaNegra.length === 0 ? (
-        <p className="py-4 text-[13px] text-system-600">No hay correos en la lista negra.</p>
+        <p className="py-4 text-13 text-system-600">No hay correos en la lista negra.</p>
       ) : (
         <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white shadow-sm">
           {listaNegra.map((c) => (
             <li key={c.email} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 py-3.5">
               <span className="min-w-0">
-                <span className="block break-all font-mono text-[12.5px] text-system-900">{c.email}</span>
-                <span className="block text-[12px] text-system-600">
+                <span className="block break-all font-mono text-12 text-system-900">{c.email}</span>
+                <span className="block text-12 text-system-600">
                   {c.usuarioId && c.usuario ? c.usuario : "Cuenta eliminada"}
                   {c.motivo ? ` · ${c.motivo}` : ""}
                 </span>
               </span>
-              <span className="shrink-0 font-mono text-[11px] text-system-500">desde {formatearFecha(c.desde)}</span>
+              <span className="shrink-0 font-mono text-11 text-system-500">desde {formatearFecha(c.desde)}</span>
             </li>
           ))}
         </ul>

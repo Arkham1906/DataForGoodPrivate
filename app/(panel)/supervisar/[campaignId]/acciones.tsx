@@ -161,7 +161,7 @@ export default function AccionesDeSupervision({
               type="button"
               onClick={() => setShowRejectForm(true)}
               disabled={pendiente}
-              className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700 disabled:opacity-60"
+              className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-12 font-bold text-error-700 disabled:opacity-60"
             >
               Rechazar
             </button>
@@ -169,7 +169,7 @@ export default function AccionesDeSupervision({
               type="button"
               onClick={() => { setErrorAceptacion(null); setShowAcceptForm(true); }}
               disabled={pendiente || aceptando}
-              className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
+              className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-12 font-bold text-success-700 disabled:opacity-60"
             >
               Aceptar campaña
             </button>

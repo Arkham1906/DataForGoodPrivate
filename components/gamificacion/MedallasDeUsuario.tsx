@@ -37,11 +37,11 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
       aria-label={T.tarjetaAria(m.nombre, estado.texto, siguiente, avance)}
       className="relative flex h-full w-full flex-col items-center gap-2.5 rounded-lg border border-system-200 bg-white px-[18px] pt-5 pb-[18px] text-center transition-[transform,border-color,box-shadow] duration-150 ease-salida hover:border-brand-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 pointer-fine:hover:-translate-y-0.5 motion-reduce:pointer-fine:hover:translate-y-0 max-md:grid max-md:grid-cols-[72px_minmax(0,1fr)] max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-3 max-md:py-2.5 max-md:text-left"
     >
-      <span aria-hidden="true" className="absolute left-3 top-3 rounded-pill bg-system-100 px-2 py-0.5 font-mono text-[11.5px] font-bold text-system-700 max-md:left-2.5 max-md:top-2.5">
+      <span aria-hidden="true" className="absolute left-3 top-3 rounded-pill bg-system-100 px-2 py-0.5 font-mono text-11 font-bold text-system-700 max-md:left-2.5 max-md:top-2.5">
         {T.nivelCorto(m.nivel)}
       </span>
       {m.secreta && (
-        <span className="absolute right-3 top-3 rounded-pill bg-warning-100 px-2 py-0.5 text-[11.5px] font-bold text-warning-800 max-md:right-2.5 max-md:top-2.5">
+        <span className="absolute right-3 top-3 rounded-pill bg-warning-100 px-2 py-0.5 text-11 font-bold text-warning-800 max-md:right-2.5 max-md:top-2.5">
           {T.secreta}
         </span>
       )}
@@ -50,11 +50,11 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
         <img src={imagenVisible(m)} alt="" width={112} height={112} className={`h-full w-full ${m.nivel === 0 ? "opacity-45 grayscale" : ""}`} />
       </MedallaConListon>
       <span className="flex flex-col items-center gap-1.5 max-md:items-start max-md:gap-1">
-        <strong className="text-[17px] font-extrabold text-system-900 max-md:text-[15px]">{m.nombre}</strong>
+        <strong className="text-16 font-extrabold text-system-900 max-md:text-14">{m.nombre}</strong>
         <span className={`flex flex-col items-center gap-0.5 rounded-[8px] px-2.5 py-1 text-center max-md:items-start max-md:px-2 max-md:text-left ${TONO_DE_ESTADO[estado.tono]}`}>
-          <span className="text-[12.5px] font-bold max-md:text-xs">{estado.texto}</span>
+          <span className="text-12 font-bold max-md:text-xs">{estado.texto}</span>
           {/* Qué evalúa la medalla por completo (no solo lo que falta para el siguiente nivel). */}
-          {m.queMide && <span className="text-[11px] font-medium leading-snug opacity-80 max-md:text-[10.5px]">{m.queMide}</span>}
+          {m.queMide && <span className="text-11 font-medium leading-snug opacity-80 max-md:text-[10.5px]">{m.queMide}</span>}
         </span>
       </span>
       <span aria-hidden="true" className="flex gap-1 max-md:hidden">
@@ -65,9 +65,9 @@ function Tarjeta({ m, abrir }: { m: MedallaEnPantalla; abrir: () => void }) {
           />
         ))}
       </span>
-      {meta && <span className="text-[13px] font-semibold leading-snug text-system-800 max-md:text-xs max-md:font-medium max-md:text-system-700">{meta}</span>}
+      {meta && <span className="text-13 font-semibold leading-snug text-system-800 max-md:text-xs max-md:font-medium max-md:text-system-700">{meta}</span>}
       <span className="mt-auto flex w-full flex-col gap-1.5 max-md:mt-0">
-        <span className="flex justify-between gap-2 text-[12.5px] max-md:text-xs">
+        <span className="flex justify-between gap-2 text-12 max-md:text-xs">
           <span className="text-system-700">{siguiente}</span>
           <span className="font-mono font-bold text-system-900">{avance}</span>
         </span>
@@ -91,7 +91,7 @@ export default function MedallasDeUsuario({ medallas, cerca }: { medallas: Medal
       {cercaDeSubir.length > 0 && (
         <section aria-labelledby="medallas-cerca" className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3 px-1">
-            <h2 id="medallas-cerca" className="text-xl font-extrabold text-system-900 max-md:text-lg">
+            <h2 id="medallas-cerca" className="text-xl font-extrabold text-system-900 max-md:text-base">
               {T.cerca}
             </h2>
           </div>
@@ -109,10 +109,10 @@ export default function MedallasDeUsuario({ medallas, cerca }: { medallas: Medal
         return (
           <section key={g.clave} aria-labelledby={`medallas-${g.clave}`} className="flex flex-col gap-3">
             <div className="flex items-baseline justify-between gap-3 px-1">
-              <h2 id={`medallas-${g.clave}`} className="text-xl font-extrabold text-system-900 max-md:text-lg">
+              <h2 id={`medallas-${g.clave}`} className="text-xl font-extrabold text-system-900 max-md:text-base">
                 {T.grupos[g.clave] ?? g.clave}
               </h2>
-              <span className="text-[13px] text-system-600 max-md:text-xs">{T.resumenDeGrupo(con, g.medallas.length)}</span>
+              <span className="text-13 text-system-600 max-md:text-xs">{T.resumenDeGrupo(con, g.medallas.length)}</span>
             </div>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-3.5 max-md:grid-cols-1 max-md:gap-2">
               {g.medallas.map((m) => (

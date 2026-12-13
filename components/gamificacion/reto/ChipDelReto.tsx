@@ -129,7 +129,7 @@ export default function ChipDelReto() {
           className="pointer-events-auto absolute overflow-y-auto rounded-2xl border border-system-200 bg-white p-4 shadow-xl"
           style={posicionPanel}
         >
-          <p className="mb-3 text-[14px] font-extrabold text-system-900">
+          <p className="mb-3 text-14 font-extrabold text-system-900">
             {T.chip.panelTitulo}
           </p>
           <MisionesDelReto pasos={reto.pasos} />
@@ -165,9 +165,9 @@ export default function ChipDelReto() {
           aria-label={`${T.chip.abrir}. ${T.chip.restante(reloj)}`}
           className="flex min-h-9 min-w-0 items-center gap-2 rounded-pill px-1 py-1 text-left focus-visible:outline-2 focus-visible:outline-white"
         >
-          {!minimizado && <span className="text-[13px] font-bold">{T.chip.etiqueta}</span>}
-          <span className={`font-mono text-[15px] font-extrabold tabular-nums ${apurado ? "text-warning-300" : "text-white"}`} aria-hidden="true">{reloj}</span>
-          {!minimizado && <span className="text-[12.5px] text-brand-200">{T.chip.paso(reto.cumplidos)}</span>}
+          {!minimizado && <span className="text-13 font-bold">{T.chip.etiqueta}</span>}
+          <span className={`font-mono text-14 font-extrabold tabular-nums ${apurado ? "text-warning-300" : "text-white"}`} aria-hidden="true">{reloj}</span>
+          {!minimizado && <span className="text-12 text-brand-200">{T.chip.paso(reto.cumplidos)}</span>}
         </button>
         <button
           type="button"

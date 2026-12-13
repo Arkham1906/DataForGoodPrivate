@@ -179,23 +179,23 @@ export default function AgregarRevisorPage() {
     <div className="mx-auto w-full min-w-0 max-w-3xl lg:mx-0 lg:max-w-none">
       <Link
         href={`/mis-campanas/${params.id}/aportes`}
-        className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900"
+        className="mb-4 inline-block text-13 text-system-600 hover:text-system-900"
       >
         ← Volver a aportes
       </Link>
 
       <div className="mb-4">
         <h1 className="text-xl font-extrabold text-system-900">Agregar revisor</h1>
-        <p className="mt-1 text-[13px] text-system-600">
+        <p className="mt-1 text-13 text-system-600">
           Busca a una persona e invítala a revisar los aportes de esta campaña contigo.
         </p>
-        <p className="mt-1 text-[13px] text-system-500">{campaign.name}</p>
+        <p className="mt-1 text-13 text-system-500">{campaign.name}</p>
       </div>
 
       <div className="grid min-w-0 gap-x-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
         <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
           {/* Texto aclarado el 2026-10-31 (a pedido del usuario): quien crea la campaña es su revisor principal. */}
-          <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
+          <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
             <p>
               <b className="text-system-900">Tú eres el revisor principal de esta campaña:</b> todos los aportes llegan a ti
               y puedes aceptarlos o rechazarlos.
@@ -208,7 +208,7 @@ export default function AgregarRevisorPage() {
           </div>
 
           <div className="mb-4">
-            <label htmlFor={idDelBuscador} className="mb-1.5 block text-[13px] font-medium text-system-900">
+            <label htmlFor={idDelBuscador} className="mb-1.5 block text-13 font-medium text-system-900">
               Buscar usuario
             </label>
             <Input
@@ -223,7 +223,7 @@ export default function AgregarRevisorPage() {
               autoComplete="off"
               className="w-full"
             />
-            <p aria-live="polite" className="mt-1.5 text-[12px] text-system-500">
+            <p aria-live="polite" className="mt-1.5 text-12 text-system-500">
               {buscando
                 ? "Buscando…"
                 : correoIncompleto
@@ -235,14 +235,14 @@ export default function AgregarRevisorPage() {
           </div>
 
           {invitedName && (
-            <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
+            <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
               Invitaste a {invitedName} a revisar aportes contigo. Podrá revisar en cuanto acepte la invitación.
             </div>
           )}
 
-          {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-[12.5px] text-error-700">{error}</p>}
+          {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-12 text-error-700">{error}</p>}
 
-          <p className="mb-5 text-[12.5px] text-system-600 max-lg:hidden">
+          <p className="mb-5 text-12 text-system-600 max-lg:hidden">
             La persona invitada recibe una notificación y decide si acepta. Solo revisará los aportes de esta campaña:
             su rol en el resto de la plataforma no cambia.
           </p>
@@ -250,7 +250,7 @@ export default function AgregarRevisorPage() {
 
         <div className="min-w-0">
           {!buscando && !correoIncompleto && users.length === 0 ? (
-            <p className="mb-4 rounded-lg border border-dashed border-system-300 bg-white p-6 text-center text-[12.5px] text-system-600">
+            <p className="mb-4 rounded-lg border border-dashed border-system-300 bg-white p-6 text-center text-12 text-system-600">
               {textoBuscado
                 ? `No encontramos usuarios verificados con “${textoBuscado}”.`
                 : "Todavía no hay otros usuarios verificados para invitar."}
@@ -283,11 +283,11 @@ export default function AgregarRevisorPage() {
               return (
                 <li
                   key={candidate.id}
-                  className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-3.5 text-[13px]"
+                  className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-3.5 text-13"
                 >
                   <div className="min-w-0">
                     <p className="font-medium text-system-900 [overflow-wrap:anywhere]">{`${candidate.nombre} ${candidate.apellidos}`.trim()}</p>
-                    <p className="font-mono text-[11.5px] text-system-500 [overflow-wrap:anywhere]">{candidate.emailOculto}</p>
+                    <p className="font-mono text-11 text-system-500 [overflow-wrap:anywhere]">{candidate.emailOculto}</p>
                   </div>
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
                     <Tag tone={isInvited ? "warn" : yaAceptado ? "ok" : "default"}>
@@ -314,7 +314,7 @@ export default function AgregarRevisorPage() {
             </div>
           ) : null}
 
-          <p className="mt-4 text-[12.5px] text-system-600 lg:hidden">
+          <p className="mt-4 text-12 text-system-600 lg:hidden">
             La persona invitada recibe una notificación y decide si acepta. Solo revisará los aportes de esta campaña:
             su rol en el resto de la plataforma no cambia.
           </p>

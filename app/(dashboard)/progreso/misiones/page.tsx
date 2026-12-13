@@ -31,7 +31,7 @@ export default async function MisionesPage() {
   if (!datos) {
     return (
       <Card>
-        <p className="text-[13px] text-system-600">{T.error}</p>
+        <p className="text-13 text-system-600">{T.error}</p>
       </Card>
     );
   }

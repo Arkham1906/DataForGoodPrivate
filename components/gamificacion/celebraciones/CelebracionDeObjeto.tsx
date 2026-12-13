@@ -65,15 +65,15 @@ export default function CelebracionDeObjeto({
   return (
     <div className="cel-ventana relative overflow-hidden">
       <div className="flex flex-col gap-3 px-6 pb-4 pt-6">
-        <p className="inline-flex items-center gap-1.5 pr-16 text-[12.5px] font-bold text-success-800">
+        <p className="inline-flex items-center gap-1.5 pr-16 text-12 font-bold text-success-800">
           <Icono trazo={TRAZOS.palomita} className="h-4 w-4" grosor={2.2} />
           {datos.instanciaId.startsWith("r") ? I.retoTerminado : I.completada(datos.mision)}
         </p>
-        <h2 id="celebracion-titulo" className="text-[22px] font-extrabold leading-tight text-system-900">
+        <h2 id="celebracion-titulo" className="text-20 font-extrabold leading-tight text-system-900">
           {alternativa ? I.tituloLleno(objeto) : I.tituloAmbos}
         </h2>
         <div className="flex items-center gap-2.5 rounded-xl bg-system-100 px-3 py-2.5">
-          <span className="flex-1 text-[13px] font-semibold text-system-700">
+          <span className="flex-1 text-13 font-semibold text-system-700">
             {alternativa
               ? I.tienes(objeto, datos.protectores, datos.potenciadorActivo, datos.potenciadoresEnEspera)
               : I.tienesAmbos(datos.protectores, potenciadores)}
@@ -89,13 +89,13 @@ export default function CelebracionDeObjeto({
             <ImagenDeObjeto objeto={alternativa} tamano={48} lado={96} className="h-12 w-12" />
             <span className="flex flex-col gap-0.5">
               <strong className={`text-sm ${ESTILO[alternativa].color}`}>{I.nombre(alternativa)}</strong>
-              <span className="text-[13px] text-system-700">{I.explica[alternativa]}</span>
+              <span className="text-13 text-system-700">{I.explica[alternativa]}</span>
             </span>
           </div>
         )}
       </div>
       <div className="flex flex-col gap-3 px-6 pb-6">
-        {alternativa && <p className="text-[12.5px] text-system-600">{I.nota(objeto)}</p>}
+        {alternativa && <p className="text-12 text-system-600">{I.nota(objeto)}</p>}
         <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           {alternativa ? (
             <>

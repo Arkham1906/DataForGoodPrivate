@@ -61,13 +61,13 @@ export default function EtiquetasDeTematica({
 
   return (
     <details className="group relative w-full rounded border border-system-200 bg-system-50" open={porRevisar > 0}>
-      <summary className="cursor-pointer select-none px-3 py-2 text-[12.5px] font-semibold text-system-600 has-[>.aviso-pendiente]:pr-9">
+      <summary className="cursor-pointer select-none px-3 py-2 text-12 font-semibold text-system-600 has-[>.aviso-pendiente]:pr-9">
         Etiquetas · {etiquetas.length}
         <MarcaDePendientes cantidad={porRevisar} enEsquina />
       </summary>
       <div className="border-t border-system-200 px-3 py-3">
         {etiquetas.length === 0 ? (
-          <p className="mb-3 text-[12.5px] text-system-500">{tematica} todavía no tiene etiquetas.</p>
+          <p className="mb-3 text-12 text-system-500">{tematica} todavía no tiene etiquetas.</p>
         ) : (
           // Renglones como la vista de lista de Mis aportes (2026-11-26, a pedido del usuario; antes una lista dividida).
           <ListaDeRenglones etiqueta={`Etiquetas de ${tematica}`} className="mb-3">
@@ -192,7 +192,7 @@ export default function EtiquetasDeTematica({
           </Button>
         </form>
         {aviso ? (
-          <p role={aviso.tipo === "error" ? "alert" : "status"} className={`mt-2 text-[12.5px] ${aviso.tipo === "error" ? "text-error-700" : "text-success-700"}`}>
+          <p role={aviso.tipo === "error" ? "alert" : "status"} className={`mt-2 text-12 ${aviso.tipo === "error" ? "text-error-700" : "text-success-700"}`}>
             {aviso.texto}
           </p>
         ) : null}

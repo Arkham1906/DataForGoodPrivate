@@ -225,7 +225,7 @@ function EstadoDelAporte({ aporte }: { aporte: AporteEnElMapa }) {
       : aporte.estado === "rechazado"
         ? "bg-error-50 text-error-700"
         : "bg-success-50 text-success-800";
-  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-bold whitespace-nowrap ${clase}`}>{T.estados[aporte.estado]}</span>;
+  return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-11 font-bold whitespace-nowrap ${clase}`}>{T.estados[aporte.estado]}</span>;
 }
 
 /** Calificación o estado, con los colores del punto en el mapa. */
@@ -234,7 +234,7 @@ function ChipDelAporte({ aporte }: { aporte: AporteEnElMapa }) {
   const clase =
     aporte.calificacion === 5 ? "bg-warning-100 text-warning-900" : aporte.calificacion === 4 ? "bg-success-50 text-success-800" : "bg-system-100 text-system-700";
   return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[11.5px] font-bold whitespace-nowrap ${clase}`}>
+    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-11 font-bold whitespace-nowrap ${clase}`}>
       <CalificacionConNombre valor={aporte.calificacion} tamano={11} />
     </span>
   );
@@ -398,7 +398,7 @@ function Grafo({
         )}
       >
         <div className="mapa-entra" style={{ "--i": 0 } as CSSProperties}>
-          <span className="absolute top-0 left-0 flex size-[52px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-brand-600 bg-white text-[14px] font-extrabold text-system-900">
+          <span className="absolute top-0 left-0 flex size-[52px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-brand-600 bg-white text-14 font-extrabold text-system-900">
             {T.centro}
           </span>
         </div>
@@ -426,7 +426,7 @@ function Grafo({
               />
               {/* Acercada, en el centro, no lleva etiqueta: su nombre está en las migas y en el panel. */}
               <span
-                className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} text-[12.5px] font-bold text-warning-800`}
+                className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} text-12 font-bold text-warning-800`}
                 style={{
                   ...posicionDeEtiqueta(t.ladoGeneral, RADIO_DE_TEMATICA + SEPARACION_DE_ETIQUETA + t.extraGeneral),
                   // visibility además de opacity: la regla de movimiento reducido fuerza la opacidad, no esto.
@@ -460,7 +460,7 @@ function Grafo({
               className={`mapa-circulo size-[15px] border-2 border-warning-600 ${elegida ? "bg-warning-500" : "bg-white"}`}
             />
             <span
-              className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} max-w-[150px] truncate text-[12px] font-bold text-warning-800`}
+              className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} max-w-[150px] truncate text-12 font-bold text-warning-800`}
               style={{ ...posicionDeEtiqueta(s.lado, RADIO_DE_SUBTEMATICA + SEPARACION_DE_ETIQUETA + s.extra), ...etiqueta }}
             >
               {nombreDeSub(s)}
@@ -537,10 +537,10 @@ function Grafo({
                 className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} text-center leading-tight`}
                 style={{ ...posicionDeEtiqueta(lado, c.radio + SEPARACION_DE_ETIQUETA + extra, dx), ...etiqueta }}
               >
-                <span className={`block text-[13px] font-bold transition-colors duration-200 ${atenuada || !conCoincidencias ? "text-system-500" : "text-system-900"}`}>
+                <span className={`block text-13 font-bold transition-colors duration-200 ${atenuada || !conCoincidencias ? "text-system-500" : "text-system-900"}`}>
                   {c.nombreCorto}
                 </span>
-                <span className={`block text-[11.5px] transition-colors duration-200 ${atenuada ? "text-system-400" : "text-system-600"}`}>
+                <span className={`block text-11 transition-colors duration-200 ${atenuada ? "text-system-400" : "text-system-600"}`}>
                   {`${datosC.aprobadosTuyos} ${datosC.aprobadosTuyos === 1 ? "aceptado" : "aceptados"}`}
                   {enRevision > 0 ? `, ${enRevision} en revisión` : ""}
                 </span>
@@ -548,7 +548,7 @@ function Grafo({
               {/* Los aportes que no caben como punto, al final del arco de puntos. */}
               {c.puntosOcultos > 0 && (
                 <span
-                  className="mapa-etiqueta pointer-events-none absolute left-0 rounded-pill bg-system-100 px-1.5 font-mono text-[10.5px] leading-4 font-bold whitespace-nowrap text-system-700"
+                  className="mapa-etiqueta pointer-events-none absolute left-0 rounded-pill bg-system-100 px-1.5 font-mono text-11 leading-4 font-bold whitespace-nowrap text-system-700"
                   style={{
                     top: signo > 0 ? -(c.radio + 36) : c.radio + 20,
                     transform: "translateX(-50%)",
@@ -575,7 +575,7 @@ function GrafoDeIntereses({ intereses }: { intereses: string[] }) {
       ))}
       <div className="absolute top-0 left-0" style={{ transform: mover(CENTRO) }} aria-hidden="true">
         <div className="mapa-entra" style={{ "--i": 0 } as CSSProperties}>
-          <span className="absolute top-0 left-0 flex size-[52px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-brand-600 bg-white text-[14px] font-extrabold">
+          <span className="absolute top-0 left-0 flex size-[52px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-[3px] border-brand-600 bg-white text-14 font-extrabold">
             {T.centro}
           </span>
         </div>
@@ -584,7 +584,7 @@ function GrafoDeIntereses({ intereses }: { intereses: string[] }) {
         <div key={t.nombre} className="absolute top-0 left-0" style={{ transform: mover(t) }} aria-hidden="true">
           <div className="mapa-entra" style={{ "--i": i + 1 } as CSSProperties}>
             <span className="absolute top-0 left-0 size-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-warning-600 bg-white" />
-            <span className={`${FONDO_DE_ETIQUETA} left-0 -translate-x-1/2 text-[13px] font-semibold text-warning-800 ${t.etiquetaArriba ? "-top-9" : "top-4"}`}>
+            <span className={`${FONDO_DE_ETIQUETA} left-0 -translate-x-1/2 text-13 font-semibold text-warning-800 ${t.etiquetaArriba ? "-top-9" : "top-4"}`}>
               {t.nombre}
             </span>
           </div>
@@ -606,8 +606,8 @@ function FilaDeAporte({ aporte, campana, elegir }: { aporte: AporteEnElMapa; cam
       >
         <IconoDeTipo tipo={aporte.tipo} destacado={aporte.calificacion === 5} />
         <span className="min-w-0">
-          <span className="block truncate text-[13px] font-semibold text-system-900">{aporte.descripcion || T.aporteSinDescripcion}</span>
-          <span className="block truncate text-[12px] text-system-600">
+          <span className="block truncate text-13 font-semibold text-system-900">{aporte.descripcion || T.aporteSinDescripcion}</span>
+          <span className="block truncate text-12 text-system-600">
             {campana ? `${campana}, ` : ""}
             {fechaCorta(aporte.enviadoEn)}
           </span>
@@ -631,7 +631,7 @@ function AportesDelNodo({ campanas, filtro, mostrarCampana = false, elegir }: {
 
   return (
     <div>
-      <h4 className="mb-1 text-[12.5px] font-bold text-system-800">
+      <h4 className="mb-1 text-12 font-bold text-system-800">
         {filtro === "todos" ? T.aportesDelNodoTitulo(aportes.length) : T.aportesDelNodoFiltrados(T.filtroEnFrase[filtro], aportes.length)}
       </h4>
       {aportes.length > 0 ? (
@@ -643,7 +643,7 @@ function AportesDelNodo({ campanas, filtro, mostrarCampana = false, elegir }: {
           </ul>
           <PaginacionDeCampanas pagina={paginaActual} total={aportes.length} alCambiar={setPagina} nombre="aportes de la selección" />
         </>
-      ) : <p className="text-[12.5px] text-system-600">{T.filtroSinCoincidencias}</p>}
+      ) : <p className="text-12 text-system-600">{T.filtroSinCoincidencias}</p>}
     </div>
   );
 }
@@ -659,8 +659,8 @@ function FilaDeNavegacion({ titulo, detalle, elegir, marca }: { titulo: string; 
         <span className="flex min-w-0 items-center gap-2.5">
           {marca}
           <span className="min-w-0">
-            <span className="block truncate text-[13px] font-semibold text-system-900">{titulo}</span>
-            <span className="block truncate text-[12px] text-system-600">{detalle}</span>
+            <span className="block truncate text-13 font-semibold text-system-900">{titulo}</span>
+            <span className="block truncate text-12 text-system-600">{detalle}</span>
           </span>
         </span>
         <span aria-hidden="true" className="text-system-500">
@@ -718,7 +718,7 @@ function Panel({
           : null;
     cuerpo = (
       <>
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-[13px]">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-13">
           {a.estado === "aceptado" && (
             <>
               <dt className="flex items-center gap-0.5 text-system-600">
@@ -745,12 +745,12 @@ function Panel({
           {calculo && (
             <>
               <dt className="text-system-600">{T.aporteCalculo}</dt>
-              <dd className="text-right font-mono text-[12px] text-system-800">{calculo}</dd>
+              <dd className="text-right font-mono text-12 text-system-800">{calculo}</dd>
             </>
           )}
         </dl>
         {a.estado !== "aceptado" && (
-          <p className="rounded-xl bg-system-50 px-3 py-2.5 text-[12.5px] text-system-700">
+          <p className="rounded-xl bg-system-50 px-3 py-2.5 text-12 text-system-700">
             {a.estado === "pendiente" ? T.notaPendiente : T.notaRechazado}
           </p>
         )}
@@ -787,23 +787,23 @@ function Panel({
                 style={{ width: `${(Math.max(0, Math.min(c.aprobadosDeTodos, c.meta) - Math.min(c.aprobadosTuyos, c.meta)) / c.meta) * 100}%` }}
               />
             </div>
-            <p className="text-[11.5px] text-system-600">{T.barraNota}</p>
+            <p className="text-11 text-system-600">{T.barraNota}</p>
           </div>
         )}
         {otras.length > 0 && (
           <div className="flex flex-col gap-1.5">
-            <h4 className="text-[12.5px] font-bold text-system-800">{T.tambienEn}</h4>
+            <h4 className="text-12 font-bold text-system-800">{T.tambienEn}</h4>
             <ul className="flex flex-wrap gap-1.5">
               {otras.map((o) => (
                 <li
                   key={o}
-                  className={`rounded-md border border-dashed px-2 py-0.5 text-[11.5px] font-bold ${conNodo.has(o) ? "border-brand-600 text-brand-800" : "border-system-300 text-system-700"}`}
+                  className={`rounded-md border border-dashed px-2 py-0.5 text-11 font-bold ${conNodo.has(o) ? "border-brand-600 text-brand-800" : "border-system-300 text-system-700"}`}
                 >
                   {o}
                 </li>
               ))}
             </ul>
-            <p className="text-[11.5px] text-system-600">
+            <p className="text-11 text-system-600">
               {sel.tematica && conNodo.size > 0 ? T.tambienEnConLinea([...conNodo]) : conNodo.size === 0 ? T.tambienEnSinLinea : null}
             </p>
           </div>
@@ -849,7 +849,7 @@ function Panel({
           elegir={(aporte, campana) => elegir({ ...sel, campana: campana.id, aporte: aporte.id })}
         />
         <div>
-          <h4 className="mb-1 flex items-center gap-0.5 text-[12.5px] font-bold text-system-800">
+          <h4 className="mb-1 flex items-center gap-0.5 text-12 font-bold text-system-800">
             {T.subtematicasTitulo}
             <Ayuda concepto="subtematicas" />
           </h4>
@@ -871,8 +871,8 @@ function Panel({
               <div key={s.clave}>
                 <div className="flex items-center gap-2 border-t border-system-100 py-1.5">
                   {MARCA_DE_SUB}
-                  <h5 className="text-[13px] font-extrabold text-warning-800">{nombreDeSub(s)}</h5>
-                  <span className="ml-auto text-[12px] text-system-600">{T.campanasDeSubtematica(s.campanas.length)}</span>
+                  <h5 className="text-13 font-extrabold text-warning-800">{nombreDeSub(s)}</h5>
+                  <span className="ml-auto text-12 text-system-600">{T.campanasDeSubtematica(s.campanas.length)}</span>
                 </div>
                 <ul className="-mx-2 flex flex-col">
                   {s.campanas.map((id) => {
@@ -905,7 +905,7 @@ function Panel({
             />
           ))}
         </ul>
-        {lista.length > EN_EL_PANEL && <p className="text-[12.5px] text-system-600">{T.masEnLaLista(lista.length - EN_EL_PANEL)}</p>}
+        {lista.length > EN_EL_PANEL && <p className="text-12 text-system-600">{T.masEnLaLista(lista.length - EN_EL_PANEL)}</p>}
       </>
     );
   } else {
@@ -914,8 +914,8 @@ function Panel({
     titulo = T.recientesTitulo;
     cuerpo = (
       <>
-        <p className="text-[13px] text-system-600 max-md:hidden">{T.recientesResumen}</p>
-        <p className="text-[13px] text-system-600 md:hidden">{T.recientesResumenTelefono}</p>
+        <p className="text-13 text-system-600 max-md:hidden">{T.recientesResumen}</p>
+        <p className="text-13 text-system-600 md:hidden">{T.recientesResumenTelefono}</p>
         <ul className="-mx-2 flex flex-col">
           {recientes.map((a) => (
             <FilaDeAporte
@@ -937,21 +937,21 @@ function Panel({
         <button
           type="button"
           onClick={() => elegir(volver.a)}
-          className="self-start text-[12.5px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="self-start text-12 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
           ← {volver.texto}
         </button>
       )}
       <div>
-        <p className="text-[12px] font-semibold text-system-600">{tipo}</p>
-        <h3 data-titulo-del-panel tabIndex={-1} className="mt-0.5 text-[17px] leading-snug font-extrabold text-system-900 focus:outline-none">
+        <p className="text-12 font-semibold text-system-600">{tipo}</p>
+        <h3 data-titulo-del-panel tabIndex={-1} className="mt-0.5 text-16 leading-snug font-extrabold text-system-900 focus:outline-none">
           {titulo}
         </h3>
-        {resumen && <p className="mt-1.5 text-[13px] text-system-700">{resumen}</p>}
+        {resumen && <p className="mt-1.5 text-13 text-system-700">{resumen}</p>}
       </div>
       {sel.tematica == null && sel.campana == null && sel.aporte == null && (
         <div className="md:hidden">
-          <h4 className="mb-1 text-[12.5px] font-bold text-system-800">{T.telefonoTematicasTitulo}</h4>
+          <h4 className="mb-1 text-12 font-bold text-system-800">{T.telefonoTematicasTitulo}</h4>
           <ul className="-mx-2 flex flex-col">
             {datos.tematicas.map((tematica) => {
               const cantidad = datos.campanas.filter((campana) => campana.tematica === tematica).length;
@@ -991,8 +991,8 @@ function ResultadosDelMapa({ campanas, filtro, nombre }: { campanas: readonly Ca
       id="aportes-del-mapa"
       className="scroll-mt-24"
     >
-      <h2 id="titulo-aportes-del-mapa" className="text-lg font-extrabold text-system-900">{T.resultadosTitulo}</h2>
-      <p className="mb-3 mt-0.5 text-[13px] text-system-600">{etiqueta && `${etiqueta} · `}{T.resultadosCuenta(aportes.length)}</p>
+      <h2 id="titulo-aportes-del-mapa" className="text-base font-extrabold text-system-900">{T.resultadosTitulo}</h2>
+      <p className="mb-3 mt-0.5 text-13 text-system-600">{etiqueta && `${etiqueta} · `}{T.resultadosCuenta(aportes.length)}</p>
       {aportes.length > 0 ? (
         <>
           <ListadoDeAportes items={items} formato="lista" />
@@ -1016,7 +1016,7 @@ function Migas({ geo, sel, elegir }: { geo: GeometriaDelMapa; sel: Seleccion; el
   const sub = sel.sub ? geo.subtematicas.find((s) => s.clave === sel.sub) : undefined;
   if (sel.tematica === null) {
     return (
-      <span key="general" className="mapa-panel inline-flex min-h-9 items-center rounded-pill border border-system-200 bg-white px-3.5 text-[12.5px] font-bold text-system-700 shadow-sm">
+      <span key="general" className="mapa-panel inline-flex min-h-9 items-center rounded-pill border border-system-200 bg-white px-3.5 text-12 font-bold text-system-700 shadow-sm">
         {T.migaGeneral}
       </span>
     );
@@ -1027,7 +1027,7 @@ function Migas({ geo, sel, elegir }: { geo: GeometriaDelMapa; sel: Seleccion; el
       <button
         type="button"
         onClick={() => elegir(NADA)}
-        className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-pill bg-brand-900 px-3 text-[12.5px] font-bold text-white transition-transform duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none"
+        className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-pill bg-brand-900 px-3 text-12 font-bold text-white transition-transform duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none"
       >
         <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M15 18l-6-6 6-6" />
@@ -1036,18 +1036,18 @@ function Migas({ geo, sel, elegir }: { geo: GeometriaDelMapa; sel: Seleccion; el
       </button>
       {sub ? (
         <>
-          <button type="button" title={tematica} onClick={() => elegir({ ...NADA, tematica })} className="min-w-0 shrink-3 truncate text-[12.5px] font-bold text-system-900 hover:underline">
+          <button type="button" title={tematica} onClick={() => elegir({ ...NADA, tematica })} className="min-w-0 shrink-3 truncate text-12 font-bold text-system-900 hover:underline">
             {tematica}
           </button>
           <span aria-hidden="true" className="shrink-0 text-system-400">
             ›
           </span>
-          <span aria-current="location" title={nombreDeSub(sub)} className="min-w-0 truncate text-[12.5px] font-bold text-warning-800">
+          <span aria-current="location" title={nombreDeSub(sub)} className="min-w-0 truncate text-12 font-bold text-warning-800">
             {nombreDeSub(sub)}
           </span>
         </>
       ) : (
-        <span aria-current="location" title={tematica} className="min-w-0 truncate text-[12.5px] font-bold text-system-900">
+        <span aria-current="location" title={tematica} className="min-w-0 truncate text-12 font-bold text-system-900">
           {tematica}
         </span>
       )}
@@ -1112,10 +1112,10 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
     return (
       <section aria-labelledby="mapa-de-aportes" className="flex flex-col gap-4 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
         <div>
-          <h2 id="mapa-de-aportes" className="text-lg font-extrabold text-system-900">
+          <h2 id="mapa-de-aportes" className="text-base font-extrabold text-system-900">
             {T.vacioTitulo}
           </h2>
-          <p className="mt-1 text-[13px] text-system-600">{T.vacioTexto}</p>
+          <p className="mt-1 text-13 text-system-600">{T.vacioTexto}</p>
         </div>
         {datos.intereses.length > 0 && (
           <div className="max-md:hidden">
@@ -1126,7 +1126,7 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
           <ButtonLink href="/explorar" variant="primary" size="sm">
             {T.vacioCta}
           </ButtonLink>
-          <p className="text-[12.5px] text-system-600">{T.vacioPie}</p>
+          <p className="text-12 text-system-600">{T.vacioPie}</p>
         </div>
       </section>
     );
@@ -1144,10 +1144,10 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
       className="flex flex-col gap-4 rounded-lg border border-system-200 bg-white p-5 shadow-sm max-md:p-4"
     >
       <div>
-        <h2 id="mapa-de-aportes" className="text-lg font-extrabold text-system-900">
+        <h2 id="mapa-de-aportes" className="text-base font-extrabold text-system-900">
           {T.titulo}
         </h2>
-        <p className="mt-0.5 text-[13px] text-system-600">{T.resumen(datos.campanas.length, datos.tematicas.length, aceptados, enRevision)}</p>
+        <p className="mt-0.5 text-13 text-system-600">{T.resumen(datos.campanas.length, datos.tematicas.length, aceptados, enRevision)}</p>
       </div>
 
       <div role="group" aria-label={T.filtrosEtiqueta} className="flex flex-wrap gap-2">
@@ -1162,7 +1162,7 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
                 setFiltro(f.valor);
                 setSel({ ...sel, aporte: null });
               }}
-              className={`inline-flex min-h-9 items-center gap-2 rounded-pill border px-3.5 text-[13px] font-bold transition-[background-color,border-color,color,transform] duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
+              className={`inline-flex min-h-9 items-center gap-2 rounded-pill border px-3.5 text-13 font-bold transition-[background-color,border-color,color,transform] duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
                 activo ? "border-brand-900 bg-brand-900 text-white" : "border-system-200 bg-white text-system-700 hover:border-brand-900"
               }`}
             >
@@ -1170,7 +1170,7 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
                 <MuestraDelFiltro grupo={f.grupo} />
               </span>
               {f.etiqueta}
-              <span className={`font-mono text-[12px] ${activo ? "text-white/80" : "text-system-500"}`}>{cuentas[f.valor]}</span>
+              <span className={`font-mono text-12 ${activo ? "text-white/80" : "text-system-500"}`}>{cuentas[f.valor]}</span>
             </button>
           );
         })}
@@ -1185,7 +1185,7 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
             <Migas geo={geo} sel={sel} elegir={elegir} />
           </div>
           <Grafo datos={datos} geo={geo} filtro={filtro} sel={sel} elegir={elegir} />
-          <p className="mt-2 text-center text-[12px] text-system-600">
+          <p className="mt-2 text-center text-12 text-system-600">
             {sel.tematica === null
               ? geo.campanasOcultas > 0
                 ? T.recorteDeCampanas(geo.campanasOcultas)

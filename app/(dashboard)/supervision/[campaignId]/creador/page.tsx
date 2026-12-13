@@ -92,9 +92,9 @@ export default async function PerfilDelCreadorPage({
       <BackLink href={`/supervision/${campaignId}`}>Volver al detalle de campaña</BackLink>
 
       <div className="mb-6">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Creador de campaña</p>
+        <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Creador de campaña</p>
         <h1 className="mt-2 text-2xl font-extrabold text-system-900">Perfil de {nombre}</h1>
-        <p className="mt-1 text-[13px] text-system-600">Creador de «{creador.campana}»</p>
+        <p className="mt-1 text-13 text-system-600">Creador de «{creador.campana}»</p>
       </div>
 
       <section className="rounded-lg border border-system-200 bg-white p-5 shadow-sm sm:p-6" aria-label="Identidad del creador">
@@ -109,19 +109,19 @@ export default async function PerfilDelCreadorPage({
           ) : <Avatar datos={avatar} tamano="lg" />}
           <div className="min-w-0">
             {figura && <Avatar datos={avatar} tamano="sm" />}
-            <h2 className={`wrap-break-word text-lg font-extrabold text-system-900 ${figura ? "mt-2" : ""}`}>{nombre}</h2>
-            <p className="mt-1 wrap-break-word text-[13px] text-system-600">{creador.organizacion?.trim() || "Creador de campaña"}</p>
+            <h2 className={`wrap-break-word text-base font-extrabold text-system-900 ${figura ? "mt-2" : ""}`}>{nombre}</h2>
+            <p className="mt-1 wrap-break-word text-13 text-system-600">{creador.organizacion?.trim() || "Creador de campaña"}</p>
           </div>
         </div>
       </section>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-2">
         <section className="min-w-0 rounded-lg border border-system-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="datos-del-creador">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Perfil</p>
-          <h2 id="datos-del-creador" className="mt-1 text-lg font-extrabold text-system-900">Datos del creador</h2>
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Perfil</p>
+          <h2 id="datos-del-creador" className="mt-1 text-base font-extrabold text-system-900">Datos del creador</h2>
           <dl className="mt-4">
             {datos.map(({ etiqueta, valor }) => (
-              <div key={etiqueta} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-system-200 py-4 text-[13px] last:border-b-0">
+              <div key={etiqueta} className="flex flex-wrap justify-between gap-x-4 gap-y-1 border-b border-system-200 py-4 text-13 last:border-b-0">
                 <dt className="text-system-600">{etiqueta}</dt>
                 <dd className="min-w-0 text-right font-semibold text-system-900 [overflow-wrap:anywhere]">{valor}</dd>
               </div>
@@ -130,31 +130,31 @@ export default async function PerfilDelCreadorPage({
         </section>
 
         <section className="min-w-0 rounded-lg border border-system-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="intereses-del-creador">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Intereses</p>
-          <h2 id="intereses-del-creador" className="mt-1 text-lg font-extrabold text-system-900">Temáticas que le interesan</h2>
-          {interesesTexto && <p className="mt-4 text-[13px] leading-6 text-system-600 [overflow-wrap:anywhere]">{interesesTexto}</p>}
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Intereses</p>
+          <h2 id="intereses-del-creador" className="mt-1 text-base font-extrabold text-system-900">Temáticas que le interesan</h2>
+          {interesesTexto && <p className="mt-4 text-13 leading-6 text-system-600 [overflow-wrap:anywhere]">{interesesTexto}</p>}
           {intereses.length > 0 && (
             <div className="mt-4">
-              <h3 className="text-[12px] font-bold text-system-600">Temáticas</h3>
+              <h3 className="text-12 font-bold text-system-600">Temáticas</h3>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {intereses.map((tema) => (
-                  <li key={tema} className="rounded-pill border border-brand-200 bg-brand-50 px-3 py-1 text-[12px] font-semibold text-brand-700">{tema}</li>
+                  <li key={tema} className="rounded-pill border border-brand-200 bg-brand-50 px-3 py-1 text-12 font-semibold text-brand-700">{tema}</li>
                 ))}
               </ul>
             </div>
           )}
           {subtematicas.length > 0 && (
             <div className="mt-4">
-              <h3 className="text-[12px] font-bold text-system-600">Subtemáticas</h3>
+              <h3 className="text-12 font-bold text-system-600">Subtemáticas</h3>
               <ul className="mt-2 flex flex-wrap gap-2">
                 {subtematicas.map((tema, indice) => (
-                  <li key={`${tema}-${indice}`} className="rounded-pill border border-system-200 bg-system-50 px-3 py-1 text-[12px] text-system-700">{tema}</li>
+                  <li key={`${tema}-${indice}`} className="rounded-pill border border-system-200 bg-system-50 px-3 py-1 text-12 text-system-700">{tema}</li>
                 ))}
               </ul>
             </div>
           )}
           {!interesesTexto && intereses.length === 0 && subtematicas.length === 0 && (
-            <p className="mt-4 text-[13px] text-system-600">No ha agregado intereses a su perfil.</p>
+            <p className="mt-4 text-13 text-system-600">No ha agregado intereses a su perfil.</p>
           )}
         </section>
       </div>

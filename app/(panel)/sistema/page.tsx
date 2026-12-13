@@ -76,15 +76,15 @@ function CifraClave({
 }) {
   return (
     <div className="rounded-lg border border-system-200 bg-white p-4">
-      <p className="text-[12px] text-system-600">{etiqueta}</p>
-      <p className="mt-1 text-[26px] font-extrabold leading-tight text-system-900">{valor}</p>
+      <p className="text-12 text-system-600">{etiqueta}</p>
+      <p className="mt-1 text-24 font-extrabold leading-tight text-system-900">{valor}</p>
       {variacion ? (
-        <p className="mt-1 text-[12.5px] font-semibold text-system-900">
+        <p className="mt-1 text-12 font-semibold text-system-900">
           {variacion}
           {anterior !== null ? <span className="font-normal text-system-500"> · antes {anterior}</span> : null}
         </p>
       ) : null}
-      <p className="mt-2 border-t border-system-200 pt-2 text-[12px] text-system-500">{pie}</p>
+      <p className="mt-2 border-t border-system-200 pt-2 text-12 text-system-500">{pie}</p>
     </div>
   );
 }
@@ -107,8 +107,8 @@ function Area({
     <section className="rounded-lg border border-system-200 bg-white p-5 shadow-sm">
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="text-[15px] font-bold text-system-900">{titulo}</h3>
-          <p className="mt-0.5 text-[12.5px] text-system-600">{descripcion}</p>
+          <h3 className="text-14 font-bold text-system-900">{titulo}</h3>
+          <p className="mt-0.5 text-12 text-system-600">{descripcion}</p>
         </div>
         <EnlaceBoton href={dashboard.href}>{dashboard.texto}</EnlaceBoton>
       </div>
@@ -116,15 +116,15 @@ function Area({
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3 lg:grid-cols-4">
         {cifras.map((c) => (
           <div key={c.etiqueta} className="min-w-0">
-            <dt className="text-[11.5px] text-system-600">{c.etiqueta}</dt>
-            <dd className="mt-0.5 font-mono text-[18px] font-semibold tabular-nums text-system-900">{c.valor}</dd>
-            {c.nota ? <dd className="text-[11px] text-system-500">{c.nota}</dd> : null}
+            <dt className="text-11 text-system-600">{c.etiqueta}</dt>
+            <dd className="mt-0.5 font-mono text-16 font-semibold tabular-nums text-system-900">{c.valor}</dd>
+            {c.nota ? <dd className="text-11 text-system-500">{c.nota}</dd> : null}
           </div>
         ))}
       </dl>
 
       <details className="group mt-4 border-t border-system-200 pt-3">
-        <summary className="flex min-h-6 cursor-pointer select-none list-none items-center gap-2 text-[12.5px] font-semibold text-brand-600 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-6 cursor-pointer select-none list-none items-center gap-2 text-12 font-semibold text-brand-600 hover:text-brand-800 [&::-webkit-details-marker]:hidden">
           <svg
             aria-hidden="true"
             viewBox="0 0 16 16"
@@ -146,8 +146,8 @@ function Area({
 function Detalle({ titulo, vacio, children }: { titulo: string; vacio?: string | false; children?: ReactNode }) {
   return (
     <div>
-      <h4 className="mb-2.5 text-[13px] font-semibold text-system-900">{titulo}</h4>
-      {vacio ? <p className="text-[12.5px] text-system-600">{vacio}</p> : children}
+      <h4 className="mb-2.5 text-13 font-semibold text-system-900">{titulo}</h4>
+      {vacio ? <p className="text-12 text-system-600">{vacio}</p> : children}
     </div>
   );
 }
@@ -183,11 +183,11 @@ export default async function PanelDelSistemaPage() {
 
       {/* ── 1. De un vistazo ─────────────────────────────────────────────── */}
       <section aria-labelledby="vistazo" className="mb-8">
-        <h2 id="vistazo" className="mb-1 text-[15px] font-bold text-system-900">
+        <h2 id="vistazo" className="mb-1 text-14 font-bold text-system-900">
           De un vistazo · {enElPeriodo}
         </h2>
         {frente ? (
-          <p className="mb-3 text-[12.5px] text-system-500">
+          <p className="mb-3 text-12 text-system-500">
             Cada cifra se compara con el periodo anterior equivalente, {frente}.
           </p>
         ) : null}
@@ -225,11 +225,11 @@ export default async function PanelDelSistemaPage() {
 
       {/* ── 2. Requiere atención ─────────────────────────────────────────── */}
       <section aria-labelledby="atencion" className="mb-8">
-        <h2 id="atencion" className="mb-3 text-[15px] font-bold text-system-900">
+        <h2 id="atencion" className="mb-3 text-14 font-bold text-system-900">
           Requiere atención
         </h2>
         {r.haySupervisores && r.pendientes.length === 0 ? (
-          <p className="rounded-lg border border-system-200 bg-white p-4 text-[13px] text-system-600">
+          <p className="rounded-lg border border-system-200 bg-white p-4 text-13 text-system-600">
             Todo al día: no hay campañas por supervisar, reportes, temáticas ni aportes atrasados.
           </p>
         ) : (
@@ -237,11 +237,11 @@ export default async function PanelDelSistemaPage() {
             {!r.haySupervisores && (
               <li className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-3.5">
                 <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-system-900">
+                  <p className="flex flex-wrap items-center gap-2 text-13 font-semibold text-system-900">
                     <Tag tone="danger">Urgente</Tag>
                     Ningún usuario tiene el rol de Supervisor
                   </p>
-                  <p className="mt-1 text-[12.5px] text-system-600">
+                  <p className="mt-1 text-12 text-system-600">
                     Mientras no haya uno, solo tú puedes aceptar campañas. Puedes asignar el rol o validarlas como respaldo.
                   </p>
                 </div>
@@ -254,15 +254,15 @@ export default async function PanelDelSistemaPage() {
             {r.pendientes.map((p) => (
               <li key={p.clave} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 px-4 py-3.5">
                 <div className="min-w-0">
-                  <p className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-system-900">
+                  <p className="flex flex-wrap items-center gap-2 text-13 font-semibold text-system-900">
                     <Tag tone={p.tono === "urgente" ? "danger" : "warn"}>{p.tono === "urgente" ? "Urgente" : "Revisar"}</Tag>
                     {p.texto}
                   </p>
-                  <p className="mt-1 text-[12.5px] text-system-600">{p.detalle}</p>
+                  <p className="mt-1 text-12 text-system-600">{p.detalle}</p>
                 </div>
                 <Link
                   href={p.href}
-                  className="shrink-0 self-center text-[12.5px] font-semibold text-brand-600 hover:text-brand-800 hover:underline"
+                  className="shrink-0 self-center text-12 font-semibold text-brand-600 hover:text-brand-800 hover:underline"
                 >
                   Ir<span className="sr-only"> a {p.texto}</span> <span aria-hidden="true">›</span>
                 </Link>
@@ -287,16 +287,16 @@ export default async function PanelDelSistemaPage() {
             vacio="No llegaron aportes en este periodo."
           />
         ) : (
-          <p className="text-[12.5px] text-system-600">Sin datos para la gráfica.</p>
+          <p className="text-12 text-system-600">Sin datos para la gráfica.</p>
         )}
       </section>
 
       {/* ── 4. Por área ──────────────────────────────────────────────────── */}
       <section aria-labelledby="areas">
-        <h2 id="areas" className="mb-1 text-[15px] font-bold text-system-900">
+        <h2 id="areas" className="mb-1 text-14 font-bold text-system-900">
           Por área
         </h2>
-        <p className="mb-3 text-[12.5px] text-system-500">
+        <p className="mb-3 text-12 text-system-500">
           Cuatro cifras de cada área; «Ver detalle» despliega sus repartos y el botón lleva a su tablero completo.
         </p>
 
@@ -407,7 +407,7 @@ export default async function PanelDelSistemaPage() {
             <Detalle titulo="Sanciones por tipo" vacio={m.sancionesPorTipo.length === 0 && "No hubo sanciones en el periodo."}>
               <Reparto filas={m.sancionesPorTipo} anchoEtiqueta={150} anchoValor={30} />
             </Detalle>
-            <p className="text-[12.5px] text-system-600">
+            <p className="text-12 text-system-600">
               Las sanciones, los reportes de supervisores y las apelaciones se deciden en Usuarios ›{" "}
               <Link href="/sanciones" className="font-semibold text-brand-600 hover:underline">
                 Sanciones

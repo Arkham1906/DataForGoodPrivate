@@ -119,7 +119,7 @@ export default function VistaAportesAceptados({
       </div>
       <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />
       {filtrados.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-system-300 p-6 text-[13px] text-system-600">
+        <p className="rounded-lg border border-dashed border-system-300 p-6 text-13 text-system-600">
           {aportes.length === 0 ? "Aún no has aceptado aportes de usuarios en esta campaña." : "Ningún aporte aceptado coincide con los filtros."}
         </p>
       ) : (
@@ -134,7 +134,7 @@ export default function VistaAportesAceptados({
               : "flex min-w-0 items-center gap-4 overflow-hidden rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 max-md:items-start max-md:gap-3"}
           >
             {aporte.archivoBorrado ? (
-              <div className={vistaCuadricula ? "flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12px] text-system-500" : "flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-[9px] text-system-500"}>
+              <div className={vistaCuadricula ? "flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-12 text-system-500" : "flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-11 text-system-500"}>
                 Archivo eliminado
               </div>
             ) : (
@@ -149,20 +149,20 @@ export default function VistaAportesAceptados({
             )}
             <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col gap-2" : "flex min-w-0 flex-1 flex-wrap items-center gap-2 md:flex-nowrap md:gap-4"}>
               <div className={vistaCuadricula ? "flex min-w-0 items-start justify-between gap-2" : "contents"}>
-                <p className="min-w-0 truncate text-[13px] font-bold text-system-900">{aporte.participantName}</p>
+                <p className="min-w-0 truncate text-13 font-bold text-system-900">{aporte.participantName}</p>
                 <Tag tone="ok" className="shrink-0">Aceptado</Tag>
               </div>
               <div className={vistaCuadricula ? "min-h-20" : "contents"}>
-                <h2 className="text-[13px] font-extrabold text-system-900">Aporte #{aporte.id}</h2>
-                <p className={vistaCuadricula ? "mt-1 line-clamp-2 text-[12px] leading-5 text-system-600" : "min-w-0 basis-full truncate text-[12px] text-system-600 md:flex-1"}>
+                <h2 className="text-13 font-extrabold text-system-900">Aporte #{aporte.id}</h2>
+                <p className={vistaCuadricula ? "mt-1 line-clamp-2 text-12 leading-5 text-system-600" : "min-w-0 basis-full truncate text-12 text-system-600 md:flex-1"}>
                   {aporte.description || "Sin descripción"}
                 </p>
               </div>
-              <div className={vistaCuadricula ? "mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-system-200 pt-3 text-[11px]" : "grid w-full grid-cols-2 gap-x-3 gap-y-2 text-[11px] sm:grid-cols-3 md:flex md:w-auto md:shrink-0 md:items-center md:gap-4 md:whitespace-nowrap"}>
+              <div className={vistaCuadricula ? "mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-system-200 pt-3 text-11" : "grid w-full grid-cols-2 gap-x-3 gap-y-2 text-11 sm:grid-cols-3 md:flex md:w-auto md:shrink-0 md:items-center md:gap-4 md:whitespace-nowrap"}>
                 <p><span className="text-system-500">Tipo</span><br /><span className="font-semibold text-system-700">{NOMBRE_DE_TIPO[aporte.fileType as keyof typeof NOMBRE_DE_TIPO] ?? aporte.fileType}</span></p>
                 <p><span className="text-system-500">Enviado</span><br /><span className="font-mono text-system-600">{new Date(aporte.submittedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</span></p>
                 <p><span className="text-system-500">Aceptado</span><br /><span className="font-mono text-system-600">{aporte.acceptedAt ? new Date(aporte.acceptedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "Sin dato"}</span></p>
-                <div><span className="text-system-500">Calificación</span><br />{aporte.calificacion == null ? <span className="text-system-600">Sin calificación</span> : <EstrellasDeCalificacion valor={aporte.calificacion} className="text-[13px]" />}</div>
+                <div><span className="text-system-500">Calificación</span><br />{aporte.calificacion == null ? <span className="text-system-600">Sin calificación</span> : <EstrellasDeCalificacion valor={aporte.calificacion} className="text-13" />}</div>
                 <span className="col-span-2 border-t border-system-100 pt-2 font-semibold text-brand-600">Ver detalles →</span>
               </div>
             </div>

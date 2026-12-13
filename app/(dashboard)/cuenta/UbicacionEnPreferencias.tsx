@@ -69,10 +69,10 @@ export default function UbicacionEnPreferencias({ zonaInicial }: { zonaInicial: 
           <p id="pref-ubicacion" className="text-base font-bold text-system-900">
             Usar mi ubicación
           </p>
-          <p id="pref-ubicacion-detalle" aria-live="polite" className="text-[15px] text-system-600">
+          <p id="pref-ubicacion-detalle" aria-live="polite" className="text-14 text-system-600">
             {detalle}
           </p>
-          <p className="mt-1 text-[13.5px] text-system-500">Se activa en cada navegador.</p>
+          <p className="mt-1 text-13 text-system-500">Se activa en cada navegador.</p>
         </div>
         <button
           type="button"
@@ -88,7 +88,7 @@ export default function UbicacionEnPreferencias({ zonaInicial }: { zonaInicial: 
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-[13.5px] text-error-700">
+        <p role="alert" className="mt-1 text-13 text-error-700">
           {error}
         </p>
       )}

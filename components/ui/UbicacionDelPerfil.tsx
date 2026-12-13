@@ -52,7 +52,7 @@ export default function UbicacionDelPerfil({
     <>
       <div className="mb-4 rounded border border-system-200 bg-system-100 p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-[12.5px] text-system-600">
+          <p className="text-12 text-system-600">
             {ubicacionActual && !verCampos ? (
               <>
                 Tu ubicación: <b className="text-system-900">{ubicacionActual}</b>
@@ -80,7 +80,7 @@ export default function UbicacionDelPerfil({
             </Button>
           </div>
         </div>
-        <p aria-live="polite" className={mensaje ? "mt-2 text-[12px] font-medium text-brand-600" : "sr-only"}>
+        <p aria-live="polite" className={mensaje ? "mt-2 text-12 font-medium text-brand-600" : "sr-only"}>
           {mensaje}
         </p>
         <PedirUbicacion

@@ -97,10 +97,10 @@ export default function EliminarCuentaForm({
     <form onSubmit={enviar} className="space-y-6">
       {aportes.total > 0 && (
         <section className="rounded-lg border border-system-200 bg-white p-5">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-system-500">
             ¿Qué hacemos con tus aportes?
           </p>
-          <p className="mt-1 text-[12.5px] text-system-600">
+          <p className="mt-1 text-12 text-system-600">
             Tienes {aportes.total} {aportes.total === 1 ? "aporte" : "aportes"} en {aportes.campanas}{" "}
             {aportes.campanas === 1 ? "campaña" : "campañas"}. Elige una opción.
           </p>
@@ -123,11 +123,11 @@ export default function EliminarCuentaForm({
                     className="mt-1 accent-brand-600"
                   />
                   <span>
-                    <span className="flex flex-wrap items-center gap-2 text-[14px] font-bold text-system-900">
+                    <span className="flex flex-wrap items-center gap-2 text-14 font-bold text-system-900">
                       {opcion.titulo}
                       {opcion.valor === "eliminar" && aportes.utilizados > 0 && <Tag tone="warn">Parcial</Tag>}
                     </span>
-                    <span className="mt-0.5 block text-[12.5px] leading-relaxed text-system-600">
+                    <span className="mt-0.5 block text-12 leading-relaxed text-system-600">
                       {descripcionDe(opcion.valor, opcion.descripcion)}
                     </span>
                   </span>
@@ -160,7 +160,7 @@ export default function EliminarCuentaForm({
         </Field>
 
         {error && (
-          <p className="mb-3 rounded-lg bg-error-50 px-3.5 py-2.5 text-[13px] text-error-700" role="alert">
+          <p className="mb-3 rounded-lg bg-error-50 px-3.5 py-2.5 text-13 text-error-700" role="alert">
             {error}
           </p>
         )}

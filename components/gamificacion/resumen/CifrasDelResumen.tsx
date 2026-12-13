@@ -40,14 +40,14 @@ function Tarjeta({
   const contenido = (
     <>
       <span className="flex flex-col gap-1.5">
-        <span className="text-[13px] font-bold text-system-700">{etiqueta}</span>
+        <span className="text-13 font-bold text-system-700">{etiqueta}</span>
         <span className="flex flex-wrap items-baseline gap-x-2 font-mono font-extrabold leading-none text-system-900">
-          <span className="text-[30px]">{valor === null ? "—" : nf.format(valor)}</span>
+          <span className="text-28">{valor === null ? "—" : nf.format(valor)}</span>
           {valor !== null && junto}
         </span>
       </span>
       <span className="flex min-w-0 flex-1 flex-col justify-center gap-2.5 border-t border-system-100 pt-3">{children}</span>
-      {href && <span className="text-[12.5px] font-semibold text-brand-700 group-hover:underline">{enlace}</span>}
+      {href && <span className="text-12 font-semibold text-brand-700 group-hover:underline">{enlace}</span>}
     </>
   );
   const clase = "group flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm";
@@ -61,7 +61,7 @@ function Tarjeta({
 }
 
 function Vacio({ children }: { children: ReactNode }) {
-  return <span className="text-[12.5px] leading-relaxed text-system-600">{children}</span>;
+  return <span className="text-12 leading-relaxed text-system-600">{children}</span>;
 }
 
 /** De dónde viene la EXP: una barra repartida y su leyenda con las cifras (el color no va solo). */
@@ -74,7 +74,7 @@ function OrigenDeExp({ desglose }: { desglose: HistorialDeExp["desglose"] }) {
   if (partes.length === 0) return <Vacio>{T.exp.sinExp}</Vacio>;
   return (
     <>
-      <span className="text-[12px] font-bold text-system-600">{T.exp.deDonde}</span>
+      <span className="text-12 font-bold text-system-600">{T.exp.deDonde}</span>
       <span aria-hidden="true" className="flex h-2.5 gap-0.5 overflow-hidden rounded-pill">
         {partes.map((p) => (
           <span key={p.nombre} className={`min-w-1.5 ${p.color}`} style={{ flexGrow: p.exp, flexBasis: 0 }} />
@@ -82,7 +82,7 @@ function OrigenDeExp({ desglose }: { desglose: HistorialDeExp["desglose"] }) {
       </span>
       <span className="flex flex-col gap-1.5">
         {partes.map((p) => (
-          <span key={p.nombre} className="flex items-center gap-2 text-[12.5px] text-system-900">
+          <span key={p.nombre} className="flex items-center gap-2 text-12 text-system-900">
             <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-[3px] ${p.color}`} />
             <span className="min-w-0 flex-1 truncate font-semibold">{p.nombre}</span>
             <span className="font-mono font-bold">{nf.format(p.exp)}</span>
@@ -105,8 +105,8 @@ function MedallaProxima({ medalla: m }: { medalla: MedallaCercaDeSubir }) {
         className={`h-13 w-13 shrink-0 ${m.bloqueada ? "opacity-50 grayscale" : ""}`}
       />
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="truncate text-[13px] font-bold text-system-900">{m.nombre}</span>
-        <span className="flex justify-between gap-2 text-[12px] text-system-600">
+        <span className="truncate text-13 font-bold text-system-900">{m.nombre}</span>
+        <span className="flex justify-between gap-2 text-12 text-system-600">
           <span className="truncate">{T.logros.hacia(m.nivelSiguiente)}</span>
           <span className="shrink-0 font-mono font-bold">
             {nf.format(m.valor)}/{nf.format(m.umbral)}
@@ -121,17 +121,17 @@ function MedallaProxima({ medalla: m }: { medalla: MedallaCercaDeSubir }) {
 function Proxima({ mision, etiqueta }: MisionProxima) {
   return (
     <>
-      <span className="text-[12px] font-bold text-system-600">{etiqueta}</span>
+      <span className="text-12 font-bold text-system-600">{etiqueta}</span>
       <span className="flex items-center gap-2.5">
         <IconoDeMision clave={mision.clave} />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-[13px] font-bold leading-snug text-system-900">{mision.nombre}</span>
-          {mision.recompensa && <span className="text-[12px] text-system-600">{mision.recompensa}</span>}
+          <span className="text-13 font-bold leading-snug text-system-900">{mision.nombre}</span>
+          {mision.recompensa && <span className="text-12 text-system-600">{mision.recompensa}</span>}
         </span>
       </span>
       <span className="flex items-center gap-2.5">
         <BarraDeAvance progreso={mision.progreso} objetivo={mision.objetivo} completada={false} />
-        <span className="shrink-0 font-mono text-[12.5px] font-extrabold text-system-700">
+        <span className="shrink-0 font-mono text-12 font-extrabold text-system-700">
           <span className="sr-only">{TEXTOS.misiones.avance(mision.progreso, mision.objetivo)}</span>
           <span aria-hidden="true">
             {mision.progreso}/{mision.objetivo}
@@ -172,7 +172,7 @@ export default function CifrasDelResumen({
         <Tarjeta
           etiqueta={T.exp.titulo}
           valor={expTotal}
-          junto={expDeLaSemana > 0 && <span className="rounded-pill bg-success-50 px-2 py-1 font-sans text-[12px] font-bold text-success-800">{T.exp.semana(expDeLaSemana)}</span>}
+          junto={expDeLaSemana > 0 && <span className="rounded-pill bg-success-50 px-2 py-1 font-sans text-12 font-bold text-success-800">{T.exp.semana(expDeLaSemana)}</span>}
           href={rutas.historial}
           enlace={T.exp.historial}
         >

@@ -120,7 +120,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
       </Suspense>
 
       {filas.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">
+        <p className="py-7 text-13 text-system-600">
           {porElTipo
             ? `${mensajeSinTiposDeDato(sp.tipo, "campañas", "alguno")} Prueba con otro tipo o quita ese filtro.`
             : "Ninguna campaña coincide con estos filtros. Prueba quitando alguno o buscando por otro término."}
@@ -136,10 +136,10 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
                   <div className="flex items-start justify-between gap-3 has-[>.aviso-pendiente]:pr-4">
                     <MarcaDelUsuario ruta={`/supervisar/${c.id}`} enEsquina />
                     <div className="min-w-0">
-                      <p className="break-words text-[14px] font-bold leading-snug text-system-900">
+                      <p className="break-words text-14 font-bold leading-snug text-system-900">
                         {c.nombre}
                       </p>
-                      <p className="mt-1 break-words text-[11px] leading-snug text-system-500">
+                      <p className="mt-1 break-words text-11 leading-snug text-system-500">
                         {c.tematica || "Sin temática"} · {c.creador || "Sin creador"}
                       </p>
                     </div>
@@ -147,8 +147,8 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
                   </div>
 
                   <div className="mt-3 border-t border-system-200 pt-3">
-                    <p className="text-[11px] text-system-600">Tipo de dato</p>
-                    <p className="mt-1 break-words text-[13px] leading-relaxed text-system-900">
+                    <p className="text-11 text-system-600">Tipo de dato</p>
+                    <p className="mt-1 break-words text-13 leading-relaxed text-system-900">
                       {c.tiposDeDato.length > 0
                         ? c.tiposDeDato.map((t) => NOMBRE_DE_TIPO[t]).join(" · ")
                         : "—"}
@@ -157,20 +157,20 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
 
                   <dl className="mt-3 grid grid-cols-2 gap-3">
                     <div>
-                      <dt className="text-[11px] text-system-600">Participantes</dt>
-                      <dd className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-system-900">
+                      <dt className="text-11 text-system-600">Participantes</dt>
+                      <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                         {formatearNumero(c.participantes)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] text-system-600">Aprobados / meta</dt>
-                      <dd className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-system-900">
+                      <dt className="text-11 text-system-600">Aprobados / meta</dt>
+                      <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                         {formatearNumero(c.aprobados)}/{formatearNumero(c.meta)}
                       </dd>
                     </div>
                     <div className="col-span-2">
-                      <dt className="text-[11px] text-system-600">Vence</dt>
-                      <dd className="mt-0.5 text-[12px] text-system-900">
+                      <dt className="text-11 text-system-600">Vence</dt>
+                      <dd className="mt-0.5 text-12 text-system-900">
                         {c.venceEn ? (
                           <span title={dias !== null ? `Faltan ${dias} días` : undefined}>
                             {formatearFechaCampana(c.venceEn, false)}

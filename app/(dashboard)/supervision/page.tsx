@@ -39,9 +39,9 @@ export default async function SupervisionPage({
       <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div className="min-w-0 flex-1 basis-64">
           {/* h1 con aspecto de etiqueta, como en la pestaña Campañas (WCAG 1.3.1). */}
-          <h1 className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
+          <h1 className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
           {/* Qué se ve (2026-11-25, a pedido del usuario: todo título lleva su descripción). */}
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Tu resumen como supervisor: lo que espera tu dictamen, tus decisiones recientes y cómo van las campañas que
             supervisas.
             {alcance?.fuente === "especialidad" && (
@@ -58,7 +58,7 @@ export default async function SupervisionPage({
       {datos ? (
         <DashboardDelSupervisor datos={datos} periodo={periodo} />
       ) : (
-        <p className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+        <p className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
           No se pudo cargar tu resumen. Tus campañas siguen en la pestaña{" "}
           <Link href={rutasDeModeracion("supervision").campanas} className="font-semibold text-brand-700 underline">
             Campañas

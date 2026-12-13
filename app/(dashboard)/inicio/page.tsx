@@ -75,7 +75,7 @@ export default async function InicioPage() {
       sinTematicas={usuario.intereses.length === 0}
       siCerrado={
         !conParaTi && (
-          <p className="text-[13px] text-system-600">
+          <p className="text-13 text-system-600">
             Agrega temáticas de interés en Mi cuenta o activa tu ubicación en Explorar campañas para ver aquí tus recomendaciones.
           </p>
         )
@@ -94,7 +94,7 @@ export default async function InicioPage() {
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl max-md:leading-tight">
           {mostrarBienvenida ? `¡Bienvenido a DataForGood, ${usuario.nombre}!` : `${saludoDeInicio()}, ${usuario.nombre}`}
         </h1>
-        <p className="mt-1 text-[13px] text-system-600">Esto es lo que pasa con tu progreso, tus aportes y tus campañas.</p>
+        <p className="mt-1 text-13 text-system-600">Esto es lo que pasa con tu progreso, tus aportes y tus campañas.</p>
       </div>
 
       <FranjaDeBienvenida semana={semanaDeBienvenida} />
@@ -111,8 +111,8 @@ export default async function InicioPage() {
       ) : (
         <Card className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-lg font-extrabold text-system-900">Tu progreso</h2>
-            <p className="text-[13px] text-system-600">{TEXTOS.inicio.sinProgreso}</p>
+            <h2 className="text-base font-extrabold text-system-900">Tu progreso</h2>
+            <p className="text-13 text-system-600">{TEXTOS.inicio.sinProgreso}</p>
           </div>
           <ButtonLink href={miProgreso} variant="secondary" size="sm">
             Ver tu progreso
@@ -137,7 +137,7 @@ export default async function InicioPage() {
           />
         </div>
         {(aportes.rechazados > 0 || campanas.total > 0) && (
-          <p className="mt-2.5 text-[12px] text-system-500">
+          <p className="mt-2.5 text-12 text-system-500">
             {aportes.rechazados > 0 && `${nf.format(aportes.rechazados)} ${aportes.rechazados === 1 ? "aporte rechazado" : "aportes rechazados"}`}
             {aportes.rechazados > 0 && campanas.total > 0 && " · "}
             {campanas.total > 0 &&
@@ -153,7 +153,7 @@ export default async function InicioPage() {
         campanas={conParaTi ? resumen.paraTi : []}
         cuatroColumnas
         accion={
-          <Link href="/campanas" className="text-[13px] font-semibold text-brand-600 hover:underline">
+          <Link href="/campanas" className="text-13 font-semibold text-brand-600 hover:underline">
             Ver todas →
           </Link>
         }
@@ -163,7 +163,7 @@ export default async function InicioPage() {
         vacio={
           !conParaTi ? null : (
             <Card>
-              <p className="text-[13px] text-system-600">Por ahora no hay campañas activas de tus temáticas de interés ni de tu zona.</p>
+              <p className="text-13 text-system-600">Por ahora no hay campañas activas de tus temáticas de interés ni de tu zona.</p>
               <BotonCrearCampana variant="secondary" size="sm" className="mt-3">
                 Crear una campaña
               </BotonCrearCampana>
@@ -175,7 +175,7 @@ export default async function InicioPage() {
       <div className="space-y-8 max-md:space-y-6">
         <section aria-labelledby="inicio-aportes">
           <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <h2 id="inicio-aportes" className="text-lg font-extrabold text-system-900">
+            <h2 id="inicio-aportes" className="text-base font-extrabold text-system-900">
               Tus ultimos 5 aportes
             </h2>
             <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
@@ -183,7 +183,7 @@ export default async function InicioPage() {
                 Aportar a una campaña
               </ButtonLink>
               <div className="flex flex-col items-end gap-2">
-                <Link href="/mis-aportes" className="text-[13px] font-semibold text-brand-600 hover:underline">
+                <Link href="/mis-aportes" className="text-13 font-semibold text-brand-600 hover:underline">
                   Ver todos →
                 </Link>
                 <SelectorDeVistaAportes />

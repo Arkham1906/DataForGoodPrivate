@@ -59,7 +59,7 @@ export default async function RootLayout({
             Cada <main> de la app lleva id="contenido". */}
         <a
           href="#contenido"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-[13px] focus:font-bold focus:text-white"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-pill focus:bg-brand-600 focus:px-4 focus:py-2 focus:text-13 focus:font-bold focus:text-white"
         >
           Saltar al contenido
         </a>

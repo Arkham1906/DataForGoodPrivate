@@ -151,7 +151,7 @@ export default function ListaDeMisAportes() {
   return <div>
     <div className="mb-6 max-md:mb-4">
       <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Mis aportes</h1>
-      <p className="mt-1 text-[13px] text-system-600">Consulta el estado de tus aportes y filtra por tipo de dato, campaña, temática o calificación.</p>
+      <p className="mt-1 text-13 text-system-600">Consulta el estado de tus aportes y filtra por tipo de dato, campaña, temática o calificación.</p>
     </div>
 
     <PestanasDeEstado
@@ -181,16 +181,16 @@ export default function ListaDeMisAportes() {
         <div className="mb-3 hidden lg:block">
           <div className="mb-2 flex items-center justify-end gap-2"><div className="flex w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES_DE_MIS_APORTES} /></div><SelectorDeVistaAportes /></div>
           <div className="grid grid-cols-3 items-center gap-2.5 xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]"><CamposDeFiltros {...propsDeFiltros} /></div>
-          {hayFiltros && <div className="mt-2 flex items-center justify-between gap-3"><p className="text-[12px] text-system-500">{filtrados.length} de {items.length} aportes</p><Button size="sm" onClick={limpiarFiltros}>Limpiar filtros</Button></div>}
+          {hayFiltros && <div className="mt-2 flex items-center justify-between gap-3"><p className="text-12 text-system-500">{filtrados.length} de {items.length} aportes</p><Button size="sm" onClick={limpiarFiltros}>Limpiar filtros</Button></div>}
         </div>
 
         <div className="mb-5 flex flex-wrap items-center justify-between gap-2 lg:hidden"><Button type="button" size="sm" onClick={() => setFiltrosAbiertos(true)} aria-haspopup="dialog" aria-expanded={filtrosAbiertos}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" /></svg>Filtros{hayFiltros ? ` (${filtrados.length})` : ""}</Button><div className="flex items-center gap-2"><div className="flex w-36 sm:w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES_DE_MIS_APORTES} /></div><SelectorDeVistaAportes /></div></div>
 
 
-        {filtrosAbiertos && <div className="fixed inset-0 z-50 flex items-end bg-system-900/40 p-3 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-filtros"><div className="max-h-[90vh] w-full overflow-y-auto rounded-xl bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="titulo-filtros" className="text-base font-extrabold text-system-900">Filtrar mis aportes</h2><button type="button" onClick={() => setFiltrosAbiertos(false)} className="rounded-full p-2 text-xl leading-none text-system-600 hover:bg-system-100" aria-label="Cerrar filtros">×</button></div><div className="flex flex-col gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div><div className="mt-5 flex items-center justify-between gap-3 border-t border-system-200 pt-4"><p className="text-[12px] text-system-500">{hayFiltros ? `${filtrados.length} de ${items.length} aportes` : "Sin filtros"}</p><div className="flex gap-2"><Button size="sm" onClick={limpiarFiltros}>Limpiar</Button><Button variant="primary" size="sm" onClick={() => setFiltrosAbiertos(false)}>Aplicar</Button></div></div></div></div>}
+        {filtrosAbiertos && <div className="fixed inset-0 z-50 flex items-end bg-system-900/40 p-3 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-filtros"><div className="max-h-[90vh] w-full overflow-y-auto rounded-xl bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="titulo-filtros" className="text-base font-extrabold text-system-900">Filtrar mis aportes</h2><button type="button" onClick={() => setFiltrosAbiertos(false)} className="rounded-full p-2 text-xl leading-none text-system-600 hover:bg-system-100" aria-label="Cerrar filtros">×</button></div><div className="flex flex-col gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div><div className="mt-5 flex items-center justify-between gap-3 border-t border-system-200 pt-4"><p className="text-12 text-system-500">{hayFiltros ? `${filtrados.length} de ${items.length} aportes` : "Sin filtros"}</p><div className="flex gap-2"><Button size="sm" onClick={limpiarFiltros}>Limpiar</Button><Button variant="primary" size="sm" onClick={() => setFiltrosAbiertos(false)}>Aplicar</Button></div></div></div></div>}
 
         <div className="mb-3">
-          <p className="min-w-0 text-[12.5px] text-system-600">{actual.descripcion}</p>
+          <p className="min-w-0 text-12 text-system-600">{actual.descripcion}</p>
         </div>
         {aportesDePestana.length > 0 ? <><ListadoDeAportes items={aportesPaginados} /><PaginacionDeCampanas pagina={paginaActual} total={aportesDePestana.length} alCambiar={setPagina} nombre="mis aportes" /></> : (
           <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">

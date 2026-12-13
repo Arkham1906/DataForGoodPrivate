@@ -124,7 +124,7 @@ export default function Sidebar({
 
   return (
     <aside className="dashboard-root-sidebar dashboard-sidebar w-64 shrink-0 border-r border-system-200 bg-white p-3 lg:sticky lg:top-0 lg:h-[calc(100vh-61px)]">
-      <p className="mb-1 px-3 pt-3 text-[10px] font-semibold uppercase tracking-wider text-system-500">
+      <p className="mb-1 px-3 pt-3 text-11 font-semibold uppercase tracking-wider text-system-500">
         Sistema
       </p>
 
@@ -158,7 +158,7 @@ export default function Sidebar({
       {/* Nota, no botón: fondo claro y franja lateral para no confundirse con la opción activa del menú. Desde el
           2026-12-06 con el mismo estilo que el de la zona de usuario (components/layout/SidebarNav): «N pendientes en
           moderación» por sección, o «Sin pendientes» (lib/sistema/aviso-del-menu.ts). En móvil no se ve. */}
-      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-[13px] font-semibold text-brand-800">
+      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-13 font-semibold text-brand-800">
         {categorias.length > 0 ? (
           <ul aria-label="Pendientes por categoría" className="space-y-1.5">
             {categorias.map(({ clave, titulo, cantidad }) => (

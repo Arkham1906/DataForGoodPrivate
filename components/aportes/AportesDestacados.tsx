@@ -34,10 +34,10 @@ export default function AportesDestacados({ campanaId }: { campanaId: string | n
   return (
     <section aria-labelledby="aportes-destacados" className="rounded-lg border border-system-200 bg-white p-5 lg:p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <h3 id="aportes-destacados" className="text-[15px] font-bold text-system-900">
+        <h3 id="aportes-destacados" className="text-14 font-bold text-system-900">
           {T.titulo}
         </h3>
-        <p className="text-[12.5px] text-system-600">{T.subtitulo}</p>
+        <p className="text-12 text-system-600">{T.subtitulo}</p>
       </div>
       <ul className="-mx-1 mt-3 flex snap-x gap-3 overflow-x-auto px-1 pb-1 md:mx-0 md:grid md:grid-cols-3 md:overflow-visible md:px-0 md:pb-0">
         {aportes.map((aporte) => (

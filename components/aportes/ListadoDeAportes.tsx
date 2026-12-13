@@ -95,7 +95,7 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
           : vistaDelCreador ? item.description || "Sin descripción" : item.campaignTematica || "Sin temática";
         const claseDeMiniatura = vistaCuadricula ? "mb-2 h-32 w-full object-cover sm:h-28" : "h-12 w-12 shrink-0";
         const miniatura = item.archivoBorrado && vistaDelRevisor ? (
-          <div className={`${claseDeMiniatura} grid place-items-center rounded-lg border border-system-200 bg-system-50 text-center text-[9px] text-system-500`}>Archivo eliminado</div>
+          <div className={`${claseDeMiniatura} grid place-items-center rounded-lg border border-system-200 bg-system-50 text-center text-11 text-system-500`}>Archivo eliminado</div>
         ) : (
           <MiniaturaDeAporte
             aporteId={item.id}
@@ -127,19 +127,19 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
                   {miniatura}
                   <div className="flex flex-1 flex-col text-left">
                     <div className="flex flex-wrap items-start gap-1.5">
-                      <h2 className="line-clamp-2 min-w-0 flex-1 text-[13px] leading-5 font-bold text-system-900">{titulo}</h2>
+                      <h2 className="line-clamp-2 min-w-0 flex-1 text-13 leading-5 font-bold text-system-900">{titulo}</h2>
                       <Tag tone={estadoTono} className="shrink-0">{estadoEtiqueta}</Tag>
                     </div>
-                    <p className="mt-1.5 line-clamp-1 text-[12px] text-system-600">{subtitulo}</p>
-                    <div className="mb-2 mt-1 flex min-h-4 items-center gap-2 whitespace-nowrap text-[11px]">
+                    <p className="mt-1.5 line-clamp-1 text-12 text-system-600">{subtitulo}</p>
+                    <div className="mb-2 mt-1 flex min-h-4 items-center gap-2 whitespace-nowrap text-11">
                       {item.calificacion != null ? (
-                        <EstrellasDeCalificacion valor={item.calificacion} className="text-[13px]" />
+                        <EstrellasDeCalificacion valor={item.calificacion} className="text-13" />
                       ) : (
                         <span className="text-system-500">Sin calificación</span>
                       )}
                       <ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} className="ml-auto" />
                     </div>
-                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+                    <div className="mt-auto flex items-center justify-between gap-2 border-t border-system-200 pt-2 text-11 text-system-600">
                       <span className="font-semibold text-system-900">{nombreDeTipo}</span>
                       <time dateTime={item.submittedAt} className="shrink-0 font-mono">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}</time>
                     </div>
@@ -148,18 +148,19 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
               ) : (
                 <>
                   {miniatura}
+                  {/* Mismos tamaños que la cuadrícula (2026-12-11, a pedido del usuario): título a 13 px, el renglón de abajo a 12. */}
                   <div className="min-w-0 flex-1 overflow-hidden text-left">
-                    <div className="flex min-w-0 items-center gap-2 overflow-hidden text-[12px]">
+                    <div className="flex min-w-0 items-center gap-2 overflow-hidden text-13">
                       <span className="truncate font-bold text-system-900">{titulo}</span>
                       <span className="shrink-0 text-system-400">•</span>
-                      <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-system-500">{nombreDeTipo}</span>
+                      <span className="shrink-0 text-11 font-medium uppercase tracking-[0.08em] text-system-500">{nombreDeTipo}</span>
                     </div>
-                    <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden text-[11px] text-system-600">
+                    <div className="mt-1 flex min-w-0 items-center gap-2 overflow-hidden text-12 text-system-600">
                       <span className="truncate">{subtitulo}</span>
                       <span className="h-1 w-1 shrink-0 rounded-full bg-system-300" aria-hidden="true" />
                       <span className="hidden shrink-0 items-center md:inline-flex">
                         {item.calificacion != null ? (
-                          <EstrellasDeCalificacion valor={item.calificacion} className="text-[13px]" />
+                          <EstrellasDeCalificacion valor={item.calificacion} className="text-13" />
                         ) : (
                           <span className="text-system-500">Sin calificación</span>
                         )}
@@ -171,9 +172,9 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
                     </div>
                     <span className="mt-1 flex items-center gap-2 md:hidden">
                       {item.calificacion != null ? (
-                        <EstrellasDeCalificacion valor={item.calificacion} className="text-[13px]" />
+                        <EstrellasDeCalificacion valor={item.calificacion} className="text-13" />
                       ) : (
-                        <span className="text-[11px] text-system-500">Sin calificación</span>
+                        <span className="text-11 text-system-500">Sin calificación</span>
                       )}
                       <ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} />
                     </span>

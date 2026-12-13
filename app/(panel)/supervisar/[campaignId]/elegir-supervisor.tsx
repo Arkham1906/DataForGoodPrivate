@@ -36,11 +36,11 @@ export default function ElegirSupervisor({
 }) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 text-[15px] font-semibold text-system-900">
+      <legend className="mb-2 text-14 font-semibold text-system-900">
         {etiqueta} <span className="text-error-700">*</span>
-        <span className="ml-1.5 font-mono text-[12px] font-normal text-system-500">({supervisores.length})</span>
+        <span className="ml-1.5 font-mono text-12 font-normal text-system-500">({supervisores.length})</span>
       </legend>
-      <p className="mb-2 text-[12px] text-system-500">Ordenados de quien tiene menos campañas en revisión a quien tiene más.</p>
+      <p className="mb-2 text-12 text-system-500">Ordenados de quien tiene menos campañas en revisión a quien tiene más.</p>
       <div role="radiogroup" className="flex max-h-64 flex-col gap-1.5 overflow-y-auto pr-1">
         {supervisores.map((s) => {
           const invitado = invitados.includes(s.id);
@@ -49,7 +49,7 @@ export default function ElegirSupervisor({
           return (
             <label
               key={s.id}
-              className={`flex min-w-0 items-start gap-3 rounded-md border px-3 py-2.5 text-[13px] transition-colors ${
+              className={`flex min-w-0 items-start gap-3 rounded-md border px-3 py-2.5 text-13 transition-colors ${
                 marcado ? "border-brand-600 bg-brand-50" : "border-system-200 bg-white"
               } ${bloqueado ? "cursor-not-allowed opacity-60" : "cursor-pointer hover:border-brand-600"}`}
             >
@@ -66,12 +66,12 @@ export default function ElegirSupervisor({
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-semibold text-system-900 [overflow-wrap:anywhere]">{s.nombre}</span>
                   {invitado && (
-                    <span className="rounded-pill border border-warning-200 bg-warning-50 px-2 py-0.5 text-[11.5px] font-semibold text-warning-800">
+                    <span className="rounded-pill border border-warning-200 bg-warning-50 px-2 py-0.5 text-11 font-semibold text-warning-800">
                       Invitación pendiente
                     </span>
                   )}
                 </span>
-                <span className="mt-0.5 block text-[12px] text-system-600">
+                <span className="mt-0.5 block text-12 text-system-600">
                   {s.especialidad ?? "Sin especialidad"} · {textoDeCarga(s.enRevision)}
                 </span>
               </span>

@@ -64,7 +64,7 @@ export default function Subtabs({
       {volverAlMenuEnMovil && (
         <Link
           href="/usuarios?movil=menu"
-          className="mb-4 inline-flex items-center rounded-pill border border-system-300 bg-white px-3.5 py-2 text-[13px] font-semibold text-system-600 hover:bg-system-100 md:hidden"
+          className="mb-4 inline-flex items-center rounded-pill border border-system-300 bg-white px-3.5 py-2 text-13 font-semibold text-system-600 hover:bg-system-100 md:hidden"
         >
           <span aria-hidden="true" className="mr-2">←</span>
           Menú de usuarios
@@ -99,34 +99,34 @@ export default function Subtabs({
               aria-current={activa && !esDirectorioDesdeMenu ? "page" : undefined}
               className={comoCarpetas ? estilosDeCarpeta.pestana : `${!estiloSupervision && cantidad !== undefined ? "max-md:flex-wrap" : ""} ${
                 estiloSupervision === "estados"
-                  ? `inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2 text-[13px] font-medium transition-colors ${
+                  ? `inline-flex shrink-0 items-center whitespace-nowrap rounded-md px-3 py-2 text-13 font-medium transition-colors ${
                       activa ? "bg-brand-600 font-bold text-white" : "bg-transparent text-system-600 hover:bg-white hover:text-system-900"
                     }`
                   : estiloSupervision === "principal"
-                    ? `inline-flex shrink-0 items-center whitespace-nowrap border-b-2 px-4 py-3 text-[13px] font-medium transition-colors ${
+                    ? `inline-flex shrink-0 items-center whitespace-nowrap border-b-2 px-4 py-3 text-13 font-medium transition-colors ${
                         activa ? "border-brand-600 font-bold text-brand-600" : "border-transparent text-system-600 hover:bg-system-100 hover:text-system-900"
                       }`
                     : listaEnMovil
                   ? esDirectorioDesdeMenu
-                    ? "flex items-center rounded-lg border border-system-200 bg-white px-5 py-5 text-base font-medium text-system-600 transition-colors hover:bg-system-100 hover:text-system-900 md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:border-brand-600 md:bg-transparent md:px-4 md:py-2.5 md:text-[13px] md:font-bold md:text-brand-600"
-                    : `flex items-center rounded-lg border px-5 py-5 text-base font-medium transition-colors md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-[13px] ${
+                    ? "flex items-center rounded-lg border border-system-200 bg-white px-5 py-5 text-base font-medium text-system-600 transition-colors hover:bg-system-100 hover:text-system-900 md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:border-brand-600 md:bg-transparent md:px-4 md:py-2.5 md:text-13 md:font-bold md:text-brand-600"
+                    : `flex items-center rounded-lg border px-5 py-5 text-base font-medium transition-colors md:-mb-px md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-13 ${
                         activa
                           ? "border-brand-600 bg-brand-600 text-white md:bg-transparent md:font-bold md:text-brand-600"
                           : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent md:bg-transparent md:hover:bg-system-100"
                       }`
                   : unaFilaEnMovil
-                    ? `flex min-w-0 items-center justify-center whitespace-nowrap rounded-lg border px-1 py-3 text-center text-[12px] font-medium transition-colors md:-mb-px md:flex-none md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-[13px] ${
+                    ? `flex min-w-0 items-center justify-center whitespace-nowrap rounded-lg border px-1 py-3 text-center text-12 font-medium transition-colors md:-mb-px md:flex-none md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 md:text-13 ${
                         activa
                           ? "border-brand-600 bg-brand-600 font-bold text-white md:bg-transparent md:text-brand-600"
                           : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent md:bg-transparent md:hover:bg-system-100"
                       }`
                   : distribuidasEnMovil
-                    ? `flex items-center justify-center rounded-lg border px-2 py-3 text-center text-[13px] font-medium transition-colors md:-mb-px md:flex-none md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 ${
+                    ? `flex items-center justify-center rounded-lg border px-2 py-3 text-center text-13 font-medium transition-colors md:-mb-px md:flex-none md:rounded-none md:border-0 md:border-b-2 md:px-4 md:py-2.5 ${
                         activa
                           ? "border-brand-600 bg-brand-600 font-bold text-white md:bg-transparent md:text-brand-600"
                           : "border-system-200 bg-white text-system-600 hover:bg-system-100 hover:text-system-900 md:border-transparent md:bg-transparent md:hover:bg-system-100"
                       }`
-                  : `-mb-px border-b-2 px-4 py-2.5 text-[13px] font-medium transition-colors ${
+                  : `-mb-px border-b-2 px-4 py-2.5 text-13 font-medium transition-colors ${
                       activa
                         ? "border-brand-600 font-bold text-brand-600"
                         : "border-transparent text-system-600 hover:bg-system-100 hover:text-system-900"
@@ -135,7 +135,7 @@ export default function Subtabs({
             >
               <span className={comoCarpetas ? estilosDeCarpeta.etiqueta : undefined}>{etiqueta}</span>
               {cantidad !== undefined && (
-                <span className={comoCarpetas ? estilosDeCarpeta.cantidad : `ml-1.5 font-mono text-[12px] ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>
+                <span className={comoCarpetas ? estilosDeCarpeta.cantidad : `ml-1.5 font-mono text-12 ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>
                   ({cantidad})
                 </span>
               )}

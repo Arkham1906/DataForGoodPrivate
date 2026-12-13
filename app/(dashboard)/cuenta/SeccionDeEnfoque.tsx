@@ -56,9 +56,9 @@ export default function SeccionDeEnfoque({ inicial }: { inicial: EstadoDelEnfoqu
   return (
     <section className="rounded-lg border border-system-200 bg-white p-5 md:col-span-2">
       <div className="mb-4">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">{T.cuenta.antetitulo}</p>
+        <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-system-500">{T.cuenta.antetitulo}</p>
         <div className="mt-1 flex items-center gap-2">
-          <h2 className="text-lg font-extrabold text-system-900">{T.cuenta.titulo}</h2>
+          <h2 className="text-base font-extrabold text-system-900">{T.cuenta.titulo}</h2>
           <Ayuda concepto="enfoque" />
         </div>
       </div>
@@ -71,22 +71,22 @@ export default function SeccionDeEnfoque({ inicial }: { inicial: EstadoDelEnfoqu
             </span>
             <div className="min-w-0">
               <p className="text-base font-extrabold text-system-900">{actual.nombre}</p>
-              <p className="text-[13px] text-system-600">{actual.subtitulo}</p>
+              <p className="text-13 text-system-600">{actual.subtitulo}</p>
             </div>
           </div>
         ) : (
-          <p className="text-[13.5px] text-system-600">{T.cuenta.sinEnfoque}</p>
+          <p className="text-13 text-system-600">{T.cuenta.sinEnfoque}</p>
         )}
         <Button size="sm" onClick={abrir} disabled={Boolean(puedeCambiarDesde)} aria-describedby={puedeCambiarDesde ? idEspera : undefined}>
           {actual ? T.cuenta.cambiar : T.cuenta.elegir}
         </Button>
       </div>
       {puedeCambiarDesde && (
-        <p id={idEspera} className="mt-2.5 text-[12.5px] text-system-600">
+        <p id={idEspera} className="mt-2.5 text-12 text-system-600">
           {T.cuenta.podrasCambiarlo(fechaDelEnfoque(puedeCambiarDesde))}
         </p>
       )}
-      <p aria-live="polite" className={aviso ? "mt-2.5 text-[12.5px] font-semibold text-success-700" : "sr-only"}>
+      <p aria-live="polite" className={aviso ? "mt-2.5 text-12 font-semibold text-success-700" : "sr-only"}>
         {aviso}
       </p>
 
@@ -115,11 +115,11 @@ export default function SeccionDeEnfoque({ inicial }: { inicial: EstadoDelEnfoqu
               deshabilitado={guardando}
             />
           </fieldset>
-          <p className="mt-4 text-[13.5px]">
+          <p className="mt-4 text-13">
             {elegidoEsOtro ? T.cambio.aviso(nombreElegido, estado.esperaParaCambiarDias) : actual ? T.cambio.eligeOtro : T.queCambia}
           </p>
           {error && (
-            <p role="alert" className="mt-3 rounded-lg bg-error-50 px-3.5 py-2.5 text-[13.5px] text-error-700">
+            <p role="alert" className="mt-3 rounded-lg bg-error-50 px-3.5 py-2.5 text-13 text-error-700">
               {error}
             </p>
           )}

@@ -69,14 +69,14 @@ export default function RenglonDePendiente({ p, vistosDe, marcaRoja = false }: {
           <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${visto ? "border border-system-300 bg-white" : CLASE_DEL_PUNTO[p.urgencia]}`} />
         )}
         <span className="min-w-0 flex-1">
-          <span className="block text-[14px] font-semibold text-system-900 group-hover:text-brand-700 group-hover:underline">
+          <span className="block text-14 font-semibold text-system-900 group-hover:text-brand-700 group-hover:underline">
             {p.texto}
           </span>
-          {p.detalle ? <span className="mt-0.5 block text-[12.5px] text-system-600">{p.detalle}</span> : null}
+          {p.detalle ? <span className="mt-0.5 block text-12 text-system-600">{p.detalle}</span> : null}
         </span>
         <span className="flex shrink-0 items-center gap-2">
           {p.urgencia !== "normal" ? (
-            <span className={`rounded-pill border px-2 py-0.5 text-[11px] font-bold ${CLASE_DE_URGENCIA[p.urgencia]}`}>
+            <span className={`rounded-pill border px-2 py-0.5 text-11 font-bold ${CLASE_DE_URGENCIA[p.urgencia]}`}>
               {ETIQUETA_DE_URGENCIA[p.urgencia]}
             </span>
           ) : null}

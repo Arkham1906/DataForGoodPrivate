@@ -42,7 +42,7 @@ export default function SelectorDeEtiquetas({
   const [nota, setNota] = useState<string | null>(null);
 
   if (!tematica) {
-    return <p className="text-[12.5px] text-system-500">Elige primero la temática para ver sus etiquetas.</p>;
+    return <p className="text-12 text-system-500">Elige primero la temática para ver sus etiquetas.</p>;
   }
 
   const claves = new Set(seleccionadas.map(claveDeTematica));
@@ -138,13 +138,13 @@ export default function SelectorDeEtiquetas({
                 aria-pressed={activa}
                 disabled={deshabilitado || (!activa && lleno)}
                 onClick={() => alternar(etiqueta)}
-                className={`rounded-pill border px-3 py-1 text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`rounded-pill border px-3 py-1 text-12 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                   activa ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-600 hover:border-brand-600"
                 }`}
               >
                 {etiqueta}
                 {propuesta ? (
-                  <span className={`ml-1.5 text-[11px] font-medium ${activa ? "text-white/85" : "text-system-500"}`}>
+                  <span className={`ml-1.5 text-11 font-medium ${activa ? "text-white/85" : "text-system-500"}`}>
                     {pendientesClaves.has(clave) ? "· por aprobar" : "· nueva"}
                   </span>
                 ) : null}
@@ -153,7 +153,7 @@ export default function SelectorDeEtiquetas({
           })}
         </div>
       ) : (
-        <p className="mb-2 text-[12.5px] text-system-500">{tematica} todavía no tiene etiquetas en el catálogo; puedes proponer una.</p>
+        <p className="mb-2 text-12 text-system-500">{tematica} todavía no tiene etiquetas en el catálogo; puedes proponer una.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -179,7 +179,7 @@ export default function SelectorDeEtiquetas({
         <Button type="button" size="sm" onClick={agregar} disabled={deshabilitado || lleno || nueva.trim().length === 0}>
           Agregar
         </Button>
-        <span className="font-mono text-[11.5px] text-system-500">
+        <span className="font-mono text-11 text-system-500">
           {seleccionadas.length} de {maximo}
         </span>
       </div>
@@ -187,7 +187,7 @@ export default function SelectorDeEtiquetas({
         // Mismo aspecto que el contador de temáticas (ui/SelectorDeTemas): punto ámbar si hay alguna por aprobar.
         <p
           role="status"
-          className={`mt-2 inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-[13px] font-medium ${
+          className={`mt-2 inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-13 font-medium ${
             disponibles === 0 ? "bg-warning-50 text-warning-800" : "bg-system-100 text-system-700"
           }`}
         >
@@ -196,11 +196,11 @@ export default function SelectorDeEtiquetas({
         </p>
       )}
       {aviso ? (
-        <p role="alert" className="mt-1.5 text-[12px] font-medium text-error-700">
+        <p role="alert" className="mt-1.5 text-12 font-medium text-error-700">
           {aviso}
         </p>
       ) : null}
-      <p aria-live="polite" className={nota ? "mt-1.5 text-[12px] font-medium text-brand-600" : "sr-only"}>
+      <p aria-live="polite" className={nota ? "mt-1.5 text-12 font-medium text-brand-600" : "sr-only"}>
         {nota}
       </p>
     </div>

@@ -28,7 +28,7 @@ function Estado({ encendida, titulo, texto }: { encendida: boolean; titulo: stri
         <path d={TRAZO_DE_LLAMA} />
       </svg>
       <span className="text-sm font-extrabold">{titulo}</span>
-      <span className="text-[12px] font-semibold leading-snug">{texto}</span>
+      <span className="text-12 font-semibold leading-snug">{texto}</span>
     </div>
   );
 }
@@ -42,9 +42,9 @@ export default function AyudaDeRacha({ tono }: { tono?: "normal" | "claro" }) {
         <EjemploDeAyuda etiqueta={T.ejemplo} pie={T.pie}>
           <div className="flex items-stretch gap-2 max-sm:flex-col">
             <Estado encendida={false} titulo={R.sinRacha} texto={R.unAporte} />
-            <div className="flex w-16 shrink-0 flex-col items-center justify-center gap-1 max-sm:w-auto max-sm:flex-row max-sm:gap-2 text-center text-[12px] font-bold leading-tight text-system-700">
+            <div className="flex w-16 shrink-0 flex-col items-center justify-center gap-1 max-sm:w-auto max-sm:flex-row max-sm:gap-2 text-center text-12 font-bold leading-tight text-system-700">
               <span>{T.envias}</span>
-              <span aria-hidden="true" className="text-lg leading-none max-sm:rotate-90">
+              <span aria-hidden="true" className="text-base leading-none max-sm:rotate-90">
                 →
               </span>
             </div>

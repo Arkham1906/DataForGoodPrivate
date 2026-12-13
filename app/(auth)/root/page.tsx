@@ -39,14 +39,14 @@ export default function AccesoRaizPage() {
           <ShieldIcon />
         </span>
         <h1 className="text-xl font-extrabold text-system-900">Acceso raíz</h1>
-        <p className="mt-1 text-[13px] text-system-600">
+        <p className="mt-1 text-13 text-system-600">
           Entrada del SuperUsuario al panel que administra la plataforma: usuarios, campañas, aportes y supervisión.
         </p>
       </div>
 
       <RootLoginForm />
 
-      <div className="mt-6 rounded-lg bg-system-100 p-4 text-[12.5px] leading-relaxed text-system-600">
+      <div className="mt-6 rounded-lg bg-system-100 p-4 text-12 leading-relaxed text-system-600">
         Ruta independiente del login público. No hay registro ni recuperación
         de contraseña: la credencial se almacena cifrada y no es gestionable
         desde la administración de usuarios.

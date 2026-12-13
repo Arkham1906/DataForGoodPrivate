@@ -45,7 +45,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
             <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
           )}
           <div className="min-w-0">
-            <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{c.nombre}</h2>
+            <h2 className="min-w-0 break-words text-14 font-extrabold text-system-900">{c.nombre}</h2>
             <div className="mt-1 flex flex-wrap gap-1.5">
               <Tag tone={estado.tono}>{estado.texto}</Tag>
             </div>
@@ -56,7 +56,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
             )}
           </div>
         </div>
-        <div className="min-w-0 space-y-1 text-[11px] text-system-600">
+        <div className="min-w-0 space-y-1 text-11 text-system-600">
           <p>Supervisa: {supervisa}</p>
           <p className="truncate" title={creador}>
             <span className="font-semibold text-system-700">Creador:</span> {creador}
@@ -65,7 +65,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
             <span className="font-semibold text-system-700">Ubicación:</span> {ubicacion}
           </p>
         </div>
-        <div className="min-w-0 text-[11px] text-system-600">
+        <div className="min-w-0 text-11 text-system-600">
           <p className="font-semibold text-system-700">Meta total:</p>
           <p className="font-mono">{c.meta.toLocaleString("es-MX")} aportes</p>
           <p className="mt-1">
@@ -74,12 +74,12 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
           <p className="text-system-500">{cierre}</p>
         </div>
         <div className="min-w-0">
-          <p className="mb-1 text-[11px] font-semibold text-system-700">Tipo de dato:</p>
+          <p className="mb-1 text-11 font-semibold text-system-700">Tipo de dato:</p>
           <div className="flex flex-wrap gap-1.5">
             {c.tiposDeDato.length > 0 ? (
               c.tiposDeDato.map((t) => <Tag key={t}>{NOMBRE_DE_TIPO[t]}</Tag>)
             ) : (
-              <span className="text-[11px] text-system-500">—</span>
+              <span className="text-11 text-system-500">—</span>
             )}
           </div>
         </div>

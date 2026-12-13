@@ -30,7 +30,7 @@ export default async function AmonestacionesPage() {
     <>
       <PestanasDelRevisor />
       <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Amonestaciones</h1>
-      <p className="mb-5 mt-1 text-[13px] text-system-600">
+      <p className="mb-5 mt-1 text-13 text-system-600">
         Historial de tus reportes y de los aportes que marcaste como inapropiados.
       </p>
       {historial === null ? (
@@ -38,7 +38,7 @@ export default async function AmonestacionesPage() {
           No se pudo cargar el historial de amonestaciones.
         </p>
       ) : historial.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-system-300 p-6 text-[13px] text-system-600">
+        <p className="rounded-lg border border-dashed border-system-300 p-6 text-13 text-system-600">
           Aún no has reportado ni marcado aportes como inapropiados en tus campañas de revisión.
         </p>
       ) : (
@@ -55,7 +55,7 @@ export default async function AmonestacionesPage() {
                       </Link>
                     ) : titulo}
                   </h2>
-                  <p className="mt-1 break-words text-[13px] text-system-600">
+                  <p className="mt-1 break-words text-13 text-system-600">
                     {registro.campana ?? "Campaña no disponible"}{" · "}
                     <time dateTime={registro.fecha.toISOString()}>{formatoDeFecha.format(registro.fecha)}</time>
                   </p>

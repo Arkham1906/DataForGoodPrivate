@@ -63,41 +63,41 @@ export default async function SupervisoresPage({
       <FiltrosEnLaUrl busqueda={{ etiqueta: "Buscar supervisor", placeholder: "Buscar supervisor por nombre o correo" }} />
 
       {supervisores.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">Ningún supervisor coincide con la búsqueda.</p>
+        <p className="py-7 text-13 text-system-600">Ningún supervisor coincide con la búsqueda.</p>
       ) : (
         <>
           <div className="space-y-3 md:hidden">
             {supervisores.map((s) => (
               <article key={s.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                 <div className="min-w-0">
-                  <p className="break-words text-[14px] font-bold leading-snug text-system-900">{s.nombre}</p>
-                  <p className="mt-1 text-[11px] text-system-500">
+                  <p className="break-words text-14 font-bold leading-snug text-system-900">{s.nombre}</p>
+                  <p className="mt-1 text-11 text-system-500">
                     {s.conRol ? `Supervisor desde ${formatearFechaSup(s.desde)}` : "Ya no tiene el rol"}
                   </p>
                 </div>
 
                 <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-system-200 pt-3">
                   <div>
-                    <dt className="text-[11px] text-system-600">Campañas</dt>
-                    <dd className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-system-900">
+                    <dt className="text-11 text-system-600">Campañas</dt>
+                    <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                       {formatearNumero(s.campanasACargo)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-system-600">Dictámenes</dt>
-                    <dd className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-system-900">
+                    <dt className="text-11 text-system-600">Dictámenes</dt>
+                    <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                       {formatearNumero(s.dictamenes)}
                     </dd>
                   </div>
                   <div>
-                    <dt className="text-[11px] text-system-600">Acciones (30 días)</dt>
-                    <dd className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-system-900">
+                    <dt className="text-11 text-system-600">Acciones (30 días)</dt>
+                    <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                       {formatearNumero(s.accionesEnRango)}
                     </dd>
                   </div>
                   <div className="min-w-0">
-                    <dt className="text-[11px] text-system-600">Última actividad</dt>
-                    <dd className="mt-0.5 break-words text-[12px] leading-snug text-system-900">
+                    <dt className="text-11 text-system-600">Última actividad</dt>
+                    <dd className="mt-0.5 break-words text-12 leading-snug text-system-900">
                       {formatearFechaHoraSup(s.ultimaActividad)}
                     </dd>
                   </div>

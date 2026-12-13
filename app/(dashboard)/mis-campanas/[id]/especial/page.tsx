@@ -126,21 +126,21 @@ export default function CampanaEspecialPage() {
       <div className="mb-5 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-system-900">Campaña especial</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Marca un periodo especial para tu campaña, con su multiplicador, su bono y una insignia opcional.
           </p>
-          <p className="mt-1 text-[13px] text-system-500">{campaign.name}</p>
+          <p className="mt-1 text-13 text-system-500">{campaign.name}</p>
         </div>
         {especial ? <Tag tone="ok">Especial ×{especial.multiplicador}</Tag> : <Tag tone="warn">Sin publicar</Tag>}
       </div>
 
       {!puedeSerEspecial && (
-        <p className="mb-5 rounded-lg bg-system-100 p-3.5 text-[12.5px] text-system-600">
+        <p className="mb-5 rounded-lg bg-system-100 p-3.5 text-12 text-system-600">
           Solo las campañas activas o pausadas pueden ser especiales. Esta campaña está {campaign.status.replace("_", " ")}.
         </p>
       )}
       {especial && (
-        <p className="mb-5 rounded-lg bg-system-100 p-3.5 text-[12.5px] text-system-600">
+        <p className="mb-5 rounded-lg bg-system-100 p-3.5 text-12 text-system-600">
           Publicada: {textoDelPeriodo(especial)}. Puedes cambiar los incentivos o quitarlos.
         </p>
       )}
@@ -204,11 +204,11 @@ export default function CampanaEspecialPage() {
 
         <div>
           <div className="mb-4 rounded-lg bg-system-100 p-4">
-            <p className="mb-2.5 text-[12px] font-medium text-system-900">Con ×{multiplicador}, cada aporte aprobado otorga</p>
+            <p className="mb-2.5 text-12 font-medium text-system-900">Con ×{multiplicador}, cada aporte aprobado otorga</p>
             {tipos.map((tipo, i) => (
               <div
                 key={tipo}
-                className={`flex justify-between py-1.5 text-[13px] ${i < tipos.length - 1 ? "border-b border-system-300" : ""}`}
+                className={`flex justify-between py-1.5 text-13 ${i < tipos.length - 1 ? "border-b border-system-300" : ""}`}
               >
                 <span className="text-system-600">{NOMBRE_DEL_TIPO[tipo]}</span>
                 <span className="font-mono">
@@ -218,12 +218,12 @@ export default function CampanaEspecialPage() {
             ))}
           </div>
 
-          <div className="mb-5 rounded-lg bg-system-100 p-3.5 text-[12.5px] text-system-600">
+          <div className="mb-5 rounded-lg bg-system-100 p-3.5 text-12 text-system-600">
             El tope diario de experiencia por usuario sigue vigente durante el periodo especial.
           </div>
 
           {error && (
-            <p role="alert" className="mb-3 rounded-lg bg-error-50 p-3 text-[12.5px] text-error-700">
+            <p role="alert" className="mb-3 rounded-lg bg-error-50 p-3 text-12 text-error-700">
               {error}
             </p>
           )}

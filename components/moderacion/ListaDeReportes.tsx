@@ -103,11 +103,11 @@ function PieDelGrupo({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion })
   const pendientes = g.reportes.some((r) => r.estado === "pendiente");
   if (pendientes) {
     if (g.clave.startsWith("reporte-")) {
-      return <p className="text-[12px] text-system-500">El aporte ya se borró: {zona === "supervision" ? "estas amonestaciones" : "estos reportes"} no se pueden resolver juntos.</p>;
+      return <p className="text-12 text-system-500">El aporte ya se borró: {zona === "supervision" ? "estas amonestaciones" : "estos reportes"} no se pueden resolver juntos.</p>;
     }
     if (g.enTicket) {
       return (
-        <p className="rounded border border-warning-300 bg-warning-50 px-3 py-2 text-[12.5px] text-warning-800">
+        <p className="rounded border border-warning-300 bg-warning-50 px-3 py-2 text-12 text-warning-800">
           <span className="font-semibold">En revisión por el SuperUsuario:</span> un supervisor pidió una sanción por {zona === "supervision" ? "estas" : "estos"} {nombreDeReporte(zona, 2)}. Se resuelven cuando la apruebe o la rechace.
         </p>
       );
@@ -117,12 +117,12 @@ function PieDelGrupo({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion })
         {g.reportado ? (
           <Link
             href={rutasDeModeracion(zona).sancionar(g.reportado.id, g.clave)}
-            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border border-error-700 bg-white px-3.5 py-2 text-[12.5px] font-bold text-error-700 transition-colors hover:bg-error-50"
+            className="inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-pill border border-error-700 bg-white px-3.5 py-2 text-12 font-bold text-error-700 transition-colors hover:bg-error-50"
           >
             Elegir sanción para {g.reportado.nombre}
           </Link>
         ) : (
-          <p className="text-[12px] text-system-500">La cuenta reportada ya no existe: solo se puede descartar.</p>
+          <p className="text-12 text-system-500">La cuenta reportada ya no existe: solo se puede descartar.</p>
         )}
         <BotonDescartar zona={zona} clave={g.clave} caso={titulo(g)} />
       </div>
@@ -133,7 +133,7 @@ function PieDelGrupo({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion })
   for (const r of g.reportes) resoluciones.set(`${r.estado}|${r.resueltoTexto}|${r.nota}|${r.sancion}`, r);
   const nombre = g.reportado?.nombre ?? "la cuenta";
   return (
-    <ul className="space-y-1.5 text-[12px] text-system-600">
+    <ul className="space-y-1.5 text-12 text-system-600">
       {[...resoluciones.values()].map((r) => (
         <li key={r.id} className="break-words">
           <span className="font-semibold text-system-900">
@@ -143,7 +143,7 @@ function PieDelGrupo({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion })
                 ? `Se baneó a ${nombre}`
                 : `Se dio un aviso a ${nombre}`}
           </span>
-          {r.resueltoTexto ? <span className="font-mono text-[11px] text-system-500"> · {r.resueltoTexto}</span> : null}
+          {r.resueltoTexto ? <span className="font-mono text-11 text-system-500"> · {r.resueltoTexto}</span> : null}
           {r.nota ? <span> · {r.nota}</span> : null}
         </li>
       ))}
@@ -196,17 +196,17 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               >
                 <MarcaDePendientes cantidad={porAtender(g)} enEsquina />
                 <span className="min-w-0">
-                  <span className="block font-mono text-[10px] uppercase tracking-[0.1em] text-system-500">
+                  <span className="block font-mono text-11 uppercase tracking-[0.1em] text-system-500">
                     {g.tipo === "campana" ? "Campaña" : `Aporte en ${g.campana.nombre}`}
                   </span>
-                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{titulo(g)}</span>
-                  <span className="mt-1 block text-[12px] text-system-600">
+                  <span className="block break-words text-14 font-bold leading-snug text-system-900">{titulo(g)}</span>
+                  <span className="mt-1 block text-12 text-system-600">
                     {rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"}
                   </span>
-                  <span className="mt-1 block font-mono text-[11px] text-system-500">Último: {g.reportes[0].fechaTexto}</span>
+                  <span className="mt-1 block font-mono text-11 text-system-500">Último: {g.reportes[0].fechaTexto}</span>
                   <span className="mt-2 block"><Motivos g={g} /></span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-brand-600">
+                <span className="flex shrink-0 items-center gap-1.5 text-12 font-semibold text-brand-600">
                   {g.reportes.length} <Chevron abierto={abierto} />
                 </span>
               </button>
@@ -221,12 +221,12 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
                           )
                         : rutas.campana(g.campana.id)
                     }
-                    className="block text-[12px] font-semibold text-brand-600 hover:underline"
+                    className="block text-12 font-semibold text-brand-600 hover:underline"
                   >
                     {g.tipo === "campana" ? "Abrir campaña para supervisar" : "Ver la campaña"}
                   </Link>
                   {g.tipo === "aporte" && g.aporteId && (
-                    <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="block text-[12px] font-semibold text-brand-600 hover:underline">
+                    <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="block text-12 font-semibold text-brand-600 hover:underline">
                       Revisar contenido del aporte
                     </Link>
                   )}
@@ -273,7 +273,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
                           )
                         : rutas.campana(g.campana.id)
                     }
-                    className="whitespace-nowrap text-[12px] font-semibold text-brand-600 hover:underline"
+                    className="whitespace-nowrap text-12 font-semibold text-brand-600 hover:underline"
                   >
                     {g.tipo === "campana" ? "Abrir campaña" : "Ver campaña"}<span className="sr-only"> {g.campana.nombre}</span>
                   </Link>
@@ -281,11 +281,11 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
               }
             >
               {/* El nombre lleva a su pantalla de sanción (cuántos avisos lleva): dentro del botón no cabe un enlace. */}
-              <p className="mb-2 text-[12px] text-system-600">
+              <p className="mb-2 text-12 text-system-600">
                 {rolDelReportado(g)}: <Reportado g={g} zona={zona} />
               </p>
               {g.tipo === "aporte" && g.aporteId && (
-                <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="mb-3 inline-block text-[12px] font-semibold text-brand-600 hover:underline">
+                <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="mb-3 inline-block text-12 font-semibold text-brand-600 hover:underline">
                   Revisar contenido del aporte
                 </Link>
               )}
@@ -315,23 +315,23 @@ function TarjetaDeReporte({ r, zona }: { r: ReporteParaLista; zona: ZonaDeModera
   return (
     <article className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 font-mono text-[11px] text-system-500">{r.fechaTexto}</p>
+        <p className="min-w-0 font-mono text-11 text-system-500">{r.fechaTexto}</p>
         <EstadoDelReporte r={r} zona={zona} />
       </div>
       <dl className="mt-3 space-y-3 border-t border-system-200 pt-3">
         <div>
-          <dt className="text-[11px] text-system-600">Motivo</dt>
-          <dd className="mt-0.5 break-words text-[12.5px] text-system-900">{r.motivo ?? SIN_MOTIVO}</dd>
+          <dt className="text-11 text-system-600">Motivo</dt>
+          <dd className="mt-0.5 break-words text-12 text-system-900">{r.motivo ?? SIN_MOTIVO}</dd>
         </div>
         {r.descripcion && (
           <div>
-            <dt className="text-[11px] text-system-600">Descripción</dt>
-            <dd className="mt-0.5 break-words text-[12.5px] text-system-900">{r.descripcion}</dd>
+            <dt className="text-11 text-system-600">Descripción</dt>
+            <dd className="mt-0.5 break-words text-12 text-system-900">{r.descripcion}</dd>
           </div>
         )}
         <div className="flex items-start justify-between gap-3">
-          <dt className="text-[11px] text-system-600">Reportó</dt>
-          <dd className="text-right text-[12.5px] text-system-900">{r.quien}</dd>
+          <dt className="text-11 text-system-600">Reportó</dt>
+          <dd className="text-right text-12 text-system-900">{r.quien}</dd>
         </div>
       </dl>
     </article>

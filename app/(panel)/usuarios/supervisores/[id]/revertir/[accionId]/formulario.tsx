@@ -110,7 +110,7 @@ export default function FormularioDeReversion({
             onChange={(e) => setNotificar(e.target.checked)}
             className="mt-0.5"
           />
-          <span className="text-[12.5px] text-system-600">{notificable}</span>
+          <span className="text-12 text-system-600">{notificable}</span>
         </label>
       ) : null}
 
@@ -121,7 +121,7 @@ export default function FormularioDeReversion({
           onChange={(e) => setObservacion(e.target.checked)}
           className="mt-0.5"
         />
-        <span className="text-[12.5px] text-system-600">
+        <span className="text-12 text-system-600">
           Registrar una observación en el expediente de {supervisor}
         </span>
       </label>
@@ -147,7 +147,7 @@ export default function FormularioDeReversion({
         </Button>
       </div>
       {ventana}
-      <p className="mt-2 text-right text-[11.5px] text-system-500">
+      <p className="mt-2 text-right text-11 text-system-500">
         Queda asentado en el historial del supervisor y en el tuyo
       </p>
     </div>

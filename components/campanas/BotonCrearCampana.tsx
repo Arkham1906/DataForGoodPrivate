@@ -71,7 +71,7 @@ export default function BotonCrearCampana({
       >
         {children}
       </Button>
-      {error && <p role="alert" className="mt-2 text-[12px] text-error-700">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-12 text-error-700">{error}</p>}
       <VentanaDeOrganizacionRequerida
         abierto={ventanaAbierta}
         onCancelar={() => setVentanaAbierta(false)}
@@ -86,7 +86,7 @@ export default function BotonCrearCampana({
         onCancelar={() => setSinRol(false)}
         onConfirmar={() => setSinRol(false)}
       >
-        <p className="text-[13px] leading-5 text-system-700">{SIN_ROL_DE_CREADOR}</p>
+        <p className="text-13 leading-5 text-system-700">{SIN_ROL_DE_CREADOR}</p>
       </VentanaDeConfirmacion>
     </>
   );

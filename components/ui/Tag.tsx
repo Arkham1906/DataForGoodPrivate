@@ -23,7 +23,7 @@ const toneClasses: Record<Tone, string> = {
 export default function Tag({ children, tone = "default", className }: TagProps) {
   return (
     <span
-      className={`inline-flex items-center rounded-pill border px-2.5 py-1 text-[12.5px] font-semibold ${toneClasses[tone]} ${className ?? ""}`}
+      className={`inline-flex items-center rounded-pill border px-2.5 py-1 text-12 font-semibold ${toneClasses[tone]} ${className ?? ""}`}
     >
       {children}
     </span>

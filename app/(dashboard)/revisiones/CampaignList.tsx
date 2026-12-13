@@ -146,7 +146,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
       {pestanas}
       <div className="mb-6">
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">{completed ? "Revisor de aportes" : "Campañas con aportes para revisar"}</h1>
-        <p className="mt-1 text-[13px] text-system-600">Administra las campañas que tienes asignadas para revisar.</p>
+        <p className="mt-1 text-13 text-system-600">Administra las campañas que tienes asignadas para revisar.</p>
       </div>
 
       <div className="mb-2 flex items-center justify-end gap-2">
@@ -200,7 +200,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
 
       <div className="mb-4 flex items-center gap-3">
         <div className="flex min-w-0 items-center gap-2">
-          <h2 className="truncate text-lg font-extrabold text-system-900">{title}</h2>
+          <h2 className="truncate text-base font-extrabold text-system-900">{title}</h2>
           {!loading && <Tag tone={completed ? "default" : "on"}>{visibleCampaigns.length}</Tag>}
         </div>
       </div>
@@ -237,7 +237,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
                   )}
                 </div>
                 <div className="flex flex-1 flex-col p-3">
-                  <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>{campaign.name}</h3>
+                  <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-16 font-semibold leading-snug text-system-900" title={campaign.name}>{campaign.name}</h3>
                   <div className="mt-2 flex h-8 items-start overflow-hidden">
                     <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tematica || "Sin temática"}</Tag>
                   </div>
@@ -246,7 +246,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
                     <div className="mt-3 flex min-h-14 flex-wrap content-start gap-1.5 overflow-hidden">
                       {campaign.dataTypes.map((type) => <Tag key={type}>{NOMBRE_DE_TIPO[type as keyof typeof NOMBRE_DE_TIPO] ?? type}</Tag>)}
                     </div>
-                    <div className="mt-2 flex min-h-8 flex-wrap items-start justify-between gap-x-2 border-t border-system-200 pt-2 text-[12px] text-system-600">
+                    <div className="mt-2 flex min-h-8 flex-wrap items-start justify-between gap-x-2 border-t border-system-200 pt-2 text-12 text-system-600">
                       <span>{etiquetaDeCierre(campaign.daysRemaining)}</span>
                       <span className="text-right">{fechasDeTarjeta(campaign, esOrdenPorCierre(filtros.orden))}</span>
                     </div>
@@ -268,26 +268,26 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
                         style={{ objectPosition: `${campaign.bannerPositionX}% ${campaign.bannerPositionY}%`, transform: `scale(${campaign.bannerScale})` }}
                       />
                     ) : (
-                      <span className="flex h-full items-center justify-center text-[8px] font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
+                      <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
                     )}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="line-clamp-2 break-words text-[15px] font-extrabold text-system-900">{campaign.name}</h3>
+                    <h3 className="line-clamp-2 break-words text-14 font-extrabold text-system-900">{campaign.name}</h3>
                     <div className="mt-1">
                       <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tag || campaign.tematica || "Sin temática"}</Tag>
                     </div>
                   </div>
                 </div>
-                <div className="min-w-0 text-[11px] text-system-600">
+                <div className="min-w-0 text-11 text-system-600">
                   <p className="truncate" title={campaign.creatorName || "Usuario"}><span className="font-semibold text-system-700">Creador:</span> {campaign.creatorName || "Usuario"}</p>
                   <p className="mt-1">{campaign.participants} participantes</p>
                 </div>
-                <div className="min-w-0 text-[11px] text-system-600">
+                <div className="min-w-0 text-11 text-system-600">
                   <p className="font-semibold text-system-700">Meta total:</p>
                   <p className="font-mono">{campaign.goalContributions.toLocaleString("es-MX")} aportes</p>
                 </div>
                 <div className="min-w-0">
-                  <p className="mb-1 text-[11px] font-semibold text-system-700">Tipo de dato:</p>
+                  <p className="mb-1 text-11 font-semibold text-system-700">Tipo de dato:</p>
                   <div className="flex flex-wrap gap-1.5">
                     {campaign.dataTypes.map((type) => <Tag key={type}>{NOMBRE_DE_TIPO[type as keyof typeof NOMBRE_DE_TIPO] ?? type}</Tag>)}
                   </div>

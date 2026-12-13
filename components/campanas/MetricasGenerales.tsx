@@ -17,8 +17,8 @@ const plural = (n: number, uno: string, varios: string) => `${nf.format(n)} ${n 
 function Tarjeta({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <section className="rounded-lg border border-system-200 bg-white p-4">
-      <h3 className="mb-3 text-[13px] font-bold text-system-900">{titulo}</h3>
-      <div className="flex flex-col gap-2 text-[12.5px] text-system-600">{children}</div>
+      <h3 className="mb-3 text-13 font-bold text-system-900">{titulo}</h3>
+      <div className="flex flex-col gap-2 text-12 text-system-600">{children}</div>
     </section>
   );
 }
@@ -57,8 +57,8 @@ export default function MetricasGenerales({ datos, ocultarResumen = false }: { d
 
   return (
     <div className={ocultarResumen ? "" : "mt-8"}>
-      <h2 className="mb-1 text-[15px] font-extrabold text-system-900">Métricas generales</h2>
-      <p className="mb-4 text-[12.5px] text-system-600">Según los tipos de dato y la ubicación de la campaña, y cómo llegan y se revisan sus aportes.</p>
+      <h2 className="mb-1 text-14 font-extrabold text-system-900">Métricas generales</h2>
+      <p className="mb-4 text-12 text-system-600">Según los tipos de dato y la ubicación de la campaña, y cómo llegan y se revisan sus aportes.</p>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Tarjeta titulo="Tipos de dato">
@@ -172,10 +172,10 @@ export default function MetricasGenerales({ datos, ocultarResumen = false }: { d
 
       {checklists.length > 0 && (
         <section aria-labelledby="caracteristicas-de-los-aportes" className="mt-8 border-t border-system-200 pt-6">
-          <h2 id="caracteristicas-de-los-aportes" className="mb-1 text-[15px] font-extrabold text-system-900">
+          <h2 id="caracteristicas-de-los-aportes" className="mb-1 text-14 font-extrabold text-system-900">
             Características de los aportes
           </h2>
-          <p className="mb-4 text-[12.5px] text-system-600">Lo que marcaron quienes aportaron, según los aportes aprobados.</p>
+          <p className="mb-4 text-12 text-system-600">Lo que marcaron quienes aportaron, según los aportes aprobados.</p>
 
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {checklists.map((c, i) => (
@@ -190,7 +190,7 @@ export default function MetricasGenerales({ datos, ocultarResumen = false }: { d
                     {c.opciones.map((o) => (
                       <Barra key={o.opcion} etiqueta={o.opcion} valor={o.aportes} porcentaje={o.porcentaje} detalle={`${o.porcentaje}%`} />
                     ))}
-                    <p className="text-[11.5px] text-system-500">
+                    <p className="text-11 text-system-500">
                       Sobre {plural(c.aprobados, "aporte aprobado", "aportes aprobados")}
                       {c.etiquetaDeTipo ? ` de ${c.etiquetaDeTipo.toLowerCase()}` : ""}; un aporte puede marcar varias.
                     </p>

@@ -81,7 +81,7 @@ export default function BotonesDeRevision({
   if (eligiendo) {
     return (
       <div className="flex flex-wrap items-center gap-2">
-        <label className="text-[12px] text-system-600" htmlFor={`reemplazo-${id}`}>
+        <label className="text-12 text-system-600" htmlFor={`reemplazo-${id}`}>
           {campanas === 1 ? "La campaña que la usa pasa a" : `Las ${campanas} campañas que la usan pasan a`}
         </label>
         <select
@@ -91,7 +91,7 @@ export default function BotonesDeRevision({
             setReemplazo(e.target.value);
             setError(null);
           }}
-          className="rounded border border-system-300 bg-white px-2 py-1.5 text-[12.5px] text-system-900 outline-none focus:border-brand-600"
+          className="rounded border border-system-300 bg-white px-2 py-1.5 text-12 text-system-900 outline-none focus:border-brand-600"
         >
           <option value="">Elige una temática</option>
           {reemplazos.map((tema) => (
@@ -101,7 +101,7 @@ export default function BotonesDeRevision({
           ))}
         </select>
         {error ? (
-          <span role="alert" className="text-[12px] text-error-700">
+          <span role="alert" className="text-12 text-error-700">
             {error}
           </span>
         ) : null}
@@ -120,7 +120,7 @@ export default function BotonesDeRevision({
   return (
     <>
       {error ? (
-        <span role="alert" className="text-[12px] text-error-700">
+        <span role="alert" className="text-12 text-error-700">
           {error}
         </span>
       ) : null}

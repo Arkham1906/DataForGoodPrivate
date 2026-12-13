@@ -63,7 +63,7 @@ export default function TarjetaDeCampanaDeSupervision({
       {vistaCuadricula ? (
         <>
           <div className="mb-1.5 flex flex-wrap items-start justify-between gap-3 [.aviso-pendiente+&]:pr-3">
-            <h2 className="text-[15px] font-extrabold text-system-900">{campana.name}</h2>
+            <h2 className="text-14 font-extrabold text-system-900">{campana.name}</h2>
             {etiquetas && <div className="flex flex-wrap gap-1.5">{etiquetas}</div>}
           </div>
           {campana.hasBanner && (
@@ -78,11 +78,11 @@ export default function TarjetaDeCampanaDeSupervision({
               />
             </div>
           )}
-          {mostrarDatos && <p className="text-[12.5px] text-system-500">
+          {mostrarDatos && <p className="text-12 text-system-500">
             {(campana.creatorName || "Usuario")} · {(campana.tag || campana.tematica || "Sin temática")} · meta {Number(campana.goalContributions ?? 0)} aportes
           </p>}
           {detalle}
-          {mostrarAvance && <div className="mt-3"><ProgressBar pct={porcentajeDeMeta(Number(campana.approvedContributions ?? 0), Number(campana.goalContributions ?? 0))} tone="ok" /><p className="mt-2 text-[11px] text-system-600">{campana.approvedContributions ?? 0} / {campana.goalContributions ?? 0} aportes aprobados · {campana.participants ?? 0} participantes</p></div>}
+          {mostrarAvance && <div className="mt-3"><ProgressBar pct={porcentajeDeMeta(Number(campana.approvedContributions ?? 0), Number(campana.goalContributions ?? 0))} tone="ok" /><p className="mt-2 text-11 text-system-600">{campana.approvedContributions ?? 0} / {campana.goalContributions ?? 0} aportes aprobados · {campana.participants ?? 0} participantes</p></div>}
         </>
       ) : (
         <>
@@ -102,7 +102,7 @@ export default function TarjetaDeCampanaDeSupervision({
               <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
             )}
             <div className="min-w-0">
-              <h2 className="min-w-0 break-words text-[15px] font-extrabold text-system-900">{campana.name}</h2>
+              <h2 className="min-w-0 break-words text-14 font-extrabold text-system-900">{campana.name}</h2>
               {detalle}
               {etiquetas && <div className="mt-1 flex flex-wrap gap-1.5">{etiquetas}</div>}
               {(campana.tag || campana.tematica) && (
@@ -114,7 +114,7 @@ export default function TarjetaDeCampanaDeSupervision({
           </div>
           {mostrarDatos && (
             <>
-              <div className="min-w-0 space-y-1 text-[11px] text-system-600">
+              <div className="min-w-0 space-y-1 text-11 text-system-600">
                 <p className="truncate" title={campana.creatorName || "Usuario"}>
                   <span className="font-semibold text-system-700">Creador:</span> {campana.creatorName || "Usuario"}
                 </p>
@@ -122,13 +122,13 @@ export default function TarjetaDeCampanaDeSupervision({
                   <span className="font-semibold text-system-700">Ubicación:</span> {ubicacion}
                 </p>
               </div>
-              <div className="min-w-0 text-[11px] text-system-600">
+              <div className="min-w-0 text-11 text-system-600">
                 <p className="font-semibold text-system-700">Meta total:</p>
                 <p className="font-mono">{Number(campana.goalContributions ?? 0).toLocaleString("es-MX")} aportes</p>
                 {mostrarAvance && <p className="mt-1">{campana.approvedContributions ?? 0} aprobados · {campana.participants ?? 0} participantes</p>}
               </div>
               <div className="min-w-0">
-                <p className="mb-1 text-[11px] font-semibold text-system-700">Tipo de dato:</p>
+                <p className="mb-1 text-11 font-semibold text-system-700">Tipo de dato:</p>
                 <div className="flex flex-wrap gap-1.5">
                   {(campana.dataTypes ?? []).map((type) => (
                     <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>

@@ -56,7 +56,7 @@ export default function GraficaDeLinea({
   if (actual) segmentos.push(actual);
 
   if (observados.length === 0) {
-    return <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">{vacio}</p>;
+    return <p className="rounded-lg bg-system-100 p-4 text-center text-13 text-system-600">{vacio}</p>;
   }
 
   const elegido = activo === null ? null : datos[activo];
@@ -128,7 +128,7 @@ export default function GraficaDeLinea({
                   x={x(i)}
                   y={alto - 12}
                   textAnchor={i === 0 ? "start" : i === datos.length - 1 ? "end" : "middle"}
-                  fontSize="10"
+                  fontSize="11"
                   fill="var(--color-system-500)"
                 >
                   {dato.eje}
@@ -142,7 +142,7 @@ export default function GraficaDeLinea({
       {elegido?.mediana !== null && elegido && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute right-2 top-2 rounded-lg border border-system-200 bg-white px-3 py-2 text-[12px] shadow-md"
+          className="pointer-events-none absolute right-2 top-2 rounded-lg border border-system-200 bg-white px-3 py-2 text-12 shadow-md"
         >
           <p className="font-semibold text-system-900">{elegido.detalle}</p>
           <p className="mt-1 font-mono text-system-700">

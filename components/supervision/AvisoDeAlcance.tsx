@@ -19,7 +19,7 @@ export default function AvisoDeAlcance({ alcance, className = "", comoTooltip = 
 }) {
   if (alcance.fuente === "ninguna") {
     return (
-      <div role="status" className={`rounded-r-lg border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-[13px] text-system-900 ${className}`}>
+      <div role="status" className={`rounded-r-lg border-l-4 border-warning-500 bg-warning-50 px-4 py-3 text-13 text-system-900 ${className}`}>
         <p className="font-semibold">Todavía no puedes dictaminar campañas</p>
         <p className="mt-0.5 text-system-700">
           {alcance.especialidad ? (
@@ -44,7 +44,7 @@ export default function AvisoDeAlcance({ alcance, className = "", comoTooltip = 
       <p>{mensaje}</p>
     </VentanaDeAyuda>
   ) : (
-    <div className={`rounded-r-lg border-l-4 border-brand-600 bg-system-100 px-4 py-3 text-[13px] text-system-700 ${className}`}>
+    <div className={`rounded-r-lg border-l-4 border-brand-600 bg-system-100 px-4 py-3 text-13 text-system-700 ${className}`}>
       <p>{mensaje}</p>
     </div>
   );

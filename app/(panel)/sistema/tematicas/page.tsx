@@ -65,7 +65,7 @@ export default async function TematicasPage({ searchParams }: { searchParams: Pr
           dejar de escribir (antes un formulario con Enter, de 320 px); las cifras van debajo. */}
       <FiltrosEnLaUrl busqueda={{ etiqueta: "Buscar temática", placeholder: "Buscar temática" }} className="mb-2" />
       <div className="mb-4">
-        <p className="font-mono text-[12px] text-system-500">
+        <p className="font-mono text-12 text-system-500">
           {formatearNumero(tematicas.length)} {q ? "encontradas" : "en total"} · {formatearNumero(pendientes)} por revisar ·{" "}
           {formatearNumero(deUsuarios)} de usuarios · {formatearNumero(delPanel)} creadas aquí ·{" "}
           {formatearNumero(ocultas)} ocultas · {formatearNumero(etiquetasPorRevisar)} subtemáticas por revisar
@@ -73,7 +73,7 @@ export default async function TematicasPage({ searchParams }: { searchParams: Pr
       </div>
 
       {tematicas.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">Ninguna temática coincide con «{q}».</p>
+        <p className="py-7 text-13 text-system-600">Ninguna temática coincide con «{q}».</p>
       ) : (
         // Renglones como la vista de lista de Mis aportes (2026-11-26, a pedido del usuario; antes una lista dividida).
         // Las subtemáticas se despliegan en la misma tarjeta, bajo el renglón (`pie`).

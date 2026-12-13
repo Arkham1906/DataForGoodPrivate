@@ -28,16 +28,16 @@ export default function DetallesDeCampana({ campana, titulo = "Detalles de la ca
 
   return (
     <section aria-labelledby="detalles-de-campana" className="mb-5 min-w-0 rounded-lg border border-system-200 bg-white p-4 sm:p-5">
-      <h2 id="detalles-de-campana" className="text-[15px] font-bold text-system-900">{titulo}</h2>
-      {mostrarEtiquetaDeDescripcion && campana.description && <p className="mt-2 text-[14px] font-semibold text-system-900">Descripción</p>}
+      <h2 id="detalles-de-campana" className="text-14 font-bold text-system-900">{titulo}</h2>
+      {mostrarEtiquetaDeDescripcion && campana.description && <p className="mt-2 text-14 font-semibold text-system-900">Descripción</p>}
       {campana.description && (
-        <p className="mt-2 whitespace-pre-line text-[13px] leading-6 text-system-600 [overflow-wrap:anywhere]">{campana.description}</p>
+        <p className="mt-2 whitespace-pre-line text-13 leading-6 text-system-600 [overflow-wrap:anywhere]">{campana.description}</p>
       )}
       <dl className="mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-3 border-t border-system-100 pt-3 sm:grid-cols-2 lg:grid-cols-3">
         {datos.map(({ etiqueta, valor }) => (
           <div key={etiqueta} className="min-w-0">
-            <dt className="text-[12px] text-system-500">{etiqueta}</dt>
-            <dd className="mt-1 text-[13px] text-system-900 [overflow-wrap:anywhere]">{valor}</dd>
+            <dt className="text-12 text-system-500">{etiqueta}</dt>
+            <dd className="mt-1 text-13 text-system-900 [overflow-wrap:anywhere]">{valor}</dd>
           </div>
         ))}
       </dl>

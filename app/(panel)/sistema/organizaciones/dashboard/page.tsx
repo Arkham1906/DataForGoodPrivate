@@ -81,7 +81,7 @@ export default async function DashboardDeOrganizacionesPage({
           <MetricCard label="Aportes a sus campañas" value={formatearNumero(d.aportesConOrganizacion)} />
         </div>
       </div>
-      <p className="mb-8 text-[12px] text-system-500">
+      <p className="mb-8 text-12 text-system-500">
         Aprobadas, por revisar y con campañas activas son de hoy; los aportes, de {enElPeriodo}. Una organización es cada
         nombre distinto del catálogo, de los perfiles y de las campañas (sin contar borradores), sin importar acentos ni
         mayúsculas: hay {contar(d.total, "en total", "en total")}
@@ -129,7 +129,7 @@ export default async function DashboardDeOrganizacionesPage({
         </Bloque>
         {x.revision.laQueMasEspera && (
           <Bloque titulo="La que más espera (hoy)">
-            <p className="text-[13px] text-system-700">
+            <p className="text-13 text-system-700">
               La propuesta que más espera (hoy) es «{x.revision.laQueMasEspera.nombre}»:{" "}
               {duracion(x.revision.laQueMasEspera.esperaEnSegundos)}.{" "}
               <Link href={RUTA_POR_REVISAR} className={CLASE_ENLACE}>
@@ -215,7 +215,7 @@ export default async function DashboardDeOrganizacionesPage({
           ) : (
             <Vacio>Sin datos para la gráfica.</Vacio>
           )}
-          <p className="mt-3 text-[12.5px] text-system-600">
+          <p className="mt-3 text-12 text-system-600">
             {formatearNumero(d.aportesConOrganizacion)} de {contar(d.aportesTotales, "aporte", "aportes")} del periodo (
             {porcentaje(d.aportesConOrganizacion, d.aportesTotales)}%) fueron a campañas con organización, de{" "}
             {contar(p.participantes, "participante distinto", "participantes distintos")}.
@@ -262,10 +262,10 @@ export default async function DashboardDeOrganizacionesPage({
                   ]}
                   lateral={
                     <span className="text-right">
-                      <span className="block font-mono text-[13px] font-semibold text-system-900">
+                      <span className="block font-mono text-13 font-semibold text-system-900">
                         {contar(o.aprobados, "aprobado", "aprobados")}
                       </span>
-                      <span className="block font-mono text-[11px] text-system-500">
+                      <span className="block font-mono text-11 text-system-500">
                         de {contar(o.recibidos, "recibido", "recibidos")}
                         {o.rechazados > 0 ? ` · ${contar(o.rechazados, "rechazado", "rechazados")}` : ""}
                       </span>

@@ -37,7 +37,7 @@ export default async function OrganizacionesPorRevisarPage() {
         }
       />
       {porRevisar.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">
+        <p className="py-7 text-13 text-system-600">
           No hay organizaciones por revisar. Las que escriban las personas aparecerán aquí.
         </p>
       ) : (

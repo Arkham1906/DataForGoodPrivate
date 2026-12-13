@@ -41,7 +41,7 @@ export default function GraficaCircular({
   const elegido = activo === null ? null : segmentos[activo];
 
   if (total === 0) {
-    return <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">{vacio}</p>;
+    return <p className="rounded-lg bg-system-100 p-4 text-center text-13 text-system-600">{vacio}</p>;
   }
 
   return (
@@ -75,12 +75,12 @@ export default function GraficaCircular({
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
           <span className="font-mono text-xl font-bold tabular-nums text-system-900">{nf.format(total)}</span>
-          <span className="text-[11px] text-system-500">total</span>
+          <span className="text-11 text-system-500">total</span>
         </div>
         {elegido && (
           <div
             role="tooltip"
-            className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-2 rounded-lg border border-system-200 bg-white px-3 py-2 text-[12px] shadow-md"
+            className="pointer-events-none absolute left-1/2 top-0 z-10 -translate-x-1/2 -translate-y-2 rounded-lg border border-system-200 bg-white px-3 py-2 text-12 shadow-md"
           >
             <p className="font-semibold text-system-900">{elegido.etiqueta}</p>
             <p className="whitespace-nowrap font-mono text-system-600">
@@ -90,7 +90,7 @@ export default function GraficaCircular({
         )}
       </figure>
 
-      <ul className="min-w-0 space-y-2 text-[12.5px]" aria-label="Leyenda">
+      <ul className="min-w-0 space-y-2 text-12" aria-label="Leyenda">
         {segmentos.map((dato, i) => (
           <li
             key={dato.etiqueta}

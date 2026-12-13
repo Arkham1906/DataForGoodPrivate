@@ -94,7 +94,7 @@ export default function ReportarAPlataforma({
 
   if (reportado) {
     return (
-      <p role="status" className={`rounded-lg bg-system-100 p-3 text-center text-[12.5px] text-system-600 ${className}`}>
+      <p role="status" className={`rounded-lg bg-system-100 p-3 text-center text-12 text-system-600 ${className}`}>
         {aviso ?? textoYaReportado}
       </p>
     );
@@ -108,7 +108,7 @@ export default function ReportarAPlataforma({
     <button
       type="button"
       onClick={() => setAbierto(true)}
-      className={`self-center text-[12.5px] font-semibold text-system-600 underline-offset-2 hover:text-error-700 hover:underline ${className}`}
+      className={`self-center text-12 font-semibold text-system-600 underline-offset-2 hover:text-error-700 hover:underline ${className}`}
     >
       {titulo}
     </button>
@@ -141,7 +141,7 @@ export default function ReportarAPlataforma({
         />
       </Field>
       {error && (
-        <p role="alert" className="mb-3 text-[length:var(--ventana-error,12.5px)] text-error-700">
+        <p role="alert" className="mb-3 text-[length:var(--ventana-error,12px)] text-error-700">
           {error}
         </p>
       )}
@@ -180,8 +180,8 @@ export default function ReportarAPlataforma({
       }}
       className={`rounded-lg border border-warning-500 bg-white p-5 ${className}`}
     >
-      <h3 className="text-[15px] font-bold text-system-900">{titulo}</h3>
-      <p className="mb-3 mt-1 text-[12px] text-system-500">{explicacion}</p>
+      <h3 className="text-14 font-bold text-system-900">{titulo}</h3>
+      <p className="mb-3 mt-1 text-12 text-system-500">{explicacion}</p>
       {campos}
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="ghost" size="sm" onClick={cerrar} disabled={enviando}>

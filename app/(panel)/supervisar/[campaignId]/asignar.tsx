@@ -47,14 +47,14 @@ export default function AsignarSupervisor({
   if (supervisores.length === 0) {
     return (
       <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4" aria-labelledby={`${id}-titulo`}>
-        <h2 id={`${id}-titulo`} className="text-[13.5px] font-bold text-system-900">Asignar a un supervisor</h2>
-        <p className="mt-1 text-[12.5px] text-system-700">
+        <h2 id={`${id}-titulo`} className="text-13 font-bold text-system-900">Asignar a un supervisor</h2>
+        <p className="mt-1 text-12 text-system-700">
           Ningún supervisor activo tiene «{temaTexto}» entre las temáticas de su especialidad, así que no se le puede
           asignar a nadie. Agrega esta temática al grupo de una especialidad que tenga un supervisor, o dictamínala tú.
         </p>
         <Link
           href="/sistema/especialidades"
-          className="mt-3 inline-flex rounded-pill border border-system-300 bg-white px-3.5 py-2 text-[12.5px] font-bold text-system-700 hover:border-brand-600 hover:text-brand-700"
+          className="mt-3 inline-flex rounded-pill border border-system-300 bg-white px-3.5 py-2 text-12 font-bold text-system-700 hover:border-brand-600 hover:text-brand-700"
         >
           Ir a Especialidades
         </Link>
@@ -100,12 +100,12 @@ export default function AsignarSupervisor({
     <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm" aria-labelledby={`${id}-titulo`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-[1_1_20rem]">
-          <h2 id={`${id}-titulo`} className="text-[13.5px] font-bold text-system-900">Supervisor de la campaña</h2>
-          <p className="mt-1 text-[12.5px] text-system-600 [overflow-wrap:anywhere]">
+          <h2 id={`${id}-titulo`} className="text-13 font-bold text-system-900">Supervisor de la campaña</h2>
+          <p className="mt-1 text-12 text-system-600 [overflow-wrap:anywhere]">
             Nadie la supervisa todavía. {supervisores.length === 1 ? "Hay 1 supervisor" : `Hay ${supervisores.length} supervisores`} con
             «{temaTexto}» en su especialidad.
           </p>
-          <ul className="mt-1.5 list-disc pl-5 text-[12.5px] text-system-600">
+          <ul className="mt-1.5 list-disc pl-5 text-12 text-system-600">
             <li><span className="font-semibold text-system-800">Invitar:</span> le llega una notificación y decide; mientras tanto la campaña sigue libre.</li>
             <li><span className="font-semibold text-system-800">Asignar directamente:</span> queda a su cargo de inmediato, sin que tenga que aceptar.</li>
           </ul>
@@ -117,7 +117,7 @@ export default function AsignarSupervisor({
       </div>
 
       {hecho && (
-        <p role="status" className="mt-2 text-[12.5px] font-semibold text-success-700">
+        <p role="status" className="mt-2 text-12 font-semibold text-success-700">
           {hecho}
         </p>
       )}
@@ -131,7 +131,7 @@ export default function AsignarSupervisor({
         onCancelar={() => setModo(null)}
         onConfirmar={() => void confirmar()}
       >
-        <p className="mb-4 text-[13.5px] text-system-600">
+        <p className="mb-4 text-13 text-system-600">
           {modo === "invitar"
             ? "Le llega una notificación para aceptar o rechazar. La campaña seguirá libre mientras responde, y puedes cancelar la invitación desde esta ficha."
             : "La campaña quedará a su cargo de inmediato y recibirá un aviso para emitir su dictamen."}
@@ -150,11 +150,11 @@ export default function AsignarSupervisor({
           alInvitar={modo === "invitar"}
           deshabilitado={ocupado}
         />
-        <p className="mt-2 text-[12px] text-system-500">
+        <p className="mt-2 text-12 text-system-500">
           Solo se muestran supervisores activos con «{temaTexto}» en su especialidad.
         </p>
         {error && (
-          <p role="alert" className="mt-2 text-[15px] text-error-700">
+          <p role="alert" className="mt-2 text-14 text-error-700">
             {error}
           </p>
         )}

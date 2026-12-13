@@ -153,7 +153,7 @@ export default function InteresesDesdeTexto({
 
   return (
     <div>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-medium text-system-900">
+      <label htmlFor={id} className="mb-1.5 block text-13 font-medium text-system-900">
         Cuéntanos qué te gusta hacer
       </label>
       <Textarea
@@ -167,7 +167,7 @@ export default function InteresesDesdeTexto({
         className="disabled:cursor-default disabled:bg-system-100"
       />
       <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-[11.5px] text-system-500">Da “Analizar texto” para ver tus temáticas; también se analiza al guardar. Si borras algo, se quita su temática.</p>
+        <p className="text-11 text-system-500">Da “Analizar texto” para ver tus temáticas; también se analiza al guardar. Si borras algo, se quita su temática.</p>
         <Button
           type="button"
           size="sm"
@@ -180,7 +180,7 @@ export default function InteresesDesdeTexto({
           Analizar texto
         </Button>
       </div>
-      <p aria-live="polite" className="mt-2 min-h-[1lh] text-[12.5px] text-system-600">
+      <p aria-live="polite" className="mt-2 min-h-[1lh] text-12 text-system-600">
         {aviso}
       </p>
 

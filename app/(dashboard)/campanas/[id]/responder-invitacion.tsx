@@ -44,10 +44,10 @@ export default function ResponderInvitacionDeRevisor({ invitacionId, soloPorInvi
 
   return (
     <section aria-label="Invitación para revisar aportes" className="mt-5 rounded-lg border border-system-200 bg-white p-4 sm:p-5">
-      {resultado ? <p role="status" className="text-right text-[13px] text-system-700">{resultado}</p> : (
+      {resultado ? <p role="status" className="text-right text-13 text-system-700">{resultado}</p> : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-[13px] font-semibold text-system-900">Te invitaron a revisar los aportes de esta campaña.</p>
+            <p className="text-13 font-semibold text-system-900">Te invitaron a revisar los aportes de esta campaña.</p>
             <div className="ml-auto flex flex-wrap justify-end gap-2">
               <Button type="button" variant="danger" disabled={ocupado !== null} onClick={() => void responder("rechazar")}>
                 {ocupado === "rechazar" ? "Rechazando…" : "Rechazar"}
@@ -57,7 +57,7 @@ export default function ResponderInvitacionDeRevisor({ invitacionId, soloPorInvi
               </Button>
             </div>
           </div>
-          {error && <p role="alert" className="mt-2 text-right text-[13px] text-error-700">{error}</p>}
+          {error && <p role="alert" className="mt-2 text-right text-13 text-error-700">{error}</p>}
         </>
       )}
     </section>

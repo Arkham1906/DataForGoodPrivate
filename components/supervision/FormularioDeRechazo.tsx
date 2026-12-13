@@ -91,7 +91,7 @@ export default function FormularioDeRechazo({
 
   return (
     <form onSubmit={enviar} className="mb-5 rounded-lg border border-error-700/40 bg-error-50 p-4">
-      <label htmlFor={idMotivo} className="mb-1.5 block text-[13px] font-semibold text-system-900">
+      <label htmlFor={idMotivo} className="mb-1.5 block text-13 font-semibold text-system-900">
         Motivo del rechazo <span className="text-error-700">*</span>
       </label>
       <select
@@ -100,7 +100,7 @@ export default function FormularioDeRechazo({
         value={motivoDeLista}
         onChange={(e) => setMotivoDeLista(e.target.value)}
         disabled={ocupado}
-        className="mb-3 w-full rounded border border-system-300 bg-white px-3 py-2.5 text-[13px] text-system-900 outline-none focus:border-brand-600"
+        className="mb-3 w-full rounded border border-system-300 bg-white px-3 py-2.5 text-13 text-system-900 outline-none focus:border-brand-600"
       >
         <option value="">Selecciona un motivo ▾</option>
         {MOTIVOS_DE_RECHAZO_DE_CAMPANA.map((m) => (
@@ -112,15 +112,15 @@ export default function FormularioDeRechazo({
 
       {pideParecidas && (
         <fieldset className="mb-3" aria-describedby={`${idParecidas}-pista`}>
-          <legend className="mb-1 block text-[13px] font-semibold text-system-900">
+          <legend className="mb-1 block text-13 font-semibold text-system-900">
             ¿A cuál se parece? <span className="text-error-700">*</span>
           </legend>
-          <p id={`${idParecidas}-pista`} className="mb-2 text-[12px] text-system-600">
+          <p id={`${idParecidas}-pista`} className="mb-2 text-12 text-system-600">
             Marca una o varias de las campañas similares: el creador las verá en el mensaje del rechazo.
           </p>
           <div className="flex flex-col gap-1.5 rounded border border-system-300 bg-white p-2.5">
             {similares.map((c) => (
-              <label key={c.id} className="flex cursor-pointer items-start gap-2.5 text-[13px] text-system-900">
+              <label key={c.id} className="flex cursor-pointer items-start gap-2.5 text-13 text-system-900">
                 <input
                   type="checkbox"
                   checked={elegidas.includes(c.id)}
@@ -130,7 +130,7 @@ export default function FormularioDeRechazo({
                 />
                 <span className="min-w-0 break-words">
                   {c.name}{" "}
-                  <span className="text-[12px] text-system-500">
+                  <span className="text-12 text-system-500">
                     ({c.similitud.indice} % de similitud · {c.status === "aceptada" ? "programada" : c.status})
                   </span>
                 </span>
@@ -140,12 +140,12 @@ export default function FormularioDeRechazo({
         </fieldset>
       )}
       {porSimilar && similares.length === 0 && (
-        <p className="mb-3 text-[12px] text-system-600">
+        <p className="mb-3 text-12 text-system-600">
           No hay campañas similares en la lista: explica en el texto a cuál se parece.
         </p>
       )}
 
-      <label htmlFor={idExplicacion} className="mb-1.5 block text-[13px] font-semibold text-system-900">
+      <label htmlFor={idExplicacion} className="mb-1.5 block text-13 font-semibold text-system-900">
         Explicación {exigeExplicacion ? <span className="text-error-700">*</span> : <span className="font-normal text-system-500">(opcional si elegiste un motivo)</span>}
       </label>
       <Textarea
@@ -174,8 +174,8 @@ export default function FormularioDeRechazo({
           className="mt-0.5"
         />
         <span>
-          <span className="block text-[13px] font-semibold text-system-900">Sancionar al creador</span>
-          <span className="block text-[12px] text-system-600">
+          <span className="block text-13 font-semibold text-system-900">Sancionar al creador</span>
+          <span className="block text-12 text-system-600">
             La sanción queda en Amonestaciones y Sanciones de la supervisión, con este motivo.
             {conTicket
               ? " Si suspende o banea (también un aviso que por la escala lo hace), va como reporte al SuperUsuario: el rechazo se aplica ya y la sanción solo si la aprueba."
@@ -195,14 +195,14 @@ export default function FormularioDeRechazo({
           type="button"
           onClick={onCancelar}
           disabled={ocupado}
-          className="rounded-pill border border-system-300 bg-white px-3.5 py-2 text-[12.5px] font-bold text-system-600 disabled:opacity-60"
+          className="rounded-pill border border-system-300 bg-white px-3.5 py-2 text-12 font-bold text-system-600 disabled:opacity-60"
         >
           Cancelar
         </button>
         <button
           type="submit"
           disabled={ocupado || !completo}
-          className="rounded-pill bg-error-700 px-3.5 py-2 text-[12.5px] font-bold text-white disabled:opacity-60"
+          className="rounded-pill bg-error-700 px-3.5 py-2 text-12 font-bold text-white disabled:opacity-60"
         >
           {ocupado
             ? "Rechazando…"

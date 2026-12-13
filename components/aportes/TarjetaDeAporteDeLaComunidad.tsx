@@ -35,14 +35,14 @@ export default function TarjetaDeAporteDeLaComunidad({ aporte, className = "" }:
     <li className={`flex min-w-0 flex-col rounded-[18px] border border-system-200 bg-white p-4 ${className}`}>
       <ArchivoDeAporteDeLaComunidad aporte={aporte} />
       {!aporte.sinArchivo && aporte.description && (
-        <p className="mt-3 line-clamp-2 text-[14px] leading-snug text-system-900 [overflow-wrap:anywhere]">
+        <p className="mt-3 line-clamp-2 text-14 leading-snug text-system-900 [overflow-wrap:anywhere]">
           &ldquo;{aporte.description}&rdquo;
         </p>
       )}
       <div className="mt-auto flex items-center justify-between gap-2 pt-4">
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <p className="text-[12px] font-medium text-brand-600">{comoHashtag(aporte.tag)}</p>
-          <p className="font-mono text-[11px] text-system-500">
+          <p className="text-12 font-medium text-brand-600">{comoHashtag(aporte.tag)}</p>
+          <p className="font-mono text-11 text-system-500">
             <time dateTime={aporte.submittedAt}>{cuandoLlego(aporte.submittedAt)}</time>
           </p>
         </div>

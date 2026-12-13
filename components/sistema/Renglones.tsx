@@ -65,19 +65,19 @@ function TextosDelRenglon({ titulo, rotulo, detalles, debajo }: Textos) {
   const datos = (detalles ?? []).filter((d) => d !== null && d !== undefined && d !== false && d !== "");
   return (
     <div className="min-w-0 flex-1 text-left">
-      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px]">
+      <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-12">
         <span className="min-w-0 break-words font-bold text-system-900">{titulo}</span>
         {rotulo ? (
           <>
             <span className="shrink-0 text-system-400" aria-hidden="true">
               •
             </span>
-            <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-system-500">{rotulo}</span>
+            <span className="shrink-0 text-11 font-medium uppercase tracking-[0.08em] text-system-500">{rotulo}</span>
           </>
         ) : null}
       </div>
       {datos.length > 0 && (
-        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-system-600">
+        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-11 text-system-600">
           {datos.map((d, i) => (
             <Fragment key={i}>
               {i > 0 && <span className="h-1 w-1 shrink-0 rounded-full bg-system-300" aria-hidden="true" />}

@@ -72,9 +72,9 @@ export function useConfirmacion() {
       onCancelar={() => setPedido(null)}
       onConfirmar={() => void confirmar()}
     >
-      <div className="space-y-2.5 text-[13.5px] leading-relaxed text-system-600">{pedido.detalle}</div>
+      <div className="space-y-2.5 text-13 leading-relaxed text-system-600">{pedido.detalle}</div>
       {error ? (
-        <p role="alert" className="mt-3 text-[13px] font-medium text-error-700">
+        <p role="alert" className="mt-3 text-13 font-medium text-error-700">
           {error}
         </p>
       ) : null}

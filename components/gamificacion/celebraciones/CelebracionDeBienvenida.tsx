@@ -34,10 +34,10 @@ export default function CelebracionDeBienvenida({
         <p className="cel-linea text-sm font-bold text-warning-300" style={retraso(420)}>
           {T.eyebrow}
         </p>
-        <h2 id="celebracion-titulo" className="cel-linea max-w-[420px] text-[26px] font-extrabold leading-[1.15] tracking-[-0.015em] sm:text-[28px]" style={retraso(470)}>
+        <h2 id="celebracion-titulo" className="cel-linea max-w-[420px] text-24 font-extrabold leading-[1.15] tracking-[-0.015em] sm:text-28" style={retraso(470)}>
           {T.titulo(datos.bonificacion, datos.dias)}
         </h2>
-        <p className="cel-linea max-w-[400px] text-[13.5px] leading-snug text-brand-100" style={retraso(520)}>
+        <p className="cel-linea max-w-[400px] text-13 leading-snug text-brand-100" style={retraso(520)}>
           {T.texto(T.fin(datos.finEn))}
         </p>
         <span className="cel-linea" style={retraso(570)}>
@@ -47,12 +47,12 @@ export default function CelebracionDeBienvenida({
       <div className="flex flex-col gap-3 px-6 pb-6 pt-4">
         {datos.misiones.length > 0 && (
           <div>
-            <p className="text-[12.5px] font-extrabold text-brand-800">{T.misionesTitulo}</p>
+            <p className="text-12 font-extrabold text-brand-800">{T.misionesTitulo}</p>
             <ul className="mt-1">
               {datos.misiones.map((m) => (
-                <li key={m.clave} className="flex items-center justify-between gap-3 border-t border-system-100 py-2 text-[13.5px] font-semibold text-system-900">
+                <li key={m.clave} className="flex items-center justify-between gap-3 border-t border-system-100 py-2 text-13 font-semibold text-system-900">
                   <span>{m.nombre}</span>
-                  {m.exp > 0 && <span className="shrink-0 font-mono text-[12px] font-extrabold text-success-700">+{m.exp} EXP</span>}
+                  {m.exp > 0 && <span className="shrink-0 font-mono text-12 font-extrabold text-success-700">+{m.exp} EXP</span>}
                 </li>
               ))}
             </ul>

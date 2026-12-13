@@ -33,7 +33,7 @@ export default function PaginaLegal({
       <main id="contenido">
         <div className="mx-auto max-w-[1180px] px-6 pt-14 md:pt-20">
           <EncabezadoPublico centrado etiqueta="Legal" titulo={titulo}>
-            <p className="font-mono text-[12px] text-system-500">Última actualización: {FECHA_DE_ACTUALIZACION}</p>
+            <p className="font-mono text-12 text-system-500">Última actualización: {FECHA_DE_ACTUALIZACION}</p>
             {introduccion}
           </EncabezadoPublico>
         </div>
@@ -46,8 +46,8 @@ export default function PaginaLegal({
             style={retraso(320)}
             className="landing-entrada self-start rounded-[18px] border border-system-200 bg-white p-4 md:sticky md:top-[84px] md:max-h-[calc(100vh-104px)] md:overflow-y-auto"
           >
-            <p className="mb-2.5 font-mono text-[12.5px] text-system-600">Contenido</p>
-            <ol className="list-decimal space-y-1.5 pl-5 text-[13px]">
+            <p className="mb-2.5 font-mono text-12 text-system-600">Contenido</p>
+            <ol className="list-decimal space-y-1.5 pl-5 text-13">
               {secciones.map((s) => (
                 <li key={s.id}>
                   <a href={`#${s.id}`} className="text-brand-600 hover:underline">
@@ -61,16 +61,16 @@ export default function PaginaLegal({
           <div className="min-w-0 max-w-2xl">
             {secciones.map((s, i) => (
               <section key={s.id} id={s.id} aria-labelledby={`${s.id}-titulo`} className="landing-revelar mb-10 scroll-mt-24">
-                <h2 id={`${s.id}-titulo`} className="text-[22px] font-semibold leading-tight tracking-tight text-system-900">
+                <h2 id={`${s.id}-titulo`} className="text-20 font-semibold leading-tight tracking-tight text-system-900">
                   {i + 1}. {s.titulo}
                 </h2>
-                <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-system-600 [&_li]:mt-1.5 [&_ul]:list-disc [&_ul]:pl-5">
+                <div className="mt-3 space-y-3 text-14 leading-relaxed text-system-600 [&_li]:mt-1.5 [&_ul]:list-disc [&_ul]:pl-5">
                   {s.contenido}
                 </div>
               </section>
             ))}
 
-            <p className="border-t border-system-200 pt-6 text-[13.5px] text-system-600">
+            <p className="border-t border-system-200 pt-6 text-13 text-system-600">
               Consulta también{" "}
               <Link href={otroTexto.href} className="font-semibold text-brand-600 hover:underline">
                 {otroTexto.etiqueta}

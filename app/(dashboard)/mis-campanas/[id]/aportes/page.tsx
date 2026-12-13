@@ -76,20 +76,20 @@ export default function BandejaAportesPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl lg:mx-0 lg:max-w-none">
-      <Link href="/mis-campanas" className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900">
+      <Link href="/mis-campanas" className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">
         ← Volver a mis campañas
       </Link>
 
       <h1 className="flex items-center gap-2 text-xl font-extrabold text-system-900">Aportes recibidos <MarcaDelUsuario claves={[`mis-aportes-${campaign.id}`]} /></h1>
-      <p className="mt-1 text-[13px] text-system-600">
+      <p className="mt-1 text-13 text-system-600">
         Los aportes que llegaron a tu campaña. Busca, filtra y abre uno para aceptarlo o rechazarlo.
       </p>
-      <p className="mb-4 mt-1 text-[13px] text-system-500">{campaign.name}</p>
+      <p className="mb-4 mt-1 text-13 text-system-500">{campaign.name}</p>
 
       {/* Sin límite de revisores (2026-10-22): "Agregar revisor" ya no desaparece con el primero,
           y la lista completa está en /mis-campanas/[id]/aportes/revisores. */}
       {campaign.hasReviewerAssigned ? (
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
           <span>
             Tú eres el revisor principal y además tienes revisores que te ayudan: aceptan o rechazan aportes igual
             que tú. La primera decisión sobre cada aporte, tuya o de un revisor, es la que vale.
@@ -104,7 +104,7 @@ export default function BandejaAportesPage() {
           </div>
         </div>
       ) : (
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-warning-50 p-4 text-[12.5px] text-warning-800">
+        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-warning-50 p-4 text-12 text-warning-800">
           <span>
             Invitar a más revisores a colaborar:
           </span>
@@ -156,7 +156,7 @@ export default function BandejaAportesPage() {
       </div>
 
       {!campaign.hasReviewerAssigned && (
-        <div className="mt-4 rounded-lg bg-system-100 p-3.5 text-[12.5px] text-system-600">
+        <div className="mt-4 rounded-lg bg-system-100 p-3.5 text-12 text-system-600">
           Sin revisor, todos los aportes los decides tú: un revisor puede aceptarlos o
           rechazarlos contigo y aligerar la cola de pendientes.
         </div>

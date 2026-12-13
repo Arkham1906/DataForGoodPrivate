@@ -153,7 +153,7 @@ function BotonesDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante"
               aria-controls={esFechas ? idPanel : undefined}
               title={o.etiqueta}
               onClick={() => elegir(o.clave)}
-              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-pill px-3 text-[13px] font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+              className={`inline-flex min-h-[32px] items-center gap-1.5 rounded-pill px-3 text-13 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
                 elegido ? "bg-brand-600 text-white" : "text-system-600 hover:bg-system-100 hover:text-system-900"
               }`}
             >
@@ -170,7 +170,7 @@ function BotonesDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante"
         })}
       </div>
 
-      <p className="font-mono text-[11.5px] text-system-500" aria-live="polite">
+      <p className="font-mono text-11 text-system-500" aria-live="polite">
         {pendiente ? "Buscando…" : rango}
       </p>
 
@@ -182,13 +182,13 @@ function BotonesDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante"
         >
           <h2 className="mb-3 text-sm font-bold text-system-900">Fechas específicas</h2>
           <div className="flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-3 text-[13px] text-system-700">
+            <div className="flex items-center justify-between gap-3 text-13 text-system-700">
               <span aria-hidden="true">Desde</span>
               <div className="w-40">
                 <CampoDeFecha value={desde} onChange={setDesde} aria-label="Desde" />
               </div>
             </div>
-            <div className="flex items-center justify-between gap-3 text-[13px] text-system-700">
+            <div className="flex items-center justify-between gap-3 text-13 text-system-700">
               <span aria-hidden="true">Hasta</span>
               <div className="w-40">
                 <CampoDeFecha value={hasta} onChange={setHasta} min={desde || undefined} aria-label="Hasta" />
@@ -196,7 +196,7 @@ function BotonesDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante"
             </div>
           </div>
           {error && (
-            <p role="alert" className="mt-2 text-[12px] text-error-700">
+            <p role="alert" className="mt-2 text-12 text-error-700">
               {error}
             </p>
           )}
@@ -209,7 +209,7 @@ function BotonesDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante"
               type="button"
               disabled={pendiente}
               onClick={aplicar}
-              className="inline-flex items-center justify-center rounded-pill border border-brand-600 bg-brand-600 px-3.5 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-45"
+              className="inline-flex items-center justify-center rounded-pill border border-brand-600 bg-brand-600 px-3.5 py-2 text-12 font-bold text-white transition-colors hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:opacity-45"
             >
               Aplicar
             </button>
@@ -270,7 +270,7 @@ function ListaDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante">)
           <div className="w-36">
             <CampoDeFecha value={desde} onChange={setDesde} aria-label="Desde" />
           </div>
-          <span className="pb-2.5 text-[12px] text-system-500" aria-hidden="true">
+          <span className="pb-2.5 text-12 text-system-500" aria-hidden="true">
             a
           </span>
           <div className="w-36">
@@ -282,7 +282,7 @@ function ListaDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante">)
         </>
       )}
       {error && (
-        <p role="alert" className="w-full text-[12px] text-error-700">
+        <p role="alert" className="w-full text-12 text-error-700">
           {error}
         </p>
       )}

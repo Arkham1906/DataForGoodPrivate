@@ -166,7 +166,7 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
       const nombre = clave === "desde" ? "Desde" : "Hasta";
       return (
         <div key={clave} className={`flex min-w-0 items-center gap-2 ${tituloPanelMovil ? "flex-1" : ""}`}>
-          <span className="shrink-0 text-[12.5px] font-semibold text-system-600" aria-hidden="true">
+          <span className="shrink-0 text-12 font-semibold text-system-600" aria-hidden="true">
             {nombre}
           </span>
           <CampoDeFecha
@@ -189,7 +189,7 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
     setAbierto(false);
     aplicar(Object.fromEntries(claves.map((c) => [c, ""])));
   }
-  const claseDeQuitar = "min-h-6 shrink-0 text-[13px] font-semibold text-brand-600 hover:underline";
+  const claseDeQuitar = "min-h-6 shrink-0 text-13 font-semibold text-brand-600 hover:underline";
 
   // En dos filas, desde md la barra es una cuadrícula: la búsqueda (con "Quitar filtros") ocupa la primera fila entera.
   const rejilla = dosFilas

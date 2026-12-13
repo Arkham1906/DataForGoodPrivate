@@ -36,8 +36,8 @@ export default function AyudaDeMedallas({ medallas }: { medallas: MedallaEnPanta
                     className={`h-full w-full ${p.gris ? "opacity-45 grayscale" : ""}`}
                   />
                 </MedallaConListon>
-                <span className="text-[13px] font-extrabold leading-tight">{p.titulo}</span>
-                {p.meta !== null && <span className="text-[12px] leading-tight text-system-600">{TEXTOS.medallas.umbral(p.meta, TEXTOS.medallas.unidad(medalla.mide, p.meta))}</span>}
+                <span className="text-13 font-extrabold leading-tight">{p.titulo}</span>
+                {p.meta !== null && <span className="text-12 leading-tight text-system-600">{TEXTOS.medallas.umbral(p.meta, TEXTOS.medallas.unidad(medalla.mide, p.meta))}</span>}
               </li>
             ))}
           </ol>

@@ -63,20 +63,20 @@ export default function DecisionDeDatosAbiertos({
 
   return (
     <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm">
-      <h2 className="text-[13.5px] font-bold text-system-900">Datos abiertos</h2>
-      <p className="mt-0.5 text-[12.5px] text-system-600">
+      <h2 className="text-13 font-bold text-system-900">Datos abiertos</h2>
+      <p className="mt-0.5 text-12 text-system-600">
         Aportes aprobados: <span className="font-mono font-semibold text-system-900">{aprobados} de {meta}</span>{" "}
         ({porcentajeDeMeta(aprobados, meta)}% de la meta) · Participantes: <span className="font-mono font-semibold text-system-900">{participantes}</span>
       </p>
 
       {datos.estado === "pendiente" && datos.ticket && (
-        <p className="mt-3 rounded border border-warning-300 bg-warning-50 p-2.5 text-[12.5px] text-warning-800">
+        <p className="mt-3 rounded border border-warning-300 bg-warning-50 p-2.5 text-12 text-warning-800">
           <span className="font-semibold">Esperando al SuperUsuario:</span> el supervisor pidió{" "}
           {datos.ticket === "publicar_datos" ? "publicar los datos" : "no publicar los datos"}. Se aplica solo si lo aprueba.
         </p>
       )}
       {datos.estado === "pendiente" && !datos.ticket && !puedeDecidir && (
-        <p className="mt-3 text-[12.5px] text-system-600">Pendiente: la decisión es de quien supervisa la campaña.</p>
+        <p className="mt-3 text-12 text-system-600">Pendiente: la decisión es de quien supervisa la campaña.</p>
       )}
       {datos.estado === "pendiente" && !datos.ticket && puedeDecidir && (
         <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -85,22 +85,22 @@ export default function DecisionDeDatosAbiertos({
             onClick={() => abrir("publicar_datos")}
             disabled={aprobados === 0}
             title={aprobados === 0 ? "No tiene aportes aprobados que publicar" : undefined}
-            className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
+            className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-12 font-bold text-success-700 disabled:opacity-60"
           >
             Publicar datos
           </button>
           <button
             type="button"
             onClick={() => abrir("no_publicar_datos")}
-            className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700"
+            className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-12 font-bold text-error-700"
           >
             No publicar
           </button>
         </div>
       )}
-      {datos.estado === "publicada" && <p className="mt-3 text-[12.5px] font-semibold text-success-700">Publicados en Datos abiertos.</p>}
+      {datos.estado === "publicada" && <p className="mt-3 text-12 font-semibold text-success-700">Publicados en Datos abiertos.</p>}
       {datos.estado === "no_publicada" && (
-        <p className="mt-3 whitespace-pre-line text-[12.5px] text-system-600">
+        <p className="mt-3 whitespace-pre-line text-12 text-system-600">
           <span className="font-semibold text-system-900">No se publicaron.</span> Motivo: {datos.motivo || "sin motivo registrado"}
         </p>
       )}
@@ -128,7 +128,7 @@ export default function DecisionDeDatosAbiertos({
                 ? "Se enviará al SuperUsuario como reporte; si lo aprueba, quien organiza la campaña recibirá este motivo."
                 : "Quien organiza la campaña recibirá este motivo. Esta decisión no se puede cambiar."}
             </p>
-            <label htmlFor={idMotivo} className="mb-2 block text-[15px] font-semibold text-system-900">
+            <label htmlFor={idMotivo} className="mb-2 block text-14 font-semibold text-system-900">
               Motivo <span className="text-error-700">*</span>
             </label>
             <Textarea
@@ -145,7 +145,7 @@ export default function DecisionDeDatosAbiertos({
             />
           </>
         )}
-        {error && <p role="alert" className="mt-2 text-[15px] text-error-700">{error}</p>}
+        {error && <p role="alert" className="mt-2 text-14 text-error-700">{error}</p>}
       </VentanaDeConfirmacion>
     </section>
   );

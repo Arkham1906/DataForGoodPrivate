@@ -18,7 +18,7 @@ export default function EtiquetasDeCampana({
       {lista.map((e) => (
         <li
           key={e.nombre}
-          className={`rounded-pill border px-2 py-0.5 text-[11.5px] font-medium ${
+          className={`rounded-pill border px-2 py-0.5 text-11 font-medium ${
             e.pendiente ? "border-dashed border-warning-600 text-warning-800" : "border-system-300 text-system-600"
           }`}
           title={e.pendiente ? "Etiqueta por aprobar: solo la ven quien organiza y la supervisión" : undefined}

@@ -81,12 +81,12 @@ export default function OpcionesDeSancion({
             className="mt-0.5"
           />
           <span className="flex-1">
-            <span className="block text-[13.5px] font-medium text-system-900">{t.etiqueta}</span>
-            <span className="block text-[12px] text-system-500">{t.hint}</span>
+            <span className="block text-13 font-medium text-system-900">{t.etiqueta}</span>
+            <span className="block text-12 text-system-500">{t.hint}</span>
             {t.valor === "SUSPENSION_TEMPORAL" && valor.tipo === "SUSPENSION_TEMPORAL" && (
               <span className="mt-2 flex items-center gap-2">
                 {/* Sin <label>: ya está dentro del <label> de la opción, y no se anidan. */}
-                <span id={idDias} className="text-[12.5px] text-system-900">
+                <span id={idDias} className="text-12 text-system-900">
                   Duración
                 </span>
                 <select
@@ -94,7 +94,7 @@ export default function OpcionesDeSancion({
                   value={valor.dias}
                   disabled={deshabilitado}
                   onChange={(e) => onCambiar({ ...valor, dias: Number(e.target.value) })}
-                  className="rounded border border-system-300 bg-white px-2 py-1 text-[12.5px] text-system-900 outline-none focus:border-brand-600"
+                  className="rounded border border-system-300 bg-white px-2 py-1 text-12 text-system-900 outline-none focus:border-brand-600"
                 >
                   {DIAS_DE_SUSPENSION.map((d) => (
                     <option key={d} value={d}>

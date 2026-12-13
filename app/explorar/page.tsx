@@ -94,7 +94,7 @@ export default async function ExplorarCampanasPage({
                   </Link>
                 ))}
               </nav>
-              <p className="mt-2 text-[13px] text-system-600">
+              <p className="mt-2 text-13 text-system-600">
                 {ordenDeSecciones.explicacion}
               </p>
             </div>

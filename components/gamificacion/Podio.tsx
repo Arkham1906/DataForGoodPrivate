@@ -31,7 +31,7 @@ export default function Podio({ lideres, categoria, resaltarId }: { lideres: Lid
             className={`flex flex-col items-center sm:w-44 ${lugar.orden} ${propio ? "rounded-xl bg-brand-100 px-2 pt-2 ring-2 ring-brand-700" : ""}`}
           >
             {propio && (
-              <p className="mb-2 inline-flex items-center gap-1 rounded-pill bg-brand-700 px-3 py-1 text-[12px] font-bold text-white">
+              <p className="mb-2 inline-flex items-center gap-1 rounded-pill bg-brand-700 px-3 py-1 text-12 font-bold text-white">
                 <svg viewBox="0 0 24 24" aria-hidden="true" className="h-3.5 w-3.5" fill="currentColor">
                   <path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z" />
                 </svg>
@@ -44,17 +44,17 @@ export default function Podio({ lideres, categoria, resaltarId }: { lideres: Lid
                   datos={{ usuarioId: lider.usuarioId, nombre: lider.nombre, avatar: lider.avatar, version: lider.version }}
                   tamano={i === 0 ? "lg" : "md"}
                 />
-                <p className="text-[14px] font-bold text-system-900 group-hover:text-brand-700 group-hover:underline">
+                <p className="text-14 font-bold text-system-900 group-hover:text-brand-700 group-hover:underline">
                   {lider.nombre}
                   {lider.corona && <span className="ml-1.5 align-middle"><Corona /></span>}
-                  {propio && <span className="ml-1.5 text-[11.5px] font-bold text-brand-800">Tú</span>}
+                  {propio && <span className="ml-1.5 text-11 font-bold text-brand-800">Tú</span>}
                 </p>
-                <p className="text-[12.5px] font-semibold text-system-600">{textoDelValor(categoria, lider.valor)}</p>
-                {lider.detalle && <p className="font-mono text-[11px] text-system-500">{lider.detalle}</p>}
+                <p className="text-12 font-semibold text-system-600">{textoDelValor(categoria, lider.valor)}</p>
+                {lider.detalle && <p className="font-mono text-11 text-system-500">{lider.detalle}</p>}
                 {lider.enfoque && <ChipDeEnfoque clave={lider.enfoque.clave} nombre={lider.enfoque.nombre} />}
               </div>
               <div
-                className={`flex h-10 w-full items-center justify-center rounded-t-lg border border-b-0 text-[15px] font-extrabold transition-transform group-hover:-translate-y-1 ${lugar.escalon} ${lugar.color}`}
+                className={`flex h-10 w-full items-center justify-center rounded-t-lg border border-b-0 text-14 font-extrabold transition-transform group-hover:-translate-y-1 ${lugar.escalon} ${lugar.color}`}
               >
                 <span aria-label={`Lugar ${i + 1}`}>{lugar.medalla}</span>
               </div>

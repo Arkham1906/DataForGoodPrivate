@@ -88,11 +88,11 @@ export function Paso({ texto, tono }: { texto: string | null; tono: "oscuro" | "
     fuego: "border-[var(--fuego-200)] text-[var(--fuego-800)]",
     claro: "border-system-300 text-system-600",
   }[tono];
-  return <span className={`absolute right-4 top-4 rounded-pill border px-3 py-1 text-[12.5px] font-bold md:right-6 md:top-5 ${colores}`}>{texto}</span>;
+  return <span className={`absolute right-4 top-4 rounded-pill border px-3 py-1 text-12 font-bold md:right-6 md:top-5 ${colores}`}>{texto}</span>;
 }
 
 const BOTON =
-  "inline-flex min-h-12 items-center justify-center rounded-pill px-6 text-[15px] font-bold transition-transform duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2";
+  "inline-flex min-h-12 items-center justify-center rounded-pill px-6 text-14 font-bold transition-transform duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2";
 
 export type TonoDeBoton = "principal" | "claro" | "oscuro";
 

@@ -176,12 +176,12 @@ export default function AporteAnonimo({
     return (
       <Card>
         {enviado && (
-          <p className="mb-4 rounded-lg border border-success-700 bg-success-50 p-3.5 text-[13px] text-success-700" role="status">
+          <p className="mb-4 rounded-lg border border-success-700 bg-success-50 p-3.5 text-13 text-success-700" role="status">
             ¡Gracias! Tu aporte quedó pendiente de revisión.
           </p>
         )}
-        <h2 className="mb-1 text-[15px] font-bold text-system-900">¿Quieres enviar otro aporte?</h2>
-        <p className="mb-4 text-[12.5px] text-system-600">
+        <h2 className="mb-1 text-14 font-bold text-system-900">¿Quieres enviar otro aporte?</h2>
+        <p className="mb-4 text-12 text-system-600">
           Sin cuenta puedes enviar un aporte a cada campaña{enviado ? "" : ", y ya enviaste el tuyo desde este dispositivo"}.
           Crea una cuenta para seguir aportando a esta campaña y ver tus aportes en tu historial.
         </p>
@@ -212,13 +212,16 @@ export default function AporteAnonimo({
   ];
   return (
     <>
-      <div className="mb-5 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-[12.5px] leading-5 text-system-700"><IconoInfo className="mt-0.5 size-5 shrink-0 text-brand-600" />        <p>
+      <div className="mb-5 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-12 leading-5 text-system-700"><IconoInfo className="mt-0.5 size-5 shrink-0 text-brand-600" />        <p>
           No pedimos tu nombre ni tu correo: el aporte se registra como anónimo. Las fotos y los documentos se
           guardan sin sus metadatos (ubicación, fecha, modelo del teléfono, autor). Sin cuenta puedes enviar un
           aporte a esta campaña; para enviar más, crea una cuenta.
         </p>
       </div>
-        <form onSubmit={(e) => void enviar(e)} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_290px]">
+        <div className="@container">
+          {/* «Antes de enviar» a la izquierda de los pasos según el ancho del formulario, no de la ventana (2026-12-11, a pedido del usuario):
+            desde 448 px de formulario va en una columna de 200 px y desde 672 px, de 290 px. Más angosto (teléfono), abajo. */}
+        <form onSubmit={(e) => void enviar(e)} className="grid items-start gap-5 @md:grid-cols-[200px_minmax(0,1fr)] @2xl:grid-cols-[290px_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
             <Paso
               numero={1}
@@ -276,12 +279,12 @@ export default function AporteAnonimo({
             )}
           </div>
 
-          <aside className="flex flex-col gap-3 rounded-xl border border-system-200 bg-white p-4 shadow-sm lg:sticky lg:top-20">
-            <h2 className="text-[14px] font-bold text-system-900">Antes de enviar</h2>
+          <aside className="flex flex-col gap-3 rounded-xl border border-system-200 bg-white p-4 shadow-sm @md:sticky @md:top-20 @md:order-first">
+            <h2 className="text-14 font-bold text-system-900">Antes de enviar</h2>
             {!aceptadosAntes && <CasillasDeAcuerdos acuerdos={acuerdos} onCambio={setAcuerdos} deshabilitado={enviando} proposito={proposito} />}
             <ul className="flex flex-col gap-2">
               {requisitos.map((r) => (
-                <li key={r.texto} className={`flex items-center gap-2 text-[12.5px] ${r.listo ? "text-system-700" : "text-system-500"}`}>
+                <li key={r.texto} className={`flex items-center gap-2 text-12 ${r.listo ? "text-system-700" : "text-system-500"}`}>
                   <span
                     aria-hidden="true"
                     className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${r.listo ? "border-success-700 bg-success-700 text-white" : "border-system-300 bg-white"}`}
@@ -294,7 +297,7 @@ export default function AporteAnonimo({
               ))}
             </ul>
 
-            {error && <p role="alert" className="rounded-lg border border-error-700 bg-error-50 p-2.5 text-[12px] text-error-700">{error}</p>}
+            {error && <p role="alert" className="rounded-lg border border-error-700 bg-error-50 p-2.5 text-12 text-error-700">{error}</p>}
 
             <Button variant="primary" type="submit" className="w-full" disabled={!puedeEnviar || confirmacionAbierta}>
               {enviando ? (
@@ -304,14 +307,15 @@ export default function AporteAnonimo({
                 </span>
               ) : espera > 0 ? "Podrás enviar en " + espera + " s" : "Enviar aporte"}
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-center text-[11.5px] text-system-500">
+            <p className="flex items-center justify-center gap-1.5 text-center text-11 text-system-500">
               <IconoReloj className="size-3.5" />
               Quedará pendiente de revisión
             </p>
           </aside>
         </form>
+        </div>
       <VentanaDeConfirmacion abierto={confirmacionAbierta} titulo="Aporte enviado" ocultarCancelar textoConfirmar="Continuar" textoOcupado="Abriendo…" onCancelar={() => setConfirmacionAbierta(false)} onConfirmar={() => setConfirmacionAbierta(false)}>
-        <p className="text-[13px] leading-5 text-system-700">Tu aporte fue enviado correctamente y quedó pendiente de revisión.</p>
+        <p className="text-13 leading-5 text-system-700">Tu aporte fue enviado correctamente y quedó pendiente de revisión.</p>
       </VentanaDeConfirmacion>
     </>
   );

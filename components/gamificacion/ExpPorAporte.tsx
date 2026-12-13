@@ -114,7 +114,7 @@ export default function ExpPorAporte({ tipos }: { tipos: string[] }) {
             setFijo(true);
           }
         }}
-        className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-1 font-mono text-[11.5px] leading-none font-bold text-success-700 transition-transform duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-success-700 focus-visible:ring-offset-2 active:scale-[0.97]"
+        className="inline-flex items-center gap-1 rounded-full bg-success-50 px-2 py-1 font-mono text-11 leading-none font-bold text-success-700 transition-transform duration-150 ease-out outline-none focus-visible:ring-2 focus-visible:ring-success-700 focus-visible:ring-offset-2 active:scale-[0.97]"
       >
         <IconoDeExp />
         {T.etiqueta}
@@ -136,10 +136,10 @@ export default function ExpPorAporte({ tipos }: { tipos: string[] }) {
             : `opacity 120ms ease-out, transform 120ms ease-out, visibility 0s linear 120ms`,
         }}
       >
-        <p className="mb-2 text-[12px] font-bold text-system-900">{T.titulo}</p>
+        <p className="mb-2 text-12 font-bold text-system-900">{T.titulo}</p>
         {datos ? (
           <>
-            <dl className="text-[12.5px]">
+            <dl className="text-12">
               {datos.tipos.map((t, i) => (
                 <div
                   key={t.tipo}
@@ -150,13 +150,13 @@ export default function ExpPorAporte({ tipos }: { tipos: string[] }) {
                 </div>
               ))}
             </dl>
-            <p className="mt-2.5 text-[11.5px] leading-relaxed text-system-600">{T.nota}</p>
+            <p className="mt-2.5 text-11 leading-relaxed text-system-600">{T.nota}</p>
             {datos.bonificacionPotenciador > 0 && (
-              <p className="mt-1 text-[11.5px] leading-relaxed text-system-600">{T.notaPotenciador(datos.bonificacionPotenciador)}</p>
+              <p className="mt-1 text-11 leading-relaxed text-system-600">{T.notaPotenciador(datos.bonificacionPotenciador)}</p>
             )}
           </>
         ) : (
-          <p className="text-[12px] text-system-600">{error ? T.error : T.cargando}</p>
+          <p className="text-12 text-system-600">{error ? T.error : T.cargando}</p>
         )}
       </div>
     </span>

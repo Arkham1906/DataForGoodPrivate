@@ -69,7 +69,7 @@ const SECCIONES: { titulo: string; botones: Boton[] }[] = [
 ];
 
 const BOTON =
-  "min-h-9 rounded-pill border border-system-300 bg-white px-3 text-[12.5px] font-bold text-system-900 hover:bg-system-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+  "min-h-9 rounded-pill border border-system-300 bg-white px-3 text-12 font-bold text-system-900 hover:bg-system-100 disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 
 export default function PanelDePruebas({ medallas }: { medallas: { clave: string; nombre: string }[] }) {
   const router = useRouter();
@@ -105,7 +105,7 @@ export default function PanelDePruebas({ medallas }: { medallas: { clave: string
   const boton = ({ accion, texto, atajo }: Boton) => (
     <button key={accion} type="button" disabled={ocupado !== null} onClick={() => void ejecutar(accion)} className={BOTON}>
       {ocupado === accion ? "Ejecutando…" : texto}
-      {atajo && <span className="ml-1 text-[10.5px] font-extrabold uppercase text-warning-700">atajo</span>}
+      {atajo && <span className="ml-1 text-11 font-extrabold uppercase text-warning-700">atajo</span>}
     </button>
   );
 
@@ -118,19 +118,19 @@ export default function PanelDePruebas({ medallas }: { medallas: { clave: string
           aria-label="Panel de pruebas"
           className="max-h-[70dvh] w-[340px] max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border-2 border-dashed border-system-400 bg-white p-4 shadow-xl"
         >
-          <p className="text-[13px] font-extrabold text-system-900">Pruebas de gamificación</p>
-          <p className="text-[11.5px] text-system-600">Solo en este entorno y solo sobre tu cuenta.</p>
-          <p role="status" className="mt-2 min-h-[1.25rem] rounded-md bg-system-50 px-2 py-1 text-[12px] text-system-800">
+          <p className="text-13 font-extrabold text-system-900">Pruebas de gamificación</p>
+          <p className="text-11 text-system-600">Solo en este entorno y solo sobre tu cuenta.</p>
+          <p role="status" className="mt-2 min-h-[1.25rem] rounded-md bg-system-50 px-2 py-1 text-12 text-system-800">
             {mensaje}
           </p>
           {SECCIONES.map((s) => (
             <div key={s.titulo} className="mt-3">
-              <p className="mb-1.5 text-[11.5px] font-extrabold uppercase tracking-wide text-system-500">{s.titulo}</p>
+              <p className="mb-1.5 text-11 font-extrabold uppercase tracking-wide text-system-500">{s.titulo}</p>
               <div className="flex flex-wrap gap-1.5">{s.botones.map(boton)}</div>
             </div>
           ))}
           <div className="mt-3">
-            <p className="mb-1.5 text-[11.5px] font-extrabold uppercase tracking-wide text-system-500">Medallas</p>
+            <p className="mb-1.5 text-11 font-extrabold uppercase tracking-wide text-system-500">Medallas</p>
             <div className="flex flex-wrap items-center gap-1.5">
               <label className="sr-only" htmlFor="prueba-medalla">
                 Medalla
@@ -139,7 +139,7 @@ export default function PanelDePruebas({ medallas }: { medallas: { clave: string
                 id="prueba-medalla"
                 value={medalla}
                 onChange={(e) => setMedalla(e.target.value)}
-                className="min-h-9 max-w-[170px] rounded-md border border-system-300 bg-white px-2 text-[12.5px]"
+                className="min-h-9 max-w-[170px] rounded-md border border-system-300 bg-white px-2 text-12"
               >
                 {medallas.map((m) => (
                   <option key={m.clave} value={m.clave}>
@@ -153,7 +153,7 @@ export default function PanelDePruebas({ medallas }: { medallas: { clave: string
           <div className="mt-4 border-t border-system-200 pt-3">
             {confirmarReset ? (
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-[12px] font-bold text-error-700">¿Borrar todo tu progreso de gamificación?</span>
+                <span className="text-12 font-bold text-error-700">¿Borrar todo tu progreso de gamificación?</span>
                 <button
                   type="button"
                   disabled={ocupado !== null}
@@ -182,7 +182,7 @@ export default function PanelDePruebas({ medallas }: { medallas: { clave: string
         aria-expanded={abierto}
         aria-controls="panel-de-pruebas"
         onClick={() => setAbierto((a) => !a)}
-        className="rounded-pill border-2 border-dashed border-system-500 bg-white px-4 py-2 text-[13px] font-extrabold text-system-800 shadow-md hover:bg-system-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+        className="rounded-pill border-2 border-dashed border-system-500 bg-white px-4 py-2 text-13 font-extrabold text-system-800 shadow-md hover:bg-system-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
       >
         {abierto ? "Cerrar pruebas" : "Pruebas"}
       </button>

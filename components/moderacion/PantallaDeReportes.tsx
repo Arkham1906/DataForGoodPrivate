@@ -143,15 +143,15 @@ export default async function PantallaDeReportes({
       />
 
       {grupos.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">
+        <p className="py-7 text-13 text-system-600">
           {filtro === "pendientes" ? `No hay ${plural} por revisar.` : `Todavía no se ha resuelto ${esAmonestacion ? "ninguna" : "ningún"} ${singular}.`}
         </p>
       ) : paraLista.length === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">{esAmonestacion ? "Ninguna" : "Ningún"} {singular} coincide con los filtros.</p>
+        <p className="py-7 text-13 text-system-600">{esAmonestacion ? "Ninguna" : "Ningún"} {singular} coincide con los filtros.</p>
       ) : (
         <>
           {paraLista.length < grupos.length && (
-            <p className="mb-3 text-[12.5px] text-system-500">{cuantosDeCuantos(paraLista.length, grupos.length)} casos</p>
+            <p className="mb-3 text-12 text-system-500">{cuantosDeCuantos(paraLista.length, grupos.length)} casos</p>
           )}
           <ListaDeReportes zona={zona} grupos={paraLista} />
         </>

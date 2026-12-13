@@ -38,7 +38,7 @@ const LARGO_MAXIMO = 60;
 const FORMATO_DEL_NOMBRE = /^\p{L}[\p{L} ,-]*$/u;
 
 const CLASE_BOTON =
-  "rounded-pill border px-3 py-1 text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "rounded-pill border px-3 py-1 text-12 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50";
 const CLASE_ACTIVA = "border-brand-600 bg-brand-600 text-white";
 const CLASE_INACTIVA = "border-system-300 bg-white text-system-600 hover:border-brand-600";
 
@@ -257,10 +257,10 @@ export default function SubtematicasDelPerfil({
 
   return (
     <div className="mt-4 border-t border-system-200 pt-4">
-      <p className="text-[13px] font-semibold text-system-900">
+      <p className="text-13 font-semibold text-system-900">
         Subtemáticas <span className="font-normal text-system-500">(opcional)</span>
       </p>
-      <p className="mb-3 mt-0.5 text-[12px] text-system-500">
+      <p className="mb-3 mt-0.5 text-12 text-system-500">
         Abre cada temática y marca lo que más te interesa. Si marcas alguna, no te avisamos de las campañas de esa temática que solo tengan otras etiquetas (las que no tienen etiquetas sí te llegan). Hasta{" "}
         {MAXIMO_DE_ETIQUETAS_EN_PERFIL} en total.
       </p>
@@ -268,7 +268,7 @@ export default function SubtematicasDelPerfil({
         // Mismo aspecto que el contador de temáticas (ui/SelectorDeTemas): punto ámbar si hay alguna por aprobar.
         <p
           role="status"
-          className={`mb-3 inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-[13px] font-medium ${
+          className={`mb-3 inline-flex items-center gap-1.5 rounded-pill px-3 py-1 text-13 font-medium ${
             disponibles === 0 ? "bg-warning-50 text-warning-800" : "bg-system-100 text-system-700"
           }`}
         >
@@ -277,11 +277,11 @@ export default function SubtematicasDelPerfil({
         </p>
       )}
       {error && (
-        <p role="alert" className="mb-3 text-[12.5px] text-error-700">
+        <p role="alert" className="mb-3 text-12 text-error-700">
           {error}
         </p>
       )}
-      <p aria-live="polite" className={avisoDelTexto ? "mb-3 text-[12px] text-brand-600" : "sr-only"}>
+      <p aria-live="polite" className={avisoDelTexto ? "mb-3 text-12 text-brand-600" : "sr-only"}>
         {avisoDelTexto}
       </p>
       <div className="flex flex-col gap-2">
@@ -354,8 +354,8 @@ function SubmenuDeTematica({
         onClick={onAbrir}
         className="flex w-full items-center justify-between gap-3 px-3.5 py-2.5 text-left"
       >
-        <span className="text-[13px] font-semibold text-system-900">{tema}</span>
-        <span className="flex shrink-0 items-center gap-2 text-[12px] text-system-500">
+        <span className="text-13 font-semibold text-system-900">{tema}</span>
+        <span className="flex shrink-0 items-center gap-2 text-12 text-system-500">
           {cuantas > 0 ? `${cuantas} ${cuantas === 1 ? "marcada" : "marcadas"}` : "Elegir"}
           <svg aria-hidden="true" viewBox="0 0 20 20" className={`size-4 transition-transform ${abierto ? "rotate-180" : ""}`}>
             <path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
@@ -397,13 +397,13 @@ function SubmenuDeTematica({
             </span>
           ))}
           {etiquetas.length === 0 && nuevas.length === 0 && (
-            <p className="text-[12px] text-system-500">Todavía no hay subtemáticas en esta temática.</p>
+            <p className="text-12 text-system-500">Todavía no hay subtemáticas en esta temática.</p>
           )}
         </div>
 
         {puedeProponer && (
           <div className="mt-3">
-            <label htmlFor={idCampo} className="mb-1 block text-[12px] text-system-600">
+            <label htmlFor={idCampo} className="mb-1 block text-12 text-system-600">
               ¿No encuentras la que buscas? Escríbela: el administrador la revisa antes de que la vean los demás.
             </label>
             <div className="flex gap-2">
@@ -426,23 +426,23 @@ function SubmenuDeTematica({
                 }}
                 placeholder={`Otra subtemática de ${tema}`}
                 aria-invalid={aviso ? true : undefined}
-                className="min-w-0 flex-1 rounded border border-system-300 bg-white px-3 py-1.5 text-[13px] text-system-900 outline-none transition-colors focus:border-brand-600 aria-invalid:border-error-700"
+                className="min-w-0 flex-1 rounded border border-system-300 bg-white px-3 py-1.5 text-13 text-system-900 outline-none transition-colors focus:border-brand-600 aria-invalid:border-error-700"
               />
               <button
                 type="button"
                 onClick={agregar}
                 disabled={texto.trim().length === 0}
-                className="shrink-0 rounded border border-brand-600 px-3 py-1.5 text-[12.5px] font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="shrink-0 rounded border border-brand-600 px-3 py-1.5 text-12 font-semibold text-brand-600 transition-colors hover:bg-brand-50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 Agregar
               </button>
             </div>
             {aviso && (
-              <p role="alert" className="mt-1 text-[12px] text-error-700">
+              <p role="alert" className="mt-1 text-12 text-error-700">
                 {aviso}
               </p>
             )}
-            <p aria-live="polite" className={nota ? "mt-1 text-[12px] text-brand-600" : "sr-only"}>
+            <p aria-live="polite" className={nota ? "mt-1 text-12 text-brand-600" : "sr-only"}>
               {nota}
             </p>
           </div>

@@ -17,7 +17,7 @@ export default async function TrayectoriaPage() {
   if (!progreso || !datos) {
     return (
       <Card>
-        <p className="text-[13px] text-system-600">{TEXTOS.progreso.error}</p>
+        <p className="text-13 text-system-600">{TEXTOS.progreso.error}</p>
       </Card>
     );
   }

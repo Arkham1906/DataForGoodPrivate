@@ -102,7 +102,7 @@ function RecuperarForm() {
       <div className="rounded-lg border border-system-200 bg-white p-8">
         <div className="mb-6 text-center">
           <h1 className="text-xl font-extrabold text-system-900">Recupera tu contraseña</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Escribe el correo de tu cuenta y te enviaremos un código para elegir una contraseña nueva.
           </p>
         </div>
@@ -124,7 +124,7 @@ function RecuperarForm() {
               placeholder="nombre@correo.com"
               required
             />
-            {error && <p className="mt-1.5 text-[12px] text-error-700">{error}</p>}
+            {error && <p className="mt-1.5 text-12 text-error-700">{error}</p>}
           </Field>
 
           <Button variant="primary" type="submit" className="w-full" disabled={enviando}>
@@ -132,7 +132,7 @@ function RecuperarForm() {
           </Button>
         </form>
 
-        <p className="mt-6 text-center text-[13px] text-system-600">
+        <p className="mt-6 text-center text-13 text-system-600">
           ¿La recordaste?{" "}
           <Link href={conDestino("/entrar", next)} className="font-medium text-brand-600 hover:underline">
             Volver a entrar
@@ -146,7 +146,7 @@ function RecuperarForm() {
     <div className="rounded-lg border border-system-200 bg-white p-8">
       <div className="mb-5 text-center">
         <h1 className="text-xl font-extrabold text-system-900">Elige una contraseña nueva</h1>
-        <p className="mt-2 text-[13px] text-system-600">
+        <p className="mt-2 text-13 text-system-600">
           Si <span className="font-medium text-system-900">{email}</span> tiene una cuenta, le enviamos un código de 6
           dígitos. Expira en {MINUTOS_DE_VIGENCIA} minutos y tienes {INTENTOS_POR_CODIGO} intentos.
         </p>
@@ -154,7 +154,7 @@ function RecuperarForm() {
 
       <form onSubmit={cambiarContrasena} className="flex flex-col">
         <div className="mb-4">
-          <p className="mb-2 text-[13px] font-medium text-system-900">Código</p>
+          <p className="mb-2 text-13 font-medium text-system-900">Código</p>
           <CodigoDeSeisDigitos valor={codigo} onCambiar={setCodigo} deshabilitado={enviando} autoFocus />
         </div>
 
@@ -183,19 +183,19 @@ function RecuperarForm() {
           {REGLAS_DE_CONTRASENA.map((regla) => {
             const cumple = regla.test(nueva);
             return (
-              <li key={regla.label} className={`text-[12.5px] ${cumple ? "text-success-700" : "text-system-500"}`}>
+              <li key={regla.label} className={`text-12 ${cumple ? "text-success-700" : "text-system-500"}`}>
                 {cumple ? "✓" : "·"} {regla.label}
               </li>
             );
           })}
         </ul>
 
-        <div className="mb-5 rounded-lg bg-system-100 p-3.5 text-[12.5px] leading-relaxed text-system-600">
+        <div className="mb-5 rounded-lg bg-system-100 p-3.5 text-12 leading-relaxed text-system-600">
           Al cambiarla se cerrará tu sesión en todos los dispositivos y tendrás que volver a activar los avisos en
           tu teléfono.
         </div>
 
-        {error && <p className="mb-3 text-[12px] text-error-700">{error}</p>}
+        {error && <p className="mb-3 text-12 text-error-700">{error}</p>}
 
         <Button variant="primary" type="submit" className="w-full" disabled={!puedeCambiar || enviando}>
           {enviando ? "Guardando..." : "Cambiar contraseña"}
@@ -211,7 +211,7 @@ function RecuperarForm() {
         </Button>
       </form>
 
-      <p className="mt-5 text-center text-[12px] text-system-500">
+      <p className="mt-5 text-center text-12 text-system-500">
         Si no lo encuentras, revisa la carpeta de correo no deseado.{" "}
         <button
           type="button"

@@ -262,7 +262,7 @@ export default function AportarPage() {
     <div className="mx-auto max-w-5xl" data-pantalla-de-concentracion="" data-pausar-celebraciones={submitting || aporteEnviado ? "" : undefined}>
       <Link
         href={`/campanas/${campaign.id}`}
-        className="mb-3 inline-flex items-center gap-1.5 rounded-pill px-1 text-[13px] font-semibold text-system-600 hover:text-brand-700"
+        className="mb-3 inline-flex items-center gap-1.5 rounded-pill px-1 text-13 font-semibold text-system-600 hover:text-brand-700"
       >
         <IconoFlechaAtras className="size-4" />
         Volver a la campaña
@@ -282,17 +282,17 @@ export default function AportarPage() {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-brand-600">Nuevo aporte</p>
+          <p className="text-11 font-bold uppercase tracking-[0.08em] text-brand-600">Nuevo aporte</p>
           <h1 className="mt-0.5 line-clamp-2 break-words text-xl font-extrabold text-system-900" title={campaign.name}>{campaign.name}</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Prepara tu aporte siguiendo los pasos y envíalo. Quien organiza la campaña o un revisor lo aceptará o lo rechazará.
           </p>
           <div className="mt-2.5 max-w-md">
-            <div className="mb-1 flex items-baseline justify-between gap-3 text-[12px] text-system-600">
+            <div className="mb-1 flex items-baseline justify-between gap-3 text-12 text-system-600">
               <span>
                 {quotaReached ? "Cuota completa" : <>Este es tu aporte <b className="font-semibold text-system-900">{Math.min(submittedCount + 1, campaign.quotaPerUser)}</b> de {campaign.quotaPerUser}</>}
               </span>
-              <span className="font-mono text-[11px]">{submittedCount} {submittedCount === 1 ? "enviado" : "enviados"}</span>
+              <span className="font-mono text-11">{submittedCount} {submittedCount === 1 ? "enviado" : "enviados"}</span>
             </div>
             <ProgressBar pct={campaign.quotaPerUser > 0 ? (submittedCount / campaign.quotaPerUser) * 100 : 0} tone="ok" />
           </div>
@@ -300,7 +300,7 @@ export default function AportarPage() {
       </header>
 
       {avisos.length > 0 && !bloqueo && (
-        <div className="mb-5 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-[12.5px] leading-5 text-system-700">
+        <div className="mb-5 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-12 leading-5 text-system-700">
           <IconoInfo className="mt-0.5 size-5 shrink-0 text-brand-600" />
           <ul className="flex flex-col gap-1">
             {avisos.map((aviso, i) => <li key={i}>{aviso}</li>)}
@@ -313,11 +313,14 @@ export default function AportarPage() {
           <span className={`flex size-12 items-center justify-center rounded-full ${quotaReached ? "bg-success-100 text-success-700" : "bg-system-100 text-system-600"}`}>
             {quotaReached ? <IconoListo className="size-6" /> : <IconoInfo className="size-6" />}
           </span>
-          <p className="max-w-md text-[14px] leading-6 text-system-700">{bloqueo}</p>
+          <p className="max-w-md text-14 leading-6 text-system-700">{bloqueo}</p>
           <ButtonLink href={`/campanas/${campaign.id}`}>Volver a la campaña</ButtonLink>
         </div>
       ) : (
-        <form onSubmit={(e) => void handleSubmit(e)} className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_290px]">
+        <div className="@container">
+          {/* «Antes de enviar» a la izquierda de los pasos según el ancho del formulario, no de la ventana (2026-12-11, a pedido del usuario):
+            desde 448 px de formulario va en una columna de 200 px y desde 672 px, de 290 px. Más angosto (teléfono), abajo. */}
+        <form onSubmit={(e) => void handleSubmit(e)} className="grid items-start gap-5 @md:grid-cols-[200px_minmax(0,1fr)] @2xl:grid-cols-[290px_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
             {!inscrito && (
               <Paso numero={pasoInscripcion} titulo="Inscríbete en la campaña" listo={false}>
@@ -387,11 +390,11 @@ export default function AportarPage() {
             )}
           </div>
 
-          <aside className="flex flex-col gap-3 rounded-xl border border-system-200 bg-white p-4 shadow-sm lg:sticky lg:top-20">
-            <h2 className="text-[14px] font-bold text-system-900">Antes de enviar</h2>
+          <aside className="flex flex-col gap-3 rounded-xl border border-system-200 bg-white p-4 shadow-sm @md:sticky @md:top-20 @md:order-first">
+            <h2 className="text-14 font-bold text-system-900">Antes de enviar</h2>
             <ul className="flex flex-col gap-2">
               {requisitos.map((r) => (
-                <li key={r.texto} className={`flex items-center gap-2 text-[12.5px] ${r.listo ? "text-system-700" : "text-system-500"}`}>
+                <li key={r.texto} className={`flex items-center gap-2 text-12 ${r.listo ? "text-system-700" : "text-system-500"}`}>
                   <span
                     aria-hidden="true"
                     className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${r.listo ? "border-success-700 bg-success-700 text-white" : "border-system-300 bg-white"}`}
@@ -404,7 +407,7 @@ export default function AportarPage() {
               ))}
             </ul>
 
-            {submitError && <p role="alert" className="rounded-lg border border-error-700 bg-error-50 p-2.5 text-[12px] text-error-700">{submitError}</p>}
+            {submitError && <p role="alert" className="rounded-lg border border-error-700 bg-error-50 p-2.5 text-12 text-error-700">{submitError}</p>}
 
             <Button variant="primary" type="submit" className="w-full" disabled={!canSubmit}>
               {submitting ? (
@@ -414,12 +417,13 @@ export default function AportarPage() {
                 </span>
               ) : "Enviar aporte"}
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-center text-[11.5px] text-system-500">
+            <p className="flex items-center justify-center gap-1.5 text-center text-11 text-system-500">
               <IconoReloj className="size-3.5" />
               Quedará pendiente de revisión
             </p>
           </aside>
         </form>
+        </div>
       )}
       {interesSugerido && (
         <VentanaDeInteres campanaId={campaign.id} tematica={interesSugerido} onTerminar={() => setInteresSugerido(null)} />
@@ -433,7 +437,7 @@ export default function AportarPage() {
         onCancelar={salirTrasEnviar}
         onConfirmar={salirTrasEnviar}
       >
-        <p className="text-[13px] leading-5 text-system-700">
+        <p className="text-13 leading-5 text-system-700">
           Tu aporte fue enviado correctamente y quedó pendiente de revisión.
         </p>
         {resumen && <ResumenDelEnvio resumen={resumen} />}

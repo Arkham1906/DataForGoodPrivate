@@ -46,34 +46,34 @@ export default async function CampaignUsersPage({ params }: { params: Promise<{ 
     <div className="mx-auto max-w-5xl">
       <BackLink href={`/supervision/${campaignId}`}>Volver al detalle de campaña</BackLink>
       <div className="mb-6">
-        <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Participantes</p>
+        <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Participantes</p>
         <h1 className="mt-2 text-2xl font-extrabold text-system-900">Usuarios · {campaign.name}</h1>
-        <p className="mt-1 text-[13px] text-system-600">Las personas que enviaron aportes a esta campaña. Abre una para ver sus aportes y en qué etapa están.</p>
-        <p className="mt-1 text-[13px] text-system-500">{result.rowCount} participantes con al menos un aporte</p>
+        <p className="mt-1 text-13 text-system-600">Las personas que enviaron aportes a esta campaña. Abre una para ver sus aportes y en qué etapa están.</p>
+        <p className="mt-1 text-13 text-system-500">{result.rowCount} participantes con al menos un aporte</p>
       </div>
 
       {result.rowCount === 0 ? (
-        <div className="rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">Todavía no hay usuarios participantes.</div>
+        <div className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">Todavía no hay usuarios participantes.</div>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-          <table className="w-full min-w-[650px] text-left text-[13px]">
-            <thead className="border-b border-system-200 font-mono text-[10px] uppercase tracking-[0.1em] text-system-500">
+          <table className="w-full min-w-[650px] text-left text-13">
+            <thead className="border-b border-system-200 font-mono text-11 uppercase tracking-[0.1em] text-system-500">
               <tr><th className="pb-3 font-medium">Usuario</th><th className="pb-3 font-medium">Aportes</th><th className="pb-3 font-medium">Último aporte</th><th className="pb-3"><span className="sr-only">Acciones</span></th></tr>
             </thead>
             <tbody>
               {result.rows.map((participant) => (
                 <tr key={participant.id} className="border-b border-system-200 last:border-0">
-                  <td className="py-4"><p className="font-bold text-system-900">{participant.name}</p><p className="font-mono text-[11px] text-system-500">{participant.email || "Sin correo"}</p></td>
+                  <td className="py-4"><p className="font-bold text-system-900">{participant.name}</p><p className="font-mono text-11 text-system-500">{participant.email || "Sin correo"}</p></td>
                   <td className="font-mono">{participant.contributions}</td>
-                  <td className="font-mono text-[12px] text-system-500">{new Date(participant.last_submitted).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</td>
-                  <td className="text-right"><Link href={`/supervision/${campaignId}/usuarios/${participant.id}/aportes`} className="rounded-pill border border-system-300 px-3 py-1.5 text-[12px] font-bold text-system-600 hover:border-brand-600">Ver aportes</Link></td>
+                  <td className="font-mono text-12 text-system-500">{new Date(participant.last_submitted).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td className="text-right"><Link href={`/supervision/${campaignId}/usuarios/${participant.id}/aportes`} className="rounded-pill border border-system-300 px-3 py-1.5 text-12 font-bold text-system-600 hover:border-brand-600">Ver aportes</Link></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
-      <div className="mt-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">Vista exclusiva del supervisor asignado. Los archivos de los aportes no están disponibles en esta sección.</div>
+      <div className="mt-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">Vista exclusiva del supervisor asignado. Los archivos de los aportes no están disponibles en esta sección.</div>
     </div>
   );
 }

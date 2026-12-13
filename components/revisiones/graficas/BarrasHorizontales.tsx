@@ -39,7 +39,7 @@ export default function BarrasHorizontales({
   const seleccionado = datos.find((dato) => dato.clave === activo);
 
   if (total === 0) {
-    return <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">{vacio}</p>;
+    return <p className="rounded-lg bg-system-100 p-4 text-center text-13 text-system-600">{vacio}</p>;
   }
 
   return (
@@ -51,7 +51,7 @@ export default function BarrasHorizontales({
           id={idDetalle}
           role="tooltip"
           data-reporte-omitir=""
-          className="pointer-events-none absolute right-2 top-1 z-20 block w-fit max-w-[min(18rem,calc(100%-1rem))] break-words rounded-lg border border-system-200 bg-white px-3 py-2 text-[12px] shadow-md"
+          className="pointer-events-none absolute right-2 top-1 z-20 block w-fit max-w-[min(18rem,calc(100%-1rem))] break-words rounded-lg border border-system-200 bg-white px-3 py-2 text-12 shadow-md"
         >
           <span className="block font-semibold text-system-900">{seleccionado.etiqueta}</span>
           <span className="font-mono text-system-600">
@@ -74,7 +74,7 @@ export default function BarrasHorizontales({
                 onBlur={() => setActivo(null)}
                 onKeyDown={(evento) => { if (evento.key === "Escape") setActivo(null); }}
               >
-                <span className="break-words text-[12px] leading-4 text-system-700">{dato.etiqueta}</span>
+                <span className="break-words text-12 leading-4 text-system-700">{dato.etiqueta}</span>
                 <span className="h-3 overflow-hidden rounded-full bg-system-100" aria-hidden="true">
                   <span
                     className="block h-full rounded-full transition-[width] duration-300"
@@ -84,7 +84,7 @@ export default function BarrasHorizontales({
                     }}
                   />
                 </span>
-                <span className="text-right font-mono text-[12px] font-semibold tabular-nums text-system-900">
+                <span className="text-right font-mono text-12 font-semibold tabular-nums text-system-900">
                   {nf.format(dato.valor)}
                 </span>
               </li>

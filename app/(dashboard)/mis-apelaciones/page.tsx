@@ -23,7 +23,7 @@ export default async function MisApelacionesPage() {
     <div className="mx-auto max-w-3xl space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl max-md:leading-tight">Mis apelaciones</h1>
-        <p className="mt-1 max-w-2xl text-[13.5px] text-system-600">
+        <p className="mt-1 max-w-2xl text-13 text-system-600">
           Si crees que una sanción de tu cuenta o un baneo en una campaña no es correcto, explica por qué. Tienes{" "}
           {DIAS_PARA_APELAR} días desde la decisión y una sola oportunidad por cada una. La revisa la administración de
           DataForGood y su respuesta es final.

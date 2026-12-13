@@ -71,12 +71,12 @@ export default function AsignarTematicas({
             Sin ninguna, no recibirá campañas nuevas para supervisar.
           </p>
           <fieldset>
-            <legend className="mb-2 text-[13px] font-semibold text-system-900">
+            <legend className="mb-2 text-13 font-semibold text-system-900">
               {marcadas.length === 0 ? "Ninguna marcada" : `${marcadas.length} marcadas`}
             </legend>
             <div className="grid max-h-[45vh] grid-cols-1 gap-1.5 overflow-y-auto rounded border border-system-300 bg-white p-2.5 sm:grid-cols-2">
               {catalogo.map((t) => (
-                <label key={t.id} className="flex cursor-pointer items-center gap-2.5 text-[13px] text-system-900">
+                <label key={t.id} className="flex cursor-pointer items-center gap-2.5 text-13 text-system-900">
                   <input type="checkbox" checked={marcadas.includes(t.id)} onChange={() => alternar(t.id)} disabled={pendiente} />
                   <span className="min-w-0 break-words">{t.nombre}</span>
                 </label>
@@ -84,7 +84,7 @@ export default function AsignarTematicas({
             </div>
           </fieldset>
           {error ? (
-            <p role="alert" className="mt-2 text-[12.5px] text-error-700">
+            <p role="alert" className="mt-2 text-12 text-error-700">
               {error}
             </p>
           ) : null}

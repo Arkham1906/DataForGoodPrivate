@@ -94,8 +94,8 @@ export default function CambiarSupervisor({
     <section className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm" aria-labelledby={`${id}-titulo`}>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-[1_1_20rem]">
-          <h2 id={`${id}-titulo`} className="text-[13.5px] font-bold text-system-900">Supervisor de la campaña</h2>
-          <p className="mt-0.5 text-[12.5px] text-system-600 [overflow-wrap:anywhere]">
+          <h2 id={`${id}-titulo`} className="text-13 font-bold text-system-900">Supervisor de la campaña</h2>
+          <p className="mt-0.5 text-12 text-system-600 [overflow-wrap:anywhere]">
             La supervisa <span className="font-semibold text-system-800">{actual}</span>. Puedes pasarla a otro supervisor
             que tenga «{temaTexto}» entre las temáticas de su especialidad, explicando el motivo: invitarle (decide si la
             acepta y, mientras, sigue como está) o asignársela directamente.
@@ -110,7 +110,7 @@ export default function CambiarSupervisor({
       </div>
 
       {supervisores.length === 0 && (
-        <p className="mt-2 text-[12.5px] text-system-600">
+        <p className="mt-2 text-12 text-system-600">
           No hay otro supervisor activo con «{temaTexto}» en su especialidad, así que no se puede cambiar.{" "}
           <Link href="/sistema/especialidades" className="font-semibold text-brand-700 hover:underline">
             Ir a Especialidades
@@ -119,7 +119,7 @@ export default function CambiarSupervisor({
       )}
 
       {hecho && (
-        <p role="status" className="mt-2 text-[12.5px] font-semibold text-success-700">
+        <p role="status" className="mt-2 text-12 font-semibold text-success-700">
           {hecho}
         </p>
       )}
@@ -134,8 +134,8 @@ export default function CambiarSupervisor({
         onConfirmar={() => void confirmar()}
       >
         {modo === "invitar" ? (
-          <p className="mb-4 text-[13.5px] text-system-600">Le llega una notificación con el motivo. La supervisión actual se mantiene hasta que acepte, y puedes cancelar la invitación desde esta ficha.</p>
-        ) : <ul className="mb-4 flex list-disc flex-col gap-1.5 pl-5 text-[13.5px] leading-relaxed text-system-600">
+          <p className="mb-4 text-13 text-system-600">Le llega una notificación con el motivo. La supervisión actual se mantiene hasta que acepte, y puedes cancelar la invitación desde esta ficha.</p>
+        ) : <ul className="mb-4 flex list-disc flex-col gap-1.5 pl-5 text-13 leading-relaxed text-system-600">
           <li>
             {enRevision
               ? "El nuevo supervisor es quien la acepta o la rechaza."
@@ -163,7 +163,7 @@ export default function CambiarSupervisor({
           deshabilitado={ocupado}
         />
 
-        <label htmlFor={`${id}-motivo`} className="mb-2 mt-4 block text-[15px] font-semibold text-system-900">
+        <label htmlFor={`${id}-motivo`} className="mb-2 mt-4 block text-14 font-semibold text-system-900">
           Motivo <span className="text-error-700">*</span>
         </label>
         <Textarea
@@ -180,7 +180,7 @@ export default function CambiarSupervisor({
           required
         />
         {error && (
-          <p role="alert" className="mt-2 text-[15px] text-error-700">
+          <p role="alert" className="mt-2 text-14 text-error-700">
             {error}
           </p>
         )}

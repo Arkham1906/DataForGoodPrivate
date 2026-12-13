@@ -138,7 +138,7 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
       />
 
       {d.total === 0 ? (
-        <p className="py-7 text-[13px] text-system-600">
+        <p className="py-7 text-13 text-system-600">
           {conFiltros
             ? "Ningún dictamen coincide con los filtros."
             : `Los supervisores no dieron ningún dictamen ${enElPeriodo}.`}

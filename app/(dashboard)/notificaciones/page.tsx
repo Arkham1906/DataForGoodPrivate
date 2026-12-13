@@ -55,13 +55,13 @@ export default async function NotificacionesPage({
     <div className="w-full min-w-0 space-y-5">
       <div>
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl max-md:leading-tight">Notificaciones</h1>
-        <p className="mt-1 text-[13px] text-system-600">
+        <p className="mt-1 text-13 text-system-600">
           Avisos sobre tus aportes, tus campañas, tus roles y tu cuenta.
         </p>
       </div>
 
       {invitacion ? (
-        <Link href="/notificaciones" className="inline-block text-[13px] font-semibold text-brand-700 hover:underline">← Ver todas las notificaciones</Link>
+        <Link href="/notificaciones" className="inline-block text-13 font-semibold text-brand-700 hover:underline">← Ver todas las notificaciones</Link>
       ) : <AvisosEnEsteDispositivo />}
 
       {!invitacion && <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar notificaciones">
@@ -70,7 +70,7 @@ export default async function NotificacionesPage({
             key={f.valor}
             href={enlace({ filtro: f.valor })}
             aria-current={filtro === f.valor ? "page" : undefined}
-            className={`rounded-pill border px-3.5 py-1.5 text-[12.5px] font-semibold ${
+            className={`rounded-pill border px-3.5 py-1.5 text-12 font-semibold ${
               filtro === f.valor ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-600 hover:border-brand-600"
             }`}
           >
@@ -87,7 +87,7 @@ export default async function NotificacionesPage({
       />
 
       {!invitacion && paginas > 1 && (
-        <nav className="flex items-center justify-between gap-3 text-[13px]" aria-label="Páginas">
+        <nav className="flex items-center justify-between gap-3 text-13" aria-label="Páginas">
           {pagina > 1 ? (
             <Link href={enlace({ pagina: pagina - 1 })} className="font-semibold text-brand-600 hover:underline">
               ← Más recientes

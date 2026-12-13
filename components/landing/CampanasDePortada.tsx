@@ -43,7 +43,7 @@ function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
       </div>
 
       <div className="flex flex-1 flex-col p-3">
-        <h3 className="min-h-[2.75rem] line-clamp-2 break-words text-[16px] font-semibold leading-snug text-system-900" title={campana.name}>
+        <h3 className="min-h-[2.75rem] line-clamp-2 break-words text-16 font-semibold leading-snug text-system-900" title={campana.name}>
           {campana.name}
         </h3>
         <div className="mt-2 flex h-8 items-start overflow-hidden">
@@ -56,7 +56,7 @@ function TarjetaDeCampana({ campana }: { campana: CampanaDePortada }) {
               <Tag key={tipo}>{tipo}</Tag>
             ))}
           </div>
-          <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+          <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-11 text-system-600">
             <span className="whitespace-nowrap">{etiquetaDeCierre(campana.daysRemaining)}</span>
             <span className="min-w-0 text-right" title={fechasDeTarjeta(campana)}>{fechasDeTarjeta(campana)}</span>
           </div>

@@ -83,7 +83,7 @@ export default async function DashboardDeCampanasPage({
         <MetricCard label="Activas" value={formatearNumero(activas)} />
         <MetricCard label="Aportes en el periodo" value={formatearNumero(x.aportesEnPeriodo)} />
       </div>
-      <p className="mb-8 text-[12px] text-system-500">
+      <p className="mb-8 text-12 text-system-500">
         Registradas y activas son de hoy; creadas y aportes, de {enElPeriodo}.
       </p>
 
@@ -119,7 +119,7 @@ export default async function DashboardDeCampanasPage({
           {x.enRevision.total === 0 ? (
             <Vacio>Ninguna campaña espera revisión.</Vacio>
           ) : (
-            <p className="text-[13px] text-system-700">
+            <p className="text-13 text-system-700">
               {contar(x.enRevision.total, "campaña espera", "campañas esperan")} su dictamen.
               {x.enRevision.laQueMasEspera && (
                 <>
@@ -232,7 +232,7 @@ export default async function DashboardDeCampanasPage({
                     clave: (
                       <>
                         Con organización{" "}
-                        <Link href="/sistema/organizaciones/dashboard" className={`text-[12px] ${CLASE_ENLACE}`}>
+                        <Link href="/sistema/organizaciones/dashboard" className={`text-12 ${CLASE_ENLACE}`}>
                           (ver tablero)
                         </Link>
                       </>
@@ -284,7 +284,7 @@ export default async function DashboardDeCampanasPage({
           {d.finalizadas.conMeta === 0 ? (
             <Vacio>Todavía no hay campañas finalizadas con meta.</Vacio>
           ) : (
-            <p className="text-[13px] text-system-700">
+            <p className="text-13 text-system-700">
               {formatearNumero(d.finalizadas.alcanzaronMeta)} de {contar(d.finalizadas.conMeta, "finalizada", "finalizadas")}{" "}
               {d.finalizadas.alcanzaronMeta === 1 ? "alcanzó" : "alcanzaron"} su meta (
               {porcentaje(d.finalizadas.alcanzaronMeta, d.finalizadas.conMeta)}%).
@@ -327,33 +327,33 @@ export default async function DashboardDeCampanasPage({
                 return (
                   <article key={c.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                     <div className="min-w-0">
-                      <p className="break-words text-[14px] font-bold leading-snug text-system-900">{c.nombre}</p>
-                      <p className="mt-1 break-words text-[11px] text-system-500">
+                      <p className="break-words text-14 font-bold leading-snug text-system-900">{c.nombre}</p>
+                      <p className="mt-1 break-words text-11 text-system-500">
                         {c.tiposDeDato.map((t) => NOMBRE_DE_TIPO[t]).join(" · ") || "—"}
                       </p>
                     </div>
 
-                    <p className="mt-3 break-words border-t border-system-200 pt-3 text-[12px] text-system-600">
+                    <p className="mt-3 break-words border-t border-system-200 pt-3 text-12 text-system-600">
                       {c.tematica || "Sin temática"}
                     </p>
 
                     <dl className="mt-3 grid grid-cols-2 gap-3">
                       <div>
-                        <dt className="text-[11px] text-system-600">Participantes</dt>
-                        <dd className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-system-900">
+                        <dt className="text-11 text-system-600">Participantes</dt>
+                        <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                           {formatearNumero(c.participantes)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-system-600">Aportes</dt>
-                        <dd className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-system-900">
+                        <dt className="text-11 text-system-600">Aportes</dt>
+                        <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                           {formatearNumero(c.aportes)}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="mt-3">
-                      <div className="mb-1 flex items-center justify-between gap-3 text-[11px] text-system-600">
+                      <div className="mb-1 flex items-center justify-between gap-3 text-11 text-system-600">
                         <span>Avance de meta</span>
                         <span className="font-mono tabular-nums">
                           {formatearNumero(c.aprobados)}/{formatearNumero(c.meta)}
@@ -390,7 +390,7 @@ export default async function DashboardDeCampanasPage({
                     lateral={
                       <div className="w-40">
                         <ProgressBar pct={pct} tone="ok" />
-                        <span className="font-mono text-[11px] text-system-500">
+                        <span className="font-mono text-11 text-system-500">
                           {formatearNumero(c.aprobados)}/{formatearNumero(c.meta)} aprobados
                         </span>
                       </div>

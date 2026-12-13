@@ -100,20 +100,20 @@ export default function CelebracionDeSorpresa({
         </p>
         <h2
           id="celebracion-titulo"
-          className="cel-linea text-[30px] font-extrabold leading-[1.1] tracking-[-0.015em]"
+          className="cel-linea text-28 font-extrabold leading-[1.1] tracking-[-0.015em]"
           style={retraso(570)}
         >
           {C.titulo(datos.quien)}
         </h2>
         <p
-          className="cel-linea text-[15px] text-brand-100"
+          className="cel-linea text-14 text-brand-100"
           style={retraso(620)}
         >
           {datos.revelacion}
         </p>
       </div>
       <div className="flex flex-col gap-3.5 px-6 pb-6 pt-5">
-        <p className="rounded-xl bg-warning-50 px-3.5 py-2.5 text-[13.5px] font-semibold text-warning-900">
+        <p className="rounded-xl bg-warning-50 px-3.5 py-2.5 text-13 font-semibold text-warning-900">
           {C.descubiertas(
             TEXTOS.misiones.sorpresa.lugar[objeto.ranura],
             datos.descubiertas,

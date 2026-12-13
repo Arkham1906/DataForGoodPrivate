@@ -142,7 +142,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
             {/* h2: el h1 «Mi progreso» ya lo pone ../layout.tsx. */}
             <div className="text-center">
             <h2 className="text-xl font-semibold text-system-900">Clasificación global</h2>
-            <p className="mt-1 text-[13px] text-system-600">
+            <p className="mt-1 text-13 text-system-600">
                 {enfoque ? TEXTOS.lideres.porEnfoque(enfoque.nombre) : "Quienes más aportan a la comunidad."}{" "}
                 {categoria === "rango" ? (
                     <>
@@ -157,7 +157,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                 {total > 0 && ` ${nf.format(total)} ${total === 1 ? "persona" : "personas"} en esta tabla.`}
             </p>
             {oculto && (
-                <p className="mx-auto mt-3 w-fit rounded-lg bg-system-100 px-3.5 py-2 text-[13px] text-system-700">
+                <p className="mx-auto mt-3 w-fit rounded-lg bg-system-100 px-3.5 py-2 text-13 text-system-700">
                 {TEXTOS.lideres.ocultoAviso}{" "}
                 <Link href="/cuenta?abrir=preferencias" className="font-semibold text-brand-700 underline">
                     {TEXTOS.lideres.ocultoEnlace}
@@ -185,7 +185,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
 
                 {categoria === "rango" && enfoques.length > 0 && (
                     <nav aria-label={TEXTOS.lideres.enfoque} className="flex w-full flex-wrap items-center justify-center gap-1.5 border-t border-system-200 pt-2">
-                    <span className="px-1.5 text-[12.5px] font-medium text-system-600">{TEXTOS.lideres.enfoque}</span>
+                    <span className="px-1.5 text-12 font-medium text-system-600">{TEXTOS.lideres.enfoque}</span>
                     <Link href={enlaceA("rango", undefined, null)} aria-current={!enfoque ? "page" : undefined} className={claseDeOrden(!enfoque)}>
                         {TEXTOS.lideres.todos}
                     </Link>
@@ -205,7 +205,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
 
                 {categoria === "reto" && (
                     <nav aria-label={TEXTOS.reto.podio.tabla.periodo} className="flex w-full flex-wrap items-center justify-center gap-1.5 border-t border-system-200 pt-2">
-                    <span className="px-1.5 text-[12.5px] font-medium text-system-600">{TEXTOS.reto.podio.tabla.periodo}</span>
+                    <span className="px-1.5 text-12 font-medium text-system-600">{TEXTOS.reto.podio.tabla.periodo}</span>
                     <Link href={enlaceA("reto", undefined, null)} aria-current={!seguidos ? "page" : undefined} className={claseDeOrden(!seguidos)}>
                         {TEXTOS.reto.podio.tabla.ayer}
                     </Link>
@@ -219,14 +219,14 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                     // Formulario GET: cambia de temática sin JavaScript. El action lleva el basePath a mano.
                     <form action={`${BASE_PATH}${RUTA}`} method="get" className="flex w-full flex-wrap items-center justify-center gap-2 border-t border-system-200 pt-2">
                     <input type="hidden" name="categoria" value="tematica" />
-                    <label htmlFor="tematica-de-lideres" className="text-[12.5px] font-medium text-system-600">
+                    <label htmlFor="tematica-de-lideres" className="text-12 font-medium text-system-600">
                         Temática
                     </label>
                     <select
                         id="tematica-de-lideres"
                         name="tematica"
                         defaultValue={tematica}
-                        className="rounded border border-system-300 bg-white px-3 py-2 text-[13px] text-system-900 outline-none focus:border-brand-600"
+                        className="rounded border border-system-300 bg-white px-3 py-2 text-13 text-system-900 outline-none focus:border-brand-600"
                     >
                         {tematicas.map((t) => (
                         <option key={t} value={t}>
@@ -246,17 +246,17 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
             <section className="mt-6 rounded-[18px] bg-system-100 p-4 md:p-8" aria-label="Clasificación">
             {datosDelReto?.fecha && (
                 <div className="mb-4 text-center">
-                <p className="text-[13px] font-semibold text-system-800">
+                <p className="text-13 font-semibold text-system-800">
                     {TEXTOS.reto.podio.tabla.resultados(TEXTOS.reto.podio.fecha(datosDelReto.fecha), TEXTOS.reto.podio.fechaDeCierre(datosDelReto.fecha), TEXTOS.reto.podio.hora)}
                 </p>
-                {datosDelReto.haySiguiente && <p className="mt-1 text-[12.5px] text-system-600">{TEXTOS.reto.podio.tabla.siguiente(TEXTOS.reto.podio.hora)}</p>}
+                {datosDelReto.haySiguiente && <p className="mt-1 text-12 text-system-600">{TEXTOS.reto.podio.tabla.siguiente(TEXTOS.reto.podio.hora)}</p>}
                 </div>
             )}
             {datosDeRachas?.yo && (
-                <p className="mb-4 text-center text-[13px] text-system-700">{TEXTOS.reto.podio.tabla.tuRacha(datosDeRachas.yo.racha)}</p>
+                <p className="mb-4 text-center text-13 text-system-700">{TEXTOS.reto.podio.tabla.tuRacha(datosDeRachas.yo.racha)}</p>
             )}
             {total === 0 ? (
-                <p className="rounded-lg bg-white p-4 text-center text-[13px] text-system-600">
+                <p className="rounded-lg bg-white p-4 text-center text-13 text-system-600">
                 {seguidos
                     ? TEXTOS.reto.podio.tabla.sinRachas
                     : categoria === "reto"
@@ -289,7 +289,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                 )}
                 {enPodio.length > 0 && <Podio lideres={enPodio} categoria={categoriaDelValor} resaltarId={resaltarId} />}
                 {cercaDeMi && primerLugar > LUGARES_DEL_PODIO + 1 && (
-                    <p className="text-center text-[12.5px] font-semibold text-system-600">
+                    <p className="text-center text-12 font-semibold text-system-600">
                         <span aria-hidden="true" className="mr-2 tracking-[0.3em]">···</span>
                         {TEXTOS.lideres.saltados(primerLugar - LUGARES_DEL_PODIO - 1)}
                     </p>
@@ -313,7 +313,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                 ) : (
                 <span />
                 )}
-                <span className="font-mono text-[12px] text-system-500">
+                <span className="font-mono text-12 text-system-500">
                 Página {nf.format(pagina)} de {nf.format(paginas)}
                 </span>
                 {pagina < paginas ? (

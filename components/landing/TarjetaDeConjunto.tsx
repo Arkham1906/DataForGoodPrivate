@@ -41,15 +41,15 @@ export default function TarjetaDeConjunto(props: Props) {
       <Link href={href} className={TARJETA_DE_PORTADA}>
         <div className={BANNER_DE_PORTADA}>{imagen}</div>
         <div className="flex flex-1 flex-col p-3">
-          <h3 className="min-h-[2.75rem] line-clamp-2 break-words text-[16px] font-semibold leading-snug text-system-900" title={c.name}>
+          <h3 className="min-h-[2.75rem] line-clamp-2 break-words text-16 font-semibold leading-snug text-system-900" title={c.name}>
             {c.name}
           </h3>
           <div className="mt-2 flex h-8 items-start overflow-hidden">
             <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{tematica}</Tag>
           </div>
-          {c.organizer && <p className="mt-1 truncate text-[12px] text-system-600" title={c.organizer}>{c.organizer}</p>}
+          {c.organizer && <p className="mt-1 truncate text-12 text-system-600" title={c.organizer}>{c.organizer}</p>}
           <div className="mb-2 mt-3 flex min-h-14 flex-wrap content-start gap-1.5">{etiquetas}</div>
-          <p className="mt-auto border-t border-system-200 pt-2 font-mono text-[11px] text-system-600">{resumen}</p>
+          <p className="mt-auto border-t border-system-200 pt-2 font-mono text-11 text-system-600">{resumen}</p>
         </div>
       </Link>
     );
@@ -71,21 +71,21 @@ export default function TarjetaDeConjunto(props: Props) {
       <div className={`relative flex min-h-36 items-end overflow-hidden bg-gradient-to-br p-3 ${PORTADAS[props.indice % PORTADAS.length]}`}>
         {imagen}
         <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent" />
-        <span className="relative font-mono text-[11.5px] leading-snug text-white">{tematica}</span>
+        <span className="relative font-mono text-11 leading-snug text-white">{tematica}</span>
       </div>
       <div className="flex min-w-0 flex-col p-4">
-        <p className="truncate text-[12.5px] text-system-600">
+        <p className="truncate text-12 text-system-600">
           {c.organizer}
           {` · ${cierre}`}
         </p>
         <div className="mt-1.5 flex flex-wrap items-center gap-2">
-          <h3 className="line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900">{c.name}</h3>
+          <h3 className="line-clamp-2 min-w-0 break-words text-16 font-semibold leading-snug text-system-900">{c.name}</h3>
           {c.verified && <Tag tone="ok">Verificado</Tag>}
         </div>
         <div className="mt-2.5 flex flex-wrap gap-1.5">
           {etiquetas}
         </div>
-        <p className="mt-auto pt-3 font-mono text-[11.5px] text-system-500">
+        <p className="mt-auto pt-3 font-mono text-11 text-system-500">
           {resumen}
           {lugar && ` · ${lugar}`}
         </p>
