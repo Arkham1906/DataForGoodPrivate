@@ -42,7 +42,7 @@ export default function SelectorDeEtiquetas({
   const [nota, setNota] = useState<string | null>(null);
 
   if (!tematica) {
-    return <p className="text-12 text-system-500">Elige primero la temática para ver sus etiquetas.</p>;
+    return <p className="text-12 text-system-500">Elige primero la temática para ver sus subtemáticas.</p>;
   }
 
   const claves = new Set(seleccionadas.map(claveDeTematica));
@@ -82,7 +82,7 @@ export default function SelectorDeEtiquetas({
     if (!clave) return;
     setNota(null);
     if (limpia.length < LARGO_DEL_NOMBRE.minimo) {
-      setAviso(`La etiqueta debe tener al menos ${LARGO_DEL_NOMBRE.minimo} letras.`);
+      setAviso(`La subtemática debe tener al menos ${LARGO_DEL_NOMBRE.minimo} letras.`);
       return;
     }
     if (claves.has(clave)) {
@@ -91,7 +91,7 @@ export default function SelectorDeEtiquetas({
     }
     const esTematica = tematicas.find((t) => claveDeTematica(t) === clave);
     if (esTematica) {
-      setAviso(`«${esTematica}» ya es una temática: usa una etiqueta más específica.`);
+      setAviso(`«${esTematica}» ya es una temática: usa una subtemática más específica.`);
       return;
     }
     // Sinónimo de una del catálogo o de una ya elegida: se usa esa en vez de proponer otra (con las
@@ -102,7 +102,7 @@ export default function SelectorDeEtiquetas({
       if (claves.has(claveDeTematica(equivalente))) {
         setNota(`«${limpia}» es lo mismo que «${equivalente}», que ya está marcada.`);
       } else if (lleno) {
-        setAviso(`Puedes poner hasta ${maximo} etiquetas.`);
+        setAviso(`Puedes poner hasta ${maximo} subtemáticas.`);
         return;
       } else {
         onCambiar([...seleccionadas, equivalente]);
@@ -113,7 +113,7 @@ export default function SelectorDeEtiquetas({
       return;
     }
     if (lleno) {
-      setAviso(`Puedes poner hasta ${maximo} etiquetas.`);
+      setAviso(`Puedes poner hasta ${maximo} subtemáticas.`);
       return;
     }
     // Si ya existe en el catálogo, se marca con su nombre de ahí.
@@ -126,7 +126,7 @@ export default function SelectorDeEtiquetas({
   return (
     <div>
       {visibles.length > 0 ? (
-        <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label={`Etiquetas de ${tematica}`}>
+        <div className="mb-2 flex flex-wrap gap-2" role="group" aria-label={`Subtemáticas de ${tematica}`}>
           {visibles.map((etiqueta) => {
             const clave = claveDeTematica(etiqueta);
             const activa = claves.has(clave);
@@ -153,7 +153,7 @@ export default function SelectorDeEtiquetas({
           })}
         </div>
       ) : (
-        <p className="mb-2 text-12 text-system-500">{tematica} todavía no tiene etiquetas en el catálogo; puedes proponer una.</p>
+        <p className="mb-2 text-12 text-system-500">{tematica} todavía no tiene subtemáticas en el catálogo; puedes proponer una.</p>
       )}
 
       <div className="flex flex-wrap items-center gap-2">
@@ -171,8 +171,8 @@ export default function SelectorDeEtiquetas({
             }
           }}
           maxLength={LARGO_DEL_NOMBRE.maximo}
-          placeholder="Proponer otra etiqueta"
-          aria-label={`Proponer otra etiqueta de ${tematica}`}
+          placeholder="Proponer otra subtemática"
+          aria-label={`Proponer otra subtemática de ${tematica}`}
           disabled={deshabilitado || lleno}
           className="max-w-[16rem]"
         />

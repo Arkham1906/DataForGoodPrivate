@@ -99,7 +99,8 @@ const PENDIENTES_DEL_MENU: Record<string, { cuenta: (t: Tarea) => boolean; texto
     texto: "campañas, datos abiertos o reportes por atender",
   },
   // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
-  "/sistema/tematicas": { cuenta: (t) => t.href === "/sistema/tematicas", texto: "temáticas o subtemáticas por revisar" },
+  // Desde el 2026-12-13 cada una lleva a su pestaña (Del sistema, Propuestas, Creadas aquí): se cuentan por su clave.
+  "/sistema/tematicas": { cuenta: (t) => t.clave.startsWith("tematica-") || t.clave.startsWith("subtematica-"), texto: "temáticas o subtemáticas por revisar" },
   "/sistema/organizaciones/dashboard": { cuenta: (t) => t.clave.startsWith("organizacion-"), texto: "organizaciones por revisar" },
 };
 

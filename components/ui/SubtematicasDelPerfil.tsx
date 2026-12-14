@@ -249,7 +249,7 @@ export default function SubtematicasDelPerfil({
     if (yaPropuesta) return {};
     if (lleno) return { error: `Puedes marcar hasta ${MAXIMO_DE_ETIQUETAS_EN_PERFIL}.` };
     if (nuevasVisibles.length >= MAXIMO_DE_ETIQUETAS_NUEVAS_EN_PERFIL) {
-      return { error: `Puedes proponer hasta ${MAXIMO_DE_ETIQUETAS_NUEVAS_EN_PERFIL} etiquetas nuevas a la vez.` };
+      return { error: `Puedes proponer hasta ${MAXIMO_DE_ETIQUETAS_NUEVAS_EN_PERFIL} subtemáticas nuevas a la vez.` };
     }
     onNuevas([...nuevas, { tematica: tema, nombre }]);
     return {};
@@ -261,7 +261,7 @@ export default function SubtematicasDelPerfil({
         Subtemáticas <span className="font-normal text-system-500">(opcional)</span>
       </p>
       <p className="mb-3 mt-0.5 text-12 text-system-500">
-        Abre cada temática y marca lo que más te interesa. Si marcas alguna, no te avisamos de las campañas de esa temática que solo tengan otras etiquetas (las que no tienen etiquetas sí te llegan). Hasta{" "}
+        Abre cada temática y marca lo que más te interesa. Si marcas alguna, no te avisamos de las campañas de esa temática que solo tengan otras subtemáticas (las que no tienen subtemáticas sí te llegan). Hasta{" "}
         {MAXIMO_DE_ETIQUETAS_EN_PERFIL} en total.
       </p>
       {sePuedeProponer && (

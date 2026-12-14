@@ -121,7 +121,8 @@ function campoDelMensaje(mensaje: string): CampoDeCampana {
   if (m.includes("límite") || m.includes("limite")) return "limites";
   if (m.includes("característica") || m.includes("checklist") || m.includes("opción")) return "checklists";
   if (m.includes("tipo de dato") || m.includes("tipos de dato")) return "tipos";
-  if (m.includes("etiqueta")) return "etiquetas";
+  // Antes que «temática»: «subtemática» la contiene (los mensajes dicen «subtemática» desde el 2026-12-13).
+  if (m.includes("etiqueta") || m.includes("subtemática") || m.includes("subtematica")) return "etiquetas";
   if (m.includes("temática") || m.includes("tematica")) return "tematica";
   if (m.includes("organización") || m.includes("organizacion")) return "organizacion";
   if (m.includes("descripción") || m.includes("descripcion")) return "descripcion";

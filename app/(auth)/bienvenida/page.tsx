@@ -454,7 +454,7 @@ function BienvenidaForm() {
           </p>
 
           <div className="mb-5 rounded-lg bg-system-100 p-4 text-12 text-system-600">
-            Si omites este paso te asignamos etiquetas por defecto según las
+            Si omites este paso te asignamos subtemáticas por defecto según las
             campañas más populares de tu zona.
           </div>
 
