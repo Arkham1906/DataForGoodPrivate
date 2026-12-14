@@ -4,6 +4,7 @@
 // /comunidad: es el <li> de su lista. Sin "use client": sirve en Server Components.
 
 import Tag from "@/components/ui/Tag";
+import { ESTILOS_DE_APORTE as estilos } from "./estilos-de-aportes";
 import ArchivoDeAporteDeLaComunidad from "@/components/aportes/ArchivoDeAporteDeLaComunidad";
 import type { AporteDeLaComunidad } from "@/lib/aportes/comunidad";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
@@ -32,21 +33,21 @@ function cuandoLlego(iso: string): string {
 
 export default function TarjetaDeAporteDeLaComunidad({ aporte, className = "" }: { aporte: AporteDeLaComunidad; className?: string }) {
   return (
-    <li className={`flex min-w-0 flex-col rounded-[18px] border border-system-200 bg-white p-4 ${className}`}>
+    <li className={`${estilos.base} ${estilos.cuadricula} ${className}`}>
       <ArchivoDeAporteDeLaComunidad aporte={aporte} />
       {!aporte.sinArchivo && aporte.description && (
-        <p className="mt-3 line-clamp-2 text-14 leading-snug text-system-900 [overflow-wrap:anywhere]">
+        <p className={`line-clamp-2 h-10 ${estilos.descripcion}`}>
           &ldquo;{aporte.description}&rdquo;
         </p>
       )}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+      <div className="mt-auto flex items-center justify-between gap-2 pt-2">
         <div className="min-w-0 [overflow-wrap:anywhere]">
-          <p className="text-12 font-medium text-brand-600">{comoHashtag(aporte.tag)}</p>
-          <p className="font-mono text-11 text-system-500">
+          <p className="text-13 font-medium leading-5 text-brand-600">{comoHashtag(aporte.tag)}</p>
+          <p className={estilos.datos}>
             <time dateTime={aporte.submittedAt}>{cuandoLlego(aporte.submittedAt)}</time>
           </p>
         </div>
-        <Tag tone="ok" className="shrink-0">Aprobado</Tag>
+        <Tag tone="ok" className={`shrink-0 ${estilos.etiqueta}`}>Aprobado</Tag>
       </div>
     </li>
   );

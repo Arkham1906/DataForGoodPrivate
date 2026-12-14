@@ -5,6 +5,7 @@
 // organización" (lib/usuarios/directorio.ts, organizacionesDelDirectorio y SIN_ORGANIZACION). Desde el 2026-11-29 (a pedido
 // del usuario) también por especialidad (?especialidad=, especialidadesDelDirectorio), con el mismo select (FiltroDeTexto).
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
 
@@ -34,7 +35,7 @@ const ESTADOS = [
 ];
 
 const CLASE_SELECT =
-  "rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600 min-h-[38px]";
+  "rounded border border-system-300 bg-white px-3.5 text-sm text-system-900 outline-none transition-colors focus:border-brand-600 min-h-[38px]";
 
 /**
  * Los filtros viven en la URL: la vista filtrada se puede compartir, el botón
@@ -110,7 +111,7 @@ export default function Filtros({
           <label className="sr-only" htmlFor={idRol}>
             Filtrar por rol
           </label>
-          <select
+          <SelectDeFiltro
             id={idRol}
             value={rol}
             onChange={(e) => aplicar("rol", e.target.value)}
@@ -123,14 +124,14 @@ export default function Filtros({
               </option>
             ))}
             {ROLES_FUERA_DEL_SELECT[rol] && <option value={rol}>{ROLES_FUERA_DEL_SELECT[rol]}</option>}
-          </select>
+          </SelectDeFiltro>
         </div>
 
         <div>
           <label className="sr-only" htmlFor={idEstado}>
             Filtrar por estado
           </label>
-          <select
+          <SelectDeFiltro
             id={idEstado}
             value={estado}
             onChange={(e) => aplicar("estado", e.target.value)}
@@ -142,7 +143,7 @@ export default function Filtros({
                 {e2.etiqueta}
               </option>
             ))}
-          </select>
+          </SelectDeFiltro>
         </div>
 
         <FiltroDeTexto
@@ -195,7 +196,7 @@ function FiltroDeTexto({
       <label className="sr-only" htmlFor={id}>
         Filtrar por {nombre}
       </label>
-      <select
+      <SelectDeFiltro
         id={id}
         value={elegido}
         onChange={(e) => onCambiar(e.target.value)}
@@ -215,7 +216,7 @@ function FiltroDeTexto({
           </option>
         ))}
         {valor && valor !== SIN_DATO && !opciones.opciones.some(coincide) && <option value={valor}>{valor} (0)</option>}
-      </select>
+      </SelectDeFiltro>
     </div>
   );
 }

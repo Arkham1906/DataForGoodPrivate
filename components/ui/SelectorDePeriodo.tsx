@@ -10,6 +10,7 @@
 // botones en una cápsula (el elegido en azul), "Fechas" abre un recuadro con Desde / Hasta, Cancelar y Aplicar, y
 // debajo el rango que se está viendo ("Del 1 al 30 nov 2026"). La zona de usuario sigue con la lista ("lista").
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Button from "@/components/ui/Button";
@@ -250,7 +251,7 @@ function ListaDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante">)
         <label className="sr-only" htmlFor={id}>
           Periodo
         </label>
-        <select
+        <SelectDeFiltro
           id={id}
           value={clave}
           disabled={pendiente}
@@ -262,7 +263,7 @@ function ListaDePeriodo({ periodo, defecto, opciones }: Omit<Props, "variante">)
               {o.etiqueta}
             </option>
           ))}
-        </select>
+        </SelectDeFiltro>
       </div>
 
       {clave === "personalizado" && (

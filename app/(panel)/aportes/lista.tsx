@@ -12,6 +12,9 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 import Tag from "@/components/sistema/Tag";
+import TagDeAporte from "@/components/ui/Tag";
+import TarjetaDeAporteResumen from "@/components/aportes/TarjetaDeAporte";
+import { ESTILOS_DE_APORTE as estilos } from "@/components/aportes/estilos-de-aportes";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import { ListaDeRenglones, RenglonDesplegable } from "@/components/sistema/Renglones";
 import type { FilaDeAporte, GrupoDeAportes } from "@/lib/aportes/bandeja";
@@ -204,38 +207,14 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
  * Reutiliza las miniaturas de la vista de lista del usuario. */
 function TarjetaDeAporte({ a }: { a: FilaDeAporte }) {
 
-  return (
-    <Link
-      href={`/sistema/campanas/${a.campanaId}`}
-      aria-label={`Ver campaña ${a.campana}, aporte ${a.id}`}
-      className="flex items-center gap-3 rounded-lg border border-system-200 bg-white p-2.5 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2"
-    >
-      {a.archivoBorrado ? (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-11 text-system-500">Archivo eliminado</span>
-      ) : (
-        <MiniaturaDeAporte
-          aporteId={a.id}
-          tipo={a.tipoArchivo}
-          mimeType={a.mimeArchivo}
-          sinArchivo={a.sinArchivo}
-          alt={`Vista previa de ${a.tipo.toLowerCase()} en ${a.campana}`}
-          className="h-12 w-12 shrink-0"
-        />
-      )}
-      <div className="min-w-0 flex-1 text-left">
-        <div className="flex min-w-0 items-center gap-2 text-12">
-          <span className="truncate font-bold text-system-900">{a.campana}</span>
-          <span aria-hidden="true" className="shrink-0 text-system-400">•</span>
-          <span className="shrink-0 text-11 font-medium uppercase tracking-[0.08em] text-system-500">{a.tipo}</span>
-        </div>
-        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-11 text-system-600">
-          <span className="min-w-0 truncate" title={a.resumen ?? SIN_REGISTRO}>{a.resumen || (a.anonimo ? SIN_REGISTRO : "Sin descripción")}</span>
-          <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-system-300" />
-          <span className="shrink-0">{formatearEnvio(a.enviadoEn)}</span>
-        </div>
-        <span className="mt-1 inline-flex md:hidden"><Tag tone={a.etapa.tono}>{a.etapa.texto}</Tag></span>
-      </div>
-      <span className="hidden shrink-0 md:inline-flex"><Tag tone={a.etapa.tono}>{a.etapa.texto}</Tag></span>
-    </Link>
-  );
+  return <TarjetaDeAporteResumen
+    href={`/sistema/campanas/${a.campanaId}`}
+    titulo={a.campana}
+    descripcion={a.resumen || (a.anonimo ? SIN_REGISTRO : "Sin descripción")}
+    miniatura={a.archivoBorrado ? (
+      <span className={`${estilos.miniaturaLista} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center ${estilos.datos}`}>Archivo eliminado</span>
+    ) : <MiniaturaDeAporte aporteId={a.id} tipo={a.tipoArchivo} mimeType={a.mimeArchivo} sinArchivo={a.sinArchivo} alt={`Vista previa de ${a.tipo.toLowerCase()} en ${a.campana}`} className={estilos.miniaturaLista} />}
+    estado={<TagDeAporte tone={a.etapa.tono} className={estilos.etiqueta}>{a.etapa.texto}</TagDeAporte>}
+    detalles={<><span>{a.tipo}</span><span>{formatearEnvio(a.enviadoEn)}</span><span>Aporte #{a.id}</span></>}
+  />;
 }

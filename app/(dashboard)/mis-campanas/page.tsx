@@ -506,15 +506,15 @@ export default function MisCampanasPage() {
             const cambiando = cambiandoId === campaign.id;
 
             return (
-              // La lista compacta su altura al contenido en escritorio amplio; en móvil las
-              // acciones se apilan para conservar el ancho y la cuadrícula mantiene su distribución.
+              // La lista reserva la misma altura para todos los estados y cantidades de acciones;
+              // en móvil las acciones se apilan y la cuadrícula mantiene su distribución.
               // Toda la tarjeta abre el detalle y las acciones quedan encima del enlace.
               <div
                 key={campaign.id}
                 className={
                   vistaCuadricula
                     ? "relative flex h-full min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-3 transition-colors hover:border-brand-600 max-md:p-2.5"
-                    : "relative flex min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-4 transition-colors hover:border-brand-600 max-md:p-3 md:min-h-[100px] md:grid md:grid-cols-[96px_minmax(0,1fr)_auto] md:grid-rows-[auto_minmax(0,1fr)] md:items-stretch md:gap-x-4 md:overflow-hidden md:has-[>.aviso-pendiente]:pr-8 lg:h-auto lg:min-h-0 lg:grid-rows-[auto_auto] lg:overflow-visible xl:min-h-[100px] xl:grid-cols-[96px_minmax(0,1fr)_auto] xl:grid-rows-[auto_minmax(0,1fr)] xl:gap-x-4"
+                    : "relative flex h-104 min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-4 transition-colors hover:border-brand-600 max-md:p-3 md:grid md:h-44 md:grid-cols-[96px_minmax(0,1fr)_auto] md:grid-rows-[32px_minmax(0,1fr)] md:items-stretch md:gap-x-4 md:has-[>.aviso-pendiente]:pr-8"
                 }
               >
                 <Link
@@ -529,7 +529,7 @@ export default function MisCampanasPage() {
                 <div
                   className={vistaCuadricula
                     ? "mb-3 aspect-[16/10] overflow-hidden rounded-md bg-system-100"
-                    : "mb-3 aspect-[16/10] overflow-hidden rounded-md bg-system-100 md:col-start-1 md:row-span-2 md:row-start-1 md:mb-0 md:aspect-auto md:h-14 md:w-20 md:self-center"
+                    : "mb-3 h-32 shrink-0 overflow-hidden rounded-md bg-system-100 md:col-start-1 md:row-span-2 md:row-start-1 md:mb-0 md:h-14 md:w-20 md:self-center"
                   }
                 >
                   {campaign.hasBanner ? (
@@ -569,7 +569,7 @@ export default function MisCampanasPage() {
                 </div>
                 {/* En lista, margen y no translate-y (2026-12-07): el desplazamiento no contaba en el alto y el aviso
                     de pausa por la supervisión (y la línea de la izquierda) se salían de la tarjeta. */}
-                <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col justify-center" : "min-h-0 min-w-0 md:col-start-2 md:row-start-2 md:mt-3 md:max-h-full md:overflow-hidden md:border-l md:border-system-100 md:pl-4"}>
+                <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col justify-center" : "min-h-0 min-w-0 flex-1 overflow-hidden md:col-start-2 md:row-start-2 md:mt-3 md:max-h-full md:border-l md:border-system-100 md:pl-4"}>
                 {campaign.status === "rechazada" ? (
                   // Por qué se rechazó (2026-10-22, a pedido del usuario; antes solo en la notificación).
                   // Ocupa el lugar de fechas, barra y números con la misma altura (65 px + margen = los

@@ -106,7 +106,7 @@ export default function PerfilForm({
   usuario: Usuario;
   /** Avatar (con el lápiz para cambiarlo), nombre y rol: la parte izquierda de la tarjeta superior. */
   encabezado: ReactNode;
-  /** Tarjeta "Eliminar cuenta": va después del formulario y antes de los botones de guardar. */
+  /** Gestión de datos y cuenta: después del formulario y antes de los botones de guardar. */
   pie: ReactNode;
   /** Tarjeta de seguridad, que va junto a los datos personales. */
   children?: ReactNode;
@@ -396,9 +396,7 @@ export default function PerfilForm({
       <section className="rounded-lg border border-system-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           {encabezado}
-          <div className="flex gap-2">
-            <LogoutButton />
-          </div>
+          <LogoutButton />
         </div>
       </section>
 

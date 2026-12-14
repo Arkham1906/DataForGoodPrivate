@@ -1,10 +1,8 @@
 // Pantalla /inicio (2026-10-24, a pedido del usuario): la primera pantalla del usuario común al iniciar sesión.
 // Rediseñada el 2026-11-02 según el diseño v9 «Inicio simplificado» (SRS v1.1): arriba el rango y el avance hacia el
 // siguiente (ResumenDeRango), luego «Hoy» (potenciador, misiones de hoy y racha: ResumenDeHoy), y después lo que ya
-// tenía: resumen de aportes y campañas, campañas para ti, últimos aportes (con sus estrellas, 2026-11-03) y notificaciones.
+// tenía: resumen de aportes y campañas, campañas para ti. Los aportes recientes se consultan en Mis aportes.
 // El mapa de aportes pasa a Mis aportes (decisión del diseño v9).
-// «Aportar a una campaña» va en el encabezado de «Tus últimos aportes», junto a «Ver todos» (2026-11-03, a pedido del
-// equipo: arriba de la página quedaba muy lejos de donde se actúa).
 // Server Component. Acceso: sesión de usuario (exigirUsuario). Datos: obtenerResumenDeInicio() de
 // lib/usuarios/inicio.ts y obtenerResumenDeProgreso() de lib/gamificacion/progreso.ts (null si aún no hay datos de
 // progreso: entonces se omiten esos dos bloques). Hasta 8 campañas activas para él, de sus temáticas de interés o de
@@ -23,7 +21,6 @@ import type { Metadata } from "next";
 import ButtonLink from "@/components/ui/ButtonLink";
 import Card from "@/components/ui/Card";
 import MetricCard from "@/components/ui/MetricCard";
-import { ListadoDeAportes, SelectorDeVistaAportes } from "@/components/aportes/ListadoDeAportes";
 import { exigirUsuario, marcarBienvenidaVista } from "@/lib/session";
 import { ahoraEnZona } from "@/lib/fecha-de-tepic";
 import { obtenerResumenDeInicio } from "@/lib/usuarios/inicio";
@@ -172,36 +169,7 @@ export default async function InicioPage() {
         }
       />
 
-      <div className="space-y-8 max-md:space-y-6">
-        <section aria-labelledby="inicio-aportes">
-          <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
-            <h2 id="inicio-aportes" className="text-base font-extrabold text-system-900">
-              Tus ultimos 5 aportes
-            </h2>
-            <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-              <ButtonLink href="/campanas" size="sm">
-                Aportar a una campaña
-              </ButtonLink>
-              <div className="flex flex-col items-end gap-2">
-                <Link href="/mis-aportes" className="text-13 font-semibold text-brand-600 hover:underline">
-                  Ver todos →
-                </Link>
-                <SelectorDeVistaAportes />
-              </div>
-            </div>
-          </div>
-          {resumen.recientes.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">Todavía no envías aportes. Elige una campaña para empezar.</p>
-          ) : (
-            <ListadoDeAportes items={resumen.recientes.map((a) => ({
-              id: a.id, campaignId: a.campanaId, campaignName: a.campana,
-              campaignTematica: a.tematica, fileType: a.tipo, fileMimeType: a.mimeType,
-              sinArchivo: a.sinArchivo, status: a.estado, calificacion: a.calificacion ?? undefined,
-              expOtorgada: a.expOtorgada, submittedAt: a.enviadoEn,
-            }))} />
-          )}
-        </section>
-      </div>
+
     </div>
   );
 }

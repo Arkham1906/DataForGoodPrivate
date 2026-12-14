@@ -5,6 +5,7 @@
 // a la vez, con su número; la elegida queda en la URL (?estado=) y, sin ella, abre «Todos mis aportes». Las
 // pestañas reemplazan el filtro "Estado"; los demás filtros y el orden se aplican dentro de cada una.
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { ListadoDeAportes, SelectorDeVistaAportes, useVistaDeAportes } from "@/components/aportes/ListadoDeAportes";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -54,15 +55,15 @@ function CamposDeFiltros({
   tipo, campanaId, tematica, campanas, tematicas,
   calificacion, onTipo, onCampana, onTematica, onCalificacion,
 }: CamposDeFiltrosProps) {
-  const clase = "min-h-[38px] w-full rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
+  const clase = "min-h-[38px] w-full rounded border border-system-300 bg-white px-3.5 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
   return <>
     <label className="min-w-0 flex-[1.4]">
       <span className="sr-only">Buscar aportes</span>
       <input type="search" value={busqueda} onChange={(evento) => onBusqueda(evento.target.value)} placeholder="Buscar por campaña o descripción" className={clase} />
     </label>
-    <label className="min-w-0 flex-1"><span className="sr-only">Tipo de dato</span><select aria-label="Tipo de dato" value={tipo} onChange={(event) => onTipo(event.target.value)} className={clase}><option value="">Tipo de dato: todos</option>{TIPOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-    <label className="min-w-0 flex-1"><span className="sr-only">Campaña participada</span><select aria-label="Campaña participada" value={campanaId} onChange={(event) => onCampana(event.target.value)} className={clase}><option value="">Campaña: todas</option>{campanas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</select></label>
-    <label className="min-w-0 flex-1"><span className="sr-only">Temática</span><select aria-label="Temática" value={tematica} onChange={(event) => onTematica(event.target.value)} className={clase}><option value="">Temática: todas</option>{tematicas.map((option) => <option key={option} value={option}>{option}</option>)}</select></label>
+    <label className="min-w-0 flex-1"><span className="sr-only">Tipo de dato</span><SelectDeFiltro aria-label="Tipo de dato" value={tipo} onChange={(event) => onTipo(event.target.value)} className={clase}><option value="">Tipo de dato: todos</option>{TIPOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectDeFiltro></label>
+    <label className="min-w-0 flex-1"><span className="sr-only">Campaña participada</span><SelectDeFiltro aria-label="Campaña participada" value={campanaId} onChange={(event) => onCampana(event.target.value)} className={clase}><option value="">Campaña: todas</option>{campanas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</SelectDeFiltro></label>
+    <label className="min-w-0 flex-1"><span className="sr-only">Temática</span><SelectDeFiltro aria-label="Temática" value={tematica} onChange={(event) => onTematica(event.target.value)} className={clase}><option value="">Temática: todas</option>{tematicas.map((option) => <option key={option} value={option}>{option}</option>)}</SelectDeFiltro></label>
     <FiltroDeCalificacionDeAportes valor={calificacion} alCambiar={onCalificacion} className={clase} claseDeEtiqueta="min-w-0 flex-1" />
   </>;
 }

@@ -154,7 +154,7 @@ export default function Sidebar({
               >
                 <Icono className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 {etiqueta}
-                <MarcaDePendientes cantidad={numeroDe(href)} texto={PENDIENTES_DEL_MENU[href]?.texto} className="ml-auto" />
+                <MarcaDePendientes enMenuLateral cantidad={numeroDe(href)} texto={PENDIENTES_DEL_MENU[href]?.texto} className="ml-auto" />
               </Link>
             </Fragment>
           );

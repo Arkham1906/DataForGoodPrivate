@@ -471,10 +471,10 @@ export const TEXTOS = {
 
     // Panel de inspección
     recientesTipo: "Tu actividad",
-    recientesTitulo: "Lo más reciente",
+    recientesTitulo: "Explora tus aportes",
     recientesResumen: "Elige una temática para acercarte a sus subtemáticas y campañas, o un punto para ver ese aporte.",
     recientesResumenTelefono: "Elige una temática para ver sus subtemáticas y campañas.",
-    volverARecientes: "Volver a lo más reciente",
+    volverARecientes: "Volver al mapa",
     volverA: (nombre: string) => `Volver a ${nombre}`,
 
     tematicaTipo: "Temática",
@@ -492,11 +492,8 @@ export const TEXTOS = {
     barraNota: "Verde oscuro: tu parte. Verde claro: el resto de la comunidad.",
     cuotaCompleta: (bono: number) => `Completaste la meta de aportes de esta campaña: ganaste ${n(bono)} EXP extra.`,
     cuotaAvance: (tuyos: number, cuota: number) => `Tu meta de aportes: ${n(Math.min(tuyos, cuota))} de ${n(cuota)}.`,
-    aportesDelNodoTitulo: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "aporte tuyo", "aportes tuyos")}`,
-    aportesDelNodoFiltrados: (filtro: string, cuantos: number) => `Tus aportes ${filtro} aquí: ${n(cuantos)}`,
     resultadosTitulo: "Aportes seleccionados",
     resultadosCuenta: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "aporte", "aportes")}`,
-    masEnLaLista: (ocultos: number) => `Y ${n(ocultos)} ${plural(ocultos, "aporte más", "aportes más")}.`,
 
     aporteTipo: (tipo: string, campana: string) => `${tipo} en ${campana}`,
     aporteSinDescripcion: "Aporte sin descripción",
@@ -518,7 +515,7 @@ export const TEXTOS = {
     filtroTipo: "Filtro",
     filtroTitulo: (nombre: string, cuantos: number) => (cuantos === 1 ? `Tu aporte ${nombre}` : `Tus aportes ${nombre}`),
     filtroResumen: (aportes: number, campanas: number) =>
-      `${n(aportes)} ${plural(aportes, "aporte", "aportes")} en ${n(campanas)} ${plural(campanas, "campaña", "campañas")}. Elige uno para ver su calificación y su EXP.`,
+      `${n(aportes)} ${plural(aportes, "aporte", "aportes")} en ${n(campanas)} ${plural(campanas, "campaña", "campañas")}. Consulta el listado debajo del mapa.`,
     filtroSinCoincidencias: "Ningún aporte coincide con este filtro todavía.",
     /** Cómo se nombra cada filtro dentro de una frase («Tus aportes Sobresalientes o superiores»). */
     filtroEnFrase: {
@@ -536,6 +533,10 @@ export const TEXTOS = {
     migaVolver: "Todas las temáticas",
     migasEtiqueta: "Dónde estás en el mapa",
     escapeAyuda: "Con la tecla Escape vuelves un paso atrás.",
+    regresoDesdeNodos: "Para regresar, pulsa el nodo padre marcado con ←. También puedes usar Escape.",
+    detalleDelPunto: "Detalle del aporte seleccionado",
+    todasLasSubtematicas: "Todas las subtemáticas",
+    todasLasCampanas: "Todas las campañas",
     subtematicaOtras: "Otras",
     subtematicaSin: "Sin subtemática",
     subtematicaAria: (nombre: string) => `Subtemática ${nombre}`,

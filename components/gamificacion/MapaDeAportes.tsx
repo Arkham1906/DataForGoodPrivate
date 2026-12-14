@@ -5,11 +5,10 @@
 // - Vista general: «Tú» al centro, tus temáticas, tus campañas y un punto por aporte.
 // - Acercamiento: al elegir una temática (o una campaña desde la vista general) la temática viaja al centro, sus
 //   subtemáticas salen de ella y cada campaña viaja a su subtemática principal. Migas «Todas las temáticas › …» y
-//   Escape regresan un nivel a la vez (aporte → campaña → subtemática → temática → general).
-// - Panel: lo más reciente, los aportes paginados de la temática o campaña elegida, las campañas de una subtemática
-//   o el detalle de un aporte (calificación, EXP y su cálculo, RF-GAM-15).
-// - Debajo del mapa, el listado se actualiza con la temática, la campaña o el filtro elegido.
-// - Teléfono (< md): sin grafo; el panel lista temáticas y, dentro de una, las campañas agrupadas por subtemática.
+//   los nodos padre o Escape regresan un nivel a la vez (aporte → campaña → subtemática → temática → general).
+// - Visor compacto con arrastre y zoom, sin panel lateral; los nodos padre permiten regresar.
+// - Listado inferior siempre visible: búsqueda, selección, estado y estrellas exactas; incluye rechazados.
+// - Teléfono (< md): selectores de temática, subtemática y campaña; el mismo listado inferior de aportes.
 // Movimiento (coreografía del lienzo): todo es transform y opacity con TRANSICIONES (no keyframes) para que un clic a
 // media animación retome desde donde va. Lo que sale se va primero y rápido; la temática viaja en 440 ms; las campañas
 // en 560 ms escalonadas 30 ms; las subtemáticas brotan del centro escalonadas 45 ms; las líneas se trazan al final
@@ -28,11 +27,13 @@ import Ayuda from "./Ayuda";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { ListadoDeAportes } from "@/components/aportes/ListadoDeAportes";
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
+import { seleccionarCampana, seleccionAnterior, SELECCION_VACIA, type SeleccionDelMapa } from "@/lib/gamificacion/mapa-de-aportes-navegacion";
 import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import ButtonLink from "@/components/ui/ButtonLink";
 import CalificacionConNombre from "./CalificacionConNombre";
-import { coincideLaCalificacion, type FiltroDeCalificacion } from "@/lib/aportes/filtros-de-mis-aportes";
+import LienzoDelMapa from "./LienzoDelMapa";
 import { esTipo, NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
@@ -50,7 +51,6 @@ import {
   alejada,
   armarGeometria,
   geometriaDeIntereses,
-  grupoDe,
   segmento,
   type GeometriaDelMapa,
   type GrupoDePunto,
@@ -64,18 +64,9 @@ import { TEXTOS } from "@/lib/gamificacion/textos";
 
 const T = TEXTOS.mapaDeAportes;
 
-type Filtro = "todos" | "excepcionales" | "altos" | "enRevision";
-const CALIFICACION_DEL_FILTRO = {
-  excepcionales: "excepcionales",
-  altos: "sobresalientes",
-} as const satisfies Record<"excepcionales" | "altos", FiltroDeCalificacion>;
+type Seleccion = SeleccionDelMapa;
+const NADA = SELECCION_VACIA;
 
-type Seleccion = { tematica: string | null; sub: string | null; campana: number | null; aporte: number | null };
-const NADA: Seleccion = { tematica: null, sub: null, campana: null, aporte: null };
-
-const RECIENTES = 5;
-/** Aportes que muestra la vista previa de un filtro en la vista general. */
-const EN_EL_PANEL = 8;
 const CENTRO: Posicion = { x: ANCHO_DEL_MAPA / 2, y: ALTO_DEL_MAPA / 2 };
 /** Entre dos recargas en vivo del mapa: con muchos avisos seguidos, una sola recarga al final de cada ventana. */
 const RECARGA_MINIMA_MS = 2000;
@@ -103,15 +94,8 @@ function useMapaEnVivo() {
   );
 }
 
-function coincide(filtro: Filtro, aporte: AporteEnElMapa): boolean {
-  if (filtro === "todos") return true;
-  if (filtro === "enRevision") return aporte.estado === "pendiente";
-  return coincideLaCalificacion(CALIFICACION_DEL_FILTRO[filtro], aporte.estado, aporte.calificacion);
-}
-
-function aportesDeLasCampanas(campanas: readonly CampanaEnElMapa[], filtro: Filtro) {
+function aportesDeLasCampanas(campanas: readonly CampanaEnElMapa[]) {
   return campanas.flatMap((campana) => campana.aportes
-    .filter((aporte) => coincide(filtro, aporte))
     .map((aporte) => ({ aporte, campana })))
     .sort((a, b) => b.aporte.enviadoEn.localeCompare(a.aporte.enviadoEn) || b.aporte.id - a.aporte.id);
 }
@@ -190,33 +174,22 @@ function posicionDeEtiqueta(lado: LadoDeEtiqueta, separacion: number, dx = 0): C
 /** Fondo opaco de toda etiqueta: tapa cualquier línea que pase por detrás (red de seguridad de la geometría). */
 const FONDO_DE_ETIQUETA = "pointer-events-none absolute rounded-[5px] bg-white px-1 py-px whitespace-nowrap";
 
+// La etiqueta del padre también se puede pulsar; el nodo conserva el foco de teclado.
+function EtiquetaDelNodo({ children, estilo, className = "", volver, etiqueta }: {
+  children: ReactNode; estilo: CSSProperties; className?: string; volver?: () => void; etiqueta?: string;
+}) {
+  const clase = `mapa-etiqueta ${FONDO_DE_ETIQUETA} ${className}`;
+  return volver ? <button type="button" tabIndex={-1} aria-label={etiqueta} title={etiqueta} onClick={volver}
+    className={`${clase} !pointer-events-auto cursor-pointer hover:underline`} style={estilo}>{children}</button>
+    : <span className={clase} style={estilo}>{children}</span>;
+}
+
 /** Se ocultan mientras viajan los nodos si cambian de lado; reaparecen al llegar. */
 function visibilidadDeEtiqueta(enViaje: boolean): CSSProperties {
   return { opacity: enViaje ? 0 : 1, transition: enViaje ? "opacity 90ms ease-out" : `opacity 200ms ${OUT}` };
 }
 
 // --- Piezas pequeñas ----------------------------------------------------------------------------------------------
-
-const ICONO_DE_TIPO: Record<string, string> = {
-  foto: "M4 7h3l2-3h6l2 3h3v12H4z M12 10a3.5 3.5 0 1 0 .01 0",
-  texto: "M5 6h14M5 10h14M5 14h10M5 18h7",
-  audio: "M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2",
-  video: "M4 6h12v12H4z M16 10l5-3v10l-5-3",
-  documento: "M6 3h8l4 4v14H6z M14 3v4h4 M9 12h6M9 16h6",
-};
-
-function IconoDeTipo({ tipo, destacado }: { tipo: string; destacado: boolean }) {
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex size-[30px] items-center justify-center rounded-lg ${destacado ? "bg-warning-100 text-warning-800" : "bg-system-100 text-system-700"}`}
-    >
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
-        <path d={ICONO_DE_TIPO[tipo] ?? ICONO_DE_TIPO.documento} />
-      </svg>
-    </span>
-  );
-}
 
 function EstadoDelAporte({ aporte }: { aporte: AporteEnElMapa }) {
   const clase =
@@ -228,24 +201,13 @@ function EstadoDelAporte({ aporte }: { aporte: AporteEnElMapa }) {
   return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-11 font-bold whitespace-nowrap ${clase}`}>{T.estados[aporte.estado]}</span>;
 }
 
-/** Calificación o estado, con los colores del punto en el mapa. */
-function ChipDelAporte({ aporte }: { aporte: AporteEnElMapa }) {
-  if (aporte.estado !== "aceptado" || !aporte.calificacion) return <EstadoDelAporte aporte={aporte} />;
-  const clase =
-    aporte.calificacion === 5 ? "bg-warning-100 text-warning-900" : aporte.calificacion === 4 ? "bg-success-50 text-success-800" : "bg-system-100 text-system-700";
-  return (
-    <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-11 font-bold whitespace-nowrap ${clase}`}>
-      <CalificacionConNombre valor={aporte.calificacion} tamano={11} />
-    </span>
-  );
-}
-
 /** Rombo para los 5★, círculo para lo demás (V10). Medidas en px del lienzo. */
 const FORMA_DEL_PUNTO: Record<GrupoDePunto, string> = {
   excepcional: "size-2.5 rotate-45 rounded-[2px] border-[1.2px] border-warning-900 bg-warning-500 shadow-[0_0_0_3px_rgb(234_179_8/0.25)]",
   alto: "size-2.5 rounded-full border-[1.4px] border-success-800 bg-success-300",
   aceptado: "size-[9px] rounded-full border-[1.4px] border-success-600 bg-white",
   pendiente: "size-[9px] rounded-full border-[1.4px] border-dashed border-warning-700 bg-white",
+  rechazado: "size-[9px] rounded-sm border border-error-700 bg-error-100",
 };
 
 function MuestraDelFiltro({ grupo }: { grupo: GrupoDePunto | null }) {
@@ -304,13 +266,11 @@ function Lienzo({ children, alto = ALTO_DEL_MAPA, desdeY = 0 }: { children: Reac
 function Grafo({
   datos,
   geo,
-  filtro,
   sel,
   elegir,
 }: {
   datos: DatosDelMapaDeAportes;
   geo: GeometriaDelMapa;
-  filtro: Filtro;
   sel: Seleccion;
   elegir: (s: Seleccion) => void;
 }) {
@@ -341,7 +301,7 @@ function Grafo({
   const subResaltada = sel.sub ?? campanaElegida?.subtematica ?? null;
 
   return (
-    <Lienzo>
+    <LienzoDelMapa ancho={ANCHO_DEL_MAPA} alto={ALTO_DEL_MAPA}>
       {/* Líneas de la vista general: se ocultan antes de que algo se mueva y vuelven al final. */}
       <div
         className="mapa-mov absolute inset-0"
@@ -407,11 +367,13 @@ function Grafo({
       {/* Temáticas */}
       {geo.tematicas.map((t, i) => {
         const activa = sel.tematica === t.nombre;
-        const visible = !zoom;
+        const visible = !zoom || activa;
+        const volverAGeneral = activa && sel.sub === null && sel.campana === null && sel.aporte === null;
+        const nombreDeRegreso = volverAGeneral ? T.migaVolver : t.nombre;
         const estilo = !zoom
           ? estiloDeNodo(mover(t.general), 1, tr(["transform", 380, IO, 0], ["opacity", 260, OUT, 140 + i * 30]), true)
           : activa
-            ? estiloDeNodo(mover(CENTRO, ESCALA_DEL_CENTRO), 1, tr(["transform", 440, IO, 0], ["opacity", 120, OUT, 0]), false, 3)
+            ? estiloDeNodo(mover(CENTRO, ESCALA_DEL_CENTRO), 1, tr(["transform", 440, IO, 0], ["opacity", 120, OUT, 0]), true, 3)
             : estiloDeNodo(mover(alejada(t.general), 0.92), 0, tr(["transform", 200, OUT, 0], ["opacity", 160, OUT, 0]), false);
         return (
           <div key={t.nombre} className="mapa-mov absolute top-0 left-0" style={estilo} aria-hidden={!visible && !activa}>
@@ -420,21 +382,24 @@ function Grafo({
                 type="button"
                 disabled={!visible}
                 tabIndex={visible ? 0 : -1}
-                aria-label={T.acercarseA(t.nombre)}
-                onClick={() => elegir({ ...NADA, tematica: t.nombre })}
+                aria-pressed={activa}
+                aria-label={activa ? T.volverA(nombreDeRegreso) : T.acercarseA(t.nombre)}
+                title={activa ? T.volverA(nombreDeRegreso) : T.acercarseA(t.nombre)}
+                onClick={() => elegir(volverAGeneral ? NADA : { ...NADA, tematica: t.nombre })}
                 className={`mapa-circulo size-[18px] border-2 ${activa ? "border-warning-800 bg-warning-500" : "border-warning-600 bg-warning-100"}`}
               />
-              {/* Acercada, en el centro, no lleva etiqueta: su nombre está en las migas y en el panel. */}
-              <span
-                className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} text-12 font-bold text-warning-800`}
-                style={{
-                  ...posicionDeEtiqueta(t.ladoGeneral, RADIO_DE_TEMATICA + SEPARACION_DE_ETIQUETA + t.extraGeneral),
-                  // visibility además de opacity: la regla de movimiento reducido fuerza la opacidad, no esto.
-                  ...(activa ? { opacity: 0, visibility: "hidden", transition: "opacity 120ms ease-out, visibility 0s linear 120ms" } : etiqueta),
+              {/* La temática central permite regresar: al nivel de temática o, desde ahí, a la vista general. */}
+              <EtiquetaDelNodo
+                className="max-w-[170px] truncate text-12 font-bold leading-4 text-warning-800"
+                volver={activa ? () => elegir(volverAGeneral ? NADA : { ...NADA, tematica: t.nombre }) : undefined}
+                etiqueta={T.volverA(nombreDeRegreso)}
+                estilo={{
+                  ...posicionDeEtiqueta(activa ? "abajo" : t.ladoGeneral, RADIO_DE_TEMATICA + SEPARACION_DE_ETIQUETA + (activa ? 8 : t.extraGeneral)),
+                  ...etiqueta,
                 }}
               >
-                {t.nombre}
-              </span>
+                {activa ? `← ${nombreDeRegreso}` : t.nombre}
+              </EtiquetaDelNodo>
             </div>
           </div>
         );
@@ -444,6 +409,7 @@ function Grafo({
       {geo.subtematicas.map((s) => {
         const activa = sel.tematica === s.tematica;
         const elegida = activa && sel.sub === s.clave;
+        const esPadre = activa && subResaltada === s.clave && sel.campana !== null;
         const retraso = 220 + s.indice * 45;
         const estilo = activa
           ? estiloDeNodo(mover(s.posicion), 1, tr(["transform", 320, OUT, retraso], ["opacity", 200, OUT, retraso]), true, 4)
@@ -455,16 +421,19 @@ function Grafo({
               disabled={!activa}
               tabIndex={activa ? 0 : -1}
               aria-pressed={elegida}
-              aria-label={T.subtematicaAria(nombreDeSub(s))}
+              aria-label={esPadre ? T.volverA(nombreDeSub(s)) : T.subtematicaAria(nombreDeSub(s))}
+              title={esPadre ? T.volverA(nombreDeSub(s)) : nombreDeSub(s)}
               onClick={() => elegir({ ...NADA, tematica: s.tematica, sub: s.clave })}
               className={`mapa-circulo size-[15px] border-2 border-warning-600 ${elegida ? "bg-warning-500" : "bg-white"}`}
             />
-            <span
-              className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} max-w-[150px] truncate text-12 font-bold text-warning-800`}
-              style={{ ...posicionDeEtiqueta(s.lado, RADIO_DE_SUBTEMATICA + SEPARACION_DE_ETIQUETA + s.extra), ...etiqueta }}
+            <EtiquetaDelNodo
+              className="max-w-[150px] truncate text-12 font-bold text-warning-800"
+              volver={esPadre ? () => elegir({ ...NADA, tematica: s.tematica, sub: s.clave }) : undefined}
+              etiqueta={T.volverA(nombreDeSub(s))}
+              estilo={{ ...posicionDeEtiqueta(s.lado, RADIO_DE_SUBTEMATICA + SEPARACION_DE_ETIQUETA + s.extra), ...etiqueta }}
             >
-              {nombreDeSub(s)}
-            </span>
+              {esPadre ? `← ${nombreDeSub(s)}` : nombreDeSub(s)}
+            </EtiquetaDelNodo>
           </div>
         );
       })}
@@ -474,7 +443,8 @@ function Grafo({
         const datosC = campanaDe(c.id);
         const activa = sel.tematica === c.tematica;
         const elegida = activa && sel.campana === c.id && sel.aporte == null;
-        const conCoincidencias = c.puntos.some((p) => coincide(filtro, p.aporte));
+        const esPadre = sel.campana === c.id && sel.aporte !== null;
+        const conCoincidencias = datosC.aportes.length > 0;
         const atenuada = activa && ((sel.sub !== null && c.subtematica !== sel.sub) || (sel.campana !== null && sel.campana !== c.id));
         // Las que no caben en la vista general esperan, ocultas, en su temática y salen de ella al acercarse.
         const desde = c.general ?? posDeTematica.get(c.tematica) ?? CENTRO;
@@ -510,11 +480,11 @@ function Grafo({
                   tabIndex={-1}
                   aria-hidden="true"
                   disabled={!visible}
-                  onClick={() => elegir({ ...sel, campana: c.id, aporte: p.aporte.id })}
+                  onClick={() => elegir({ ...seleccionarCampana(datosC, geo), aporte: p.aporte.id })}
                   className="absolute top-0 left-0 flex size-4 cursor-pointer items-center justify-center rounded-full"
                   style={{
                     transform: `translate(calc(-50% + ${p.x}px), calc(-50% + ${signo * p.y}px))`,
-                    opacity: (coincide(filtro, p.aporte) ? 1 : 0.15) * (atenuada ? 0.35 : 1),
+                    opacity: atenuada ? 0.35 : 1,
                     transition: tr(["transform", 440, IO, 0], ["opacity", 200, "ease", 0]),
                   }}
                 >
@@ -526,25 +496,28 @@ function Grafo({
                 disabled={!visible}
                 tabIndex={visible ? 0 : -1}
                 aria-pressed={elegida}
-                aria-label={`${c.nombre}, ${datosC.aprobadosTuyos} ${datosC.aprobadosTuyos === 1 ? "aporte aceptado" : "aportes aceptados"}`}
-                onClick={() => elegir({ ...NADA, tematica: c.tematica, campana: c.id })}
+                aria-label={esPadre ? T.volverA(c.nombre) : `${c.nombre}, ${datosC.aprobadosTuyos} ${datosC.aprobadosTuyos === 1 ? "aporte aceptado" : "aportes aceptados"}`}
+                title={esPadre ? T.volverA(c.nombre) : c.nombre}
+                onClick={() => elegir(seleccionarCampana(datosC, geo))}
                 className={`mapa-circulo border-2 ${conCoincidencias ? "border-brand-600 bg-brand-100" : "border-system-300 bg-system-100"} ${
                   elegida ? "shadow-[0_0_0_4px_#fff,0_0_0_6px_var(--color-brand-600)]" : ""
                 }`}
                 style={{ width: c.radio * 2, height: c.radio * 2, ...tenue }}
               />
-              <span
-                className={`mapa-etiqueta ${FONDO_DE_ETIQUETA} text-center leading-tight`}
-                style={{ ...posicionDeEtiqueta(lado, c.radio + SEPARACION_DE_ETIQUETA + extra, dx), ...etiqueta }}
+              <EtiquetaDelNodo
+                className="text-center leading-tight"
+                volver={esPadre ? () => elegir(seleccionarCampana(datosC, geo)) : undefined}
+                etiqueta={T.volverA(c.nombre)}
+                estilo={{ ...posicionDeEtiqueta(lado, c.radio + SEPARACION_DE_ETIQUETA + extra, dx), ...etiqueta }}
               >
                 <span className={`block text-13 font-bold transition-colors duration-200 ${atenuada || !conCoincidencias ? "text-system-500" : "text-system-900"}`}>
-                  {c.nombreCorto}
+                  {esPadre ? `← ${c.nombreCorto}` : c.nombreCorto}
                 </span>
                 <span className={`block text-11 transition-colors duration-200 ${atenuada ? "text-system-400" : "text-system-600"}`}>
                   {`${datosC.aprobadosTuyos} ${datosC.aprobadosTuyos === 1 ? "aceptado" : "aceptados"}`}
                   {enRevision > 0 ? `, ${enRevision} en revisión` : ""}
                 </span>
-              </span>
+              </EtiquetaDelNodo>
               {/* Los aportes que no caben como punto, al final del arco de puntos. */}
               {c.puntosOcultos > 0 && (
                 <span
@@ -562,7 +535,7 @@ function Grafo({
           </div>
         );
       })}
-    </Lienzo>
+    </LienzoDelMapa>
   );
 }
 
@@ -594,129 +567,20 @@ function GrafoDeIntereses({ intereses }: { intereses: string[] }) {
   );
 }
 
-// --- Panel de inspección ------------------------------------------------------------------------------------------
-
-function FilaDeAporte({ aporte, campana, elegir }: { aporte: AporteEnElMapa; campana?: string; elegir: () => void }) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={elegir}
-        className="grid w-full grid-cols-[30px_minmax(0,1fr)_auto] items-center gap-2.5 rounded-xl px-2 py-2 text-left transition-colors duration-150 hover:bg-system-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600"
-      >
-        <IconoDeTipo tipo={aporte.tipo} destacado={aporte.calificacion === 5} />
-        <span className="min-w-0">
-          <span className="block truncate text-13 font-semibold text-system-900">{aporte.descripcion || T.aporteSinDescripcion}</span>
-          <span className="block truncate text-12 text-system-600">
-            {campana ? `${campana}, ` : ""}
-            {fechaCorta(aporte.enviadoEn)}
-          </span>
-        </span>
-        <ChipDelAporte aporte={aporte} />
-      </button>
-    </li>
-  );
-}
-
-function AportesDelNodo({ campanas, filtro, mostrarCampana = false, elegir }: {
-  campanas: CampanaEnElMapa[];
-  filtro: Filtro;
-  mostrarCampana?: boolean;
-  elegir: (aporte: AporteEnElMapa, campana: CampanaEnElMapa) => void;
-}) {
-  const [pagina, setPagina] = useState(1);
-  const aportes = aportesDeLasCampanas(campanas, filtro);
-  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportes.length / ELEMENTOS_POR_PAGINA)));
-  const inicio = (paginaActual - 1) * ELEMENTOS_POR_PAGINA;
-
-  return (
-    <div>
-      <h4 className="mb-1 text-12 font-bold text-system-800">
-        {filtro === "todos" ? T.aportesDelNodoTitulo(aportes.length) : T.aportesDelNodoFiltrados(T.filtroEnFrase[filtro], aportes.length)}
-      </h4>
-      {aportes.length > 0 ? (
-        <>
-          <ul className="-mx-2 flex flex-col">
-            {aportes.slice(inicio, inicio + ELEMENTOS_POR_PAGINA).map(({ aporte, campana }) => (
-              <FilaDeAporte key={aporte.id} aporte={aporte} campana={mostrarCampana ? campana.nombre : undefined} elegir={() => elegir(aporte, campana)} />
-            ))}
-          </ul>
-          <PaginacionDeCampanas pagina={paginaActual} total={aportes.length} alCambiar={setPagina} nombre="aportes de la selección" />
-        </>
-      ) : <p className="text-12 text-system-600">{T.filtroSinCoincidencias}</p>}
+// El detalle de un punto se muestra debajo del grafo, sin recuperar el panel lateral.
+function DetalleDelPunto({ aporte: a, campana: c }: { aporte: AporteEnElMapa; campana: CampanaEnElMapa }) {
+  const nombreTipo = NOMBRE_DE_TIPO[a.tipo as keyof typeof NOMBRE_DE_TIPO] ?? a.tipo;
+  const d = a.desglose;
+  const calculo = a.estado === "pendiente" ? T.calculoPendiente
+    : d && a.exp != null && a.exp > 0
+      ? T.calculo(d.base, decimal(d.multCalidad), d.factor !== 1 ? decimal(d.factor) : null, a.exp, T.motivoDelFactor(d.conPotenciador))
+      : null;
+  return <section aria-label={T.detalleDelPunto} aria-live="polite" className="grid gap-4 rounded-lg border border-system-200 bg-system-50 p-4 md:grid-cols-2">
+    <div className="min-w-0">
+      <p className="text-12 text-system-600">{T.aporteTipo(nombreTipo, c.nombre)}</p>
+      <h3 className="mt-1 break-words text-14 font-bold text-system-900">{a.descripcion || T.aporteSinDescripcion}</h3>
     </div>
-  );
-}
-
-function FilaDeNavegacion({ titulo, detalle, elegir, marca }: { titulo: string; detalle: string; elegir: () => void; marca?: ReactNode }) {
-  return (
-    <li>
-      <button
-        type="button"
-        onClick={elegir}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 py-2 text-left transition-colors duration-150 hover:bg-system-50 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-600"
-      >
-        <span className="flex min-w-0 items-center gap-2.5">
-          {marca}
-          <span className="min-w-0">
-            <span className="block truncate text-13 font-semibold text-system-900">{titulo}</span>
-            <span className="block truncate text-12 text-system-600">{detalle}</span>
-          </span>
-        </span>
-        <span aria-hidden="true" className="text-system-500">
-          →
-        </span>
-      </button>
-    </li>
-  );
-}
-
-const MARCA_DE_SUB = <span aria-hidden="true" className="size-[11px] shrink-0 rounded-full border-2 border-warning-600" />;
-
-function Panel({
-  datos,
-  geo,
-  filtro,
-  sel,
-  elegir,
-}: {
-  datos: DatosDelMapaDeAportes;
-  geo: GeometriaDelMapa;
-  filtro: Filtro;
-  sel: Seleccion;
-  elegir: (s: Seleccion) => void;
-}) {
-  const todos = datos.campanas.flatMap((c) => c.aportes);
-  const campanaDe = (id: number) => datos.campanas.find((c) => c.id === id) as CampanaEnElMapa;
-  const subDe = (clave: string) => geo.subtematicas.find((s) => s.clave === clave);
-  const nombreDeFiltro = filtro === "todos" ? "" : T.filtroEnFrase[filtro];
-  const resumenDeCampana = (c: CampanaEnElMapa) => {
-    const enRevision = c.aportes.filter((a) => a.estado === "pendiente").length;
-    return `${c.aprobadosTuyos} ${c.aprobadosTuyos === 1 ? "aceptado" : "aceptados"}${enRevision ? `, ${enRevision} en revisión` : ""}`;
-  };
-
-  let tipo: string;
-  let titulo: string;
-  let resumen: string | null = null;
-  let volver: { texto: string; a: Seleccion } | null = null;
-  let cuerpo: ReactNode = null;
-
-  if (sel.aporte != null) {
-    const a = todos.find((x) => x.id === sel.aporte);
-    if (!a) return null;
-    const c = campanaDe(a.campanaId);
-    const nombreTipo = NOMBRE_DE_TIPO[a.tipo as keyof typeof NOMBRE_DE_TIPO] ?? a.tipo;
-    tipo = T.aporteTipo(nombreTipo, c.nombre);
-    titulo = a.descripcion || T.aporteSinDescripcion;
-    volver = { texto: T.volverA(c.nombre), a: { ...sel, campana: c.id, aporte: null } };
-    const d = a.desglose;
-    const calculo =
-      a.estado === "pendiente"
-        ? T.calculoPendiente
-        : d && a.exp != null && a.exp > 0
-          ? T.calculo(d.base, decimal(d.multCalidad), d.factor !== 1 ? decimal(d.factor) : null, a.exp, T.motivoDelFactor(d.conPotenciador))
-          : null;
-    cuerpo = (
+    <div className="flex min-w-0 flex-col gap-3">
       <>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-13">
           {a.estado === "aceptado" && (
@@ -758,217 +622,14 @@ function Panel({
           {T.verDetalle}
         </ButtonLink>
       </>
-    );
-  } else if (sel.campana != null) {
-    const c = campanaDe(sel.campana);
-    const nodo = geo.campanas.find((x) => x.id === c.id);
-    const sub = nodo ? subDe(nodo.subtematica) : undefined;
-    tipo = sub ? T.campanaTipoConSubtematica(nombreDeSub(sub)) : T.campanaTipo(c.tematica);
-    titulo = c.nombre;
-    volver = sel.sub
-      ? { texto: nombreDeSub(subDe(sel.sub) ?? { nombre: "" }), a: { ...sel, campana: null } }
-      : sel.tematica
-        ? { texto: sel.tematica, a: { ...NADA, tematica: sel.tematica } }
-        : { texto: T.volverARecientes, a: NADA };
-    const cuota = c.bonoDeCuota != null ? T.cuotaCompleta(c.bonoDeCuota) : c.cuota ? T.cuotaAvance(c.aprobadosTuyos, c.cuota) : "";
-    resumen = `${c.meta ? T.metaColectiva(c.aprobadosDeTodos, c.meta, c.aprobadosTuyos) : T.sinMeta(c.aprobadosDeTodos, c.aprobadosTuyos)}${cuota ? ` ${cuota}` : ""}`;
-    const principal = sub && sub.nombre !== CLAVE_OTRAS && sub.nombre !== CLAVE_SIN_SUBTEMATICA ? sub.nombre : null;
-    const otras = c.subtematicas.filter((s) => s !== principal);
-    const conNodo = new Set((nodo?.otrasConNodo ?? []).map((k) => k.split("::")[1]));
-    cuerpo = (
-      <>
-        <AportesDelNodo campanas={[c]} filtro={filtro} elegir={(aporte) => elegir({ ...sel, aporte: aporte.id })} />
-        {c.meta && (
-          <div className="flex flex-col gap-1.5">
-            <div role="img" aria-label={T.barraAria(c.meta, c.aprobadosDeTodos, c.aprobadosTuyos)} className="flex h-2.5 overflow-hidden rounded-pill bg-system-100">
-              <span className="mapa-barra h-full bg-success-700" style={{ width: `${(Math.min(c.aprobadosTuyos, c.meta) / c.meta) * 100}%` }} />
-              <span
-                className="mapa-barra h-full bg-success-300"
-                style={{ width: `${(Math.max(0, Math.min(c.aprobadosDeTodos, c.meta) - Math.min(c.aprobadosTuyos, c.meta)) / c.meta) * 100}%` }}
-              />
-            </div>
-            <p className="text-11 text-system-600">{T.barraNota}</p>
-          </div>
-        )}
-        {otras.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <h4 className="text-12 font-bold text-system-800">{T.tambienEn}</h4>
-            <ul className="flex flex-wrap gap-1.5">
-              {otras.map((o) => (
-                <li
-                  key={o}
-                  className={`rounded-md border border-dashed px-2 py-0.5 text-11 font-bold ${conNodo.has(o) ? "border-brand-600 text-brand-800" : "border-system-300 text-system-700"}`}
-                >
-                  {o}
-                </li>
-              ))}
-            </ul>
-            <p className="text-11 text-system-600">
-              {sel.tematica && conNodo.size > 0 ? T.tambienEnConLinea([...conNodo]) : conNodo.size === 0 ? T.tambienEnSinLinea : null}
-            </p>
-          </div>
-        )}
-      </>
-    );
-  } else if (sel.sub != null && sel.tematica != null) {
-    const s = subDe(sel.sub);
-    if (!s) return null;
-    const tematica = sel.tematica;
-    tipo = T.subtematicaTipo(tematica);
-    titulo = nombreDeSub(s);
-    resumen = `${T.subtematicaResumen(s.campanas.length)}${s.agrupadas.length ? ` ${T.otrasAgrupa(s.agrupadas)}` : ""}`;
-    volver = { texto: tematica, a: { ...NADA, tematica } };
-    cuerpo = (
-      <ul className="-mx-2 flex flex-col">
-        {s.campanas.map((id) => {
-          const c = campanaDe(id);
-          return <FilaDeNavegacion key={id} titulo={c.nombre} detalle={resumenDeCampana(c)} elegir={() => elegir({ ...sel, campana: id })} />;
-        })}
-      </ul>
-    );
-  } else if (sel.tematica != null) {
-    const tematica = sel.tematica;
-    const subs = geo.subtematicas.filter((s) => s.tematica === tematica);
-    const campanas = datos.campanas.filter((c) => c.tematica === tematica);
-    const aportes = campanas.flatMap((c) => c.aportes);
-    tipo = T.tematicaTipo;
-    titulo = tematica;
-    resumen = T.tematicaResumenAcercada(
-      campanas.length,
-      subs.length,
-      aportes.filter((a) => a.estado === "aceptado").length,
-      aportes.filter((a) => a.estado === "pendiente").length,
-    );
-    volver = { texto: T.migaVolver, a: NADA };
-    cuerpo = (
-      <>
-        <AportesDelNodo
-          campanas={campanas}
-          filtro={filtro}
-          mostrarCampana
-          elegir={(aporte, campana) => elegir({ ...sel, campana: campana.id, aporte: aporte.id })}
-        />
-        <div>
-          <h4 className="mb-1 flex items-center gap-0.5 text-12 font-bold text-system-800">
-            {T.subtematicasTitulo}
-            <Ayuda concepto="subtematicas" />
-          </h4>
-          {/* Escritorio: elegir una subtemática resalta sus campañas en el mapa. */}
-          <ul className="-mx-2 flex flex-col max-md:hidden">
-            {subs.map((s) => (
-              <FilaDeNavegacion
-                key={s.clave}
-                titulo={nombreDeSub(s)}
-                detalle={T.campanasDeSubtematica(s.campanas.length)}
-                marca={MARCA_DE_SUB}
-                elegir={() => elegir({ ...NADA, tematica, sub: s.clave })}
-              />
-            ))}
-          </ul>
-          {/* Teléfono: sin mapa, las campañas agrupadas bajo cada subtemática. */}
-          <div className="flex flex-col gap-1 md:hidden">
-            {subs.map((s) => (
-              <div key={s.clave}>
-                <div className="flex items-center gap-2 border-t border-system-100 py-1.5">
-                  {MARCA_DE_SUB}
-                  <h5 className="text-13 font-extrabold text-warning-800">{nombreDeSub(s)}</h5>
-                  <span className="ml-auto text-12 text-system-600">{T.campanasDeSubtematica(s.campanas.length)}</span>
-                </div>
-                <ul className="-mx-2 flex flex-col">
-                  {s.campanas.map((id) => {
-                    const c = campanaDe(id);
-                    return (
-                      <FilaDeNavegacion key={id} titulo={c.nombre} detalle={resumenDeCampana(c)} elegir={() => elegir({ ...NADA, tematica, sub: s.clave, campana: id })} />
-                    );
-                  })}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
-      </>
-    );
-  } else if (filtro !== "todos") {
-    const lista = todos.filter((a) => coincide(filtro, a));
-    tipo = T.filtroTipo;
-    titulo = T.filtroTitulo(nombreDeFiltro, lista.length);
-    resumen = lista.length > 0 ? T.filtroResumen(lista.length, new Set(lista.map((a) => a.campanaId)).size) : T.filtroSinCoincidencias;
-    cuerpo = (
-      <>
-        <ul className="-mx-2 flex flex-col">
-          {lista.slice(0, EN_EL_PANEL).map((a) => (
-            <FilaDeAporte
-              key={a.id}
-              aporte={a}
-              campana={campanaDe(a.campanaId).nombre}
-              elegir={() => elegir({ ...NADA, campana: a.campanaId, aporte: a.id })}
-            />
-          ))}
-        </ul>
-        {lista.length > EN_EL_PANEL && <p className="text-12 text-system-600">{T.masEnLaLista(lista.length - EN_EL_PANEL)}</p>}
-      </>
-    );
-  } else {
-    const recientes = [...todos].sort((a, b) => b.enviadoEn.localeCompare(a.enviadoEn)).slice(0, RECIENTES);
-    tipo = T.recientesTipo;
-    titulo = T.recientesTitulo;
-    cuerpo = (
-      <>
-        <p className="text-13 text-system-600 max-md:hidden">{T.recientesResumen}</p>
-        <p className="text-13 text-system-600 md:hidden">{T.recientesResumenTelefono}</p>
-        <ul className="-mx-2 flex flex-col">
-          {recientes.map((a) => (
-            <FilaDeAporte
-              key={a.id}
-              aporte={a}
-              campana={campanaDe(a.campanaId).nombre}
-              elegir={() => elegir({ ...NADA, campana: a.campanaId, aporte: a.id })}
-            />
-          ))}
-        </ul>
-      </>
-    );
-  }
-
-  const clave = `${sel.tematica}|${sel.sub}|${sel.campana}|${sel.aporte}|${filtro}`;
-  return (
-    <div key={clave} className="mapa-panel flex flex-col gap-3.5">
-      {volver && (
-        <button
-          type="button"
-          onClick={() => elegir(volver.a)}
-          className="self-start text-12 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          ← {volver.texto}
-        </button>
-      )}
-      <div>
-        <p className="text-12 font-semibold text-system-600">{tipo}</p>
-        <h3 data-titulo-del-panel tabIndex={-1} className="mt-0.5 text-16 leading-snug font-extrabold text-system-900 focus:outline-none">
-          {titulo}
-        </h3>
-        {resumen && <p className="mt-1.5 text-13 text-system-700">{resumen}</p>}
-      </div>
-      {sel.tematica == null && sel.campana == null && sel.aporte == null && (
-        <div className="md:hidden">
-          <h4 className="mb-1 text-12 font-bold text-system-800">{T.telefonoTematicasTitulo}</h4>
-          <ul className="-mx-2 flex flex-col">
-            {datos.tematicas.map((tematica) => {
-              const cantidad = datos.campanas.filter((campana) => campana.tematica === tematica).length;
-              return <FilaDeNavegacion key={tematica} titulo={tematica} detalle={T.campanasDeSubtematica(cantidad)} elegir={() => elegir({ ...NADA, tematica })} />;
-            })}
-          </ul>
-        </div>
-      )}
-      {cuerpo}
     </div>
-  );
+  </section>;
 }
 
-function ResultadosDelMapa({ campanas, filtro, nombre }: { campanas: readonly CampanaEnElMapa[]; filtro: Filtro; nombre?: string }) {
+function ResultadosDelMapa({ campanas, nombre }: { campanas: readonly CampanaEnElMapa[]; nombre?: string }) {
   const [pagina, setPagina] = useState(1);
-  const etiqueta = filtro === "todos" ? nombre : [nombre, T.filtros[filtro]].filter(Boolean).join(" · ");
-  const aportes = aportesDeLasCampanas(campanas, filtro);
+  const etiqueta = nombre;
+  const aportes = aportesDeLasCampanas(campanas);
   const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportes.length / ELEMENTOS_POR_PAGINA)));
   const inicio = (paginaActual - 1) * ELEMENTOS_POR_PAGINA;
   const items = aportes.slice(inicio, inicio + ELEMENTOS_POR_PAGINA).map(({ aporte, campana }) => ({
@@ -991,7 +652,7 @@ function ResultadosDelMapa({ campanas, filtro, nombre }: { campanas: readonly Ca
       id="aportes-del-mapa"
       className="scroll-mt-24"
     >
-      <h2 id="titulo-aportes-del-mapa" className="text-base font-extrabold text-system-900">{T.resultadosTitulo}</h2>
+      <h2 id="titulo-aportes-del-mapa" className="text-base font-extrabold text-system-900">{nombre ? T.resultadosTitulo : "Todos tus aportes"}</h2>
       <p className="mb-3 mt-0.5 text-13 text-system-600">{etiqueta && `${etiqueta} · `}{T.resultadosCuenta(aportes.length)}</p>
       {aportes.length > 0 ? (
         <>
@@ -1005,59 +666,69 @@ function ResultadosDelMapa({ campanas, filtro, nombre }: { campanas: readonly Ca
 
 // --- Componente ---------------------------------------------------------------------------------------------------
 
-const FILTROS: { valor: Filtro; etiqueta: string; grupo: GrupoDePunto | null }[] = [
-  { valor: "todos", etiqueta: T.filtros.todos, grupo: null },
-  { valor: "excepcionales", etiqueta: T.filtros.excepcionales, grupo: "excepcional" },
-  { valor: "altos", etiqueta: T.filtros.altos, grupo: "alto" },
-  { valor: "enRevision", etiqueta: T.filtros.enRevision, grupo: "pendiente" },
-];
+function LeyendaDelMapa() {
+  return <div aria-label="Leyenda del mapa" className="flex flex-wrap items-center gap-x-4 gap-y-2 text-12 text-system-600">
+    <span className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full border-2 border-warning-600 bg-warning-100" />Temática / subtemática</span>
+    <span className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full border-2 border-brand-600 bg-brand-100" />Campaña</span>
+    {([
+      ["aceptado", "Aceptado"], ["pendiente", "En revisión"], ["rechazado", "Rechazado"], ["excepcional", "5 ★"], ["alto", "4 ★"],
+    ] as [GrupoDePunto, string][]).map(([grupo, nombre]) => <span key={grupo} className="flex items-center gap-2"><MuestraDelFiltro grupo={grupo} />{nombre}</span>)}
+  </div>;
+}
 
-function Migas({ geo, sel, elegir }: { geo: GeometriaDelMapa; sel: Seleccion; elegir: (s: Seleccion) => void }) {
-  const sub = sel.sub ? geo.subtematicas.find((s) => s.clave === sel.sub) : undefined;
-  if (sel.tematica === null) {
-    return (
-      <span key="general" className="mapa-panel inline-flex min-h-9 items-center rounded-pill border border-system-200 bg-white px-3.5 text-12 font-bold text-system-700 shadow-sm">
-        {T.migaGeneral}
-      </span>
-    );
-  }
-  const tematica = sel.tematica;
-  return (
-    <nav key={tematica} aria-label={T.migasEtiqueta} className="mapa-migas inline-flex max-w-full min-w-0 items-center gap-2 rounded-pill border border-system-200 bg-white p-1 pr-3 shadow-sm">
-      <button
-        type="button"
-        onClick={() => elegir(NADA)}
-        className="inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-pill bg-brand-900 px-3 text-12 font-bold text-white transition-transform duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none"
-      >
-        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-        {T.migaVolver}
-      </button>
-      {sub ? (
-        <>
-          <button type="button" title={tematica} onClick={() => elegir({ ...NADA, tematica })} className="min-w-0 shrink-3 truncate text-12 font-bold text-system-900 hover:underline">
-            {tematica}
-          </button>
-          <span aria-hidden="true" className="shrink-0 text-system-400">
-            ›
-          </span>
-          <span aria-current="location" title={nombreDeSub(sub)} className="min-w-0 truncate text-12 font-bold text-warning-800">
-            {nombreDeSub(sub)}
-          </span>
-        </>
-      ) : (
-        <span aria-current="location" title={tematica} className="min-w-0 truncate text-12 font-bold text-system-900">
-          {tematica}
-        </span>
-      )}
-    </nav>
-  );
+// La ruta indica la selección; el regreso se realiza desde los nodos, no con un botón superior.
+function RutaDelMapa({ geo, sel, datos }: { geo: GeometriaDelMapa; sel: Seleccion; datos: DatosDelMapaDeAportes }) {
+  const sub = geo.subtematicas.find((s) => s.clave === sel.sub);
+  const campana = datos.campanas.find((c) => c.id === sel.campana);
+  const partes = [T.migaGeneral, sel.tematica, sub && nombreDeSub(sub), campana?.nombre].filter(Boolean) as string[];
+  return <nav aria-label={T.migasEtiqueta} aria-live="polite" className="mb-2 flex min-h-10 flex-wrap items-center gap-2 text-12 text-system-600">
+    {partes.map((parte, i) => <span key={i} className="flex min-w-0 items-center gap-2">
+      {i > 0 && <span aria-hidden="true">›</span>}
+      <span title={parte} aria-current={i === partes.length - 1 ? "location" : undefined} className={`max-w-60 truncate ${i === partes.length - 1 ? "font-bold text-system-900" : ""}`}>{parte}</span>
+    </span>)}
+  </nav>;
+}
+
+// En teléfono, los selectores conservan la jerarquía sin repetir listas de campañas junto al grafo.
+function NavegacionMovil({ datos, geo, sel, elegir }: {
+  datos: DatosDelMapaDeAportes; geo: GeometriaDelMapa; sel: Seleccion; elegir: (sel: Seleccion) => void;
+}) {
+  const subs = geo.subtematicas.filter((s) => s.tematica === sel.tematica);
+  const sub = subs.find((s) => s.clave === sel.sub);
+  const campanas = datos.campanas.filter((c) => c.tematica === sel.tematica && (!sub || sub.campanas.includes(c.id)));
+  const clase = "min-h-[38px] w-full rounded border border-system-300 bg-white py-2 text-14 text-system-900 outline-none focus:border-brand-600";
+  return <div className="grid gap-3 md:hidden">
+    <label className="min-w-0">
+      <span className="mb-1 block text-12 font-semibold text-system-600">{T.tematicaTipo}</span>
+      <SelectDeFiltro value={sel.tematica ?? ""} onChange={(e) => elegir({ ...NADA, tematica: e.target.value || null })} className={clase}>
+        <option value="">{T.migaVolver}</option>
+        {datos.tematicas.map((t) => <option key={t} value={t}>{t}</option>)}
+      </SelectDeFiltro>
+    </label>
+    {sel.tematica && <>
+      {subs.length > 0 && <label className="min-w-0">
+        <span className="mb-1 block text-12 font-semibold text-system-600">{T.subtematicasTitulo}</span>
+        <SelectDeFiltro value={sel.sub ?? ""} onChange={(e) => elegir({ ...NADA, tematica: sel.tematica, sub: e.target.value || null })} className={clase}>
+          <option value="">{T.todasLasSubtematicas}</option>
+          {subs.map((s) => <option key={s.clave} value={s.clave}>{nombreDeSub(s)}</option>)}
+        </SelectDeFiltro>
+      </label>}
+      <label className="min-w-0">
+        <span className="mb-1 block text-12 font-semibold text-system-600">{T.telefonoCampanasTitulo}</span>
+        <SelectDeFiltro value={sel.campana ?? ""} onChange={(e) => {
+          const campana = campanas.find((c) => String(c.id) === e.target.value);
+          elegir(campana ? seleccionarCampana(campana, geo) : { ...NADA, tematica: sel.tematica, sub: sel.sub });
+        }} className={clase}>
+          <option value="">{T.todasLasCampanas}</option>
+          {campanas.map((c) => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+        </SelectDeFiltro>
+      </label>
+    </>}
+  </div>;
 }
 
 export default function MapaDeAportes({ datos, tematicaInicial }: { datos: DatosDelMapaDeAportes; tematicaInicial?: string }) {
-  const [filtro, setFiltro] = useState<Filtro>("todos");
-  const panel = useRef<HTMLElement>(null);
+  const tituloDelMapa = useRef<HTMLHeadingElement>(null);
   const geo = useMemo(() => armarGeometria(datos), [datos]);
   // Con `tematicaInicial` (el enlace de «Tu impacto» en el Resumen) el mapa abre acercado a esa temática, pero solo si el
   // mapa la dibuja; si no, abre en la vista general. Salir del acercamiento vuelve a la vista general de siempre.
@@ -1075,38 +746,27 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
     aporte: campanaActual?.aportes.find((a) => a.id === seleccion.aporte)?.id ?? null,
   };
 
-  // Si el botón pulsado desaparece al cambiar la vista (la temática que viaja al centro, una fila del panel), el foco
-  // pasa al título del panel para no perderse.
+  // Si un nodo deja de estar disponible al navegar, el foco regresa al título del mapa.
   const elegir = (s: Seleccion) => {
     setSel(s);
     requestAnimationFrame(() => {
       const activo = document.activeElement;
       if (!activo || activo === document.body || (activo as HTMLButtonElement).disabled) {
-        panel.current?.querySelector<HTMLElement>("[data-titulo-del-panel]")?.focus();
+        tituloDelMapa.current?.focus();
       }
     });
   };
 
   // Escape regresa un nivel: aporte → campaña → subtemática → temática → vista general.
   const alPulsarTecla = (ev: KeyboardEvent<HTMLElement>) => {
-    if (ev.key !== "Escape") return;
-    if (sel.aporte != null) elegir({ ...sel, aporte: null });
-    else if (sel.campana != null) elegir({ ...sel, campana: null });
-    else if (sel.sub != null) elegir({ ...sel, sub: null });
-    else if (sel.tematica != null) elegir(NADA);
-    else return;
+    if (ev.key !== "Escape" || ev.defaultPrevented || (ev.target as HTMLElement).tagName === "SELECT") return;
+    if (sel.aporte === null && sel.campana === null && sel.sub === null && sel.tematica === null) return;
+    elegir(seleccionAnterior(sel, geo));
     ev.preventDefault();
   };
 
   const todos = datos.campanas.flatMap((c) => c.aportes);
-  const aceptados = todos.filter((a) => a.estado === "aceptado").length;
-  const enRevision = todos.filter((a) => a.estado === "pendiente").length;
-  const cuentas: Record<Filtro, number> = {
-    todos: todos.filter((a) => grupoDe(a) !== null).length,
-    excepcionales: todos.filter((a) => coincide("excepcionales", a)).length,
-    altos: todos.filter((a) => coincide("altos", a)).length,
-    enRevision,
-  };
+
 
   if (datos.campanas.length === 0) {
     return (
@@ -1132,10 +792,12 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
     );
   }
 
-  const mostrarResultados = campanaActual != null || sel.tematica != null || filtro !== "todos";
-  const campanasDelListado = campanaActual ? [campanaActual] : sel.tematica != null
-    ? datos.campanas.filter((c) => c.tematica === sel.tematica)
-    : datos.campanas;
+  const subActual = geo.subtematicas.find((sub) => sub.clave === sel.sub);
+  const aporteActual = campanaActual?.aportes.find((aporte) => aporte.id === sel.aporte);
+  const campanasDelListado = campanaActual ? [campanaActual] : subActual
+    ? datos.campanas.filter((c) => subActual.campanas.includes(c.id)) : sel.tematica != null
+      ? datos.campanas.filter((c) => c.tematica === sel.tematica)
+      : datos.campanas;
 
   return (<>
     <section
@@ -1144,71 +806,32 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
       className="flex flex-col gap-4 rounded-lg border border-system-200 bg-white p-5 shadow-sm max-md:p-4"
     >
       <div>
-        <h2 id="mapa-de-aportes" className="text-base font-extrabold text-system-900">
+        <h2 ref={tituloDelMapa} tabIndex={-1} id="mapa-de-aportes" className="text-base font-extrabold text-system-900 focus:outline-none">
           {T.titulo}
         </h2>
-        <p className="mt-0.5 text-13 text-system-600">{T.resumen(datos.campanas.length, datos.tematicas.length, aceptados, enRevision)}</p>
+        <p className="mt-0.5 text-13 text-system-600">{todos.length} {todos.length === 1 ? "aporte" : "aportes"} en {datos.campanas.length} {datos.campanas.length === 1 ? "campaña" : "campañas"} · {datos.tematicas.length} {datos.tematicas.length === 1 ? "temática" : "temáticas"}</p>
       </div>
 
-      <div role="group" aria-label={T.filtrosEtiqueta} className="flex flex-wrap gap-2">
-        {FILTROS.map((f) => {
-          const activo = filtro === f.valor;
-          return (
-            <button
-              key={f.valor}
-              type="button"
-              aria-pressed={activo}
-              onClick={() => {
-                setFiltro(f.valor);
-                setSel({ ...sel, aporte: null });
-              }}
-              className={`inline-flex min-h-9 items-center gap-2 rounded-pill border px-3.5 text-13 font-bold transition-[background-color,border-color,color,transform] duration-150 ease-salida active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 ${
-                activo ? "border-brand-900 bg-brand-900 text-white" : "border-system-200 bg-white text-system-700 hover:border-brand-900"
-              }`}
-            >
-              <span className={`flex items-center justify-center rounded-full ${activo ? "bg-white p-[3px]" : ""}`}>
-                <MuestraDelFiltro grupo={f.grupo} />
-              </span>
-              {f.etiqueta}
-              <span className={`font-mono text-12 ${activo ? "text-white/80" : "text-system-500"}`}>{cuentas[f.valor]}</span>
-            </button>
-          );
-        })}
-      </div>
+      <LeyendaDelMapa />
 
-      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      {datos.campanas.length > 0 && <div className="min-w-0">
         <div className="relative min-w-0 max-md:hidden">
-          {/* Fila propia arriba del lienzo, no encima: el lienzo se escala y las migas no, así que flotando tapaban
-              nodos y etiquetas de la esquina superior (sobre todo entre md y 1500 px). Alto fijo para que el grafo
-              no salte al cambiar de la píldora general a las migas de una temática. */}
-          <div className="mb-2 flex h-10 items-center">
-            <Migas geo={geo} sel={sel} elegir={elegir} />
-          </div>
-          <Grafo datos={datos} geo={geo} filtro={filtro} sel={sel} elegir={elegir} />
-          <p className="mt-2 text-center text-12 text-system-600">
-            {sel.tematica === null
-              ? geo.campanasOcultas > 0
-                ? T.recorteDeCampanas(geo.campanasOcultas)
-                : ""
-              : `${(geo.ocultasAlAcercarse[sel.tematica] ?? 0) > 0 ? `${T.recorteAlAcercarse(geo.ocultasAlAcercarse[sel.tematica])} ` : ""}${T.escapeAyuda}`}
-          </p>
+          <RutaDelMapa geo={geo} sel={sel} datos={datos} />
+          <Grafo datos={datos} geo={geo} sel={sel} elegir={elegir} />
+          <details className="mt-2 text-12 text-system-600">
+            <summary className="cursor-pointer">Cómo navegar</summary>
+            <p className="mt-1">Selecciona una temática o campaña para filtrar el listado. {T.regresoDesdeNodos}</p>
+          </details>
+          {(sel.tematica ? (geo.ocultasAlAcercarse[sel.tematica] ?? 0) > 0 : geo.campanasOcultas > 0) && <p className="mt-2 text-12 text-system-600">Algunos nodos no caben en el dibujo; todos los aportes coincidentes siguen disponibles en el listado.</p>}
         </div>
-        <aside
-          ref={panel}
-          aria-live="polite"
-          className="min-w-0 rounded-xl border border-system-100 bg-white p-4 xl:rounded-none xl:border-y-0 xl:border-r-0 xl:border-l xl:py-0 xl:pr-0 xl:pl-5 max-md:border-0 max-md:p-0"
-        >
-          <Panel datos={datos} geo={geo} filtro={filtro} sel={sel} elegir={elegir} />
-        </aside>
-      </div>
+        <NavegacionMovil datos={datos} geo={geo} sel={sel} elegir={elegir} />
+      </div>}
+      {aporteActual && campanaActual && <DetalleDelPunto aporte={aporteActual} campana={campanaActual} />}
     </section>
-    {mostrarResultados && (
-      <ResultadosDelMapa
-        key={JSON.stringify([sel.tematica, sel.campana, filtro])}
+    <ResultadosDelMapa
+        key={JSON.stringify([sel.tematica, sel.sub, sel.campana])}
         campanas={campanasDelListado}
-        filtro={filtro}
-        nombre={campanaActual?.nombre ?? sel.tematica ?? undefined}
+        nombre={[sel.tematica, subActual ? nombreDeSub(subActual) : null, campanaActual?.nombre].filter(Boolean).join(" › ") || undefined}
       />
-    )}
   </>);
 }

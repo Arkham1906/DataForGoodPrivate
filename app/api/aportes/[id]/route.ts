@@ -22,6 +22,7 @@ import { enviarAvisos, evaluarProgresoDe } from "@/lib/gamificacion/evaluacion";
 import { LARGO_MAXIMO_TITULO_DEL_TEXTO, normalizarFormatosDeDocumento, type TipoDeArchivo } from "@/lib/aportes/archivo";
 import { archivoDelTexto, cuerpoDemasiadoGrande, errorDeArchivo, guardarArchivoDelAporte, LARGO_MAXIMO_DESCRIPCION } from "@/lib/aportes/comun";
 import { leerFormulario } from "@/lib/formulario";
+import { archivarAporteEliminado } from "@/lib/aportes/archivar-eliminado";
 import { estaTerminada } from "@/lib/campanas/terminada";
 
 // Una sola instancia (dominio.md § 5): el creador y el revisor aceptado deciden igual, aceptado o rechazado.
@@ -512,16 +513,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
       return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
     }
 
-    await client.query(
-      `INSERT INTO aportes_eliminados
-         (aporte_id, campana_id, campana_nombre, usuario_id, participante, tipo, estado, resumen, con_archivo, enviado_en)
-       SELECT a.id, a.campaign_id, c.name, a.user_id, a.participant_name, a.file_type, a.status,
-              LEFT(a.description, 90) || CASE WHEN char_length(a.description) > 90 THEN '…' ELSE '' END,
-              a.archivo_id IS NOT NULL, a.submitted_at
-         FROM aportes a JOIN campanas c ON c.id = a.campaign_id
-        WHERE a.id = $1`,
-      [id]
-    );
+    await archivarAporteEliminado(client, id);
     await client.query(`DELETE FROM aportes WHERE id = $1`, [id]);
     if (vigente.status === "aceptado") {
       await client.query(
@@ -533,7 +525,7 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
     await recalcularContadores(aporte.campaign_id, client);
     await client.query("COMMIT");
 
-    if (vigente.file_path && !vigente.archivo_borrado_en) {
+    if (vigente.status !== "aceptado" && vigente.file_path && !vigente.archivo_borrado_en) {
       await borrarArchivo(vigente.file_path).catch((error) => {
         console.error(`No se pudo borrar de MinIO el archivo del aporte ${id}`, error);
       });

@@ -1,0 +1,67 @@
+/* Lista de campañas del revisor: columnas según el espacio real y alturas iguales por formato. */
+.lista {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  container-type: inline-size;
+}
+
+.tarjeta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: 72px 36px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px 12px;
+  min-width: 0;
+  height: 248px;
+  padding: 12px 32px 12px 12px;
+}
+
+.principal {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+.tipos {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@container (min-width: 520px) {
+  .tarjeta {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    height: 224px;
+  }
+
+  .principal,
+  .tipos {
+    grid-column: auto;
+  }
+}
+
+@container (min-width: 760px) {
+  .tarjeta {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
+    grid-template-rows: minmax(0, 1fr);
+    column-gap: 20px;
+    height: 160px;
+    padding: 16px 32px 16px 16px;
+  }
+}

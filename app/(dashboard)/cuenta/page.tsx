@@ -3,8 +3,7 @@
 // personales y los intereses, que se editan directamente (2026-10-20), y guarda con PATCH /api/usuarios/[id].
 // La contraseña se cambia (o, en una cuenta de Google, se crea) en CambiarContrasena.tsx con un
 // código enviado al correo de la cuenta; no se pide la actual.
-// La tarjeta "Eliminar cuenta" (prop `pie`, justo antes de los botones de guardar) lleva a
-// /cuenta/eliminar (baja voluntaria, SCR-WEB-31).
+// GestionDeDatos ofrece borrar perfil, borrar aportes y eliminar cuenta (baja voluntaria).
 // «Tu enfoque» (SeccionDeEnfoque.tsx, RF-GAM-116): retirado el 28 nov con ENFOQUE_ACTIVO (enfoque-activo.ts).
 // «Aparecer en la clasificación» (AparecerEnLideres.tsx, RF-GAM-95) va en la ventana de Preferencias, y debajo
 // «Mostrar mis aportes destacados en las campañas» (MostrarMisDestacados.tsx, RF-GAM-110 rehecho, 2026-12-06).
@@ -17,12 +16,12 @@
 
 import { ViewTransition } from "react";
 import ButtonLink from "@/components/ui/ButtonLink";
-import Card from "@/components/ui/Card";
 import { exigirUsuario } from "@/lib/session";
 import { etiquetasDelUsuario } from "@/lib/etiquetas/catalogo";
 import { zonaDetectadaDe } from "@/lib/ubicacion/zona-detectada";
 import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import PerfilForm from "./PerfilForm";
+import GestionDeDatos from "./GestionDeDatos";
 import CambiarContrasena from "./CambiarContrasena";
 import PreferenciasDeComunicacion from "./PreferenciasDeComunicacion";
 import EditarAvatar from "./EditarAvatar";
@@ -103,21 +102,7 @@ export default async function CuentaPage() {
           interesesTexto: currentUser.intereses_texto,
           etiquetas: await etiquetasDelUsuario(currentUser.id),
         }}
-        pie={
-          <Card>
-            <div className="space-y-3">
-              <div>
-                <h2 className="text-sm font-bold text-system-900">Eliminar cuenta</h2>
-                <p className="mt-1 text-12 text-system-600">
-                  Solicita la eliminación de tu cuenta y revisa qué pasará con tus aportes.
-                </p>
-              </div>
-              <ButtonLink href="/cuenta/eliminar" variant="danger" size="sm">
-                Eliminar cuenta
-              </ButtonLink>
-            </div>
-          </Card>
-        }
+        pie={<GestionDeDatos usuarioId={currentUser.id} />}
         encabezado={
           <div className="flex items-center gap-4">
             <div className="relative shrink-0">

@@ -369,6 +369,8 @@ export type AporteEliminado = {
   etapa: { texto: string; tono: "default" | "ok" | "warn" | "danger" };
   resumen: string | null;
   conArchivo: boolean;
+  archivoConservado: boolean;
+  contenido: { description?: string; calificacion?: number; first_pass_by?: string; reviewed_at?: string } | null;
   /** "YYYY-MM-DDTHH:MI" en hora de Tepic. */
   enviadoEn: string;
   eliminadoEn: string;
@@ -438,11 +440,14 @@ export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ el
         estado: string;
         resumen: string | null;
         con_archivo: boolean;
+        archivo_conservado: boolean;
+        contenido: AporteEliminado["contenido"];
         enviado_en: string;
         eliminado_en: string;
       }>(
         `SELECT e.id, e.aporte_id, e.participante, e.usuario_id, e.campana_id, e.campana_nombre, e.tipo, e.estado,
-                e.resumen, e.con_archivo,
+                e.resumen, e.con_archivo, e.contenido,
+                EXISTS (SELECT 1 FROM archivos ar WHERE ar.id = e.archivo_id AND ar.borrado_en IS NULL) AS archivo_conservado,
                 to_char(e.enviado_en AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS enviado_en,
                 to_char(e.eliminado_en AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS eliminado_en
          ${DESDE_ELIMINADOS} ${donde(condiciones)}
@@ -467,6 +472,8 @@ export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ el
           etapa: ETIQUETA_DE_ETAPA[r.estado as Etapa] ?? { texto: r.estado, tono: "default" as const },
           resumen: r.resumen?.trim() || null,
           conArchivo: r.con_archivo,
+          archivoConservado: r.archivo_conservado,
+          contenido: r.contenido,
           enviadoEn: r.enviado_en,
           eliminadoEn: r.eliminado_en,
         };

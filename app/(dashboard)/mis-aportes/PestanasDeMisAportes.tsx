@@ -44,7 +44,7 @@ export const PESTANAS_DE_ESTADO: {
   },
 ];
 
-export const ENLACE_A_CALIFICACIONES = { href: "/mis-aportes/calificaciones", titulo: "Calificaciones" };
+export const ENLACE_A_CALIFICACIONES = { href: "/mis-aportes/calificaciones", titulo: "Mapa de aportes" };
 
 export function PestanasEnCalificaciones() {
   const barra = usePestanaVisible<HTMLElement>(ENLACE_A_CALIFICACIONES.href);

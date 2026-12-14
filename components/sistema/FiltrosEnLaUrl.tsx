@@ -13,6 +13,7 @@
 // "Hasta" (ui/CampoDeFecha, DD/MM/AAAA) que escriben ?desde=AAAA-MM-DD y ?hasta=AAAA-MM-DD; se aplican al completar
 // la fecha. Cada uno ocupa una columna más de la barra.
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useId, useRef, useState, useTransition } from "react";
 import CampoDeFecha from "@/components/ui/CampoDeFecha";
@@ -49,7 +50,7 @@ const CLAVES_DE_FECHA = ["desde", "hasta"] as const;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 const CLASE_CONTROL =
-  "min-h-[38px] rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
+  "min-h-[38px] rounded border border-system-300 bg-white px-3.5 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
 
 /** useSearchParams pide un Suspense alrededor; así cada página no tiene que ponerlo. */
 export default function FiltrosEnLaUrl(props: Props) {
@@ -137,7 +138,7 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
       return (
         <div key={lista.clave} className={`${tituloPanelMovil ? "min-w-0 flex-1" : "max-w-full"} ${dosFilas ? "md:min-w-0" : ""}`}>
           <label className="sr-only" htmlFor={id}>{lista.etiqueta}</label>
-          <select
+          <SelectDeFiltro
             id={id}
             value={enPanel ? borrador[lista.clave] ?? "" : valorDeLista(lista)}
             onChange={(e) => {
@@ -145,11 +146,12 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
               if (enPanel) setBorrador((actual) => ({ ...actual, [lista.clave]: valor }));
               else aplicar({ [lista.clave]: valor }, Boolean(tituloPanelMovil));
             }}
-            className={`${CLASE_CONTROL} ${tituloPanelMovil ? "w-full" : "max-w-full sm:max-w-[260px]"} ${dosFilas ? "md:w-full md:max-w-none" : ""}`}
+            className={CLASE_CONTROL}
+            claseContenedor={`${tituloPanelMovil ? "w-full" : "max-w-full sm:max-w-[260px]"} ${dosFilas ? "md:w-full md:max-w-none" : ""}`}
           >
             <option value="">{lista.todas}</option>
             {lista.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
-          </select>
+          </SelectDeFiltro>
         </div>
       );
     });

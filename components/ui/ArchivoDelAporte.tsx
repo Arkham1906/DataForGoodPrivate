@@ -49,7 +49,7 @@ function IconoDeDocumento({ mimeType, etiquetaPorDefecto = "DOC", className = "h
         <path d="M6 3.75h8l4 4V20.25H6z" strokeLinejoin="round" />
         <path d="M14 3.75v4h4" strokeLinejoin="round" />
       </svg>
-      <span className="text-11 font-extrabold tracking-[0.08em]">{configuracion.etiqueta}</span>
+      <span className="text-12 font-extrabold tracking-[0.08em]">{configuracion.etiqueta}</span>
     </div>
   );
 }
@@ -73,7 +73,7 @@ export function MiniaturaDeAporte({
 
   if (sinArchivo) {
     if (tipo === "texto") return <IconoDeDocumento etiquetaPorDefecto="TXT" className={className} />;
-    return <div className={`${className} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-11 font-semibold uppercase tracking-[0.08em] text-system-600`}>Texto</div>;
+    return <div className={`${className} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-12 font-semibold uppercase tracking-[0.08em] text-system-600`}>Texto</div>;
   }
 
   if (tipo === "foto") {
@@ -104,11 +104,11 @@ export function MiniaturaDeAporte({
   }
 
   if (tipo === "audio") {
-    return <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-11 font-semibold uppercase tracking-[0.08em] text-system-700`}>Audio</div>;
+    return <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-12 font-semibold uppercase tracking-[0.08em] text-system-700`}>Audio</div>;
   }
 
   return (
-    <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-11 font-semibold uppercase tracking-[0.08em] text-system-700`}>
+    <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-12 font-semibold uppercase tracking-[0.08em] text-system-700`}>
       {etiquetaDeTipo(tipo)}
     </div>
   );

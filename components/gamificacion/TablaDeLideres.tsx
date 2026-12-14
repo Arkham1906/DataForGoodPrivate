@@ -11,6 +11,7 @@
 // Transiciones (2026-11-06): la tabla se desvanece antes de cambiar y su alto se anima. Con movimiento reducido,
 // todo cambia de golpe.
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { useEffect, useRef, useState } from "react";
 import FranjaDeCampo from "@/components/landing/FranjaDeCampo";
 import { claseDeOrden } from "@/components/landing/estilos";
@@ -190,7 +191,7 @@ export default function TablaDeLideres({ datos }: { datos: ClasificacionDeLaPort
                 <label htmlFor="tematica-de-lideres" className={ETIQUETA_DE_FILTRO}>
                   Temática
                 </label>
-                <select
+                <SelectDeFiltro claseContenedor="max-w-full"
                   id="tematica-de-lideres"
                   value={tematica}
                   onChange={(e) => setTematica(e.target.value)}
@@ -201,7 +202,7 @@ export default function TablaDeLideres({ datos }: { datos: ClasificacionDeLaPort
                       {t.tematica}
                     </option>
                   ))}
-                </select>
+                </SelectDeFiltro>
               </div>
             )}
 

@@ -5,11 +5,12 @@
 // El archivo sale de GET /api/aportes/[id]/archivo, que sin sesión solo deja ver los aportes de la comunidad
 // (lib/aportes/comunidad.ts). Sin "use client": sirve en Server Components.
 
+import { ESTILOS_DE_APORTE as estilos } from "./estilos-de-aportes";
 import ArchivoDelAporte, { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import BotonPantallaCompletaDeAporte from "@/components/ui/BotonPantallaCompletaDeAporte";
 import type { AporteDeLaComunidad } from "@/lib/aportes/comunidad";
 
-const ALTO = "h-44";
+const ALTO = estilos.miniaturaCuadricula;
 
 export default function ArchivoDeAporteDeLaComunidad({ aporte }: { aporte: AporteDeLaComunidad }) {
   const alt = `Aporte para ${aporte.tag || "una campaña"}`;
@@ -17,7 +18,7 @@ export default function ArchivoDeAporteDeLaComunidad({ aporte }: { aporte: Aport
   // Sin archivo: lo que aportó es la descripción, completa y con scroll.
   if (aporte.sinArchivo) {
     return (
-      <div className={`${ALTO} overflow-y-auto whitespace-pre-wrap rounded-lg border border-system-200 bg-system-50 p-3 text-13 leading-relaxed text-system-800 [overflow-wrap:anywhere]`}>
+      <div className={`${ALTO} overflow-y-auto whitespace-pre-wrap rounded-lg border border-system-200 bg-system-50 p-3 font-sans ${estilos.descripcion}`}>
         {aporte.description || "Aporte de solo texto."}
       </div>
     );

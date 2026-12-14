@@ -9,6 +9,7 @@
 // Acciones: ninguna (solo consulta). La landing enlaza aquí con "Ver tabla completa".
 // Diseño del 2026-11-06: el de la landing. La franja va redondeada porque se ve dentro del marco de la app.
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import Ayuda from "@/components/gamificacion/Ayuda";
 import type { Metadata } from "next";
 import { BASE_PATH } from "@/lib/base-path";
@@ -222,7 +223,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                     <label htmlFor="tematica-de-lideres" className="text-12 font-medium text-system-600">
                         Temática
                     </label>
-                    <select
+                    <SelectDeFiltro claseContenedor="max-w-full"
                         id="tematica-de-lideres"
                         name="tematica"
                         defaultValue={tematica}
@@ -233,7 +234,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                             {t}
                         </option>
                         ))}
-                    </select>
+                    </SelectDeFiltro>
                     <Button type="submit" size="sm">
                         Ver
                     </Button>

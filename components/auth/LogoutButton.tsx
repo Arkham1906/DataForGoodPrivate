@@ -25,7 +25,7 @@ export default function LogoutButton() {
   }
 
   return (
-    <Button variant="secondary" size="sm" onClick={handleLogout} disabled={loading}>
+    <Button variant="danger" size="sm" onClick={handleLogout} disabled={loading}>
       {loading ? "Cerrando..." : "Cerrar sesión"}
     </Button>
   );

@@ -1,8 +1,9 @@
 // Pantalla /supervision/[campaignId]/usuarios/[userId]/aportes: aportes de un participante.
 // Server Component con SQL directo; solo si supervisas la campaña.
 
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import TarjetaDeAporte from "@/components/aportes/TarjetaDeAporte";
+import { ESTILOS_DE_APORTE as estilos } from "@/components/aportes/estilos-de-aportes";
 import Tag from "@/components/ui/Tag";
 import { BackLink } from "../../../../_ui";
 import { pool } from "@/lib/db";
@@ -49,12 +50,21 @@ export default async function UserContributionsPage({ params }: { params: Promis
         <p className="mt-1 text-13 text-system-500">{campaignResult.rows[0].name} ·{participant.participant_email || "Sin correo"}</p>
       </div>
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">Vista de solo lectura. El archivo de cada aporte no puede verse ni descargarse desde supervisión.</div>
-      <div className="space-y-3">
+      <div className={estilos.filas}>
         {result.rows.map((contribution) => (
-          <Link key={contribution.id} href={`/supervision/${campaignId}/usuarios/${userId}/aportes/${contribution.id}`} className="block rounded-lg border border-system-200 bg-white p-5 shadow-sm hover:border-brand-600">
-            <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="text-14 font-extrabold text-system-900">Aporte #{contribution.id}</h2><p className="mt-2 max-w-2xl text-13 leading-6 text-system-600">{contribution.description}</p></div><Tag tone={statusTone(String(contribution.status))}>{statusLabel[String(contribution.status)] ?? contribution.status}</Tag></div>
-            <div className="mt-4 grid gap-3 border-t border-system-200 pt-4 text-12 sm:grid-cols-4"><p><span className="text-system-500">Enviado</span><br /><span className="font-mono text-system-600">{new Date(contribution.submitted_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</span></p><p><span className="text-system-500">Tipo</span><br /><span className="text-system-600">{contribution.file_type}</span></p><p><span className="text-system-500">Peso</span><br /><span className="font-mono text-system-600">{contribution.file_size_bytes ? `${formatearTamano(Number(contribution.file_size_bytes))}` : "Sin dato"}</span></p><p><span className="text-system-500">Acción</span><br /><span className="font-semibold text-brand-600">Ver datos</span></p></div>
-          </Link>
+          <TarjetaDeAporte
+            key={contribution.id}
+            href={`/supervision/${campaignId}/usuarios/${userId}/aportes/${contribution.id}`}
+            titulo={`Aporte #${contribution.id}`}
+            descripcion={contribution.description || "Sin descripción"}
+            estado={<Tag tone={statusTone(String(contribution.status))} className={estilos.etiqueta}>{statusLabel[String(contribution.status)] ?? contribution.status}</Tag>}
+            detalles={<>
+              <time dateTime={new Date(contribution.submitted_at).toISOString()}>Enviado: {new Date(contribution.submitted_at).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</time>
+              <span>Tipo: {contribution.file_type}</span>
+              <span>Peso: {contribution.file_size_bytes ? formatearTamano(Number(contribution.file_size_bytes)) : "Sin dato"}</span>
+            </>}
+            accion="Ver datos"
+          />
         ))}
       </div>
     </div>
