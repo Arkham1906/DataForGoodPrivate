@@ -53,7 +53,7 @@ function Llama() {
       viewBox="8.4 7.5 7.2 9.6"
       aria-hidden="true"
       focusable="false"
-      className="h-6 w-6 fill-fuego-400 stroke-fuego-400"
+      className="h-6 w-6 fill-white stroke-white"
       strokeWidth="0.6"
       strokeLinejoin="round"
     >
@@ -181,7 +181,7 @@ export default function EncabezadoDelResumen({
           }
           titulo={fichaDeRacha.titulo}
           texto={fichaDeRacha.texto}
-          colorDelTexto={hoyYaCuenta ? "text-brand-200" : "text-fuego-300"}
+          colorDelTexto={hoyYaCuenta ? "text-brand-200" : "text-white"}
         />
         {lista && (
           <Ficha
@@ -210,7 +210,7 @@ export default function EncabezadoDelResumen({
       <div className="flex min-w-0 flex-col gap-2 lg:items-end">
         <Link
           href={destino}
-          className="inline-flex items-center justify-center rounded-pill border border-fuego-400 bg-fuego-400 px-7 py-3 text-base font-extrabold text-brand-950 transition-[background-color,scale,filter] hover:bg-fuego-300 active:scale-[0.97] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white max-lg:w-full"
+          className="inline-flex items-center justify-center rounded-pill border border-white bg-white px-7 py-3 text-base font-extrabold text-brand-950 transition-[background-color,scale,filter] hover:bg-brand-100 active:scale-[0.97] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white max-lg:w-full"
         >
           {T.aportar}
         </Link>

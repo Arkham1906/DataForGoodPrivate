@@ -67,9 +67,9 @@ function Vacio({ children }: { children: ReactNode }) {
 /** De dónde viene la EXP: una barra repartida y su leyenda con las cifras (el color no va solo). */
 function OrigenDeExp({ desglose }: { desglose: HistorialDeExp["desglose"] }) {
   const partes = [
-    { nombre: T.exp.origenes.aportes, exp: desglose.aportes, color: "bg-brand-600" },
-    { nombre: T.exp.origenes.misiones, exp: desglose.misiones, color: "bg-success-600" },
-    { nombre: T.exp.origenes.bonos, exp: desglose.bonos, color: "bg-brand-300" },
+    { nombre: T.exp.origenes.aportes, exp: desglose.aportes, color: "bg-brand-700" },
+    { nombre: T.exp.origenes.misiones, exp: desglose.misiones, color: "bg-brand-400" },
+    { nombre: T.exp.origenes.bonos, exp: desglose.bonos, color: "bg-brand-200" },
   ].filter((p) => p.exp > 0);
   if (partes.length === 0) return <Vacio>{T.exp.sinExp}</Vacio>;
   return (
@@ -172,7 +172,7 @@ export default function CifrasDelResumen({
         <Tarjeta
           etiqueta={T.exp.titulo}
           valor={expTotal}
-          junto={expDeLaSemana > 0 && <span className="rounded-pill bg-success-50 px-2 py-1 font-sans text-12 font-bold text-success-800">{T.exp.semana(expDeLaSemana)}</span>}
+          junto={expDeLaSemana > 0 && <span className="rounded-pill bg-brand-50 px-2 py-1 font-sans text-12 font-bold text-brand-800">{T.exp.semana(expDeLaSemana)}</span>}
           href={rutas.historial}
           enlace={T.exp.historial}
         >

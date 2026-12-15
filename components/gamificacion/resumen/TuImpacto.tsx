@@ -19,8 +19,8 @@ const nf = new Intl.NumberFormat("es-MX");
 const RUTA_DE_DATOS = "/datos";
 const RUTA_DEL_MAPA = "/mis-aportes/calificaciones";
 
-/** Colores de la dona: azul, verde, azul claro y gris para «Otras». La leyenda lleva cada cifra: el color no va solo. */
-const COLORES = ["var(--color-brand-600)", "var(--color-success-600)", "var(--color-brand-300)", "var(--color-system-300)"];
+/** Colores de la dona (2026-12-15, un solo tono de marca para no sobrecargar): azul oscuro, medio, claro y gris para «Otras». La leyenda lleva cada cifra: el color no va solo. */
+const COLORES = ["var(--color-brand-700)", "var(--color-brand-400)", "var(--color-brand-200)", "var(--color-system-300)"];
 /** Hasta cuántas porciones se dibujan completas; si hay más, las últimas se juntan en «Otras». */
 const PORCIONES = 4;
 
