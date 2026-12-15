@@ -3,7 +3,9 @@
 // Pestañas por estado de la bandeja /aportes (2026-11-29, a pedido del usuario: "consultas de aportes por estado",
 // aprobado, rechazado o en revisión). Todos · En revisión · Aprobados · Rechazados, cada una con cuántos aportes tiene
 // con la búsqueda y la campaña elegidas (contarPorEtapa de lib/aportes/bandeja.ts). Reemplazan el select "Estado" de
-// la barra (babbff0). Mismo aspecto que Mis aportes y Mis campañas (ui/PestanasDeEstado), pero aquí la lista la arma
+// la barra (babbff0). Desde el 2026-12-15 (a pedido del usuario) como las de Mis aportes: Todos los aportes ·
+// En revisión · Aceptados · Rechazados · Por usuario (?etapa=por-usuario), y al final Eliminados; con los filtros
+// dentro del panel. Mismo aspecto que Mis aportes y Mis campañas (ui/PestanasDeEstado), pero aquí la lista la arma
 // el servidor con paginación: elegir una pestaña navega con ?etapa= (sin ?pagina=) y conserva los demás filtros.
 // `children` es la lista del servidor, dentro del panel de la pestaña elegida.
 
@@ -41,7 +43,7 @@ export default function PestanasDeEtapa({
 
   return (
     <>
-      <PestanasDeEstado pestanas={pestanas} elegida={elegida} onElegir={elegir} idPanel={ID_DEL_PANEL} etiqueta="Aportes por estado" />
+      <PestanasDeEstado apariencia="carpeta" pestanas={pestanas} elegida={elegida} onElegir={elegir} idPanel={ID_DEL_PANEL} etiqueta="Aportes por estado y por usuario" />
       <div
         id={ID_DEL_PANEL}
         role="tabpanel"

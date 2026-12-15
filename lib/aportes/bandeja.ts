@@ -4,6 +4,7 @@ import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 
 import type { Pestana } from "@/components/sistema/subtabs";
 import { pool } from "@/lib/db";
+import { ORDENES_CON_CALIFICACION } from "@/lib/aportes/orden";
 import { NOMBRE_DE_TIPO, esTipo } from "@/lib/campanas/sistema-opciones";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { hasRootSession } from "@/lib/rootSession";
@@ -30,10 +31,11 @@ export function esFiltroDeEtapa(v?: string): FiltroDeEtapa | undefined {
   return FILTROS_DE_ETAPA.some((f) => f.valor === v) ? (v as FiltroDeEtapa) : undefined;
 }
 
-type Etapa = "pendiente" | "espera_final" | "aceptado" | "rechazado";
+export type Etapa = "pendiente" | "espera_final" | "aceptado" | "rechazado";
 
 export const ETIQUETA_DE_ETAPA: Record<Etapa, { texto: string; tono: "default" | "ok" | "warn" | "danger" }> = {
-  pendiente: { texto: "Sin revisar", tono: "default" },
+  // "En revisión" desde el 2026-12-15, como en Mis aportes y en la pestaña (antes "Sin revisar").
+  pendiente: { texto: "En revisión", tono: "warn" },
   // Ya la validó el revisor: falta la decisión del creador.
   espera_final: { texto: "Espera final", tono: "warn" },
   aceptado: { texto: "Aceptado", tono: "ok" },
@@ -61,6 +63,10 @@ export type FilaDeAporte = {
   aprobado: boolean;
   campanaTerminada: boolean;
   reportado: boolean;
+  /** Estrellas al aceptarlo; null si no tiene (2026-12-15). */
+  calificacion: number | null;
+  /** A dónde lleva su tarjeta: al aporte o, si no tiene pantalla propia, a la campaña. */
+  href: string;
 };
 
 export type FiltrosDeAportes = {
@@ -78,6 +84,8 @@ export type FiltrosDeAportes = {
   /** Enviado desde / hasta ese día, en hora de Tepic (2026-12-06). "AAAA-MM-DD"; las dos fechas cuentan. */
   desde?: string;
   hasta?: string;
+  /** Valor de ORDENES_DE_LA_BANDEJA; solo en la lista uno por uno. */
+  orden?: string;
 };
 
 /** Quién mandó el aporte (2026-12-06): con cuenta o sin cuenta. */
@@ -154,8 +162,32 @@ function filtrosBase(f: FiltrosDeAportes): { condiciones: string[]; valores: unk
 
 const donde = (condiciones: string[]) => (condiciones.length ? `WHERE ${condiciones.join(" AND ")}` : "");
 
-/** Un aporte tal como lo ve el SuperUsuario: sin descripción de anónimos ni datos de contacto. */
-function filaDeAporte(r: {
+/** "Ordenar por" de los aportes uno por uno (2026-12-15); "" es el de entrada. Los mismos de las listas de aportes. */
+export const ORDENES_DE_LA_BANDEJA = ORDENES_CON_CALIFICACION.map((o) => ({ value: o.value === "recientes" ? "" : o.value, label: o.label }));
+
+// Sin calificación, siempre al final (como compararAportes de lib/aportes/orden.ts).
+const SQL_DE_ORDEN: Record<string, string> = {
+  antiguos: "a.submitted_at, a.id",
+  "mayor-calificacion": "a.calificacion DESC NULLS LAST, a.submitted_at DESC, a.id DESC",
+  "menor-calificacion": "a.calificacion ASC NULLS LAST, a.submitted_at DESC, a.id DESC",
+};
+const ORDEN_POR_DEFECTO = "a.submitted_at DESC, a.id DESC";
+
+/** Segmento [userId] del detalle de un aporte enviado sin cuenta (user_id NULL). */
+export const SIN_CUENTA = "anonimo";
+
+/** Columnas de FilaDeAporte; pide `aportes a`, `campanas c` y `archivos ar`. */
+const COLUMNAS_DE_FILA = `a.id, a.user_id, a.participant_name, (a.user_id IS NULL AND a.anonimo_id IS NOT NULL) AS anonimo,
+                to_char(a.submitted_at AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS enviado_en,
+                a.submitted_at, a.campaign_id, c.name AS campana, c.status AS campana_status,
+                EXISTS (SELECT 1 FROM reportes r WHERE r.tipo = 'aporte' AND r.aporte_id = a.id AND r.estado = 'pendiente') AS reportado,
+                LEFT(a.description, ${LARGO_DEL_RESUMEN}) AS resumen, char_length(a.description) AS largo,
+                a.file_type, a.status, ar.mime AS file_mime_type,
+                (ar.ruta IS NULL OR ar.ruta = '') AS sin_archivo,
+                (ar.borrado_en IS NOT NULL) AS archivo_borrado,
+                a.calificacion`;
+
+type FilaSql = {
   id: number;
   user_id: number | null;
   campana_status: string;
@@ -172,7 +204,11 @@ function filaDeAporte(r: {
   sin_archivo: boolean;
   archivo_borrado: boolean;
   status: string;
-}): FilaDeAporte {
+  calificacion: number | null;
+};
+
+/** Un aporte tal como lo ve el SuperUsuario: sin descripción de anónimos ni datos de contacto. */
+function filaDeAporte(r: FilaSql): FilaDeAporte {
   const tipo = esTipo(r.file_type);
   const etapa = ETIQUETA_DE_ETAPA[r.status as Etapa] ?? { texto: r.status, tono: "default" as const };
   return {
@@ -193,7 +229,37 @@ function filaDeAporte(r: {
     aprobado: r.status === "aceptado",
     campanaTerminada: estaTerminada(r.campana_status),
     reportado: r.reportado,
+    calificacion: r.calificacion,
+    href: `/sistema/campanas/${r.campaign_id}/participantes/${r.user_id ?? SIN_CUENTA}/aportes/${r.id}`,
   };
+}
+
+/**
+ * Los aportes uno por uno (2026-12-15, a pedido del usuario: como Mis aportes), con los filtros, la etapa y el orden
+ * elegidos. El total sale de contarPorEtapa.
+ */
+export async function buscarAportes(f: FiltrosDeAportes): Promise<FilaDeAporte[]> {
+  await exigirRoot();
+  const { condiciones, valores } = filtrosBase(f);
+  if (f.etapa) condiciones.push(CONDICION_DE_ETAPA[f.etapa]);
+  const pagina = Math.max(1, f.pagina ?? 1);
+  const porPagina = cantidadDeAportes(String(f.porPagina ?? 4));
+  const orden = f.orden && Object.hasOwn(SQL_DE_ORDEN, f.orden) ? SQL_DE_ORDEN[f.orden] : ORDEN_POR_DEFECTO;
+  try {
+    const { rows } = await pool.query<FilaSql>(
+      `SELECT ${COLUMNAS_DE_FILA}
+         FROM aportes a JOIN campanas c ON c.id = a.campaign_id
+         LEFT JOIN archivos ar ON ar.id = a.archivo_id
+         ${donde(condiciones)}
+        ORDER BY ${orden}
+        LIMIT ${porPagina} OFFSET ${(pagina - 1) * porPagina}`,
+      valores,
+    );
+    return rows.map(filaDeAporte);
+  } catch (error) {
+    console.error("Error buscando aportes", error);
+    return [];
+  }
 }
 
 /** Aportes de una misma persona en la bandeja: con cuenta, o sin cuenta desde un mismo dispositivo. */
@@ -263,38 +329,12 @@ export async function buscarAportesPorParticipante(
 
     // Los aportes de esas personas, con los mismos filtros; `total_grupo` cuenta también los que no se traen.
     valores.push(claves);
-    const { rows } = await pool.query<{
-      clave: string;
-      total_grupo: string;
-      id: number;
-      user_id: number | null;
-      participant_name: string;
-      anonimo: boolean;
-      enviado_en: string;
-      campaign_id: number;
-      campana: string;
-      resumen: string;
-      largo: number;
-      file_type: string;
-      file_mime_type: string | null;
-      sin_archivo: boolean;
-      archivo_borrado: boolean;
-      status: string;
-      campana_status: string;
-      reportado: boolean;
-    }>(
+    const { rows } = await pool.query<FilaSql & { clave: string; total_grupo: string }>(
       `SELECT * FROM (
          SELECT ${CLAVE_DE_GRUPO} AS clave,
                 COUNT(*) OVER (PARTITION BY ${CLAVE_DE_GRUPO}) AS total_grupo,
                 ROW_NUMBER() OVER (PARTITION BY ${CLAVE_DE_GRUPO} ORDER BY a.submitted_at DESC, a.id DESC) AS n,
-                a.id, a.user_id, a.participant_name, (a.user_id IS NULL AND a.anonimo_id IS NOT NULL) AS anonimo,
-                to_char(a.submitted_at AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS enviado_en,
-                a.submitted_at, a.campaign_id, c.name AS campana, c.status AS campana_status,
-                EXISTS (SELECT 1 FROM reportes r WHERE r.tipo = 'aporte' AND r.aporte_id = a.id AND r.estado = 'pendiente') AS reportado,
-                LEFT(a.description, ${LARGO_DEL_RESUMEN}) AS resumen, char_length(a.description) AS largo,
-                a.file_type, a.status, ar.mime AS file_mime_type,
-                (ar.ruta IS NULL OR ar.ruta = '') AS sin_archivo,
-                (ar.borrado_en IS NOT NULL) AS archivo_borrado
+                ${COLUMNAS_DE_FILA}
          FROM aportes a JOIN campanas c ON c.id = a.campaign_id
          LEFT JOIN archivos ar ON ar.id = a.archivo_id
          ${donde([...condiciones, `${CLAVE_DE_GRUPO} = ANY($${valores.length}::text[])`])}
@@ -345,13 +385,14 @@ export async function buscarAportesPorParticipante(
   }
 }
 
-/** Conteo por etapa con la búsqueda y la campaña actuales. */
-export async function contarPorEtapa(f: FiltrosDeAportes): Promise<Record<FiltroDeEtapa | "todos", number>> {
+/** Conteo por etapa con los filtros actuales y, desde el 2026-12-15, cuántas personas los enviaron («Por usuario»). */
+export async function contarPorEtapa(f: FiltrosDeAportes): Promise<Record<FiltroDeEtapa | "todos" | "participantes", number>> {
   await exigirRoot();
   const { condiciones, valores } = filtrosBase(f);
   try {
-    const { rows } = await pool.query<{ todos: string; pendientes: string; aceptado: string; rechazado: string }>(
+    const { rows } = await pool.query<{ todos: string; participantes: string; pendientes: string; aceptado: string; rechazado: string }>(
       `SELECT COUNT(*) AS todos,
+              COUNT(DISTINCT ${CLAVE_DE_GRUPO}) AS participantes,
               COUNT(*) FILTER (WHERE ${CONDICION_DE_ETAPA.pendientes}) AS pendientes,
               COUNT(*) FILTER (WHERE ${CONDICION_DE_ETAPA.aceptado}) AS aceptado,
               COUNT(*) FILTER (WHERE ${CONDICION_DE_ETAPA.rechazado}) AS rechazado
@@ -362,12 +403,13 @@ export async function contarPorEtapa(f: FiltrosDeAportes): Promise<Record<Filtro
     const r = rows[0];
     return {
       todos: Number(r?.todos ?? 0),
+      participantes: Number(r?.participantes ?? 0),
       pendientes: Number(r?.pendientes ?? 0),
       aceptado: Number(r?.aceptado ?? 0),
       rechazado: Number(r?.rechazado ?? 0),
     };
   } catch {
-    return { todos: 0, pendientes: 0, aceptado: 0, rechazado: 0 };
+    return { todos: 0, participantes: 0, pendientes: 0, aceptado: 0, rechazado: 0 };
   }
 }
 

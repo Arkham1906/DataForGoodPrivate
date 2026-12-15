@@ -23,7 +23,7 @@ import { notificar } from "@/lib/notificaciones/notificaciones";
 import { hasRootSession } from "@/lib/rootSession";
 
 /** A dónde ir al terminar, si se borró desde la pantalla del propio aporte (que ya no existe). */
-export type DestinoAlBorrar = "reportes" | "participante";
+export type DestinoAlBorrar = "reportes" | "participante" | "aportes";
 
 export async function borrarAporteComoSuperUsuario(
   aporteId: string,
@@ -124,6 +124,8 @@ export async function borrarAporteComoSuperUsuario(
   revalidatePath(RUTA_REPORTES_ROOT, "layout");
 
   if (destino === "reportes") redirect(`${RUTA_REPORTES_ROOT}?tipo=contenido`);
+  // Sin cuenta no hay lista de la persona: a los aportes de la campaña.
+  if (destino === "aportes") redirect(`/aportes?campana=${borrado.campanaId}`);
   if (destino === "participante") {
     const participantes = `${rutaDeCampanaRoot(String(borrado.campanaId))}/participantes`;
     redirect(quedanDeLaPersona ? `${participantes}/${borrado.usuarioId}/aportes` : participantes);
