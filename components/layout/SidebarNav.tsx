@@ -24,6 +24,7 @@ import type { SessionUser } from "@/lib/session";
 import { RUTA_DEL_HISTORIAL_DE_SUPERVISION } from "@/lib/moderacion/rutas";
 import PotenciadorDelMenu from "@/components/gamificacion/PotenciadorDelMenu";
 import BienvenidaDelMenu from "@/components/gamificacion/bienvenida/BienvenidaDelMenu";
+import RetoDelMenu from "@/components/gamificacion/reto/RetoDelMenu";
 import type { SemanaDeBienvenida } from "@/lib/gamificacion/bienvenida-tipos";
 import type { ResumenDePotenciadores } from "@/lib/gamificacion/progreso-tipos";
 import type { ResumenDePendientes } from "@/lib/usuarios/aviso-del-menu";
@@ -150,6 +151,8 @@ export default function SidebarNav({
           </Link>
         )}
       </div>
+      {/* Reto del día en curso (2026-12-15): el más urgente, primero; en teléfono sigue el contador flotante. */}
+      <RetoDelMenu />
       <PotenciadorDelMenu potenciadores={potenciadores} />
       <BienvenidaDelMenu semana={bienvenida} potenciadores={potenciadores} />
     </aside>

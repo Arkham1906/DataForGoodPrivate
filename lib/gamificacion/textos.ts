@@ -1584,6 +1584,14 @@ export const TEXTOS = {
       panelTitulo: "Tu reto de hoy",
       restante: (reloj: string) => `Te quedan ${reloj}`,
     },
+    /** Tarjeta del reto en el menú lateral de escritorio (2026-12-15). */
+    menu: {
+      titulo: "Reto del día",
+      verMisiones: "Ver misiones",
+      ocultarMisiones: "Ocultar misiones",
+      cerrar: "Cerrar",
+      completadas: (cumplidas: number) => `${n(cumplidas)} ${cumplidas === 1 ? "completada" : "completadas"}`,
+    },
     terminado: {
       titulo: (cuantas: number) => `Completaste ${n(cuantas)} ${cuantas === 1 ? "misión" : "misiones"}`,
       texto: (hora: string) => `El podio sale mañana a las ${hora}.`,
