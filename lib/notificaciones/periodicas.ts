@@ -17,6 +17,7 @@ import { SQL_SANCION_BLOQUEANTE } from "@/lib/sanciones";
 import { ZONA_DE_CAMPANAS, ahoraEnZona } from "@/lib/campaign-date";
 import { fechaCorta } from "@/lib/campanas/especial-reglas";
 import { campanasConCuotaPendiente } from "@/lib/campanas/cuota-pendiente";
+import { objetosDelRol } from "@/lib/gamificacion/objetos-avatar";
 import { mensajeDelResumen } from "./mensaje-del-resumen";
 import { notificar } from "./notificaciones";
 
@@ -138,6 +139,60 @@ async function enviarResumenes(): Promise<void> {
   });
 }
 
+/** Hora de Tepic desde la que sale el aviso de campaña por terminar y hora en que deja de salir (no avisar de madrugada). */
+const HORA_MINIMA_DEL_AVISO_DE_FIN = 9;
+const HORA_MAXIMA_DEL_AVISO_DE_FIN = 21;
+
+const dos = (valor: number) => String(valor).padStart(2, "0");
+
+/**
+ * Aviso a quien organiza una campaña que termina en menos de 24 horas y es la última que le da el rol de creador (no tiene
+ * otra aceptada, activa o pausada que dure más), si lleva puesto un objeto de creador: al terminar, esos objetos quedan
+ * guardados y vuelven con su próxima campaña aceptada. Una campaña sin hora de fin termina a las 00:00 de su fecha de fin
+ * (campaign-date.ts), por eso se mide con ese momento y no con «mañana». Se manda una vez por persona y fecha de fin.
+ */
+async function enviarAvisosDeCampanaPorTerminar(): Promise<void> {
+  const a = ahoraEnZona();
+  if (a.hour < HORA_MINIMA_DEL_AVISO_DE_FIN || a.hour >= HORA_MAXIMA_DEL_AVISO_DE_FIN) return;
+  const ahora = `${a.year}-${dos(a.month)}-${dos(a.day)} ${dos(a.hour)}:${dos(a.minute)}:${dos(a.second)}`;
+  const clavesDeCreador = objetosDelRol("creador").map((o) => o.clave);
+  const { rows } = await pool.query<{ id: number; name: string; creator_id: number; fin: string; end_date: Date | string }>(
+    `SELECT DISTINCT ON (c.creator_id) c.id, c.name, c.creator_id, c.end_date,
+            (c.end_date::timestamp + COALESCE(c.end_time, TIME '00:00:00'))::text AS fin
+       FROM campanas c
+       JOIN usuarios u ON u.id = c.creator_id
+      WHERE c.status = 'activa' AND c.end_date IS NOT NULL
+        AND (c.end_date::timestamp + COALESCE(c.end_time, TIME '00:00:00')) > $1::timestamp
+        AND (c.end_date::timestamp + COALESCE(c.end_time, TIME '00:00:00')) <= $1::timestamp + INTERVAL '24 hours'
+        AND ${CUENTA_ACTIVA}
+        AND EXISTS (
+          SELECT 1 FROM usuario_avatar av JOIN objetos ob ON ob.id IN (av.cabeza_id, av.cuello_id, av.espalda_id, av.mano_id, av.compania_id)
+           WHERE av.usuario_id = c.creator_id AND ob.clave = ANY($2::text[]))
+        AND NOT EXISTS (
+          SELECT 1 FROM campanas o
+           WHERE o.creator_id = c.creator_id AND o.id <> c.id AND o.status IN ('aceptada', 'activa', 'pausada')
+             AND (o.status <> 'activa' OR o.end_date IS NULL
+                  OR (o.end_date::timestamp + COALESCE(o.end_time, TIME '00:00:00')) > (c.end_date::timestamp + COALESCE(c.end_time, TIME '00:00:00'))))
+        AND NOT EXISTS (
+          SELECT 1 FROM notificaciones n
+           WHERE n.usuario_id = c.creator_id AND n.tipo = 'campana_por_terminar'
+             AND n.metadata->>'fin' = (c.end_date::timestamp + COALESCE(c.end_time, TIME '00:00:00'))::text)
+      ORDER BY c.creator_id, c.end_date`,
+    [ahora, clavesDeCreador],
+  );
+  await enTandas(rows, async (campana) => {
+    await notificar({
+      usuarioId: campana.creator_id,
+      tipo: "campana_por_terminar",
+      titulo: "Tu campaña termina pronto",
+      mensaje: `"${campana.name}" cierra el ${fechaCorta(normalizar(campana.end_date))}. Cuando termine, tus objetos de creador quedan guardados y vuelven con tu próxima campaña aceptada.`,
+      campanaId: campana.id,
+      enlace: `/mis-campanas/${campana.id}/panel`,
+      metadata: { fin: campana.fin },
+    });
+  });
+}
+
 /** Lo llama instrumentation-node.ts al arrancar y cada hora. Nunca lanza. */
 export async function enviarAvisosPeriodicos(): Promise<void> {
   const marca = globalThis as typeof globalThis & { __avisosPeriodicosCorriendo?: boolean };
@@ -146,6 +201,7 @@ export async function enviarAvisosPeriodicos(): Promise<void> {
   try {
     await enviarRecordatorios().catch((error) => console.error("Error enviando los recordatorios semanales", error));
     await enviarResumenes().catch((error) => console.error("Error enviando los resúmenes mensuales", error));
+    await enviarAvisosDeCampanaPorTerminar().catch((error) => console.error("Error enviando los avisos de campaña por terminar", error));
   } finally {
     marca.__avisosPeriodicosCorriendo = false;
   }

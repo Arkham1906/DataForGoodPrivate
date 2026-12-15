@@ -36,8 +36,11 @@ export async function GET(request: Request, context: { params: Promise<{ clave: 
       imagen = await componerIconoDePeinado(peinado[1] as Cuerpo, peinado[2], Number(peinado[3]), color as ColorDePelo);
     } else {
       if (!/^[a-z0-9]{2,30}$/.test(clave)) return noEncontrado();
-      const objetos = await objetosDeLaCuenta(usuario.id);
-      if (!objetos.some((o) => o.clave === clave)) return noEncontrado();
+      // El ajolote (premio del reto semanal, 2026-12-15) es público: se muestra de ejemplo en la ayuda aunque aún no se gane.
+      if (clave !== "ajolote") {
+        const objetos = await objetosDeLaCuenta(usuario.id);
+        if (!objetos.some((o) => o.clave === clave)) return noEncontrado();
+      }
       imagen = await componerIcono(clave);
     }
     if (!imagen) return noEncontrado();

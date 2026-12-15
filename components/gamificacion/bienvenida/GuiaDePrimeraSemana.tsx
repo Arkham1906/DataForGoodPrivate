@@ -95,7 +95,7 @@ function Cabecera({ guia }: { guia: Guia }) {
       </div>
       {guia.semana && (
         <div className="flex flex-col items-end gap-2 max-md:items-start">
-          <span className="inline-flex items-center gap-1.5 rounded-pill bg-warning-100 px-2.5 py-1 text-12 font-extrabold text-warning-800">
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-brand-50 px-2.5 py-1 text-12 font-extrabold text-brand-800">
             <Brote className="h-[15px] w-[15px]" />
             {B.suma(guia.semana.bonificacion)}
           </span>
@@ -108,7 +108,7 @@ function Cabecera({ guia }: { guia: Guia }) {
 
 function Completa({ guia }: { guia: Guia }) {
   return (
-    <section id="misiones-inicio" aria-labelledby="misiones-inicio-titulo" className="flex items-center gap-4 rounded-lg border border-warning-200 bg-warning-50 px-5 py-4 max-md:flex-wrap">
+    <section id="misiones-inicio" aria-labelledby="misiones-inicio-titulo" className="flex items-center gap-4 rounded-lg border border-system-200 bg-white px-5 py-4 shadow-sm max-md:flex-wrap">
       {guia.medalla && (
         <span className="relative block w-14 shrink-0 aspect-[640/780]">
           {/* eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/ */}
@@ -139,7 +139,7 @@ export default function GuiaDePrimeraSemana({ guia }: { guia: Guia }) {
     <section
       id="misiones-inicio"
       aria-labelledby="misiones-inicio-titulo"
-      className="rounded-lg border border-warning-200 bg-gradient-to-b from-warning-50 to-white to-40% px-6 py-5 max-md:px-4"
+      className="rounded-lg border border-system-200 bg-white px-6 py-5 shadow-sm max-md:px-4"
     >
       <Cabecera guia={guia} />
 

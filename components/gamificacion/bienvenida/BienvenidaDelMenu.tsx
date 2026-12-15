@@ -19,13 +19,13 @@ export default function BienvenidaDelMenu({ semana, potenciadores }: { semana: S
   if (!semana) return null;
   const conPotenciador = activo !== null && segundos > 0;
   return (
-    <section aria-labelledby="bienvenida-del-menu" className="mt-4 rounded-lg border border-warning-200 bg-warning-50 p-3 max-md:hidden">
+    <section aria-labelledby="bienvenida-del-menu" className="mt-4 rounded-lg border border-system-200 bg-brand-50 p-3 max-md:hidden">
       <div className="flex items-center gap-2.5">
-        <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-warning-100 text-warning-700">
+        <span aria-hidden="true" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white text-brand-700">
           <Brote className="h-[22px] w-[22px]" />
         </span>
         <div>
-          <h2 id="bienvenida-del-menu" className="text-12 font-bold text-warning-800">
+          <h2 id="bienvenida-del-menu" className="text-12 font-bold text-brand-800">
             {T.menuTitulo}
           </h2>
           <p className="text-20 font-extrabold leading-tight text-system-900">{T.suma(semana.bonificacion)}</p>
@@ -35,7 +35,7 @@ export default function BienvenidaDelMenu({ semana, potenciadores }: { semana: S
         <DiasDeLaSemana dia={semana.dia} dias={semana.dias} etiqueta={T.diasAria(semana.dia, semana.dias)} />
       </div>
       {conPotenciador && (
-        <p className="mt-2 border-t border-warning-200 pt-2 text-12 font-semibold leading-snug text-warning-800">
+        <p className="mt-2 border-t border-brand-200 pt-2 text-12 font-semibold leading-snug text-brand-800">
           {T.conPotenciador(semana.bonificacion + activo.bonificacion)}
         </p>
       )}

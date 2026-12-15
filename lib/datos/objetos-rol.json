@@ -1,0 +1,12 @@
+{
+  "_comentario": "Objetos del avatar de origen «rol» (2026-12-11; decisiones del 9 y 10 dic, claude/decisiones-avatar-roles-2026-12-09.md). No se entregan ni se pierden: los lleva quien tiene el rol vigente (lib/gamificacion/avatar-roles.ts). Sus nombres sí viajan al navegador: el inventario los muestra bloqueados con el rol que los da. La clave es la de las capas de recursos/avatar/. Un objeto de mano o de cuello y una mascota por rol. El rol «semanal» (2026-12-15) es el reto semanal completo y da solo una mascota: el ajolote, que antes era de la misión sorpresa.",
+  "objetos": [
+    { "clave": "megafono", "nombre": "Megáfono", "ranura": "mano", "origen": "rol", "rol": "creador" },
+    { "clave": "guacamaya", "nombre": "Guacamaya", "ranura": "compania", "origen": "rol", "rol": "creador" },
+    { "clave": "sello", "nombre": "Sello de «revisado»", "ranura": "mano", "origen": "rol", "rol": "revisor" },
+    { "clave": "mapache", "nombre": "Mapache", "ranura": "compania", "origen": "rol", "rol": "revisor" },
+    { "clave": "binoculares", "nombre": "Binoculares", "ranura": "cuello", "origen": "rol", "rol": "supervisor" },
+    { "clave": "aguila", "nombre": "Águila", "ranura": "compania", "origen": "rol", "rol": "supervisor" },
+    { "clave": "ajolote", "nombre": "Ajolote", "ranura": "compania", "origen": "rol", "rol": "semanal" }
+  ]
+}

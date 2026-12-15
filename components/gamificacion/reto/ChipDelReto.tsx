@@ -1,10 +1,12 @@
 "use client";
 
 // Contador flotante del reto en curso. Parte de abajo al centro, se puede mover y su reloj sigue visible al minimizarlo.
+// Desde el 2026-12-15 (pedido del responsable) solo en teléfono: en escritorio el reto va en el menú lateral (RetoDelMenu).
 
 import { useEffect, useRef, useState, type KeyboardEvent as EventoDeTeclado, type PointerEvent as EventoDePuntero } from "react";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import MisionesDelReto from "./MisionesDelReto";
+import { useEsEscritorio } from "./useEsEscritorio";
 import { EVENTO_TARJETA_VISIBLE, useReto } from "./useReto";
 
 const T = TEXTOS.reto;
@@ -19,6 +21,10 @@ function entre(valor: number, minimo: number, maximo: number) {
 }
 
 export default function ChipDelReto() {
+  return useEsEscritorio() ? null : <ContadorFlotante />;
+}
+
+function ContadorFlotante() {
   const { reto, segundos } = useReto();
   const [abierto, setAbierto] = useState(false);
   const caja = useRef<HTMLDivElement>(null);

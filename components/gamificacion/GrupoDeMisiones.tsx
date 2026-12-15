@@ -8,6 +8,8 @@
 // 2026-12-03: tarjeta en una línea y sin la línea «Válidas: …» (lienzo «4. Misiones», pedido del Dr.).
 // 2026-12-04: sin misiones difíciles (se retiran) y con la misión sorpresa como 4.ª tarjeta semanal.
 
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
+import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Tag from "@/components/ui/Tag";
@@ -48,7 +50,7 @@ const ICONO_DE_CUENTA = {
 } as const;
 const CLASE_DE_RECOMPENSA = {
   exp: "border-brand-200 bg-brand-50 text-brand-800",
-  protector: "border-fuego-200 bg-fuego-50 text-fuego-800",
+  protector: "border-brand-300 bg-brand-100 text-brand-800",
   potenciador: "border-brand-300 bg-brand-100 text-brand-800",
 } as const;
 
@@ -144,13 +146,13 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
   const { completada, objetivo, progreso } = mision;
   const faltan = objetivo - progreso;
   return (
-    <li className="mt-3 list-none rounded-lg border border-warning-300 bg-warning-50 p-4">
+    <li className="mt-3 list-none rounded-lg border border-brand-200 bg-brand-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="inline-flex items-center gap-2 text-12 font-bold text-warning-900">
+        <p className="inline-flex items-center gap-2 text-12 font-bold text-brand-800">
           <Icono trazo={TRAZOS.regalo} className="h-[18px] w-[18px]" />
           {completada ? `${S.etiqueta} · ${T.completada.toLowerCase()}` : S.etiqueta}
         </p>
-        {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-12 font-bold text-warning-900">{S.quedan(quedan)}</span>}
+        {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-12 font-bold text-brand-800">{S.quedan(quedan)}</span>}
       </div>
       {completada && datos.descubierto ? (
         <>
@@ -169,11 +171,11 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
         <>
           <h3 className="mt-1.5 text-14 font-extrabold text-system-900">{mision.nombre}</h3>
           <p className="mt-1.5 text-13 text-system-800">
-            <span className="block text-12 font-semibold text-warning-900">{S.pistaDelObjeto}</span>
+            <span className="block text-12 font-semibold text-brand-800">{S.pistaDelObjeto}</span>
             <span className="italic">«{datos.pista}»</span>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-12 font-semibold text-warning-900">{S.lugar[datos.ranura]}</span>
+            <span className="text-12 font-semibold text-brand-800">{S.lugar[datos.ranura]}</span>
             <div className="flex min-w-[120px] flex-1 items-center gap-2.5">
               <BarraDeAvance progreso={progreso} objetivo={objetivo} completada={false} />
               <span className="whitespace-nowrap font-mono text-12 font-extrabold text-system-700">
@@ -190,10 +192,34 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
               )}
             </div>
           </div>
-          {progreso > 0 && faltan === 1 && <p className="mt-2 text-12 font-semibold text-warning-900">{S.faltaUno}</p>}
+          {progreso > 0 && faltan === 1 && <p className="mt-2 text-12 font-semibold text-brand-800">{S.faltaUno}</p>}
         </>
       )}
     </li>
+  );
+}
+
+/** Avance del reto semanal (los círculos de la tarjeta del Reto del día) y lo que da completarlo. */
+function FranjaDelRetoSemanal({ hechas, total }: { hechas: number; total: number }) {
+  return (
+    <div className="mt-1.5 rounded-lg bg-system-50 px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2">
+          {Array.from({ length: total }, (_, i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={`grid h-[22px] w-[22px] place-items-center rounded-full text-11 font-extrabold ${i < hechas ? "bg-success-700 text-white" : "bg-system-200 text-system-600"}`}
+            >
+              {i + 1}
+            </span>
+          ))}
+        </div>
+        <p className="text-12 text-system-700">
+          <strong className="text-base text-system-900">{hechas}</strong> de {total} completadas esta semana
+        </p>
+      </div>
+    </div>
   );
 }
 
@@ -203,6 +229,7 @@ export default function GrupoDeMisiones({
   grupo,
   etiquetaDelPlazo = "Se renuevan en",
   ayuda,
+  retoSemanal = false,
 }: {
   id: string;
   titulo: string;
@@ -211,21 +238,25 @@ export default function GrupoDeMisiones({
   etiquetaDelPlazo?: string;
   /** Íconos de información junto al título. */
   ayuda?: ReactNode;
+  /** Reto semanal (2026-12-15): franja de avance y de recompensa bajo el título. */
+  retoSemanal?: boolean;
 }) {
+  const normales = grupo.misiones.filter((m) => !m.sorpresa);
+  const hechas = normales.filter((m) => m.completada).length;
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+    <TarjetaDeSeccion aria-labelledby={id} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         {/* «Válidas: …» se quitó (2026-12-03): «Se renuevan en…» ya dice cuándo terminan. */}
-        <h2 id={id} className="flex items-center gap-1 text-xl font-extrabold text-system-900">
+        <TituloDeSeccion id={id} ayuda={ayuda}>
           {titulo}
-          {ayuda}
-        </h2>
+        </TituloDeSeccion>
         {grupo.seRenuevanEn && (
           <Tag tone="info">
             {etiquetaDelPlazo} {grupo.seRenuevanEn}
           </Tag>
         )}
       </div>
+      {retoSemanal && normales.length > 0 && <FranjaDelRetoSemanal hechas={hechas} total={normales.length} />}
       {grupo.misiones.length === 0 ? (
         <p className="py-3 text-13 text-system-600">Por ahora no tienes misiones aquí.</p>
       ) : (
@@ -238,6 +269,6 @@ export default function GrupoDeMisiones({
           ))}
         </ul>
       )}
-    </section>
+    </TarjetaDeSeccion>
   );
 }

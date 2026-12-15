@@ -9,6 +9,9 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import Button from "@/components/ui/Button";
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
+import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import AyudaDelReto from "./AyudaDelReto";
 import MisionesDelReto from "./MisionesDelReto";
@@ -17,6 +20,8 @@ import { EVENTO_TARJETA_VISIBLE, RUTA_DEL_RETO, avisarCambioDelReto, useReto } f
 import { HORAS_DEL_RETO, type LineaDelPodio, type RetoDeHoy } from "@/lib/gamificacion/reto-tipos";
 
 const T = TEXTOS.reto;
+/** Tamaño del mensaje principal de la tarjeta según la pantalla. */
+const MENSAJE = { inicio: "text-base", misiones: "text-20" } as const;
 
 /** La línea sobre el podio (patch 14): revisión, cierre o lugar. Sin cuánto falta (RF-GAM-93). */
 function textoDeLaLinea(linea: LineaDelPodio): string {
@@ -34,7 +39,16 @@ function textoDeLaLinea(linea: LineaDelPodio): string {
   }
 }
 
-export default function TarjetaDelReto({ inicial, podio = null }: { inicial: RetoDeHoy; podio?: LineaDelPodio | null }) {
+export default function TarjetaDelReto({
+  inicial,
+  podio = null,
+  enInicio = false,
+}: {
+  inicial: RetoDeHoy;
+  podio?: LineaDelPodio | null;
+  /** En Inicio (2026-12-15, pedido del Dr.) el título y los mensajes siguen la escala de esa pantalla: 16 px, como «Campañas para ti». */
+  enInicio?: boolean;
+}) {
   const { reto, segundos, recargar } = useReto(inicial);
   const [enviando, setEnviando] = useState(false);
   const [nodo, setNodo] = useState<HTMLElement | null>(null);
@@ -67,14 +81,13 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
   };
 
   return (
-    <section ref={setNodo} aria-label={T.nombre} className="flex flex-col gap-4 rounded-lg border border-system-200 bg-white p-5">
+    <TarjetaDeSeccion ref={setNodo} aria-label={T.nombre} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-1.5">
-          <h2 className="text-xl font-extrabold text-system-900">{T.nombre}</h2>
-          <AyudaDelReto />
-        </div>
+        <TituloDeSeccion ayuda={<AyudaDelReto />} className={enInicio ? "!text-base" : ""}>
+          {T.nombre}
+        </TituloDeSeccion>
         {reto.estado === "en_curso" && segundos !== null && (
-          <span className="rounded-pill border border-warning-300 bg-warning-50 px-3 py-1 text-12 font-bold tabular-nums text-warning-900">
+          <span className="rounded-pill border border-system-200 bg-system-100 px-3 py-1 text-12 font-bold tabular-nums text-system-700">
             {T.quedan(segundos)}
           </span>
         )}
@@ -83,19 +96,14 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
       {reto.estado === "disponible" && (
         <>
           <div>
-            <h3 className="text-20 font-extrabold leading-tight text-system-900">{T.ayuda(HORAS_DEL_RETO)}</h3>
+            <h3 className={`${MENSAJE[enInicio ? "inicio" : "misiones"]} font-extrabold leading-tight text-system-900`}>{T.ayuda(HORAS_DEL_RETO)}</h3>
             {reto.hasta && <p className="mt-1 text-13 text-system-600">{T.hasta(reto.hasta)}</p>}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <PuntosDeRecompensa cumplidos={0} />
-            <button
-              type="button"
-              onClick={() => void (enviando || empezar())}
-              disabled={enviando}
-              className="ml-auto rounded-pill bg-brand-700 px-5 py-2.5 text-14 font-bold text-white hover:bg-brand-800 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-            >
+            <Button type="button" variant="primary" size="sm" onClick={() => void (enviando || empezar())} disabled={enviando} className="ml-auto">
               {T.tarjeta.empezar}
-            </button>
+            </Button>
           </div>
         </>
       )}
@@ -115,7 +123,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
 
       {reto.estado === "terminado" && (
         <div>
-          <h3 className="text-20 font-extrabold text-system-900">{T.terminado.titulo(reto.cumplidos)}</h3>
+          <h3 className={`${MENSAJE[enInicio ? "inicio" : "misiones"]} font-extrabold text-system-900`}>{T.terminado.titulo(reto.cumplidos)}</h3>
           <p className="mt-1 text-13 text-system-600">{T.terminado.texto(T.podio.hora)}</p>
         </div>
       )}
@@ -128,11 +136,11 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
         <span>{[reto.confirmadas ? T.confirmadas(reto.confirmadas) : null, reto.pendientes ? T.enRevision(reto.pendientes) : null].filter(Boolean).join(" · ")}</span>
         <Link
           href="/progreso/leaderboard?categoria=reto"
-          className="ml-auto rounded font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          className="ml-auto rounded text-12 font-semibold text-brand-600 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
         >
-          {T.verPodio}
+          {T.verPodio} <span aria-hidden="true">›</span>
         </Link>
       </div>
-    </section>
+    </TarjetaDeSeccion>
   );
 }

@@ -285,6 +285,8 @@ export const TEXTOS = {
       piel: "Elige uno de los tres tonos de piel.",
       peinado: "Elige uno de los peinados de la lista.",
       colorPelo: "Elige uno de los colores de pelo de la lista.",
+      colorTunica: "Elige uno de los colores de túnica de la lista.",
+      colorTunicaSinRol: "Ese color de túnica es de un rol que hoy no tienes.",
       bigote: "Elige uno de los bigotes de la lista, o ninguno.",
       barba: "Elige una de las barbas de la lista, o ninguna.",
       ranura: "Ese lugar del avatar no existe.",
@@ -317,9 +319,13 @@ export const TEXTOS = {
           `Etapa ${n(etapa)} de ${n(totalDeEtapas)} · ${proximo ? `la próxima llega en el rango ${n(proximo)}` : "ya es la última"}`,
         comoFunciona: "Cómo se ganan",
         etiquetaDeLaAyuda: "Cómo se ganan los objetos",
-        ayuda: ["Los ganas al subir de rango o en una misión sorpresa. Un objeto por lugar.", "Los objetos de sorpresa no se ven hasta que los ganas."] as readonly string[],
+        ayuda: [
+          "Los ganas al subir de rango o en una misión sorpresa. Un objeto por lugar.",
+          "Los objetos de sorpresa no se ven hasta que los ganas.",
+          "Los de rol los llevas mientras tengas ese rol: tener una campaña aceptada, activa o en pausa, revisar en una campaña que no ha terminado, o ser supervisor.",
+        ] as readonly string[],
       },
-      introObjetos: "Un objeto por lugar. Los ganas al subir de rango o en una misión sorpresa.",
+      introObjetos: "Un objeto por lugar. Los ganas al subir de rango, en una misión sorpresa o con un rol.",
       introComoTeVes: "Elige cómo se ve tu figura. Puedes cambiarlo cuando quieras.",
       ranuras: { cabeza: "Cabeza", cuello: "Cuello", espalda: "Espalda", mano: "Mano", compania: "Compañía" },
       nada: "Nada",
@@ -329,6 +335,15 @@ export const TEXTOS = {
       sorpresa: "Sorpresa",
       porDescubrir: (cuantos: number) => `${n(cuantos)} por descubrir`,
       bloqueadoPorRango: (nombre: string, numero: number) => `${nombre}, se gana en el rango ${n(numero)}`,
+      /** Etiqueta corta del rol que da un objeto (esquina de la casilla y pie de la casilla bloqueada). */
+      roles: { creador: "Creador", revisor: "Revisor", supervisor: "Supervisor", semanal: "Semanal" } as Record<string, string>,
+      rolDe: { creador: "Rol creador", revisor: "Rol revisor", supervisor: "Rol supervisor", semanal: "Reto semanal" } as Record<string, string>,
+      bloqueadoPorRol: (nombre: string, rol: string) =>
+        rol === "semanal"
+          ? `${nombre}, se lleva la semana en que completas el reto semanal`
+          : `${nombre}, se lleva con el rol de ${rol === "creador" ? "creador de campañas" : rol === "revisor" ? "revisor de aportes" : "supervisor"}`,
+      sinRolTitulo: (nombres: readonly string[]) => `Ya no llevas puesto: ${nombres.join(", ")}.`,
+      sinRolTexto: "Se guarda en tu inventario y vuelve en cuanto recuperes el rol.",
       bloqueadoPorSorpresa: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "objeto", "objetos")} por descubrir en una misión sorpresa`,
       puesto: "Puesto",
       unoALaVez: (nombres: readonly string[]) => `${nombres.join(" o ")}: uno a la vez.`,
@@ -362,6 +377,20 @@ export const TEXTOS = {
         pelirrojo: "Pelirrojo", canoso: "Canoso",
       } as Record<string, string>,
       colorDePeloNota: "También tiñe el bigote y la barba.",
+      colorDeTunica: "Color de túnica",
+      tunicaBase: "El de tu etapa",
+      tunicaBaseNota: "Siempre disponible",
+      coloresDeTunica: {
+        naranja: "Naranja", rojo: "Rojo", rosa: "Rosa", verde: "Verde", turquesa: "Turquesa", gris: "Gris",
+        azul: "Azul", morado: "Morado", mostaza: "Mostaza",
+      } as Record<string, string>,
+      gruposDeTunica: { creador: "Creador de campañas", revisor: "Revisor de aportes", supervisor: "Supervisor" } as Record<string, string>,
+      tunicaDelRol: { creador: "creador de campañas", revisor: "revisor de aportes", supervisor: "supervisor" } as Record<string, string>,
+      tunicaSinRol: (rol: string) => `Rol ${rol}`,
+      tunicaEnUso: "En uso",
+      tunicaNota: "Cada rol da sus colores. Si pierdes el rol, la túnica vuelve al color de tu etapa y tu color se guarda para cuando lo recuperes.",
+      tunicaAviso: (color: string, rol: string) =>
+        `Tu color ${color.toLowerCase()} es del rol ${rol}. Mientras no lo tengas se ve el color de tu etapa; vuelve cuando recuperes el rol.`,
       bigote: "Bigote",
       bigotes: { ninguno: "Ninguno", clasico: "Clásico", manubrio: "Manubrio", morsa: "Morsa" } as Record<string, string>,
       barba: "Barba",
@@ -988,7 +1017,19 @@ export const TEXTOS = {
         : `Completar tu rango ${n(rango)} pide ${n(meta)}: ${faltan === 1 ? "te falta 1" : `te faltan ${n(faltan)}`}.`,
     error: "Todavía no podemos mostrar tus misiones. Intenta de nuevo en unos minutos.",
     diarias: "Diarias",
-    semanales: "Semanales",
+    /** Desde el 2026-12-15 («reto semanal»: al completar las 3, el ajolote para el avatar esa semana). */
+    semanales: "Reto semanal",
+    /** Ventana ⓘ del reto semanal (2026-12-15): cuándo cambian las misiones y qué da completarlas. */
+    ayudaDelRetoSemanal: {
+      titulo: "Reto semanal",
+      cuando: "Las misiones semanales cambian cada lunes a medianoche.",
+      premioTitulo: "Qué ganas al completar las 3",
+      premio: "Tu avatar puede llevar al ajolote durante esa semana, hasta el domingo.",
+      ejemplo: "Ejemplo",
+      alt: "Ajolote, la mascota del reto semanal",
+      pie: "El ajolote se queda guardado en tu avatar. El lunes deja de poder llevarse y vuelve cuando completes las 3 misiones de una semana.",
+      exp: "Cada misión sigue dando su EXP, completes o no las 3.",
+    },
     /** Fechas en que vale el grupo de misiones. */
     vigencia: (fechas: string) => `Válidas: ${fechas}`,
     comoCuentanTitulo: "Cómo cuentan",
@@ -1011,6 +1052,7 @@ export const TEXTOS = {
     comoCuentan: [
       "«Cuenta al enviar»: avanza en cuanto envías el aporte.",
       "«Cuenta cuando lo aceptan»: avanza cuando lo aceptan, aunque sea días después, y cuenta para el día en que lo enviaste.",
+      "Reto semanal: si completas las 3 misiones de la semana, tu avatar puede llevar al ajolote hasta el domingo. El lunes se guarda y vuelve cuando completes las de la nueva semana. Sigues recibiendo la EXP de cada misión.",
       "Algunas semanas sale una misión sorpresa: en lugar de EXP, te da un objeto para tu avatar. La tarjeta no dice cuál; lo descubres al completarla.",
     ] as readonly string[],
     /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
@@ -1200,9 +1242,14 @@ export const TEXTOS = {
       },
       rango: { titulo: (numero: number) => `Rango ${n(numero)}`, yaLlevas: (cumplidos: number, total: number) => `ya llevas ${n(cumplidos)} de ${n(total)}` },
       aportar: "Aportar",
-      elegirCampana: "Elige una campaña para aportar",
-      /** «Calidad del agua · 18 aportaron hoy»; sin la cifra (menos del umbral) va solo el nombre. */
-      campana: (nombre: string, aportaronHoy: number | null) => (aportaronHoy === null ? nombre : `${nombre} · ${n(aportaronHoy)} aportaron hoy`),
+      /** Ficha de la campaña elegida para el aporte (2026-12-15): el nombre arriba y, abajo, cuántas personas aportaron hoy
+       *  (solo con el umbral cumplido; sin la cifra dice «campaña elegida»). Sin campaña, pide elegir una. */
+      campana: {
+        elegida: "campaña elegida",
+        aportaronHoy: (aportaronHoy: number) => `${n(aportaronHoy)} aportaron hoy`,
+        elegir: "Elige una campaña",
+        paraAportar: "para aportar",
+      },
       /** ⓘ junto a la campaña sugerida: de 1 a 3 razones (lienzo aprobado el 28 nov). */
       porQue: {
         etiqueta: "Por qué te sugerimos esta campaña",
@@ -1328,7 +1375,56 @@ export const TEXTOS = {
     continuar: "Continuar",
     listo: "Listo",
     /** Botón que pasa al siguiente paso de la cola. */
-    siguiente: { bienvenida: "Siguiente: tu primera semana", avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} medallas`) },
+    siguiente: { rolGanado: (cuantos: number) => (cuantos === 1 ? "Siguiente: tu nuevo rol" : "Siguiente: tus nuevos roles"), rolPerdido: "Siguiente: un aviso sobre tu avatar", bienvenida: "Siguiente: tu primera semana", avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} medallas`) },
+
+    /**
+     * Ventanas de cambio de rol del avatar. Al ganar un rol celebra; al perderlo con objetos puestos avisa sin presionar:
+     * los objetos se quedan guardados, vuelven con el rol y las medallas no se pierden.
+     */
+    rol: {
+      ganado: {
+        eyebrow: "Nuevo rol",
+        eyebrowVarios: "Nuevos roles",
+        eyebrowSemanal: "Reto semanal",
+        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor", semanal: "Completaste el reto semanal" } as Record<string, string>,
+        tituloVarios: "Tienes nuevos roles",
+        motivo: {
+          creador: (campana: string | null) => (campana ? `El supervisor aceptó «${campana}». Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica.` : "Tu campaña fue aceptada. Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica."),
+          revisor: (campana: string | null) => (campana ? `Aceptaste revisar «${campana}». Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica.` : "Aceptaste revisar una campaña. Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica."),
+          supervisor: () => "Te asignaron como supervisor. Mientras lo seas, tu avatar puede llevar objetos de supervisor y cambiar el color de su túnica.",
+          semanal: () => "Completaste las misiones de la semana. Hasta el domingo, tu avatar puede llevar al ajolote.",
+        } as Record<string, (campana: string | null) => string>,
+        chipDeLaTunica: "Color de túnica",
+        ver: "Ver mis objetos",
+        masTarde: "Más tarde",
+      },
+      perdido: {
+        eyebrow: "Tu avatar",
+        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor", semanal: "Terminó la semana del reto semanal" } as Record<string, string>,
+        tituloVarios: "Cambiaron tus roles",
+        guardados: {
+          creador: "Tus objetos de creador se quedan guardados, pero ya no los llevas puestos.",
+          revisor: "Tus objetos de revisor se quedan guardados, pero ya no los llevas puestos.",
+          supervisor: "Tus objetos de supervisor se quedan guardados, pero ya no los llevas puestos.",
+          semanal: "Tu ajolote se queda guardado, pero ya no lo llevas puesto.",
+        } as Record<string, string>,
+        vuelven: {
+          creador: "Vuelven cuando el supervisor acepte otra campaña tuya.",
+          revisor: "Vuelven cuando aceptes revisar otra campaña.",
+          supervisor: "Vuelven cuando seas supervisor otra vez.",
+          semanal: "Vuelve cuando completes las misiones de una semana.",
+        } as Record<string, string>,
+        soloTunica: {
+          creador: "Tu color de túnica de creador se queda guardado y vuelve cuando el supervisor acepte otra campaña tuya.",
+          revisor: "Tu color de túnica de revisor se queda guardado y vuelve cuando aceptes revisar otra campaña.",
+          supervisor: "Tu color de túnica de supervisor se queda guardado y vuelve cuando seas supervisor otra vez.",
+          semanal: "Tu ajolote se queda guardado y vuelve cuando completes las misiones de una semana.",
+        } as Record<string, string>,
+        tunica: "Tu túnica vuelve al color de tu etapa.",
+        medallas: "Tus medallas se quedan contigo.",
+        entendido: "Entendido",
+      },
+    },
 
     rangoEyebrow: (numero: number, total: number) => `Nuevo rango · ${n(numero)} de ${n(total)}`,
     rangosEyebrow: (cuantos: number, numero: number, total: number) => `Subiste ${n(cuantos)} rangos · ${n(numero)} de ${n(total)}`,
@@ -1487,6 +1583,14 @@ export const TEXTOS = {
       abrir: "Ver las misiones del reto",
       panelTitulo: "Tu reto de hoy",
       restante: (reloj: string) => `Te quedan ${reloj}`,
+    },
+    /** Tarjeta del reto en el menú lateral de escritorio (2026-12-15). */
+    menu: {
+      titulo: "Reto del día",
+      verMisiones: "Ver misiones",
+      ocultarMisiones: "Ocultar misiones",
+      cerrar: "Cerrar",
+      completadas: (cumplidas: number) => `${n(cumplidas)} ${cumplidas === 1 ? "completada" : "completadas"}`,
     },
     terminado: {
       titulo: (cuantas: number) => `Completaste ${n(cuantas)} ${cuantas === 1 ? "misión" : "misiones"}`,

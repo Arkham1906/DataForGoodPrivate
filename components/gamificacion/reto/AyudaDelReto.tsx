@@ -13,7 +13,7 @@ const T = TEXTOS.reto.comoFunciona;
 
 export default function AyudaDelReto() {
   return (
-    <VentanaDeAyuda texto={T.boton} titulo={T.titulo} soloIconoEnMovil>
+    <VentanaDeAyuda titulo={T.titulo} soloIcono>
       <div className="flex flex-col gap-5">
         <p>{T.intro(HORAS_DEL_RETO)}</p>
 

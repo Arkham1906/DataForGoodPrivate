@@ -8,9 +8,10 @@ import Card from "@/components/ui/Card";
 import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import EditorDeAvatar from "@/components/gamificacion/EditorDeAvatar";
 import { exigirUsuario } from "@/lib/session";
-import { aparienciaDeLaCuenta, etapaDeLaCuenta, objetosDeLaCuenta } from "@/lib/gamificacion/avatar";
+import { aparienciaDeLaCuenta, colorDeTunicaGuardado, etapaDeLaCuenta, objetosDeLaCuenta, objetosDeRolSinRol } from "@/lib/gamificacion/avatar";
+import { rolesDelAvatar } from "@/lib/gamificacion/avatar-roles";
 import { ETAPAS_VISUALES, leerManifiesto, manifiestoVisible, proximoCambioDeEtapa } from "@/lib/gamificacion/avatar-capas";
-import { OBJETOS_DE_RANGO } from "@/lib/gamificacion/objetos-avatar";
+import { OBJETOS_DE_RANGO, OBJETOS_DE_ROL } from "@/lib/gamificacion/objetos-avatar";
 import { objetoDelAvatar, sorpresasPorDescubrir } from "@/lib/gamificacion/objetos-avatar-servidor";
 import { obtenerRangoDeCuenta } from "@/lib/gamificacion/rango-de-cuenta";
 import { TEXTOS } from "@/lib/gamificacion/textos";
@@ -21,12 +22,15 @@ export const metadata: Metadata = { title: TEXTOS.avatar.pantalla.titulo };
 
 export default async function AvatarPage() {
   const usuario = await exigirUsuario();
-  const [rango, etapa, apariencia, objetos, manifiesto] = await Promise.all([
+  const [rango, etapa, apariencia, objetos, manifiesto, sinRol, roles, colorTunica] = await Promise.all([
     obtenerRangoDeCuenta(usuario.id),
     etapaDeLaCuenta(usuario.id),
     aparienciaDeLaCuenta(usuario.id),
     objetosDeLaCuenta(usuario.id),
     leerManifiesto(),
+    objetosDeRolSinRol(usuario.id),
+    rolesDelAvatar(usuario.id),
+    colorDeTunicaGuardado(usuario.id),
   ]);
 
   if (!rango || !manifiesto) {
@@ -42,7 +46,7 @@ export default async function AvatarPage() {
   // De los objetos de sorpresa solo viajan los que ya tiene; de los demás, cuántos hay por ranura (RNF-GAM-14).
   const sorpresasPoseidas = poseidos.map(objetoDelAvatar).filter((o) => o?.origen === "sorpresa").map((o) => o!);
 
-  const objetosVisibles = [...OBJETOS_DE_RANGO, ...sorpresasPoseidas];
+  const objetosVisibles = [...OBJETOS_DE_RANGO, ...OBJETOS_DE_ROL, ...sorpresasPoseidas];
   const porDescubrir = sorpresasPorDescubrir(conjunto);
   // La franja cuenta lo que ya tiene y el total, con los de sorpresa por descubrir sin decir cuáles son (RNF-GAM-14).
   const tiene = objetosVisibles.filter((o) => conjunto.has(o.clave)).length;
@@ -75,6 +79,9 @@ export default async function AvatarPage() {
           poseidos,
           objetosVisibles,
           sorpresasPorDescubrir: porDescubrir,
+          sinRol,
+          rolesVigentes: [...roles],
+          colorTunicaGuardado: colorTunica,
           huella: manifiesto.huella,
           capas: visible.capas,
         }}

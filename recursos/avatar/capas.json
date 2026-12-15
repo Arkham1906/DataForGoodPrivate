@@ -1654,10 +1654,83 @@
   },
   "rostro/otro/feliz": {
    "frente": "frente/rostro_otro_feliz.webp"
+  },
+  "tunica/masculino/e1": {
+   "espalda": "espalda/tunica_masculino_e1.webp",
+   "frente": "frente/tunica_masculino_e1.webp"
+  },
+  "tunica/masculino/e2": {
+   "espalda": "espalda/tunica_masculino_e2.webp",
+   "frente": "frente/tunica_masculino_e2.webp"
+  },
+  "tunica/masculino/e3": {
+   "espalda": "espalda/tunica_masculino_e3.webp",
+   "frente": "frente/tunica_masculino_e3.webp"
+  },
+  "tunica/masculino/e4": {
+   "espalda": "espalda/tunica_masculino_e4.webp",
+   "frente": "frente/tunica_masculino_e4.webp"
+  },
+  "tunica/masculino/e5": {
+   "espalda": "espalda/tunica_masculino_e5.webp",
+   "frente": "frente/tunica_masculino_e5.webp"
+  },
+  "tunica/masculino/e6": {
+   "espalda": "espalda/tunica_masculino_e6.webp",
+   "frente": "frente/tunica_masculino_e6.webp"
+  },
+  "tunica/mujer/e1": {
+   "espalda": "espalda/tunica_mujer_e1.webp",
+   "frente": "frente/tunica_mujer_e1.webp"
+  },
+  "tunica/mujer/e2": {
+   "espalda": "espalda/tunica_mujer_e2.webp",
+   "frente": "frente/tunica_mujer_e2.webp"
+  },
+  "tunica/mujer/e3": {
+   "espalda": "espalda/tunica_mujer_e3.webp",
+   "frente": "frente/tunica_mujer_e3.webp"
+  },
+  "tunica/mujer/e4": {
+   "espalda": "espalda/tunica_mujer_e4.webp",
+   "frente": "frente/tunica_mujer_e4.webp"
+  },
+  "tunica/mujer/e5": {
+   "espalda": "espalda/tunica_mujer_e5.webp",
+   "frente": "frente/tunica_mujer_e5.webp"
+  },
+  "tunica/mujer/e6": {
+   "espalda": "espalda/tunica_mujer_e6.webp",
+   "frente": "frente/tunica_mujer_e6.webp"
+  },
+  "tunica/otro/e1": {
+   "espalda": "espalda/tunica_otro_e1.webp",
+   "frente": "frente/tunica_otro_e1.webp"
+  },
+  "tunica/otro/e2": {
+   "espalda": "espalda/tunica_otro_e2.webp",
+   "frente": "frente/tunica_otro_e2.webp"
+  },
+  "tunica/otro/e3": {
+   "espalda": "espalda/tunica_otro_e3.webp",
+   "frente": "frente/tunica_otro_e3.webp"
+  },
+  "tunica/otro/e4": {
+   "espalda": "espalda/tunica_otro_e4.webp",
+   "frente": "frente/tunica_otro_e4.webp"
+  },
+  "tunica/otro/e5": {
+   "espalda": "espalda/tunica_otro_e5.webp",
+   "frente": "frente/tunica_otro_e5.webp"
+  },
+  "tunica/otro/e6": {
+   "espalda": "espalda/tunica_otro_e6.webp",
+   "frente": "frente/tunica_otro_e6.webp"
   }
  },
  "orden": [
   "etapa",
+  "tunica",
   "piel",
   "rostro",
   "bigote",

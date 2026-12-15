@@ -12,6 +12,7 @@
 
 import type { ObjetoDeMision } from "./misiones-reglas";
 import type { CelebracionDeBienvenida } from "./bienvenida-tipos";
+import type { RolDelAvatar } from "./objetos-avatar";
 
 export type { CelebracionDeBienvenida };
 import type { CelebracionDelReto, RetoVisto } from "./reto-tipos";
@@ -66,6 +67,24 @@ export type CelebracionDeMedalla = {
   liston: string;
   valor: number;
   siguiente: { nombre: string; umbral: number } | null;
+};
+
+/**
+ * Cambio de rol del avatar por celebrar. Una ventana junta todos los roles ganados y otra todos los perdidos. Se marca
+ * vista con las filas de rol_avisos (`ids`). Al perder un rol solo se avisa si la persona llevaba puesto un objeto o un color de túnica de él.
+ */
+export type CelebracionDeRol = {
+  ids: number[];
+  tipo: "ganado" | "perdido";
+  roles: {
+    rol: RolDelAvatar;
+    /** Campaña que dio el rol (creador y revisor); null si no hay una a la mano o el rol no depende de una. */
+    campana: string | null;
+    /** Objetos del rol: al ganarlo, los que da; al perderlo, los que llevaba puestos y se quedan guardados. */
+    objetos: string[];
+    /** Al ganarlo siempre es true (el rol da colores de túnica); al perderlo, si llevaba un color de ese rol. */
+    tunica: boolean;
+  }[];
 };
 
 /** Objeto de una misión que no cabe en el inventario. */
@@ -140,6 +159,8 @@ export type CelebracionesPendientes = {
   /** Semana de bienvenida (2026-12-05, RF-GAM-106): una sola vez, la primera de la cola. */
   bienvenida: CelebracionDeBienvenida | null;
   rango: CelebracionDeRango | null;
+  /** Roles ganados por celebrar; salen después del rango y antes de las medallas. */
+  rolesGanados: CelebracionDeRol | null;
   medallas: CelebracionDeMedalla[];
   /** Objetos entregados por celebrar; van después de rango y medallas. */
   ganados: ObjetoGanado[];
@@ -148,6 +169,8 @@ export type CelebracionesPendientes = {
   /** Misiones sorpresa recién aparecidas; van después de las completadas. */
   sorpresasNuevas: SorpresaNueva[];
   objetos: ObjetoPorDecidir[];
+  /** Roles perdidos con objetos puestos; salen al final, antes de la ventana del reto. */
+  rolesPerdidos: CelebracionDeRol | null;
   /** Reto del día (2026-12-04): la ventana de hoy y los resultados por celebrar; salen al final de la cola. */
   reto: CelebracionDelReto[];
 };
@@ -185,4 +208,4 @@ export const EVENTO_CELEBRACIONES = "dataforgood:celebraciones";
 export const EVENTO_CELEBRAR_RACHA = "dataforgood:celebrar-racha";
 
 /** Lo que se envía a POST /api/progreso/celebraciones para marcar vistas. */
-export type CelebracionesVistas = { bienvenida?: boolean; rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };
+export type CelebracionesVistas = { bienvenida?: boolean; roles?: number[]; rangos: number[]; medallas: number[]; objetos: string[]; apariciones: string[]; reto: RetoVisto[] };

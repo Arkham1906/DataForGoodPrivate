@@ -9,6 +9,8 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import ButtonLink from "@/components/ui/ButtonLink";
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
+import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { DatosDeImpacto, PorcionDeImpacto } from "@/lib/gamificacion/tu-impacto-tipos";
 
@@ -19,8 +21,8 @@ const nf = new Intl.NumberFormat("es-MX");
 const RUTA_DE_DATOS = "/datos";
 const RUTA_DEL_MAPA = "/mis-aportes/calificaciones";
 
-/** Colores de la dona: azul, verde, azul claro y gris para «Otras». La leyenda lleva cada cifra: el color no va solo. */
-const COLORES = ["var(--color-brand-600)", "var(--color-success-600)", "var(--color-brand-300)", "var(--color-system-300)"];
+/** Colores de la dona (2026-12-15, un solo tono de marca para no sobrecargar): azul oscuro, medio, claro y gris para «Otras». La leyenda lleva cada cifra: el color no va solo. */
+const COLORES = ["var(--color-brand-700)", "var(--color-brand-400)", "var(--color-brand-200)", "var(--color-system-300)"];
 /** Hasta cuántas porciones se dibujan completas; si hay más, las últimas se juntan en «Otras». */
 const PORCIONES = 4;
 
@@ -177,7 +179,7 @@ function GraficaDeAportes({ datos, modo }: { datos: DatosDeImpacto; modo: Modo }
 function DondeHasAportado({ datos }: { datos: DatosDeImpacto }) {
   return (
     <div className="@container flex flex-col gap-3.5">
-      <h3 className="text-sm font-extrabold text-system-900">{T.dondeAportas}</h3>
+      <TituloDeSeccion nivel="subseccion">{T.dondeAportas}</TituloDeSeccion>
       {/* Lado a lado según el ancho de la tarjeta (no el de la ventana), para que los nombres no se corten. */}
       <div className="grid gap-6 @3xl:grid-cols-2 @3xl:gap-0 @3xl:divide-x @3xl:divide-system-100 @3xl:[&>*+*]:pl-8 @3xl:[&>*:first-child]:pr-8">
         <GraficaDeAportes datos={datos} modo="tematicas" />
@@ -214,11 +216,9 @@ export default function TuImpacto({ datos }: { datos: DatosDeImpacto }) {
     cifras.length >= 4 ? "sm:grid-cols-2 lg:grid-cols-4" : cifras.length === 3 ? "sm:grid-cols-3" : cifras.length === 2 ? "sm:grid-cols-2" : "";
 
   return (
-    <section aria-labelledby="resumen-impacto" className="flex min-w-0 flex-col gap-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm md:p-6">
+    <TarjetaDeSeccion aria-labelledby="resumen-impacto" className="flex flex-col gap-5">
       <div>
-        <h2 id="resumen-impacto" className="text-base font-extrabold text-system-900 md:text-xl">
-          {T.titulo}
-        </h2>
+        <TituloDeSeccion id="resumen-impacto">{T.titulo}</TituloDeSeccion>
         <p className="mt-0.5 text-13 text-system-600">{datos.aceptados === 0 ? T.nuevoSubtitulo : T.subtitulo}</p>
       </div>
 
@@ -251,6 +251,6 @@ export default function TuImpacto({ datos }: { datos: DatosDeImpacto }) {
           <DondeHasAportado datos={datos} />
         </>
       )}
-    </section>
+    </TarjetaDeSeccion>
   );
 }

@@ -4,6 +4,8 @@
 // por periodicidad. Es cliente por el filtro y las páginas: los datos ya vienen del servidor (hasta 500) y se muestran de
 // 10 en 10 con la misma paginación que el Historial de EXP (26 nov).
 
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
+import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
 import { useRef, useState } from "react";
 import Tag from "@/components/ui/Tag";
 import type { MisionCompletada } from "@/lib/gamificacion/misiones";
@@ -18,8 +20,8 @@ type Filtro = "todas" | Periodicidad | "sorpresa";
 
 const FILTROS: { valor: Filtro; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
-  { valor: "diaria", etiqueta: "Diarias" },
-  { valor: "semanal", etiqueta: "Semanales" },
+  { valor: "diaria", etiqueta: "Reto del día" },
+  { valor: "semanal", etiqueta: "Reto semanal" },
 ];
 /** Solo si hay alguna completada: la mayoría de las cuentas ya pasó su primera semana (2026-11-18). */
 const FILTRO_DE_INICIO: { valor: Filtro; etiqueta: string } = { valor: "inicio", etiqueta: TEXTOS.misionesDeInicio.filtro };
@@ -28,8 +30,8 @@ const FILTRO_DE_INICIO: { valor: Filtro; etiqueta: string } = { valor: "inicio",
 const FILTRO_DE_SORPRESA: { valor: Filtro; etiqueta: string } = { valor: "sorpresa", etiqueta: TEXTOS.misiones.sorpresa.filtro };
 
 const NOMBRE_DE_PERIODO: Record<Periodicidad, string> = {
-  diaria: "Diaria",
-  semanal: "Semanal",
+  diaria: "Reto del día",
+  semanal: "Reto semanal",
   inicio: TEXTOS.misionesDeInicio.nombreDelPeriodo,
 };
 
@@ -62,11 +64,11 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
   ];
 
   return (
-    <section aria-labelledby="misiones-historial" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+    <TarjetaDeSeccion aria-labelledby="misiones-historial" className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="misiones-historial" ref={titulo} tabIndex={-1} className="text-base font-extrabold text-system-900 outline-none">
+        <TituloDeSeccion id="misiones-historial" ref={titulo} tabIndex={-1} className="outline-none">
           {TEXTOS.misiones.historialTitulo}
-        </h2>
+        </TituloDeSeccion>
         <div role="group" aria-label="Filtrar historial" className="flex flex-wrap gap-1.5">
           {filtros.map((f) => (
             <button
@@ -125,6 +127,6 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
           ir={irA}
         />
       )}
-    </section>
+    </TarjetaDeSeccion>
   );
 }

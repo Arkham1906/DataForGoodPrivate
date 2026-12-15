@@ -22,6 +22,7 @@ import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
 import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
 import { BARBAS, BIGOTES, COLORES_DE_PELO, CUERPOS } from "@/lib/gamificacion/avatar-figura";
+import { LISTA_DE_COLORES_DE_TUNICA } from "@/lib/gamificacion/avatar-tunica";
 import { erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { OBJETOS_DEL_AVATAR, erroresDeLosArchivosDeObjetos } from "@/lib/gamificacion/objetos-avatar-servidor";
 import { GRUPO_DE_LA_SORPRESA, MISIONES_SORPRESA, erroresDeMisionesSorpresa } from "@/lib/gamificacion/misiones-sorpresa";
@@ -2340,6 +2341,7 @@ export async function ensureObjetosTables(): Promise<void> {
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_pelo VARCHAR(20) NOT NULL DEFAULT 'castano-oscuro';
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS bigote VARCHAR(10);
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS barba VARCHAR(10);
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_tunica VARCHAR(20);
     ALTER TABLE usuario_avatar DROP CONSTRAINT IF EXISTS usuario_avatar_cuerpo_check;
     UPDATE usuario_avatar SET cuerpo = 'otro' WHERE cuerpo = 'hombre';
     ALTER TABLE usuario_avatar ALTER COLUMN cuerpo SET DEFAULT 'otro';
@@ -2663,6 +2665,31 @@ export async function ensureMedallaNivelesTables(): Promise<void> {
 }
 
 /**
+ * Cambios de rol del avatar y si ya se mostró su ventana (lib/gamificacion/roles-avisos.ts). Cada fila es un cambio:
+ * `ganado` (la cuenta tiene el rol vigente) o `perdido` (ya no lo tiene). La última fila de cada rol dice en qué estado
+ * quedó. La primera vez que se evalúa una cuenta se guarda su estado de partida ya visto, para no celebrar de golpe lo
+ * que ya tenía. Sin llave foránea al rol: los roles son los de lib/gamificacion/objetos-avatar.ts.
+ */
+export async function ensureRolAvisosTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rol_avisos (
+      id SERIAL PRIMARY KEY,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      rol VARCHAR(20) NOT NULL,
+      tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ganado', 'perdido')),
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      celebracion_vista_en TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS rol_avisos_usuario_rol_idx ON rol_avisos (usuario_id, rol, id DESC);
+    CREATE INDEX IF NOT EXISTS rol_avisos_pendientes_idx ON rol_avisos (usuario_id) WHERE celebracion_vista_en IS NULL;
+    -- 2026-12-15: el rol «semanal» (reto semanal completado) se suma a los tres anteriores.
+    ALTER TABLE rol_avisos DROP CONSTRAINT IF EXISTS rol_avisos_rol_check;
+    ALTER TABLE rol_avisos ADD CONSTRAINT rol_avisos_rol_check
+      CHECK (rol IN ('creador', 'revisor', 'supervisor', 'semanal'));
+  `);
+}
+
+/**
  * Copia lib/datos/medallas.json a `medallas` y `medalla_niveles` (2026-11-09). El JSON manda en nombre, descripción,
  * grupo, orden, medida, activa y niveles. Lo ganado no se toca (RF-GAM-47):
  *   - una medalla que sale del JSON se desactiva, no se borra: puede tener ganadores;
@@ -2963,6 +2990,7 @@ export async function ensureGamificacion(): Promise<void> {
   await ensureMisionesTables(); // antes de exp_movimientos
   await ensureExpMovimientosTable();
   await ensureMedallaNivelesTables();
+  await ensureRolAvisosTable();
   await ensureCampanaCuotaBonosTable(); // después de exp_movimientos
   await ensureLideresPosicionesTable();
   await ensureRetoDelDiaTables();
@@ -2999,6 +3027,8 @@ function restricciones(): ReadonlyArray<[tabla: string, nombre: string, condicio
     ["usuario_avatar", "usuario_avatar_color_pelo_check", `color_pelo IN (${lista(COLORES_DE_PELO)})`],
     ["usuario_avatar", "usuario_avatar_bigote_check", `bigote IS NULL OR bigote IN (${lista(BIGOTES)})`],
     ["usuario_avatar", "usuario_avatar_barba_check", `barba IS NULL OR barba IN (${lista(BARBAS)})`],
+    // Color de túnica: el que eligió con un rol (lib/gamificacion/avatar-tunica.ts); null, el color de su etapa.
+    ["usuario_avatar", "usuario_avatar_color_tunica_check", `color_tunica IS NULL OR color_tunica IN (${lista(LISTA_DE_COLORES_DE_TUNICA)})`],
     // racha_recuperada (2026-11-09): un aporte reavivó la racha después de perderla (medalla Fénix, lib/gamificacion/racha.ts).
     // Sin los eventos de la ventana de 72 horas desde el 2026-11-16 (ensureRachaTables los borra).
     ["racha_eventos", "racha_eventos_tipo_check", `tipo IN ('protector_consumido', 'racha_interrumpida', 'racha_recuperada')`],

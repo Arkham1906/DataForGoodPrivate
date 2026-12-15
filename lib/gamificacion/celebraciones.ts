@@ -31,6 +31,7 @@ import { leerManifiesto } from "./avatar-capas";
 import { GRUPO_DE_LA_SORPRESA, misionSorpresaDe } from "./misiones-sorpresa";
 import { OBJETOS_DE_SORPRESA } from "./objetos-avatar-servidor";
 import { celebracionesDelReto, marcarRetoVisto } from "./reto-del-dia";
+import { marcarRolesVistos, rolesPorCelebrar } from "./roles-avisos";
 
 /** Las recompensas guardadas que la celebración sabe mostrar; cualquier otra se ignora. */
 function recompensasDe(guardadas: unknown): RecompensaDeRango[] {
@@ -254,7 +255,7 @@ async function sorpresasNuevas(usuarioId: number | string): Promise<SorpresaNuev
 export async function obtenerCelebracionesPendientes(usuarioId: number | string): Promise<CelebracionesPendientes> {
   try {
     const objetos = await entregarObjetosDeMisiones(usuarioId, { presente: true });
-    const [bienvenida, rango, medallas, ganados, sorpresas, nuevas, reto] = await Promise.all([
+    const [bienvenida, rango, medallas, ganados, sorpresas, nuevas, reto, roles] = await Promise.all([
       celebracionDeBienvenida(usuarioId),
       rangoPendiente(usuarioId),
       medallasPendientes(usuarioId),
@@ -262,20 +263,22 @@ export async function obtenerCelebracionesPendientes(usuarioId: number | string)
       sorpresasGanadas(usuarioId),
       sorpresasNuevas(usuarioId),
       celebracionesDelReto(Number(usuarioId)),
+      rolesPorCelebrar(usuarioId),
     ]);
     // La ventana del reto no comparte cola con la bienvenida ni con un ascenso (2026-12-05): sale en la siguiente carga,
     // momentos después. Así una cuenta nueva no recibe todo junto al entrar ni al enviar su primer aporte.
     const retoSinVentana = bienvenida || rango ? reto.filter((r) => r.momento !== "ventana") : reto;
-    return { bienvenida, rango, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, reto: retoSinVentana };
+    return { bienvenida, rango, rolesGanados: roles.ganados, medallas, ganados, sorpresas, sorpresasNuevas: nuevas, objetos, rolesPerdidos: roles.perdidos, reto: retoSinVentana };
   } catch (error) {
     console.error(`Error leyendo las celebraciones pendientes del usuario ${usuarioId}`, error);
-    return { bienvenida: null, rango: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], reto: [] };
+    return { bienvenida: null, rango: null, rolesGanados: null, medallas: [], ganados: [], sorpresas: [], sorpresasNuevas: [], objetos: [], rolesPerdidos: null, reto: [] };
   }
 }
 
 /** Marca vistas las celebraciones cerradas. Solo las de la persona y solo las que seguían pendientes. */
 export async function marcarCelebracionesVistas(usuarioId: number | string, vistas: CelebracionesVistas): Promise<void> {
   if (vistas.bienvenida) await marcarBienvenidaCelebrada(usuarioId);
+  if (vistas.roles && vistas.roles.length > 0) await marcarRolesVistos(usuarioId, vistas.roles);
   if (vistas.rangos.length > 0) {
     await pool.query(
       `UPDATE rango_ascensos SET celebracion_vista_en = NOW()

@@ -5,11 +5,18 @@
 // Decisiones: claude/decisiones-avatar-unico-2026-11-28.md (reparto por rango, 5 ranuras, mascotas).
 
 import catalogo from "@/lib/datos/objetos-avatar.json";
+import catalogoDeRol from "@/lib/datos/objetos-rol.json";
 
 export const RANURAS_DE_OBJETO = ["cabeza", "cuello", "espalda", "mano", "compania"] as const;
 export type RanuraDeObjeto = (typeof RANURAS_DE_OBJETO)[number];
-export const ORIGENES_DE_OBJETO = ["rango", "sorpresa"] as const;
+export const ORIGENES_DE_OBJETO = ["rango", "sorpresa", "rol"] as const;
 export type OrigenDeObjeto = (typeof ORIGENES_DE_OBJETO)[number];
+/**
+ * Roles que dan objetos al avatar (2026-12-11). Son los de la plataforma que se ganan haciendo algo, no por rango.
+ * «semanal» (2026-12-15): el reto semanal completo; vale solo la semana en que se completa (avatar-roles.ts).
+ */
+export const ROLES_DEL_AVATAR = ["creador", "revisor", "supervisor", "semanal"] as const;
+export type RolDelAvatar = (typeof ROLES_DEL_AVATAR)[number];
 export const POSES_DE_MANO = ["colgado", "mano"] as const;
 export type PoseDeMano = (typeof POSES_DE_MANO)[number];
 
@@ -20,10 +27,15 @@ export type ObjetoDelAvatar = {
   origen: OrigenDeObjeto;
   /** Solo los de origen «rango»: el rango que lo entrega. */
   rango?: number;
+  /** Solo los de origen «rol»: el rol que hay que tener para llevarlo. */
+  rol?: RolDelAvatar;
 };
 
 /** Objetos de origen «rango». El catálogo completo, con los de sorpresa, solo existe en el servidor. */
 export const OBJETOS_DE_RANGO = catalogo.objetos as ObjetoDelAvatar[];
+
+/** Objetos de origen «rol» (lib/datos/objetos-rol.json). Sus nombres sí viajan al navegador: se muestran bloqueados. */
+export const OBJETOS_DE_ROL = catalogoDeRol.objetos as ObjetoDelAvatar[];
 
 /** Errores del catálogo; con alguno, la tabla se queda como estaba. */
 export function erroresDeObjetosDelAvatar(objetos: readonly ObjetoDelAvatar[], rangos = 20): string[] {
@@ -49,6 +61,11 @@ export function erroresDeObjetosDelAvatar(objetos: readonly ObjetoDelAvatar[], r
     } else if (o.rango !== undefined) {
       errores.push(`${donde}: solo los objetos de origen «rango» llevan rango.`);
     }
+    if (o.origen === "rol") {
+      if (!ROLES_DEL_AVATAR.includes(o.rol as RolDelAvatar)) errores.push(`${donde}: los objetos de rol llevan un rol (${ROLES_DEL_AVATAR.join(", ")}).`);
+    } else if (o.rol !== undefined) {
+      errores.push(`${donde}: solo los objetos de origen «rol» llevan rol.`);
+    }
   }
   return errores;
 }
@@ -56,3 +73,6 @@ export function erroresDeObjetosDelAvatar(objetos: readonly ObjetoDelAvatar[], r
 /** Objeto del avatar que entrega un rango (origen «rango»), o undefined si ese rango no entrega ninguno. */
 export const objetoDeRango = (numero: number): ObjetoDelAvatar | undefined =>
   OBJETOS_DE_RANGO.find((o) => o.origen === "rango" && o.rango === numero);
+
+/** Objetos que da un rol, en el orden del catálogo. */
+export const objetosDelRol = (rol: RolDelAvatar): ObjetoDelAvatar[] => OBJETOS_DE_ROL.filter((o) => o.rol === rol);

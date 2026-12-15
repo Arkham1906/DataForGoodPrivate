@@ -85,7 +85,7 @@
   --color-fuego-50: #fff7ed;
   --color-fuego-100: #ffedd5;
   --color-fuego-200: #fed7aa;
-  /* 2026-11-29: el naranja del Resumen (racha y botón Aportar); los mismos valores que --fuego-* de .celebracion. */
+  /* 2026-11-29: naranja de las celebraciones y misiones (el Resumen ya no lo usa desde 2026-12-15); los mismos valores que --fuego-* de .celebracion. */
   --color-fuego-300: #fdba74;
   --color-fuego-400: #fb923c;
   --color-fuego-600: #ea580c;

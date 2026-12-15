@@ -10,6 +10,7 @@
 import { readFile } from "fs/promises";
 import sharp from "sharp";
 import { MUESTRA_DE_PELO, TIPOS_DE_CAPA_CON_PELO, type ColorDePelo } from "./avatar-figura";
+import { COLORES_DE_TUNICA, type ColorDeTunica } from "./avatar-tunica";
 
 /** Luminancia media del gris del render, en la escala 0-255. */
 const LUMINANCIA_DE_REFERENCIA = 0.513 * 255;
@@ -64,6 +65,64 @@ export async function capaTintada(ruta: string, color: ColorDePelo, recorte?: Re
   const tintada = sharp(data, { raw: { width: info.width, height: info.height, channels: 4 } });
   const salida = recorte ? await tintada.png().toBuffer() : await tintada.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
   if (clave) {
+    if (hojas.size >= HOJAS_EN_MEMORIA) hojas.delete(hojas.keys().next().value as string);
+    hojas.set(clave, salida);
+  }
+  return salida;
+}
+
+/**
+ * Luminancia mediana de la tela de la túnica en el render de cada etapa (escala 0-255), medida en las hojas de frente de
+ * los tres cuerpos con la máscara «tunica» (los tres cuerpos dan casi lo mismo). La túnica de la etapa 1 es azul claro, la
+ * 2 intermedio y de la 3 en adelante azul oscuro; al normalizar por etapa, un color se ve igual en todas.
+ */
+const LUMINANCIA_DE_LA_TUNICA: Record<number, number> = { 1: 163, 2: 115.7, 3: 95.7, 4: 95.7, 5: 95.9, 6: 95.7 };
+
+/**
+ * Tiñe en el sitio una imagen de etapa (RGBA cruda) con su máscara de túnica. El alfa de la máscara dice cuánto de cada
+ * píxel es tela; ahí la luminancia de la etapa (sombras y brillos) se multiplica por el color. Lo que no es tela (franja,
+ * chapas, cuello verde, capa, piernas) no cambia, y los bordes se mezclan sin halo porque el color sale del mismo píxel.
+ */
+export function tintarTunicaCrudo(etapa: Uint8Array, mascara: Uint8Array, color: ColorDeTunica, numeroDeEtapa: number): void {
+  const [tr, tg, tb] = hexARgb(COLORES_DE_TUNICA[color].hex);
+  const referencia = LUMINANCIA_DE_LA_TUNICA[numeroDeEtapa] ?? LUMINANCIA_DE_LA_TUNICA[3];
+  for (let i = 0; i < etapa.length; i += 4) {
+    const m = mascara[i + 3];
+    const a = etapa[i + 3];
+    if (m === 0 || a === 0) continue;
+    const w = Math.min(1, m / a);
+    const k = (0.2126 * etapa[i] + 0.7152 * etapa[i + 1] + 0.0722 * etapa[i + 2]) / referencia;
+    etapa[i] = Math.round(etapa[i] * (1 - w) + suave(tr * k) * w);
+    etapa[i + 1] = Math.round(etapa[i + 1] * (1 - w) + suave(tg * k) * w);
+    etapa[i + 2] = Math.round(etapa[i + 2] * (1 - w) + suave(tb * k) * w);
+  }
+}
+
+/** Número de etapa (1-6) de una clave «etapa/{cuerpo}/e{n}». */
+export const etapaDeLaClave = (clave: string): number => Number(/\/e([1-6])$/.exec(clave)?.[1] ?? 3);
+
+/**
+ * Una hoja de etapa con la túnica teñida. Con `recorte` devuelve solo ese cuadro en PNG (para apilar en el servidor); sin
+ * él, la hoja completa en WebP, tal como la pide el navegador. Si la máscara no tiene el mismo tamaño, devuelve la etapa
+ * sin teñir en vez de fallar.
+ */
+export async function etapaTintada(rutaDeLaEtapa: string, rutaDeLaMascara: string, color: ColorDeTunica, numeroDeEtapa: number, recorte?: Recorte): Promise<Buffer> {
+  const clave = recorte ? "" : `${rutaDeLaEtapa}|${color}`;
+  if (clave) {
+    const guardada = hojas.get(clave);
+    if (guardada) return guardada;
+  }
+  const leer = async (ruta: string) => {
+    let imagen = sharp(await readFile(ruta));
+    if (recorte) imagen = imagen.extract(recorte);
+    return imagen.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  };
+  const [etapa, mascara] = await Promise.all([leer(rutaDeLaEtapa), leer(rutaDeLaMascara)]);
+  const mismoTamano = etapa.info.width === mascara.info.width && etapa.info.height === mascara.info.height;
+  if (mismoTamano) tintarTunicaCrudo(etapa.data, mascara.data, color, numeroDeEtapa);
+  const imagen = sharp(etapa.data, { raw: { width: etapa.info.width, height: etapa.info.height, channels: 4 } });
+  const salida = recorte ? await imagen.png().toBuffer() : await imagen.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
+  if (clave && mismoTamano) {
     if (hojas.size >= HOJAS_EN_MEMORIA) hojas.delete(hojas.keys().next().value as string);
     hojas.set(clave, salida);
   }
