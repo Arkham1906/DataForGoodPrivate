@@ -8,6 +8,8 @@
 // 2026-12-03: tarjeta en una línea y sin la línea «Válidas: …» (lienzo «4. Misiones», pedido del Dr.).
 // 2026-12-04: sin misiones difíciles (se retiran) y con la misión sorpresa como 4.ª tarjeta semanal.
 
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
+import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import Tag from "@/components/ui/Tag";
@@ -213,13 +215,12 @@ export default function GrupoDeMisiones({
   ayuda?: ReactNode;
 }) {
   return (
-    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+    <TarjetaDeSeccion aria-labelledby={id} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         {/* «Válidas: …» se quitó (2026-12-03): «Se renuevan en…» ya dice cuándo terminan. */}
-        <h2 id={id} className="flex items-center gap-1 text-xl font-extrabold text-system-900">
+        <TituloDeSeccion id={id} ayuda={ayuda}>
           {titulo}
-          {ayuda}
-        </h2>
+        </TituloDeSeccion>
         {grupo.seRenuevanEn && (
           <Tag tone="info">
             {etiquetaDelPlazo} {grupo.seRenuevanEn}
@@ -238,6 +239,6 @@ export default function GrupoDeMisiones({
           ))}
         </ul>
       )}
-    </section>
+    </TarjetaDeSeccion>
   );
 }

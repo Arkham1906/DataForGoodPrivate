@@ -10,6 +10,8 @@ import GuiaDePrimeraSemana from "@/components/gamificacion/bienvenida/GuiaDePrim
 import { obtenerGuia } from "@/lib/gamificacion/guia-primera-semana";
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
+import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
 import Ayuda from "@/components/gamificacion/Ayuda";
 import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import GrupoDeMisiones from "@/components/gamificacion/GrupoDeMisiones";
@@ -78,8 +80,10 @@ export default async function MisionesPage() {
         ))}
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
-        {reto.estado === "sin_reto" ? <Card><h2 className="text-xl font-extrabold">Reto del día</h2>
-          <p className="text-sm text-system-600">Por ahora no hay campañas disponibles para ti.</p></Card> : <TarjetaDelReto inicial={reto} />}
+        {reto.estado === "sin_reto" ? <TarjetaDeSeccion aria-labelledby="reto-sin-campanas" className="flex flex-col gap-1.5">
+            <TituloDeSeccion id="reto-sin-campanas">Reto del día</TituloDeSeccion>
+            <p className="text-sm text-system-600">Por ahora no hay campañas disponibles para ti.</p>
+          </TarjetaDeSeccion> : <TarjetaDelReto inicial={reto} />}
         <GrupoDeMisiones
           id="misiones-semanales"
           titulo={T.semanales}

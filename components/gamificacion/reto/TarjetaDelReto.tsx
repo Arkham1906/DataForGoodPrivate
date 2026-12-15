@@ -9,6 +9,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
+import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import AyudaDelReto from "./AyudaDelReto";
 import MisionesDelReto from "./MisionesDelReto";
@@ -67,12 +69,9 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
   };
 
   return (
-    <section ref={setNodo} aria-label={T.nombre} className="flex flex-col gap-4 rounded-lg border border-system-200 bg-white p-5">
+    <TarjetaDeSeccion ref={setNodo} aria-label={T.nombre} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex items-center gap-1.5">
-          <h2 className="text-xl font-extrabold text-system-900">{T.nombre}</h2>
-          <AyudaDelReto />
-        </div>
+        <TituloDeSeccion ayuda={<AyudaDelReto />}>{T.nombre}</TituloDeSeccion>
         {reto.estado === "en_curso" && segundos !== null && (
           <span className="rounded-pill border border-warning-300 bg-warning-50 px-3 py-1 text-12 font-bold tabular-nums text-warning-900">
             {T.quedan(segundos)}
@@ -133,6 +132,6 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
           {T.verPodio}
         </Link>
       </div>
-    </section>
+    </TarjetaDeSeccion>
   );
 }

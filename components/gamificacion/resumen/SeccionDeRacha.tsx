@@ -16,6 +16,7 @@ import {
   type ResumenDeRacha,
 } from "@/lib/gamificacion/progreso-tipos";
 import { textoParaMedianoche } from "@/lib/gamificacion/uno-mas";
+import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
 import Ayuda from "../Ayuda";
 import CalendarioDeRacha from "../CalendarioDeRacha";
 import { GlifoDeObjeto } from "../ObjetoDeInventario";
@@ -51,9 +52,9 @@ export default function SeccionDeRacha({ racha, minutosParaMedianoche }: { racha
   const textoSecundario = "text-system-600";
 
   return (
-    <section
+    <TarjetaDeSeccion
       aria-labelledby="resumen-racha"
-      className="grid min-w-0 gap-4 rounded-lg border border-system-200 bg-white p-4 shadow-sm md:p-5 lg:grid-cols-[minmax(150px,190px)_1fr_auto] lg:items-center lg:gap-6"
+      className="grid gap-4 lg:grid-cols-[minmax(150px,190px)_1fr_auto] lg:items-center lg:gap-6"
     >
       <div className="flex min-w-0 flex-col gap-0.5">
         <h2 id="resumen-racha" className="flex items-center gap-1 text-13 font-bold text-system-900">
@@ -100,6 +101,6 @@ export default function SeccionDeRacha({ racha, minutosParaMedianoche }: { racha
           className="self-start py-1 text-13 font-semibold text-brand-700 hover:underline lg:self-end"
         />
       </div>
-    </section>
+    </TarjetaDeSeccion>
   );
 }
