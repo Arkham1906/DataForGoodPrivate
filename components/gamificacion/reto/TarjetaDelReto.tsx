@@ -73,7 +73,7 @@ export default function TarjetaDelReto({ inicial, podio = null }: { inicial: Ret
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <TituloDeSeccion ayuda={<AyudaDelReto />}>{T.nombre}</TituloDeSeccion>
         {reto.estado === "en_curso" && segundos !== null && (
-          <span className="rounded-pill border border-warning-300 bg-warning-50 px-3 py-1 text-12 font-bold tabular-nums text-warning-900">
+          <span className="rounded-pill border border-system-200 bg-system-100 px-3 py-1 text-12 font-bold tabular-nums text-system-700">
             {T.quedan(segundos)}
           </span>
         )}

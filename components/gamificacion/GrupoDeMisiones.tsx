@@ -50,7 +50,7 @@ const ICONO_DE_CUENTA = {
 } as const;
 const CLASE_DE_RECOMPENSA = {
   exp: "border-brand-200 bg-brand-50 text-brand-800",
-  protector: "border-fuego-200 bg-fuego-50 text-fuego-800",
+  protector: "border-brand-300 bg-brand-100 text-brand-800",
   potenciador: "border-brand-300 bg-brand-100 text-brand-800",
 } as const;
 
@@ -146,13 +146,13 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
   const { completada, objetivo, progreso } = mision;
   const faltan = objetivo - progreso;
   return (
-    <li className="mt-3 list-none rounded-lg border border-warning-300 bg-warning-50 p-4">
+    <li className="mt-3 list-none rounded-lg border border-brand-200 bg-brand-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="inline-flex items-center gap-2 text-12 font-bold text-warning-900">
+        <p className="inline-flex items-center gap-2 text-12 font-bold text-brand-800">
           <Icono trazo={TRAZOS.regalo} className="h-[18px] w-[18px]" />
           {completada ? `${S.etiqueta} · ${T.completada.toLowerCase()}` : S.etiqueta}
         </p>
-        {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-12 font-bold text-warning-900">{S.quedan(quedan)}</span>}
+        {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-12 font-bold text-brand-800">{S.quedan(quedan)}</span>}
       </div>
       {completada && datos.descubierto ? (
         <>
@@ -171,11 +171,11 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
         <>
           <h3 className="mt-1.5 text-14 font-extrabold text-system-900">{mision.nombre}</h3>
           <p className="mt-1.5 text-13 text-system-800">
-            <span className="block text-12 font-semibold text-warning-900">{S.pistaDelObjeto}</span>
+            <span className="block text-12 font-semibold text-brand-800">{S.pistaDelObjeto}</span>
             <span className="italic">«{datos.pista}»</span>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-12 font-semibold text-warning-900">{S.lugar[datos.ranura]}</span>
+            <span className="text-12 font-semibold text-brand-800">{S.lugar[datos.ranura]}</span>
             <div className="flex min-w-[120px] flex-1 items-center gap-2.5">
               <BarraDeAvance progreso={progreso} objetivo={objetivo} completada={false} />
               <span className="whitespace-nowrap font-mono text-12 font-extrabold text-system-700">
@@ -192,7 +192,7 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
               )}
             </div>
           </div>
-          {progreso > 0 && faltan === 1 && <p className="mt-2 text-12 font-semibold text-warning-900">{S.faltaUno}</p>}
+          {progreso > 0 && faltan === 1 && <p className="mt-2 text-12 font-semibold text-brand-800">{S.faltaUno}</p>}
         </>
       )}
     </li>
