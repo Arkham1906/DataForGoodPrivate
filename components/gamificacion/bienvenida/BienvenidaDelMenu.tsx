@@ -25,17 +25,17 @@ export default function BienvenidaDelMenu({ semana, potenciadores }: { semana: S
           <Brote className="h-[22px] w-[22px]" />
         </span>
         <div>
-          <h2 id="bienvenida-del-menu" className="text-[12.5px] font-bold text-warning-800">
+          <h2 id="bienvenida-del-menu" className="text-12 font-bold text-warning-800">
             {T.menuTitulo}
           </h2>
-          <p className="text-[19px] font-extrabold leading-tight text-system-900">{T.suma(semana.bonificacion)}</p>
+          <p className="text-20 font-extrabold leading-tight text-system-900">{T.suma(semana.bonificacion)}</p>
         </div>
       </div>
       <div className="mt-2.5">
         <DiasDeLaSemana dia={semana.dia} dias={semana.dias} etiqueta={T.diasAria(semana.dia, semana.dias)} />
       </div>
       {conPotenciador && (
-        <p className="mt-2 border-t border-warning-200 pt-2 text-[12.5px] font-semibold leading-snug text-warning-800">
+        <p className="mt-2 border-t border-warning-200 pt-2 text-12 font-semibold leading-snug text-warning-800">
           {T.conPotenciador(semana.bonificacion + activo.bonificacion)}
         </p>
       )}

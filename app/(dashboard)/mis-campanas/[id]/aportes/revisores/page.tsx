@@ -96,24 +96,24 @@ export default function RevisoresDeCampanaPage() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <Link href={`/mis-campanas/${params.id}/aportes`} className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900">
+      <Link href={`/mis-campanas/${params.id}/aportes`} className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">
         ← Volver a los aportes
       </Link>
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-xl font-extrabold text-system-900">Revisores de aportes</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Las personas que invitaste a revisar los aportes, si ya aceptaron y cuántos aportes decidió cada una.
           </p>
-          <p className="mt-1 break-words text-[13px] text-system-500">{nombreDeCampana}</p>
+          <p className="mt-1 break-words text-13 text-system-500">{nombreDeCampana}</p>
         </div>
         <ButtonLink href={`/mis-campanas/${params.id}/aportes/agregar-revisor`} variant="primary" size="sm">
           Agregar revisor
         </ButtonLink>
       </div>
 
-      <p className="mb-4 text-[12.5px] text-system-600">
+      <p className="mb-4 text-12 text-system-600">
         Tú eres el revisor principal de esta campaña. Los revisores que invites te ayudan: aceptan o rechazan
         aportes igual que tú, y la primera decisión sobre cada aporte, tuya o de un revisor, es la que vale. Puedes
         invitar a los que necesites.
@@ -132,7 +132,7 @@ export default function RevisoresDeCampanaPage() {
             <li key={r.usuarioId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
               <div className="min-w-0">
                 <p className="break-words text-sm font-semibold text-system-900">{r.nombre}</p>
-                <p className="mt-0.5 font-mono text-[11.5px] text-system-500">
+                <p className="mt-0.5 font-mono text-11 text-system-500">
                   {r.estado === "aceptado" && r.aceptadoEn
                     ? `Revisor desde el ${fecha.format(new Date(r.aceptadoEn))}`
                     : `Invitado el ${fecha.format(new Date(r.invitadoEn))}`}
@@ -170,18 +170,18 @@ export default function RevisoresDeCampanaPage() {
         onConfirmar={() => void quitar()}
       >
         {porQuitar?.estado === "aceptado" ? (
-          <ul className="list-disc space-y-1 pl-5 text-[15px] text-system-600">
+          <ul className="list-disc space-y-1 pl-5 text-14 text-system-600">
             <li>Ya no podrá ver ni decidir los aportes de esta campaña.</li>
             <li>Los aportes que ya revisó conservan su decisión.</li>
             <li>Le llegará un aviso. Puedes volver a invitarlo cuando quieras.</li>
           </ul>
         ) : (
-          <p className="text-[15px] text-system-600">
+          <p className="text-14 text-system-600">
             {porQuitar?.nombre} ya no podrá aceptar la invitación y se borrará de sus notificaciones. Puedes volver a invitarlo después.
           </p>
         )}
         {errorAlQuitar && (
-          <p role="alert" className="mt-3 text-[15px] text-error-700">{errorAlQuitar}</p>
+          <p role="alert" className="mt-3 text-14 text-error-700">{errorAlQuitar}</p>
         )}
       </VentanaDeConfirmacion>
     </div>

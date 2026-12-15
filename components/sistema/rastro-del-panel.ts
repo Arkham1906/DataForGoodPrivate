@@ -161,38 +161,41 @@ export function destinoDelRastro(crudo: string, rutaActual: string): { url: stri
   return { url: anterior, conAtras: lista[i].atras && i === lista.length - 1 };
 }
 
-/** Cómo se llama cada pantalla del panel en "Volver …" ("al directorio", "a la campaña"...). */
+/** Cómo se llama cada pantalla del panel en "Volver …" ("al listado de usuarios", "a la campaña"...). */
 const NOMBRES: [RegExp, string][] = [
   [/^\/sistema$/, "al inicio del panel"],
   [/^\/sistema\/pendientes$/, "a pendientes"],
   [/^\/sistema\/campanas$/, "al listado de campañas"],
   [/^\/sistema\/campanas\/dashboard$/, "al tablero de campañas"],
   [/^\/sistema\/campanas\/\d+$/, "a la campaña"],
-  [/^\/sistema\/tematicas$/, "a temáticas"],
-  [/^\/sistema\/especialidades$/, "a especialidades"],
-  [/^\/sistema\/organizaciones$/, "a organizaciones"],
+  [/^\/sistema\/tematicas$/, "a temáticas del sistema"],
+  [/^\/sistema\/tematicas\/propuestas$/, "a temáticas propuestas"],
+  [/^\/sistema\/tematicas\/creadas$/, "a temáticas creadas aquí"],
+  [/^\/sistema\/especialidades$/, "a especialidades del sistema"],
+  [/^\/sistema\/especialidades\/propuestas$/, "a especialidades propuestas"],
+  [/^\/sistema\/organizaciones$/, "al listado de organizaciones"],
   [/^\/sistema\/organizaciones\/dashboard$/, "al tablero de organizaciones"],
   [/^\/sistema\/organizaciones\/por-revisar$/, "a organizaciones por revisar"],
-  [/^\/aportes$/, "a la bandeja de aportes"],
+  [/^\/aportes$/, "al listado de aportes"],
   [/^\/aportes\/dashboard$/, "al tablero de aportes"],
-  [/^\/reportes-y-apelaciones$/, "a reportes y apelaciones"],
-  [/^\/usuarios$/, "al directorio"],
+  [/^\/reportes-y-apelaciones$/, "a reportes de conducta"],
+  [/^\/usuarios$/, "al listado de usuarios"],
   [/^\/usuarios\/dashboard$/, "al tablero de usuarios"],
   [/^\/usuarios\/supervisores$/, "a supervisores"],
   [/^\/usuarios\/supervisores\/dictamenes$/, "a los dictámenes"],
   [/^\/usuarios\/supervisores\/\d+$/, "a la actividad del supervisor"],
   [/^\/usuarios\/\d+$/, "a la ficha del usuario"],
   [/^\/usuarios\/\d+\/roles$/, "a los roles del usuario"],
-  [/^\/supervisar$/, "a supervisar"],
-  [/^\/supervisar\/dashboard$/, "al tablero de supervisión"],
-  [/^\/supervisar\/reportes$/, "a reportes"],
   [/^\/sanciones$/, "a sanciones"],
   [/^\/sanciones\/\d+$/, "a la sanción del usuario"],
-  [/^\/supervisar\/\d+$/, "a la campaña"],
-  [/^\/supervisar\/\d+\/panel$/, "al panel de la campaña"],
-  [/^\/supervisar\/\d+\/usuarios$/, "a participantes"],
-  [/^\/supervisar\/\d+\/usuarios\/[^/]+\/aportes$/, "a los aportes del participante"],
-  [/^\/supervisar\/\d+\/usuarios\/[^/]+\/aportes\/\d+$/, "al aporte"],
+  // Lo que era del Modo supervisor (/supervisar), en Campañas desde el 2026-12-14.
+  [/^\/sistema\/campanas\/por-supervisar$/, "a por supervisar"],
+  [/^\/sistema\/campanas\/abandonadas$/, "a campañas abandonadas"],
+  [/^\/sistema\/campanas\/historial$/, "al historial de supervisión"],
+  [/^\/sistema\/campanas\/\d+\/panel$/, "al panel de la campaña"],
+  [/^\/sistema\/campanas\/\d+\/participantes$/, "a participantes"],
+  [/^\/sistema\/campanas\/\d+\/participantes\/[^/]+\/aportes$/, "a los aportes del participante"],
+  [/^\/sistema\/campanas\/\d+\/participantes\/[^/]+\/aportes\/\d+$/, "al aporte"],
 ];
 
 export function nombreDePantalla(ruta: string): string {

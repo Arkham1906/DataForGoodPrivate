@@ -37,7 +37,7 @@ export async function cambiarVisibilidadDeTematica(id: number, oculta: boolean):
     objetivo: { tipo: "tematica", id },
     detalle: { nombre },
   });
-  revalidatePath("/sistema/tematicas");
+  revalidatePath("/sistema/tematicas", "layout"); // y sus pestañas (2026-12-13)
   return { ok: true };
 }
 
@@ -75,7 +75,7 @@ export async function revisarTematica(id: number, aprobada: boolean, reemplazo?:
     objetivo: { tipo: "tematica", id },
     detalle,
   });
-  revalidatePath("/sistema/tematicas");
+  revalidatePath("/sistema/tematicas", "layout"); // y sus pestañas (2026-12-13)
   await avisarTematicaRevisada(propuesta, aprobada, rechazo?.ok ? rechazo : undefined);
   // Aprobada, ya se ofrece a todos: se agrega y se avisa a quien la mencionó en sus gustos.
   if (aprobada) avisarTematicaNueva(String(detalle.nombre));
@@ -97,7 +97,7 @@ export async function crearTematicaDelPanel(nombreEscrito: string): Promise<Resu
     objetivo: { tipo: "tematica", id: resultado.id },
     detalle: { nombre: validado.nombre },
   });
-  revalidatePath("/sistema/tematicas");
+  revalidatePath("/sistema/tematicas", "layout"); // y sus pestañas (2026-12-13)
   // Se agrega y se avisa a quien la mencionó en sus gustos (en segundo plano).
   avisarTematicaNueva(validado.nombre);
   return { ok: true };
@@ -121,7 +121,7 @@ export async function editarTematica(id: number, nombreEscrito: string): Promise
       detalle: { antes: resultado.anterior, despues: validado.nombre, perfiles: resultado.perfiles, campanas: resultado.campanas },
     });
   }
-  revalidatePath("/sistema/tematicas");
+  revalidatePath("/sistema/tematicas", "layout"); // y sus pestañas (2026-12-13)
   return { ok: true };
 }
 
@@ -139,6 +139,6 @@ export async function borrarTematicaDelPanel(id: number): Promise<ResultadoDeAcc
     objetivo: { tipo: "tematica", id },
     detalle: { nombre: resultado.nombre, perfiles: resultado.perfiles },
   });
-  revalidatePath("/sistema/tematicas");
+  revalidatePath("/sistema/tematicas", "layout"); // y sus pestañas (2026-12-13)
   return { ok: true };
 }

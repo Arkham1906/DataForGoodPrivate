@@ -262,7 +262,9 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
     // ni su nombre ni lo que escribió.
     if (destino !== "autoria") {
       await client.query(
-        `UPDATE aportes_eliminados SET participante = $2, resumen = NULL WHERE usuario_id = $1`,
+        `UPDATE aportes_eliminados SET participante = $2, resumen = NULL,
+           contenido = contenido - 'participant_name' - 'participant_email' - 'user_id' - 'description'
+         WHERE usuario_id = $1`,
         [usuarioId, NOMBRE_ANONIMO]
       );
     }

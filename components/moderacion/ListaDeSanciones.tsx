@@ -57,7 +57,7 @@ function DondeSeAplico({ s, zona, enLinea = false }: { s: SancionParaLista; zona
       <>
         <span className="text-system-500">Toda la cuenta</span>
         {s.porReportes && (
-          <span className={`${otroDato}text-[11px] text-system-500`}>
+          <span className={`${otroDato}text-11 text-system-500`}>
             {enLinea ? " · " : ""}Por {s.porReportes.reportes} {nombreDeReporte(zona, s.porReportes.reportes)}
             {s.porReportes.tipo === "aporte" ? ` del aporte ${s.porReportes.aporteId ? `#${s.porReportes.aporteId}` : "borrado"} en` : " de"}{" "}
             {s.porReportes.campana ? (
@@ -82,7 +82,7 @@ function DondeSeAplico({ s, zona, enLinea = false }: { s: SancionParaLista; zona
         "Campaña eliminada"
       )}
       {s.aporteId && (
-        <span className={`${otroDato}font-mono text-[11px] text-system-500`}>
+        <span className={`${otroDato}font-mono text-11 text-system-500`}>
           {enLinea ? " · " : ""}Por el aporte #{s.aporteId}
         </span>
       )}
@@ -117,8 +117,8 @@ function Vigentes({ n }: { n: number }) {
 /** El enlace del renglón: la ficha (solo consulta), sancionar, o nada si es la cuenta de quien modera. */
 function EnlaceDelGrupo({ g, zona, cuentaPropia, soloLectura, enMovil = false }: { g: Grupo; enMovil?: boolean } & Contexto) {
   const clase = enMovil
-    ? "block text-[12px] font-semibold text-brand-600 hover:underline"
-    : "whitespace-nowrap text-[12.5px] font-semibold text-brand-600 hover:underline";
+    ? "block text-12 font-semibold text-brand-600 hover:underline"
+    : "whitespace-nowrap text-12 font-semibold text-brand-600 hover:underline";
   if (soloLectura) {
     return (
       <Link href={`/usuarios/${g.usuarioId}`} className={clase}>
@@ -127,7 +127,7 @@ function EnlaceDelGrupo({ g, zona, cuentaPropia, soloLectura, enMovil = false }:
       </Link>
     );
   }
-  if (g.usuarioId === cuentaPropia) return enMovil ? null : <span className="text-[12px] text-system-500">Tu cuenta</span>;
+  if (g.usuarioId === cuentaPropia) return enMovil ? null : <span className="text-12 text-system-500">Tu cuenta</span>;
   return (
     <Link href={rutasDeModeracion(zona).sancionar(g.usuarioId)} className={clase}>
       {enMovil ? `Dar aviso o banear a ${g.usuario}` : "Sancionar"}
@@ -162,7 +162,7 @@ function Chevron({ abierto }: { abierto: boolean }) {
 }
 
 const claseEstado = (vigente: boolean) =>
-  `text-[12.5px] ${vigente ? "font-semibold text-system-900" : "text-system-500"}`;
+  `text-12 ${vigente ? "font-semibold text-system-900" : "text-system-500"}`;
 
 export default function ListaDeSanciones({
   sanciones,
@@ -199,14 +199,14 @@ export default function ListaDeSanciones({
                 className="flex w-full items-start justify-between gap-3 p-4 text-left"
               >
                 <span className="min-w-0">
-                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{g.usuario}</span>
-                  <span className="mt-1 block font-mono text-[11px] text-system-500">Última: {g.sanciones[0].fechaTexto}</span>
+                  <span className="block break-words text-14 font-bold leading-snug text-system-900">{g.usuario}</span>
+                  <span className="mt-1 block font-mono text-11 text-system-500">Última: {g.sanciones[0].fechaTexto}</span>
                   <span className="mt-2 flex flex-wrap gap-1.5">
                     <Tipos sanciones={g.sanciones} />
                     <Vigentes n={vigentes} />
                   </span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-brand-600">
+                <span className="flex shrink-0 items-center gap-1.5 text-12 font-semibold text-brand-600">
                   {g.sanciones.length} <Chevron abierto={abierto} />
                 </span>
               </button>
@@ -287,25 +287,25 @@ function TarjetaDeSancion({ s, zona, cuentaPropia, soloLectura }: { s: SancionPa
   return (
     <article className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
-        <p className="min-w-0 text-[11px] text-system-500">{s.fechaTexto}</p>
+        <p className="min-w-0 text-11 text-system-500">{s.fechaTexto}</p>
         <EtiquetaDeSancion s={s} />
       </div>
 
       <dl className="mt-3 space-y-3 border-t border-system-200 pt-3">
         <div>
-          <dt className="text-[11px] text-system-600">Motivo</dt>
-          <dd className="mt-1 break-words text-[13px] leading-relaxed text-system-900">{s.motivo}</dd>
+          <dt className="text-11 text-system-600">Motivo</dt>
+          <dd className="mt-1 break-words text-13 leading-relaxed text-system-900">{s.motivo}</dd>
         </div>
         <div>
-          <dt className="text-[11px] text-system-600">Campaña</dt>
-          <dd className="mt-1 break-words text-[13px] text-system-900"><DondeSeAplico s={s} zona={zona} /></dd>
+          <dt className="text-11 text-system-600">Campaña</dt>
+          <dd className="mt-1 break-words text-13 text-system-900"><DondeSeAplico s={s} zona={zona} /></dd>
         </div>
         <div className="flex items-start justify-between gap-3">
-          <dt className="text-[11px] text-system-600">Aplicó</dt>
-          <dd className="text-right text-[13px] text-system-900">{s.quien}</dd>
+          <dt className="text-11 text-system-600">Aplicó</dt>
+          <dd className="text-right text-13 text-system-900">{s.quien}</dd>
         </div>
         <div className="flex items-start justify-between gap-3">
-          <dt className="text-[11px] text-system-600">Estado</dt>
+          <dt className="text-11 text-system-600">Estado</dt>
           <dd className={`text-right ${claseEstado(s.vigente)}`}>{s.estado}</dd>
         </div>
       </dl>

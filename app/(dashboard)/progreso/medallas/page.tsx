@@ -18,7 +18,7 @@ export default async function MedallasPage() {
   if (!datos || datos.medallas.length === 0) {
     return (
       <Card>
-        <p className="text-[13px] text-system-600">{TEXTOS.medallas.error}</p>
+        <p className="text-13 text-system-600">{TEXTOS.medallas.error}</p>
       </Card>
     );
   }

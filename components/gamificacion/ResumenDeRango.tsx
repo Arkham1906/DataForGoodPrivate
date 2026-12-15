@@ -33,7 +33,7 @@ export default function ResumenDeRango({
 
       <div className="flex min-w-0 flex-[1_1_340px] flex-col gap-2.5">
         <div>
-          <p className="text-[13px] text-system-600">
+          <p className="text-13 text-system-600">
             Tu rango · {progreso.rangoActual} de {progreso.totalDeRangos}
           </p>
           <h2 id={idDelTitulo} className="mt-0.5 text-2xl font-extrabold leading-tight text-system-900">
@@ -43,7 +43,7 @@ export default function ResumenDeRango({
 
         {siguiente ? (
           <div className="flex flex-col gap-1.5">
-            <div className="flex flex-wrap justify-between gap-x-3 text-[13px]">
+            <div className="flex flex-wrap justify-between gap-x-3 text-13">
               <span className="text-system-900">Para completar tu rango</span>
               <span className="font-bold text-brand-700">
                 {siguiente.cumplidos} de {siguiente.activos} requisitos
@@ -53,13 +53,13 @@ export default function ResumenDeRango({
               pasos={siguiente.pasos}
               etiqueta={`${siguiente.cumplidos} de ${siguiente.activos} requisitos cumplidos`}
             />
-            <p className="text-[13px] text-system-600">{siguiente.textoQueFalta}</p>
-            <p className="text-[13px] text-system-600">
+            <p className="text-13 text-system-600">{siguiente.textoQueFalta}</p>
+            <p className="text-13 text-system-600">
               Al completarlo pasas al rango {siguiente.numero} · <strong className="text-system-900">{siguiente.nombre}</strong>
             </p>
           </div>
         ) : (
-          <p className="text-[13px] text-system-600">Llegaste al último rango: completaste la trayectoria. Es permanente.</p>
+          <p className="text-13 text-system-600">Llegaste al último rango: completaste la trayectoria. Es permanente.</p>
         )}
       </div>
 
@@ -73,7 +73,7 @@ export default function ResumenDeRango({
               </ButtonLink>
             )}
             {enlaces.historial && (
-              <Link href={enlaces.historial} className="text-[13px] font-semibold text-brand-600 hover:underline">
+              <Link href={enlaces.historial} className="text-13 font-semibold text-brand-600 hover:underline">
                 Historial de EXP
               </Link>
             )}

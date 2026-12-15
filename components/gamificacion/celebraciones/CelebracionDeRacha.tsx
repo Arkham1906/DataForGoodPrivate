@@ -55,10 +55,10 @@ export default function CelebracionDeRacha({
           <span className="cel-numero block text-[var(--fuego-600)]">{racha.ahora}</span>
         </div>
         <span className="sr-only">{T.numeroDeRacha(racha.ahora)}</span>
-        <h1 id="celebracion-titulo" className="cel-linea -mt-1 text-[26px] font-extrabold tracking-[-0.01em] text-[var(--fuego-800)]" style={retraso(1060)}>
+        <h1 id="celebracion-titulo" className="cel-linea -mt-1 text-24 font-extrabold tracking-[-0.01em] text-[var(--fuego-800)]" style={retraso(1060)}>
           {textos.titulo(racha.ahora)}
         </h1>
-        <p id="celebracion-texto" className="cel-linea max-w-[420px] text-[15.5px] text-system-700" style={retraso(1120)}>
+        <p id="celebracion-texto" className="cel-linea max-w-[420px] text-16 text-system-700" style={retraso(1120)}>
           {texto}
         </p>
 

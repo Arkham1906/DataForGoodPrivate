@@ -14,7 +14,7 @@ export default function PanelDeDashboard({
 }) {
   return (
     <section className={`min-w-0 max-w-full rounded-lg border border-system-200 bg-white p-4 ${className}`} aria-label={titulo}>
-      <h3 className="mb-3 break-words text-[15px] font-bold text-system-900">{titulo}</h3>
+      <h3 className="mb-3 break-words text-14 font-bold text-system-900">{titulo}</h3>
       {children}
     </section>
   );

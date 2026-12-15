@@ -25,9 +25,9 @@ export default function MisionesDeHoy({ misiones }: { misiones: ResumenDeMisione
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <h2 className="text-lg font-extrabold text-system-900">Misiones de hoy</h2>
+        <h2 className="text-base font-extrabold text-system-900">Misiones de hoy</h2>
         {misiones.seRenuevanA && (
-          <span className="text-[12.5px] text-brand-800">Se renuevan en {misiones.seRenuevanA}</span>
+          <span className="text-12 text-brand-800">Se renuevan en {misiones.seRenuevanA}</span>
         )}
       </div>
       {misiones.diarias.length === 0 ? (
@@ -42,7 +42,7 @@ export default function MisionesDeHoy({ misiones }: { misiones: ResumenDeMisione
                   <IconoDeMision clave={m.clave} completada={m.completada} tamano={40} />
                 </span>
                 <span className="text-sm font-semibold text-system-900">{m.nombre}</span>
-                <span className={`text-[12.5px] font-bold ${m.completada ? "text-success-800" : "text-brand-800"}`}>
+                <span className={`text-12 font-bold ${m.completada ? "text-success-800" : "text-brand-800"}`}>
                   {textoDeEstado(m)}
                 </span>
                 <div className="col-span-2" aria-hidden="true">
@@ -66,7 +66,7 @@ export default function MisionesDeHoy({ misiones }: { misiones: ResumenDeMisione
         </ul>
       )}
       {pantalla && (
-        <Link href={pantalla} className="self-start text-[13px] font-semibold text-brand-700 hover:underline">
+        <Link href={pantalla} className="self-start text-13 font-semibold text-brand-700 hover:underline">
           Ver todas tus misiones →
         </Link>
       )}

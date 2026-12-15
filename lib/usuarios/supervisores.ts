@@ -8,6 +8,7 @@ import { coincideConLaBusqueda } from "@/lib/filtros-en-la-url";
 import type { Periodo } from "@/lib/periodo";
 import { condicionDePeriodo, parametrosDelPeriodo } from "@/lib/series-de-tiempo";
 import { condicionDeRol } from "@/lib/usuarios/tabla-roles";
+import { claveDeCatalogo } from "@/lib/perfil-opciones";
 
 export type TipoDeAccion =
   // Lo que hoy hace un supervisor (supervision.tomar / supervision.dictaminar en audit_log).
@@ -64,6 +65,8 @@ export type Supervisor = {
   conRol: boolean;
   /** Último rol.asignar (o aceptación de la invitación) en la bitácora: null si se asignó antes de que existiera. */
   desde: Date | null;
+  /** La especialidad de su perfil (usuarios.specialty), o null; decide qué temáticas supervisa (2026-12-14). */
+  especialidad: string | null;
   campanasACargo: number;
   /** Campañas que aceptó, rechazó o reportó (cada dictamen cuenta). */
   dictamenes: number;
@@ -353,6 +356,7 @@ type FilaSupervisorDB = {
   email: string;
   con_rol: boolean;
   desde: Date | null;
+  especialidad: string | null;
   campanas: string;
   dictamenes: string;
   acciones_30: string;
@@ -362,7 +366,7 @@ type FilaSupervisorDB = {
 
 // Datos de cada supervisor en una sola consulta; `u` es la fila de usuarios.
 const COLUMNAS_DE_SUPERVISOR = `
-  u.id, u.nombre, u.apellidos, u.email,
+  u.id, u.nombre, u.apellidos, u.email, NULLIF(TRIM(u.specialty), '') AS especialidad,
   ${condicionDeRol("u", "'supervisor'")} AS con_rol,
   (SELECT MAX(a.created_at) FROM audit_log a
     WHERE a.objetivo_tipo = 'usuario' AND a.objetivo_id = u.id::text
@@ -389,6 +393,7 @@ function supervisorDesdeDB(row: FilaSupervisorDB): Supervisor {
     correo: row.email,
     conRol: row.con_rol,
     desde: row.desde,
+    especialidad: row.especialidad,
     campanasACargo: Number(row.campanas),
     dictamenes: Number(row.dictamenes),
     accionesEnRango: Number(row.acciones_30),
@@ -560,11 +565,42 @@ export type TipoDeDictamen = Extract<TipoDeAccion, "ACEPTO_CAMPANA" | "RECHAZO_C
 export const TIPOS_DE_DICTAMEN: TipoDeDictamen[] = ["ACEPTO_CAMPANA", "RECHAZO_CAMPANA"];
 export const DICTAMENES_POR_PAGINA = 20;
 
+/** Valor de ?especialidad= para los supervisores sin especialidad en su perfil (2026-12-14). */
+export const SIN_ESPECIALIDAD = "sin-especialidad";
+
+/** Si el supervisor tiene esa especialidad: `especialidad` es una clave (claveDeCatalogo) o SIN_ESPECIALIDAD. */
+export function tieneLaEspecialidad(s: Pick<Supervisor, "especialidad">, especialidad: string): boolean {
+  if (especialidad === SIN_ESPECIALIDAD) return !s.especialidad;
+  return Boolean(s.especialidad) && claveDeCatalogo(s.especialidad ?? "") === especialidad;
+}
+
+/** Las especialidades de esos supervisores para un filtro, por nombre, y «Sin especialidad» al final si hace falta. */
+export function opcionesDeEspecialidad(supervisores: Pick<Supervisor, "especialidad">[]): { valor: string; etiqueta: string }[] {
+  const porClave = new Map<string, string>();
+  for (const s of supervisores) if (s.especialidad) porClave.set(claveDeCatalogo(s.especialidad), s.especialidad);
+  const opciones = [...porClave.entries()]
+    .sort(([, a], [, b]) => a.localeCompare(b, "es", { sensitivity: "base" }))
+    .map(([valor, etiqueta]) => ({ valor, etiqueta }));
+  if (supervisores.some((s) => !s.especialidad)) opciones.push({ valor: SIN_ESPECIALIDAD, etiqueta: "Sin especialidad" });
+  return opciones;
+}
+
+/** Estado de un dictamen para el filtro (2026-12-14): revertido, se puede revertir o ya no. */
+export const ESTADOS_DE_DICTAMEN = ["revertidos", "reversibles", "no-reversibles"] as const;
+export type EstadoDeDictamen = (typeof ESTADOS_DE_DICTAMEN)[number];
+/** Orden de la lista (2026-12-14); "" = los más recientes primero. */
+export const ORDENES_DE_DICTAMENES = ["antiguos", "campana", "supervisor"] as const;
+export type OrdenDeDictamenes = (typeof ORDENES_DE_DICTAMENES)[number];
+
 export type FiltrosDeDictamenes = {
   periodo: Periodo;
   /** "" = todos. */
   supervisorId: string;
+  /** Clave de la especialidad del supervisor o SIN_ESPECIALIDAD; "" = todas (2026-12-14). */
+  especialidad: string;
   tipo: TipoDeDictamen | "";
+  estado: EstadoDeDictamen | "";
+  orden: OrdenDeDictamenes | "";
   /** Ya normalizada (busquedaDeLaUrl). */
   q: string;
   pagina: number;
@@ -576,16 +612,31 @@ export type ListaDeDictamenes = {
   total: number;
   pagina: number;
   paginas: number;
-  /** Del periodo y el supervisor elegidos, sin la búsqueda ni el tipo. */
+  /** Del periodo, el supervisor y la especialidad elegidos, sin la búsqueda, el tipo ni el estado. */
   resumen: { total: number; aceptados: number; rechazados: number; revertidos: number };
   /** Para el filtro: quien es o fue supervisor, con sus dictámenes del periodo (primero quien más tiene). */
   supervisores: { id: string; nombre: string; total: number }[];
+  /** Para el filtro Especialidad: las de los supervisores (2026-12-14). */
+  especialidades: { valor: string; etiqueta: string }[];
+};
+
+const porTexto = new Intl.Collator("es", { sensitivity: "base" }).compare;
+const ORDEN_DE_DICTAMENES: Record<OrdenDeDictamenes, (a: AccionDeSupervisor, b: AccionDeSupervisor) => number> = {
+  antiguos: (a, b) => a.ejecutadaEn.getTime() - b.ejecutadaEn.getTime(),
+  campana: (a, b) => porTexto(a.sobre, b.sobre) || b.ejecutadaEn.getTime() - a.ejecutadaEn.getTime(),
+  supervisor: (a, b) => porTexto(a.supervisor, b.supervisor) || b.ejecutadaEn.getTime() - a.ejecutadaEn.getTime(),
+};
+const ESTADO_DE_DICTAMEN: Record<EstadoDeDictamen, (a: AccionDeSupervisor) => boolean> = {
+  revertidos: (a) => Boolean(a.revertidaEn),
+  reversibles: (a) => !a.revertidaEn && a.reversible,
+  "no-reversibles": (a) => !a.revertidaEn && !a.reversible,
 };
 
 /**
  * Los dictámenes de todos los supervisores en el periodo, del más reciente al más viejo. Solo los de cuentas con el
  * rol (actor "usuario"): los que da el SuperUsuario desde /supervisar no son de ningún supervisor. El periodo va en
- * SQL; el supervisor, el tipo y la búsqueda (sin acentos, como el resto del panel) se aplican aquí.
+ * SQL; el supervisor, su especialidad, el tipo, el estado, la búsqueda (sin acentos, como el resto del panel) y el
+ * orden (2026-12-14) se aplican aquí.
  */
 export async function listarDictamenes(filtros: FiltrosDeDictamenes): Promise<ListaDeDictamenes> {
   try {
@@ -607,12 +658,21 @@ export async function listarDictamenes(filtros: FiltrosDeDictamenes): Promise<Li
       .map((s) => ({ id: s.id, nombre: s.nombre, total: porSupervisor.get(s.id) ?? 0 }))
       .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, "es"));
 
-    const delSupervisor = filtros.supervisorId ? todos.filter((d) => d.supervisorId === filtros.supervisorId) : todos;
+    const deLaEspecialidad = new Set(
+      supervisores.filter((s) => !filtros.especialidad || tieneLaEspecialidad(s, filtros.especialidad)).map((s) => s.id),
+    );
+    const delSupervisor = todos.filter(
+      (d) =>
+        (!filtros.supervisorId || d.supervisorId === filtros.supervisorId) &&
+        (!filtros.especialidad || deLaEspecialidad.has(d.supervisorId)),
+    );
     const filtrados = delSupervisor.filter(
       (d) =>
         (!filtros.tipo || d.tipo === filtros.tipo) &&
+        (!filtros.estado || ESTADO_DE_DICTAMEN[filtros.estado](d)) &&
         coincideConLaBusqueda(filtros.q, d.sobre, d.supervisor, d.motivo, ETIQUETA_DE_ACCION[d.tipo].texto),
     );
+    if (filtros.orden) filtrados.sort(ORDEN_DE_DICTAMENES[filtros.orden]);
 
     const paginas = Math.max(1, Math.ceil(filtrados.length / DICTAMENES_POR_PAGINA));
     const pagina = Math.min(Math.max(1, filtros.pagina), paginas);
@@ -628,6 +688,7 @@ export async function listarDictamenes(filtros: FiltrosDeDictamenes): Promise<Li
         revertidos: delSupervisor.filter((d) => d.revertidaEn).length,
       },
       supervisores: opciones,
+      especialidades: opcionesDeEspecialidad(supervisores),
     };
   } catch (error) {
     console.error("Error listando los dictámenes de los supervisores", error);
@@ -638,6 +699,7 @@ export async function listarDictamenes(filtros: FiltrosDeDictamenes): Promise<Li
       paginas: 1,
       resumen: { total: 0, aceptados: 0, rechazados: 0, revertidos: 0 },
       supervisores: [],
+      especialidades: [],
     };
   }
 }

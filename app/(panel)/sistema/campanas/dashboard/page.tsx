@@ -5,6 +5,10 @@
 // "Este mes" por defecto; antes no tenía) y cada sección dice si es del periodo o de hoy: 1. cifras, 2. creadas,
 // 3. estado (las pausadas juntas, sin separar quién las pausó), 4. supervisión, 5. cómo son las activas, 6. avance y vigencia, 7. participación y 8. lo más específico
 // (las 5 activas con mayor participación, antes 3, y los 5 creadores con más campañas).
+// Desde el 2026-12-14 (a pedido del usuario: sin «Modo supervisor», «juntar su tablero al de Campañas») la sección
+// Supervisión suma lo que solo tenía el tablero de supervisión (/supervisar/dashboard, obtenerDashboardDelSupervisor con
+// { tipo: "root" }): las que te esperan a ti, tus dictámenes por día y los motivos de tus rechazos. «Esperando revisión»
+// pasó de Estado a Supervisión, junto con la lista de las que te esperan. Las pestañas son PestanasDeCampanas.
 
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -17,19 +21,20 @@ import ProgressBar from "@/components/sistema/ProgressBar";
 import RepartoPorUbicacion from "@/components/sistema/RepartoPorUbicacion";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import { Bloque, CLASE_ENLACE, Seccion, Vacio, porcentaje } from "@/components/sistema/SeccionesDeTablero";
-import Subtabs from "@/components/sistema/subtabs";
+import PestanasDeCampanas from "@/components/sistema/PestanasDeCampanas";
 import Tag from "@/components/sistema/Tag";
 import { Encabezado, EnlaceBoton, ListaClaveValor, Reparto, formatearNumero } from "@/components/sistema/ui";
 import {
   ETIQUETA_DE_CAMPANA,
   NOMBRE_DE_TIPO,
   ORDEN_DE_ESTADOS,
-  PESTANAS_CAMPANAS,
   obtenerDashboardDeCampanas,
   porcentajeDeMeta,
 } from "@/lib/campanas/sistema";
 import { obtenerDetallesDeCampanas } from "@/lib/campanas/dashboard-detalle";
-import { duracion } from "@/lib/duracion";
+import { duracion, esperaDesde } from "@/lib/duracion";
+import { RUTA_POR_SUPERVISAR_ROOT, RUTA_REPORTES_ROOT, rutaDeCampanaRoot } from "@/lib/moderacion/rutas";
+import { obtenerDashboardDelSupervisor } from "@/lib/supervision/dashboard";
 import { periodoDesde, textoDelPeriodo } from "@/lib/periodo";
 import { NOMBRE_DE_UNIDAD } from "@/lib/series-de-tiempo";
 import { exigirSesionRoot } from "@/lib/supervision/root";
@@ -49,7 +54,13 @@ export default async function DashboardDeCampanasPage({
   const periodo = periodoDesde(await searchParams, "mes");
   // La primera exige la sesión raíz y activa o finaliza las campañas que tocan; los detalles van después.
   const d = await obtenerDashboardDeCampanas();
-  const x = await obtenerDetallesDeCampanas(periodo);
+  const [x, tuyo] = await Promise.all([
+    obtenerDetallesDeCampanas(periodo),
+    // Lo del SuperUsuario como supervisor (antes el tablero del Modo supervisor); null si falla.
+    obtenerDashboardDelSupervisor({ tipo: "root" }, periodo).catch(() => null),
+  ]);
+  // eslint-disable-next-line react-hooks/purity -- Server Component: la espera se calcula al armar la página.
+  const ahora = Date.now();
   const enElPeriodo = textoDelPeriodo(periodo);
   const v = d.vigencia;
   const activas = d.activas;
@@ -59,7 +70,7 @@ export default async function DashboardDeCampanasPage({
 
   return (
     <div>
-      <Subtabs pestanas={PESTANAS_CAMPANAS} etiquetaAria="Secciones de campañas" apariencia="carpeta" />
+      <PestanasDeCampanas />
 
       <Encabezado
         titulo="Campañas"
@@ -83,7 +94,7 @@ export default async function DashboardDeCampanasPage({
         <MetricCard label="Activas" value={formatearNumero(activas)} />
         <MetricCard label="Aportes en el periodo" value={formatearNumero(x.aportesEnPeriodo)} />
       </div>
-      <p className="mb-8 text-[12px] text-system-500">
+      <p className="mb-8 text-12 text-system-500">
         Registradas y activas son de hoy; creadas y aportes, de {enElPeriodo}.
       </p>
 
@@ -115,34 +126,55 @@ export default async function DashboardDeCampanasPage({
           />
         </Bloque>
 
-        <Bloque titulo="Esperando revisión">
+      </Seccion>
+
+      {/* 4. Supervisión: lo de hoy (en revisión, las que te esperan) y lo del periodo (dictámenes). */}
+      <Seccion titulo="Supervisión">
+        <Bloque titulo="En revisión · hoy">
           {x.enRevision.total === 0 ? (
             <Vacio>Ninguna campaña espera revisión.</Vacio>
           ) : (
-            <p className="text-[13px] text-system-700">
-              {contar(x.enRevision.total, "campaña espera", "campañas esperan")} su dictamen.
-              {x.enRevision.laQueMasEspera && (
-                <>
-                  {" "}
-                  La que más espera es{" "}
-                  <Link href={`/supervisar/${x.enRevision.laQueMasEspera.id}`} className={CLASE_ENLACE}>
-                    «{x.enRevision.laQueMasEspera.nombre}»
-                  </Link>
-                  : {duracion(x.enRevision.laQueMasEspera.esperaEnSegundos)}.
-                </>
-              )}{" "}
-              <Link href="/supervisar" className={CLASE_ENLACE}>
-                Ir a supervisar
+            <>
+              <p className="mb-3 text-13 text-system-700">
+                {contar(x.enRevision.total, "campaña espera", "campañas esperan")} su dictamen
+                {tuyo ? `; ${contar(tuyo.porDictaminar, "te espera", "te esperan")} a ti (las libres y las que tomaste)` : ""}.
+                {x.enRevision.laQueMasEspera && (
+                  <>
+                    {" "}
+                    La que más espera es{" "}
+                    <Link href={rutaDeCampanaRoot(x.enRevision.laQueMasEspera.id)} className={CLASE_ENLACE}>
+                      «{x.enRevision.laQueMasEspera.nombre}»
+                    </Link>
+                    : {duracion(x.enRevision.laQueMasEspera.esperaEnSegundos)}.
+                  </>
+                )}
+              </p>
+              {tuyo && tuyo.enEspera.length > 0 && (
+                <ListaDeRenglones etiqueta="Campañas que te esperan">
+                  {tuyo.enEspera.map((c) => (
+                    <Renglon
+                      key={c.id}
+                      href={`${rutaDeCampanaRoot(String(c.id))}?origen=por-supervisar`}
+                      titulo={c.nombre}
+                      rotulo={c.tuya ? "Tomada por ti" : "Disponible"}
+                      detalles={[c.creador, c.desde ? `en revisión desde hace ${esperaDesde(c.desde, ahora)}` : null]}
+                    />
+                  ))}
+                </ListaDeRenglones>
+              )}
+            </>
+          )}
+          {tuyo && tuyo.porDictaminar > 0 && (
+            <p className="mt-3 text-12 text-system-500">
+              <Link href={RUTA_POR_SUPERVISAR_ROOT} className={CLASE_ENLACE}>
+                Ir a «Por supervisar»
               </Link>
             </p>
           )}
         </Bloque>
-      </Seccion>
 
-      {/* 4. Supervisión */}
-      <Seccion titulo="Supervisión" cuando={enElPeriodo}>
         <Bloque
-          titulo="Dictámenes"
+          titulo={`Dictámenes · ${enElPeriodo}`}
           nota={
             <>
               {dic.medianaEnHoras !== null
@@ -168,14 +200,40 @@ export default async function DashboardDeCampanasPage({
           )}
         </Bloque>
 
-        <Bloque titulo="Reportes y datos abiertos (hoy)">
+        {tuyo && (
+          <Bloque
+            titulo={`Tus dictámenes ${NOMBRE_DE_UNIDAD[tuyo.actividad.unidad]} · ${enElPeriodo}`}
+            nota="Los que diste tú como SuperUsuario; los de los supervisores están en Supervisores › Dictámenes."
+          >
+            <GraficaDeTiempo
+              serie={tuyo.actividad}
+              series={[
+                { nombre: "Aceptadas", color: "brand" },
+                { nombre: "Rechazadas", color: "error" },
+              ]}
+              descripcion={`Tus dictámenes ${NOMBRE_DE_UNIDAD[tuyo.actividad.unidad]}, ${enElPeriodo}`}
+              vacio="No diste dictámenes en este periodo."
+            />
+            {tuyo.motivos.length > 0 && (
+              <div className="mt-4 border-t border-system-100 pt-3">
+                {/* obtenerDashboardDelSupervisor cuenta los motivos de todos tus rechazos, no solo los del periodo. */}
+                <p className="mb-2 text-12 font-semibold text-system-700">
+                  Motivos de tus rechazos <span className="font-normal text-system-500">· desde el inicio</span>
+                </p>
+                <Reparto anchoEtiqueta={220} anchoValor={30} filas={tuyo.motivos.map((m) => ({ etiqueta: m.motivo, valor: m.total }))} />
+              </div>
+            )}
+          </Bloque>
+        )}
+
+        <Bloque titulo="Reportes y datos abiertos · hoy">
           <ListaClaveValor
             filas={[
               {
                 clave: "Campañas con reportes pendientes",
                 valor:
                   x.conReportesPendientes > 0 ? (
-                    <Link href="/supervisar/reportes?tipo=campana" className={CLASE_ENLACE}>
+                    <Link href={`${RUTA_REPORTES_ROOT}?tipo=contenido`} className={CLASE_ENLACE}>
                       {formatearNumero(x.conReportesPendientes)}
                       <span className="sr-only">: ver los reportes</span>
                     </Link>
@@ -183,7 +241,18 @@ export default async function DashboardDeCampanasPage({
                     "0"
                   ),
               },
-              { clave: "Datos abiertos por decidir", valor: formatearNumero(x.datosAbiertos.porDecidir) },
+              {
+                clave: "Datos abiertos por decidir",
+                valor:
+                  x.datosAbiertos.porDecidir > 0 ? (
+                    <Link href="/sistema/campanas?supervision=datos-por-decidir" className={CLASE_ENLACE}>
+                      {formatearNumero(x.datosAbiertos.porDecidir)}
+                      <span className="sr-only">: ver las campañas</span>
+                    </Link>
+                  ) : (
+                    "0"
+                  ),
+              },
               { clave: "Datos abiertos publicados", valor: formatearNumero(x.datosAbiertos.publicadas) },
               { clave: "Datos abiertos no publicados", valor: formatearNumero(x.datosAbiertos.noPublicadas) },
             ]}
@@ -232,7 +301,7 @@ export default async function DashboardDeCampanasPage({
                     clave: (
                       <>
                         Con organización{" "}
-                        <Link href="/sistema/organizaciones/dashboard" className={`text-[12px] ${CLASE_ENLACE}`}>
+                        <Link href="/sistema/organizaciones/dashboard" className={`text-12 ${CLASE_ENLACE}`}>
                           (ver tablero)
                         </Link>
                       </>
@@ -284,7 +353,7 @@ export default async function DashboardDeCampanasPage({
           {d.finalizadas.conMeta === 0 ? (
             <Vacio>Todavía no hay campañas finalizadas con meta.</Vacio>
           ) : (
-            <p className="text-[13px] text-system-700">
+            <p className="text-13 text-system-700">
               {formatearNumero(d.finalizadas.alcanzaronMeta)} de {contar(d.finalizadas.conMeta, "finalizada", "finalizadas")}{" "}
               {d.finalizadas.alcanzaronMeta === 1 ? "alcanzó" : "alcanzaron"} su meta (
               {porcentaje(d.finalizadas.alcanzaronMeta, d.finalizadas.conMeta)}%).
@@ -327,33 +396,33 @@ export default async function DashboardDeCampanasPage({
                 return (
                   <article key={c.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                     <div className="min-w-0">
-                      <p className="break-words text-[14px] font-bold leading-snug text-system-900">{c.nombre}</p>
-                      <p className="mt-1 break-words text-[11px] text-system-500">
+                      <p className="break-words text-14 font-bold leading-snug text-system-900">{c.nombre}</p>
+                      <p className="mt-1 break-words text-11 text-system-500">
                         {c.tiposDeDato.map((t) => NOMBRE_DE_TIPO[t]).join(" · ") || "—"}
                       </p>
                     </div>
 
-                    <p className="mt-3 break-words border-t border-system-200 pt-3 text-[12px] text-system-600">
+                    <p className="mt-3 break-words border-t border-system-200 pt-3 text-12 text-system-600">
                       {c.tematica || "Sin temática"}
                     </p>
 
                     <dl className="mt-3 grid grid-cols-2 gap-3">
                       <div>
-                        <dt className="text-[11px] text-system-600">Participantes</dt>
-                        <dd className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-system-900">
+                        <dt className="text-11 text-system-600">Participantes</dt>
+                        <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                           {formatearNumero(c.participantes)}
                         </dd>
                       </div>
                       <div>
-                        <dt className="text-[11px] text-system-600">Aportes</dt>
-                        <dd className="mt-0.5 font-mono text-[14px] font-semibold tabular-nums text-system-900">
+                        <dt className="text-11 text-system-600">Aportes</dt>
+                        <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                           {formatearNumero(c.aportes)}
                         </dd>
                       </div>
                     </dl>
 
                     <div className="mt-3">
-                      <div className="mb-1 flex items-center justify-between gap-3 text-[11px] text-system-600">
+                      <div className="mb-1 flex items-center justify-between gap-3 text-11 text-system-600">
                         <span>Avance de meta</span>
                         <span className="font-mono tabular-nums">
                           {formatearNumero(c.aprobados)}/{formatearNumero(c.meta)}
@@ -390,7 +459,7 @@ export default async function DashboardDeCampanasPage({
                     lateral={
                       <div className="w-40">
                         <ProgressBar pct={pct} tone="ok" />
-                        <span className="font-mono text-[11px] text-system-500">
+                        <span className="font-mono text-11 text-system-500">
                           {formatearNumero(c.aprobados)}/{formatearNumero(c.meta)} aprobados
                         </span>
                       </div>

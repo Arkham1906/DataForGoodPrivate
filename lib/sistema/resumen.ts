@@ -1,10 +1,10 @@
 // Resumen de la pantalla de inicio del SuperUsuario, /sistema (2026-11-22, a pedido del usuario: "un dashboard con
 // resumen, que tenga niveles de información"). Lo que no dan los dashboards de cada área:
 // - las cifras clave del periodo comparadas con el periodo anterior equivalente (periodoAnterior);
-// - lo que requiere atención ahora, con su enlace: desde el 2026-11-24 (a pedido del usuario) sale de la misma fuente
-//   que /sistema/pendientes y el menú, pendientesDelPanel() de lib/pendientes/del-panel.ts, agrupada por tipo
-//   ("3 campañas esperan supervisión"); antes tenía sus propias consultas con los mismos criterios;
-// - las cifras de moderación del periodo (reportes y sanciones).
+// - las cifras de moderación del periodo (reportes y sanciones); los reportes pendientes salen de pendientesDelPanel()
+//   (lib/pendientes/del-panel.ts), la misma cuenta que el menú.
+// Hasta el 2026-12-13 también armaba "Requiere atención" (los pendientes agrupados por tipo y si faltaban
+// supervisores); se quitó del inicio a pedido del usuario porque se repetía con el menú y /sistema/pendientes.
 // El resto del inicio sale de obtenerDashboardDeUsuarios, obtenerDashboardDeAportes y obtenerDashboardDeCampanas.
 // Nunca lanza: si una consulta falla, esa parte queda en ceros y se registra el error.
 
@@ -19,17 +19,6 @@ export type Rango = { desde: string; hasta: string };
 /** Una cifra del periodo y la del periodo anterior (null en el histórico, que no tiene anterior). */
 export type Comparada = { actual: number; anterior: number | null };
 
-export type PendienteDelPanel = {
-  clave: string;
-  cantidad: number;
-  texto: string;
-  /** Qué hacer o por qué importa. */
-  detalle: string;
-  href: string;
-  /** "urgente": bloquea a alguien (una campaña sin supervisar, un reporte); "aviso": conviene revisarlo. */
-  tono: "urgente" | "aviso";
-};
-
 export type ResumenDelSistema = {
   /** El periodo elegido y el anterior con el que se compara; null en el histórico. */
   rango: Rango | null;
@@ -39,8 +28,6 @@ export type ResumenDelSistema = {
   /** Aprobados entre revisados de los aportes enviados en el periodo, en porcentaje (null si no se revisó ninguno). */
   tasaDeAprobacion: { actual: number | null; anterior: number | null };
   campanasNuevas: Comparada;
-  pendientes: PendienteDelPanel[];
-  haySupervisores: boolean;
   moderacion: {
     reportesRecibidos: Comparada;
     reportesPendientes: number;
@@ -144,10 +131,6 @@ async function seguro<T>(promesa: Promise<T>, siFalla: T, que: string): Promise<
   }
 }
 
-function plural(n: number, uno: string, varios: string): string {
-  return `${n} ${n === 1 ? uno : varios}`;
-}
-
 export async function obtenerResumenDelSistema(periodo: Periodo): Promise<ResumenDelSistema> {
   const limites = limitesDelPeriodo(periodo);
   const rango: Rango | null = limites.desde ? { desde: limites.desde, hasta: limites.hasta } : null;
@@ -164,7 +147,6 @@ export async function obtenerResumenDelSistema(periodo: Periodo): Promise<Resume
         0,
         "los supervisores",
       ),
-      // null si falla: entonces no se dice "Todo al día" ni que falten supervisores.
       seguro<Pendiente[] | null>(pendientesDelPanel(), null, "los pendientes"),
       seguro(
         pool
@@ -199,74 +181,10 @@ export async function obtenerResumenDelSistema(periodo: Periodo): Promise<Resume
       ),
     ]);
 
-  // Los pendientes de lib/pendientes/del-panel.ts, agrupados por tipo en el orden de siempre (2026-11-24).
-  const items = delPanel ?? [];
-  const deTipo = (tipo: string) => items.filter((p) => p.tipo === tipo);
-  const cuantos = (lista: Pendiente[]) => lista.reduce((suma, p) => suma + (p.cantidad ?? 1), 0);
-  const pendientes: PendienteDelPanel[] = [];
-  const agregar = (tipo: string, armar: (n: number, lista: Pendiente[]) => Omit<PendienteDelPanel, "cantidad">) => {
-    const lista = deTipo(tipo);
-    const n = cuantos(lista);
-    if (n > 0) pendientes.push({ ...armar(n, lista), cantidad: n });
-  };
-  agregar("tickets", (n) => ({
-    clave: "tickets",
-    texto: `${plural(n, "reporte de supervisor espera", "reportes de supervisores esperan")} tu decisión`,
-    detalle: "Sanciones o decisiones de datos abiertos que pidió la supervisión: no se aplican hasta que las apruebes.",
-    href: "/reportes-y-apelaciones",
-    tono: "urgente",
-  }));
-  agregar("supervisar", (n) => ({
-    clave: "supervisar",
-    texto: `${plural(n, "campaña espera", "campañas esperan")} supervisión`,
-    detalle: "Sin supervisor o a tu cargo: no reciben aportes hasta que alguien las acepte.",
-    href: "/supervisar",
-    tono: "urgente",
-  }));
-  agregar("reportes", (n, lista) => ({
-    clave: "reportes",
-    texto: `${plural(n, "reporte pendiente", "reportes pendientes")} en ${plural(lista[0]?.casos ?? n, "caso", "casos")}`,
-    detalle: "Personas o aportes reportados que esperan una decisión.",
-    href: "/supervisar/reportes",
-    tono: "urgente",
-  }));
-  agregar("apelaciones", (n) => ({
-    clave: "apelaciones",
-    texto: `${plural(n, "apelación espera", "apelaciones esperan")} tu respuesta`,
-    detalle: "Personas que apelaron una sanción o un baneo en una campaña. Solo tú las resuelves.",
-    href: "/reportes-y-apelaciones?tipo=apelacion",
-    tono: "urgente",
-  }));
-  agregar("datos", (n) => ({
-    clave: "datos",
-    texto: `${plural(n, "decisión", "decisiones")} de datos abiertos`,
-    detalle: "Campañas terminadas: decide si sus datos se publican en el catálogo abierto.",
-    href: "/supervisar",
-    tono: "aviso",
-  }));
-  agregar("tematicas", (n) => ({
-    clave: "tematicas",
-    texto: `${plural(n, "temática propuesta", "temáticas propuestas")} por revisar`,
-    detalle: "Aprobarlas las ofrece a todos; rechazarlas las borra.",
-    href: "/sistema/tematicas",
-    tono: "aviso",
-  }));
-  agregar("subtematicas", (n) => ({
-    clave: "subtematicas",
-    texto: `${plural(n, "subtemática propuesta", "subtemáticas propuestas")} por revisar`,
-    detalle: "Etiquetas que propusieron los creadores en sus campañas.",
-    href: "/sistema/tematicas",
-    tono: "aviso",
-  }));
-  agregar("organizaciones", (n) => ({
-    clave: "organizaciones",
-    texto: `${plural(n, "organización propuesta", "organizaciones propuestas")} por revisar`,
-    detalle: "Las escribieron personas en su perfil o en una campaña: investígalas antes de aprobarlas.",
-    href: "/sistema/organizaciones/por-revisar",
-    tono: "aviso",
-  }));
-  // "Ningún supervisor" lo pinta la página aparte (con sus dos botones): sale de la misma fuente.
-  const haySupervisores = delPanel === null || deTipo("sin_supervisores").length === 0;
+  // Reportes pendientes con la misma cuenta que el menú y /sistema/pendientes (lib/pendientes/del-panel.ts).
+  const reportesPendientes = (delPanel ?? [])
+    .filter((p) => p.tipo === "reportes")
+    .reduce((suma, p) => suma + (p.cantidad ?? 1), 0);
 
   const comparada = (clave: keyof FilaDePeriodo): Comparada => ({ actual: actual[clave], anterior: previo ? previo[clave] : null });
 
@@ -280,11 +198,9 @@ export async function obtenerResumenDelSistema(periodo: Periodo): Promise<Resume
       anterior: previo ? tasa(previo.aprobados, previo.revisados) : null,
     },
     campanasNuevas: comparada("campanas"),
-    pendientes,
-    haySupervisores,
     moderacion: {
       reportesRecibidos: comparada("reportes"),
-      reportesPendientes: cuantos(deTipo("reportes")),
+      reportesPendientes,
       sancionesAplicadas: comparada("sanciones"),
       supervisores,
       sancionesPorTipo,

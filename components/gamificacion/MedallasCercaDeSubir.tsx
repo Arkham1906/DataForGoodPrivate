@@ -23,17 +23,17 @@ export default function MedallasCercaDeSubir({
   return (
     <section aria-labelledby="progreso-medallas" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-x-2.5 gap-y-1">
-        <h2 id="progreso-medallas" className="text-lg font-extrabold text-system-900">
+        <h2 id="progreso-medallas" className="text-base font-extrabold text-system-900">
           {titulo}
         </h2>
         {pantalla && (
-          <Link href={pantalla} className="text-[13px] font-semibold text-brand-600 hover:underline">
+          <Link href={pantalla} className="text-13 font-semibold text-brand-600 hover:underline">
             Ver tus medallas →
           </Link>
         )}
       </div>
       {medallas.length === 0 ? (
-        <p className="text-[13px] text-system-600">Tus medallas están en su nivel más alto.</p>
+        <p className="text-13 text-system-600">Tus medallas están en su nivel más alto.</p>
       ) : (
         <ul className="flex flex-col gap-3">
           {medallas.map((m) => (
@@ -47,16 +47,16 @@ export default function MedallasCercaDeSubir({
                 className={`h-13 w-13 shrink-0 ${m.bloqueada ? "opacity-40 grayscale" : ""}`}
               />
               <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <p className="flex flex-wrap justify-between gap-x-2.5 text-[13.5px] text-system-900">
+                <p className="flex flex-wrap justify-between gap-x-2.5 text-13 text-system-900">
                   <span>
                     <strong>{m.nombre}</strong> · {m.nivelActual ? `${m.nivelActual} → ${m.nivelSiguiente}` : m.nivelSiguiente}
                   </span>
-                  <span className="font-mono text-[12.5px] text-system-700">
+                  <span className="font-mono text-12 text-system-700">
                     {nf.format(m.valor)} de {nf.format(m.umbral)}
                   </span>
                 </p>
                 <ProgressBar pct={m.porcentaje} color={fondoDeAvance(m.porcentaje / 100)} />
-                {m.queMide && <p className="text-[12px] text-system-600">{m.queMide}</p>}
+                {m.queMide && <p className="text-12 text-system-600">{m.queMide}</p>}
               </div>
             </li>
           ))}

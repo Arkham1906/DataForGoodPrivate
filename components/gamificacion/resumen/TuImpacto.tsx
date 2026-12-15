@@ -58,14 +58,14 @@ function TarjetaDeCifra({
   // ocupen media pantalla; desde sm, tarjetas en columna.
   const contenido = (
     <>
-      <span className="flex items-center gap-2 text-[13px] font-bold text-system-700 max-sm:col-start-1">
+      <span className="flex items-center gap-2 text-13 font-bold text-system-700 max-sm:col-start-1">
         <IconoDeCifra camino={icono} />
         {etiqueta}
       </span>
-      <span className="font-mono text-[34px] font-extrabold leading-none text-brand-950 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:self-center max-sm:text-[28px]">
+      <span className="font-mono text-36 font-extrabold leading-none text-brand-950 max-sm:col-start-2 max-sm:row-span-2 max-sm:row-start-1 max-sm:self-center max-sm:text-28">
         {nf.format(cifra)}
       </span>
-      <span className="text-[12.5px] text-system-600 max-sm:col-start-1">{detalle}</span>
+      <span className="text-12 text-system-600 max-sm:col-start-1">{detalle}</span>
     </>
   );
   const clase = "min-w-0 rounded-lg border border-brand-100 bg-brand-50 px-4 py-3.5 max-sm:grid max-sm:grid-cols-[1fr_auto] max-sm:gap-x-3 max-sm:gap-y-0.5 sm:flex sm:flex-col sm:gap-1.5";
@@ -116,8 +116,8 @@ function Dona({ porciones, total, etiqueta }: { porciones: { aceptados: number }
         ))}
       </svg>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono text-[22px] font-extrabold leading-none text-system-900 md:text-[28px]">{nf.format(total)}</span>
-        <span className="text-[11px] text-system-600">{T.aportes}</span>
+        <span className="font-mono text-20 font-extrabold leading-none text-system-900 md:text-28">{nf.format(total)}</span>
+        <span className="text-11 text-system-600">{T.aportes}</span>
       </div>
     </div>
   );
@@ -131,7 +131,7 @@ function GraficaDeAportes({ datos, modo }: { datos: DatosDeImpacto; modo: Modo }
 
   return (
     <div className="flex min-w-0 flex-col gap-3.5">
-      <h4 className="text-[13px] font-bold text-system-700">{titulo}</h4>
+      <h4 className="text-13 font-bold text-system-700">{titulo}</h4>
 
       <div className="flex items-center gap-4 md:gap-7">
         <Dona porciones={porciones} total={datos.aceptados} etiqueta={T.donaAria(datos.aceptados, titulo.toLowerCase())} />
@@ -147,7 +147,7 @@ function GraficaDeAportes({ datos, modo }: { datos: DatosDeImpacto; modo: Modo }
               </>
             );
             return (
-              <li key={`${modo}-${nombre}`} className="text-[13.5px] text-system-900">
+              <li key={`${modo}-${nombre}`} className="text-13 text-system-900">
                 {enlazable ? (
                   <Link
                     href={`${RUTA_DEL_MAPA}?tematica=${encodeURIComponent(p.nombre)}#mapa-de-aportes`}
@@ -166,7 +166,7 @@ function GraficaDeAportes({ datos, modo }: { datos: DatosDeImpacto; modo: Modo }
       </div>
 
       {modo === "tematicas" && (
-        <Link href={`${RUTA_DEL_MAPA}#mapa-de-aportes`} className="w-fit py-1 text-[13px] font-semibold text-brand-700 hover:underline">
+        <Link href={`${RUTA_DEL_MAPA}#mapa-de-aportes`} className="w-fit py-1 text-13 font-semibold text-brand-700 hover:underline">
           {datos.porTematica.length > PORCIONES ? T.verTematicas(datos.porTematica.length) : T.verMapa}
         </Link>
       )}
@@ -216,10 +216,10 @@ export default function TuImpacto({ datos }: { datos: DatosDeImpacto }) {
   return (
     <section aria-labelledby="resumen-impacto" className="flex min-w-0 flex-col gap-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm md:p-6">
       <div>
-        <h2 id="resumen-impacto" className="text-lg font-extrabold text-system-900 md:text-xl">
+        <h2 id="resumen-impacto" className="text-base font-extrabold text-system-900 md:text-xl">
           {T.titulo}
         </h2>
-        <p className="mt-0.5 text-[13px] text-system-600">{datos.aceptados === 0 ? T.nuevoSubtitulo : T.subtitulo}</p>
+        <p className="mt-0.5 text-13 text-system-600">{datos.aceptados === 0 ? T.nuevoSubtitulo : T.subtitulo}</p>
       </div>
 
       {datos.aceptados === 0 ? (
@@ -239,7 +239,7 @@ export default function TuImpacto({ datos }: { datos: DatosDeImpacto }) {
                 ))}
               </div>
               {datos.conjuntos > 0 && (
-                <Link href={RUTA_DE_DATOS} className="w-fit py-1 text-[13px] font-semibold text-brand-700 hover:underline">
+                <Link href={RUTA_DE_DATOS} className="w-fit py-1 text-13 font-semibold text-brand-700 hover:underline">
                   {T.verConjuntos}
                 </Link>
               )}

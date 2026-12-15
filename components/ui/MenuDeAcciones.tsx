@@ -87,7 +87,7 @@ export default function MenuDeAcciones({
   // Las de peligro, al final.
   const ordenadas = [...opciones.filter((o) => !o.peligro), ...opciones.filter((o) => o.peligro)];
   const claseOpcion = (o: OpcionDeMenu) =>
-    `block w-full px-3.5 py-2 text-left text-[13px] font-semibold outline-none transition-colors focus:bg-system-100 hover:bg-system-100 ${
+    `block w-full px-3.5 py-2 text-left text-13 font-semibold outline-none transition-colors focus:bg-system-100 hover:bg-system-100 ${
       o.peligro ? "text-error-700" : "text-system-900"
     } ${o.deshabilitado ? "pointer-events-none opacity-50" : ""}`;
 
@@ -103,8 +103,8 @@ export default function MenuDeAcciones({
         onClick={() => setAbierto((a) => !a)}
         className={
           discreto
-            ? "inline-flex min-h-6 items-center gap-1 px-1 text-[12px] font-semibold text-system-600 hover:text-system-900"
-            : buttonClasses("secondary", "sm", compacto ? "max-md:px-1 max-md:py-1 max-md:text-[8px]" : "max-md:px-2 max-md:py-1.5 max-md:text-[11px]")
+            ? "inline-flex min-h-6 items-center gap-1 px-1 text-12 font-semibold text-system-600 hover:text-system-900"
+            : buttonClasses("secondary", "sm", compacto ? "max-md:px-1 max-md:py-1 max-md:text-[8px]" : "max-md:px-2 max-md:py-1.5 max-md:text-11")
         }
       >
         {texto}

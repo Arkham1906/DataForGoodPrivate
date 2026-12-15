@@ -38,7 +38,7 @@ export default async function PendientesPage() {
     <div className="w-full min-w-0 space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl max-md:leading-tight">Pendientes</h1>
-        <p className="mt-1 max-w-2xl text-[13.5px] text-system-600">
+        <p className="mt-1 max-w-2xl text-13 text-system-600">
           Lo que tienes por hacer en DataForGood, organizado por tus roles. Cada renglón te lleva a donde se resuelve.
         </p>
       </div>

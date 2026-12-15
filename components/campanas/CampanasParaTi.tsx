@@ -65,11 +65,11 @@ export default function CampanasParaTi({
     <section aria-labelledby={id} className={className}>
       <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h2 id={id} className="text-lg font-extrabold text-system-900">
+          <h2 id={id} className="text-base font-extrabold text-system-900">
             Campañas para ti
           </h2>
           {descripcion && (
-            <p className="mt-1 max-w-2xl text-[13px] text-system-600 max-md:text-[12px] max-md:leading-5">{descripcion}</p>
+            <p className="mt-1 max-w-2xl text-13 text-system-600 max-md:text-12 max-md:leading-5">{descripcion}</p>
           )}
         </div>
         {accion}
@@ -99,12 +99,12 @@ export default function CampanasParaTi({
                         {c.tematica && <Tag>{c.tematica}</Tag>}
                         <Tag tone={c.motivo === "popular" ? "default" : "ok"}>{MOTIVO[c.motivo]}</Tag>
                       </div>
-                      <p className="line-clamp-2 break-words text-[15px] font-bold text-system-900" title={c.nombre}>
+                      <p className="line-clamp-2 break-words text-14 font-bold text-system-900" title={c.nombre}>
                         {c.nombre}
                       </p>
                       <div className="mt-auto pt-3">
                         <ProgressBar pct={pct} tone="ok" />
-                        <p className="mt-2 font-mono text-[11px] text-system-500">
+                        <p className="mt-2 font-mono text-11 text-system-500">
                           {nf.format(c.participantes)} {c.participantes === 1 ? "participante" : "participantes"} · {pct}% de la meta
                         </p>
                       </div>

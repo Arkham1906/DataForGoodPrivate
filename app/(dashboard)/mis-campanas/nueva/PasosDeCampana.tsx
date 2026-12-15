@@ -32,7 +32,7 @@ function NumeroDePaso({
       : "border-system-300 bg-white text-system-600";
   return (
     <span
-      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-[12.5px] font-bold ${clases}`}
+      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border text-12 font-bold ${clases}`}
       aria-hidden
     >
       {conProblemas ? "!" : completo ? "✓" : numero}
@@ -70,13 +70,13 @@ export function TarjetaDePaso({
       <div className="mb-5 flex items-start gap-3">
         <NumeroDePaso numero={numero} completo={completo} conProblemas={conProblemas} />
         <div className="min-w-0 flex-1">
-          <h2 id={`${id}-titulo`} className="text-[15px] font-bold text-system-900">
+          <h2 id={`${id}-titulo`} className="text-14 font-bold text-system-900">
             {titulo}
             <span className="sr-only">{conProblemas ? " (con errores)" : completo ? " (completo)" : " (pendiente)"}</span>
           </h2>
-          <p className="mt-0.5 text-[12.5px] text-system-600">{descripcion}</p>
+          <p className="mt-0.5 text-12 text-system-600">{descripcion}</p>
         </div>
-        {aviso && <span className="shrink-0 text-[11.5px] font-medium text-system-500">{aviso}</span>}
+        {aviso && <span className="shrink-0 text-11 font-medium text-system-500">{aviso}</span>}
       </div>
       {children}
     </section>
@@ -115,11 +115,11 @@ export function GuiaDePasos({ pasos }: { pasos: Paso[] }) {
 
   return (
     <>
-      <p className="mb-4 text-[12.5px] text-system-600 lg:hidden">
+      <p className="mb-4 text-12 text-system-600 lg:hidden">
         {completos} de {pasos.length} pasos completos
       </p>
       <nav aria-label="Pasos de la campaña" className="sticky top-24 hidden lg:block">
-        <p className="mb-3 font-mono text-[11.5px] uppercase tracking-wide text-system-500">
+        <p className="mb-3 font-mono text-11 uppercase tracking-wide text-system-500">
           {completos} de {pasos.length} completos
         </p>
         <ol className="flex flex-col gap-1">
@@ -132,7 +132,7 @@ export function GuiaDePasos({ pasos }: { pasos: Paso[] }) {
                   irA(paso.id);
                 }}
                 aria-current={activo === paso.id ? "step" : undefined}
-                className={`flex items-center gap-2.5 rounded px-2 py-2 text-[13px] transition-colors hover:bg-system-100 ${
+                className={`flex items-center gap-2.5 rounded px-2 py-2 text-13 transition-colors hover:bg-system-100 ${
                   activo === paso.id ? "bg-system-100 font-semibold text-system-900" : "text-system-600"
                 }`}
               >

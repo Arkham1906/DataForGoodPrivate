@@ -7,6 +7,23 @@
 }
 
 @theme {
+  /* ── Tamaños de letra (2026-12-11, a pedido del usuario: homogenizar). Una sola escala para todo el sistema;
+   * la clase dice los px: text-11 (etiquetas, chips, rótulos en mono), text-12 (texto secundario), text-13 (texto de
+   * tarjetas, tablas y listas), text-14 (texto normal), text-16 (subtítulos), text-20 y text-24 (títulos) y text-28,
+   * text-36 y text-48 (portada). No usar text-[Npx] ni text-lg/text-3xl. text-xs, text-sm, text-base, text-xl,
+   * text-2xl y text-5xl de Tailwind valen lo mismo (12, 14, 16, 20, 24 y 48) y traen su interlineado. Sin
+   * interlineado propio: heredan el de su contenedor, como los valores fijos que reemplazan. */
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-16: 16px;
+  --text-20: 20px;
+  --text-24: 24px;
+  --text-28: 28px;
+  --text-36: 36px;
+  --text-48: 48px;
+
   /* ── Colores (2026-10-07): 5 familias con escala del 50 (más claro) al 950 (más oscuro).
    * No hay nombres por función (ink, accent, ok...): se usa la familia y el escalón, p. ej.
    * text-system-600, bg-brand-600, bg-error-50. Los valores de antes quedaron fijos en su
@@ -137,7 +154,7 @@ body {
   background: var(--color-system-50);
   color: var(--color-system-900);
   font-family: var(--font-jakarta), ui-sans-serif, sans-serif;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }

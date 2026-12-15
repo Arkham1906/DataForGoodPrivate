@@ -7,7 +7,8 @@
 //   (Hasta el 2026-12-01 también "Aportes sin revisar": campañas con aportes de más de 7 días en revisión. Se quitó a
 //   pedido del usuario: el SuperUsuario no revisa aportes; los revisa el creador o su revisor.)
 //   - Temáticas y subtemáticas propuestas, cada una.
-// También es la fuente de "Requiere atención" de /sistema (2026-11-24): lib/sistema/resumen.ts los agrupa por `tipo`.
+// lib/sistema/resumen.ts toma de aquí los reportes pendientes de la tarjeta de Moderación de /sistema ("Requiere atención",
+// que los agrupaba por `tipo`, se quitó el 2026-12-13).
 
 import { pool } from "@/lib/db";
 import { listarApelacionesDelPanel } from "@/lib/apelaciones/apelaciones";
@@ -99,7 +100,7 @@ async function deSupervision(): Promise<Pendiente[]> {
             : dias >= DIAS_PARA_PRONTO
               ? `Resolver la revisión de ${nombre(r.name)}`
               : `Supervisar ${nombre(r.name)}`,
-        href: `/supervisar/${r.id}`,
+        href: `/sistema/campanas/${r.id}`,
         urgencia: sinSupervisorElegible || vencida ? "urgente" : alMenosPronto(urgenciaPorEspera(dias)),
         detalle: sinSupervisorElegible
           ? `En revisión desde ${haceCuanto(dias)}; ningún supervisor activo puede tomarla. Requiere intervención del SuperUsuario.`
@@ -115,7 +116,7 @@ async function deSupervision(): Promise<Pendiente[]> {
         tipo: "supervisar",
         seccion: "supervision",
         texto: `Reasignar la supervisión de ${nombre(r.name)}`,
-        href: `/supervisar/${r.id}`,
+        href: `/sistema/campanas/${r.id}`,
         urgencia: alMenosPronto(urgenciaPorEspera(dias)),
         detalle: "La persona que la supervisaba se retiró. El SuperUsuario tiene la supervisión temporal.",
         desde: iso(r.desde),
@@ -126,7 +127,7 @@ async function deSupervision(): Promise<Pendiente[]> {
       tipo: "datos",
       seccion: "supervision",
       texto: `Decidir los datos abiertos de ${nombre(r.name)}`,
-      href: `/supervisar/${r.id}`,
+      href: `/sistema/campanas/${r.id}`,
       urgencia: urgenciaPorEspera(dias),
       detalle: `Finalizada ${haceCuanto(dias)}`,
       desde: iso(r.desde),
@@ -158,7 +159,8 @@ async function deModeracion(): Promise<Pendiente[]> {
       casos: reportes.casos,
       seccion: "moderacion",
       texto: `Resolver ${plural(reportes.reportes, "reporte", "reportes")} en ${plural(reportes.casos, "caso", "casos")}`,
-      href: "/supervisar/reportes",
+      // En Reportes de conducta desde el 2026-12-14 (antes /supervisar/reportes, del Modo supervisor).
+      href: "/reportes-y-apelaciones?tipo=contenido",
       urgencia: alMenosPronto(urgenciaPorEspera(dias)),
       detalle: `El más antiguo llegó ${haceCuanto(dias)}`,
       desde: iso(reportes.masViejo),
@@ -167,15 +169,28 @@ async function deModeracion(): Promise<Pendiente[]> {
   return lista;
 }
 
+/** Pestaña de /sistema/tematicas de una temática según su origen (2026-12-13: Del sistema, Propuestas, Creadas aquí). */
+function rutaDeTematicas(origen: string | null): string {
+  return origen === "usuario" ? "/sistema/tematicas/propuestas" : origen === "panel" ? "/sistema/tematicas/creadas" : "/sistema/tematicas";
+}
+
 async function deCatalogo(): Promise<Pendiente[]> {
   // Organizaciones que escribieron las personas (2026-11-29): también esperan su revisión.
-  const { rows } = await pool.query<{ tipo: "tematica" | "subtematica" | "organizacion"; id: number; nombre: string; de: string | null; desde: Date | null }>(
-    `SELECT 'tematica' AS tipo, id, nombre, NULL AS de, created_at AS desde FROM tematicas WHERE NOT aprobada AND NOT oculta
+  // `origen`: el de la temática (o la de la subtemática), para llevar a su pestaña de /sistema/tematicas (2026-12-13).
+  const { rows } = await pool.query<{
+    tipo: "tematica" | "subtematica" | "organizacion";
+    id: number;
+    nombre: string;
+    de: string | null;
+    origen: string | null;
+    desde: Date | null;
+  }>(
+    `SELECT 'tematica' AS tipo, id, nombre, NULL AS de, origen, created_at AS desde FROM tematicas WHERE NOT aprobada AND NOT oculta
      UNION ALL
-     SELECT 'subtematica', e.id, e.nombre, t.nombre, e.created_at FROM etiquetas e JOIN tematicas t ON t.id = e.tematica_id
+     SELECT 'subtematica', e.id, e.nombre, t.nombre, t.origen, e.created_at FROM etiquetas e JOIN tematicas t ON t.id = e.tematica_id
       WHERE NOT e.aprobada
      UNION ALL
-     SELECT 'organizacion', id, nombre, NULL, created_at FROM organizaciones WHERE NOT aprobada`,
+     SELECT 'organizacion', id, nombre, NULL, NULL, created_at FROM organizaciones WHERE NOT aprobada`,
   );
   return rows.map((r) => {
     const dias = diasDesde(r.desde);
@@ -189,7 +204,7 @@ async function deCatalogo(): Promise<Pendiente[]> {
           : r.tipo === "subtematica"
             ? `Revisar la subtemática propuesta ${nombre(r.nombre)} de ${r.de ?? "su temática"}`
             : `Investigar y revisar la organización ${nombre(r.nombre)}`,
-      href: r.tipo === "organizacion" ? "/sistema/organizaciones/por-revisar" : "/sistema/tematicas",
+      href: r.tipo === "organizacion" ? "/sistema/organizaciones/por-revisar" : rutaDeTematicas(r.origen),
       urgencia: urgenciaPorEspera(dias),
       detalle: `Propuesta ${haceCuanto(dias)}`,
       desde: iso(r.desde),

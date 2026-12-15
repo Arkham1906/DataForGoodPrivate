@@ -27,7 +27,7 @@ export default function TablaDeRequisitosDeRangos({
     <section aria-labelledby="requisitos-titulo" className="flex flex-col gap-2.5 rounded-lg border border-system-200 bg-white p-6 shadow-sm max-md:p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-[1_1_420px]">
-          <h2 id="requisitos-titulo" className="text-lg font-extrabold text-system-900">
+          <h2 id="requisitos-titulo" className="text-base font-extrabold text-system-900">
             {TEXTOS.camino.tablaTitulo}
           </h2>
           <p className="mt-1 text-sm text-system-700">{TEXTOS.camino.horizonte(actual, total)}</p>
@@ -39,15 +39,15 @@ export default function TablaDeRequisitosDeRangos({
 
       <div id={id} hidden={!abierta} className="space-y-2">
         <div className="max-h-[520px] overflow-auto rounded-lg border border-system-100">
-          <table className="w-full min-w-[760px] border-collapse text-[13.5px]">
+          <table className="w-full min-w-[760px] border-collapse text-13">
             <caption className="sr-only">{TEXTOS.camino.tablaCaption}</caption>
             <thead>
               <tr>
-                <th scope="col" className="sticky top-0 bg-white px-2.5 py-2.5 text-left text-[12px] font-bold text-system-700">
+                <th scope="col" className="sticky top-0 bg-white px-2.5 py-2.5 text-left text-12 font-bold text-system-700">
                   Rango
                 </th>
                 {CLAVES_DE_REQUISITO.map((clave) => (
-                  <th key={clave} scope="col" className="sticky top-0 bg-white px-2.5 py-2.5 text-right text-[12px] font-bold text-system-700">
+                  <th key={clave} scope="col" className="sticky top-0 bg-white px-2.5 py-2.5 text-right text-12 font-bold text-system-700">
                     {ETIQUETAS_CORTAS[clave]}
                   </th>
                 ))}
@@ -65,7 +65,7 @@ export default function TablaDeRequisitosDeRangos({
                       </>
                     )}
                     {f.numero === actual && (
-                      <span className="ml-2 rounded-pill bg-brand-600 px-2 py-0.5 text-[11.5px] font-bold text-white">Tu rango</span>
+                      <span className="ml-2 rounded-pill bg-brand-600 px-2 py-0.5 text-11 font-bold text-white">Tu rango</span>
                     )}
                   </th>
                   {f.requisitos ? (
@@ -84,7 +84,7 @@ export default function TablaDeRequisitosDeRangos({
             </tbody>
           </table>
         </div>
-        <p className="text-[12.5px] text-system-600">
+        <p className="text-12 text-system-600">
           Cuando cumples todo lo que pide tu rango, pasas al siguiente. «Sobresalientes o más» cuenta los aportes Sobresalientes y Excepcionales; «Excepcionales», solo esos. La racha es la
           más larga que hayas logrado, aunque después la pierdas.
         </p>

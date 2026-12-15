@@ -214,7 +214,7 @@ export default function ListaDeSupervision({ pestanas }: {
   const renderCampaignList = () => (
     <SelectorDeVistaCampanas
       vistaInicial="lista"
-      toolbar={<span className="text-[12px] text-system-500">Vista</span>}
+      toolbar={<span className="text-12 text-system-500">Vista</span>}
       orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
       persistKey={VISTA_DE_CAMPANAS_DE_SUPERVISION}
       uniformListRows
@@ -243,7 +243,7 @@ export default function ListaDeSupervision({ pestanas }: {
         />
       )}
       renderChildren={(vistaCuadricula) => visibles.length === 0 ? (
-        <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-[13px] text-system-600">
+        <div className="col-span-full rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">
           {avisoSinResultados(campanas.length, vacio)}
         </div>
       ) : campanasPaginadas.map((campaign) => {
@@ -286,7 +286,7 @@ export default function ListaDeSupervision({ pestanas }: {
   return (
     <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
       {pestanas}
-      <h1 className="mb-3 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
+      <h1 className="mb-3 font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
       <div>
         {loading ? (
           <PantallaEsqueleto tipo="tabla" etiqueta="Cargando campañas por supervisar…" />
@@ -294,7 +294,7 @@ export default function ListaDeSupervision({ pestanas }: {
           <div className="rounded-lg border border-error-700/30 bg-error-50 p-4 text-sm text-error-700">{error}</div>
         ) : (
           <>
-            <p className="mb-3 text-[13px] text-system-600">
+            <p className="mb-3 text-13 text-system-600">
               {enTodas
                 ? "Campañas disponibles para revisar, supervisadas, reportadas o rechazadas y finalizadas."
                 : activeTab === "flagged" ? "Campañas que se rechazaron en la revisión o que recibieron amonestaciones." : DESCRIPCION_DE_PESTANA[activeTab]}

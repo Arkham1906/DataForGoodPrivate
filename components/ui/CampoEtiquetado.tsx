@@ -54,7 +54,7 @@ export default function CampoEtiquetado({
     </>
   );
   const pista = hint && (
-    <p id={idPista} className="mt-1.5 text-[length:var(--ventana-pista,11.5px)] text-system-500">
+    <p id={idPista} className="mt-1.5 text-[length:var(--ventana-pista,11px)] text-system-500">
       {hint}
     </p>
   );

@@ -136,7 +136,7 @@ function Icono({ trazo, className = "h-5 w-5", grosor = 1.9 }: { trazo: string; 
 }
 
 const ENFOQUE = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
-const ETIQUETA_MONO = "font-mono text-[10.5px] font-semibold uppercase tracking-wide text-system-500";
+const ETIQUETA_MONO = "font-mono text-11 font-semibold uppercase tracking-wide text-system-500";
 
 /** Casilla del inventario: marcada con borde azul y palomita; la que aún no se gana va punteada y sin acción. */
 function Casilla({
@@ -159,7 +159,7 @@ function Casilla({
   conPie?: boolean;
   children: ReactNode;
 }) {
-  const base = "relative flex h-full min-h-[92px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-[12px] font-semibold leading-tight";
+  const base = "relative flex h-full min-h-[92px] w-full flex-col items-center justify-center gap-1 rounded-xl px-1.5 py-2 text-center text-12 font-semibold leading-tight";
   if (bloqueada) {
     return (
       <div role="img" aria-label={etiqueta} className={`${base} border border-dashed border-system-300 bg-system-50 text-system-600`}>
@@ -392,8 +392,8 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const grados = ORDEN_DE_ANGULOS[indice];
   const tarjetaDeLaFigura = (
     <section aria-label={T.figura(datos.nombreDelRango, etapa)} className="rounded-lg border border-system-200 bg-white p-5 shadow-sm max-md:p-4 lg:sticky lg:top-4">
-      <p className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-brand-700">{T.eyebrow(datos.rango, etapa, datos.totalDeEtapas)}</p>
-      <h2 className="mt-0.5 text-[22px] font-extrabold leading-tight text-system-900 max-md:text-xl">{datos.nombreDelRango}</h2>
+      <p className="font-mono text-11 font-bold uppercase tracking-wide text-brand-700">{T.eyebrow(datos.rango, etapa, datos.totalDeEtapas)}</p>
+      <h2 className="mt-0.5 text-20 font-extrabold leading-tight text-system-900 max-md:text-xl">{datos.nombreDelRango}</h2>
 
       <div
         tabIndex={0}
@@ -421,7 +421,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
             className="h-full w-full"
           />
         </span>
-        <span aria-hidden="true" className="absolute right-3 top-3 rounded-pill bg-white/85 px-2.5 py-0.5 font-mono text-[11.5px] font-semibold text-system-700">
+        <span aria-hidden="true" className="absolute right-3 top-3 rounded-pill bg-white/85 px-2.5 py-0.5 font-mono text-11 font-semibold text-system-700">
           {T.angulo(grados)}
         </span>
       </div>
@@ -461,12 +461,12 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           <Icono trazo={TRAZOS.derecha} />
         </button>
       </div>
-      <p id="avatar-giro" className="mt-3 text-center text-[12.5px] text-system-600">
+      <p id="avatar-giro" className="mt-3 text-center text-12 text-system-600">
         <span className="max-md:hidden">{T.giroEscritorio}</span>
         <span className="md:hidden">{T.giroMovil}</span>
       </p>
 
-      <div className="mt-4 space-y-1 border-t border-system-200 pt-4 text-[13px] text-system-600 max-md:hidden">
+      <div className="mt-4 space-y-1 border-t border-system-200 pt-4 text-13 text-system-600 max-md:hidden">
         <p>{T.soloTu}</p>
       </div>
     </section>
@@ -483,18 +483,18 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     return (
       <section aria-labelledby={titulo} className="space-y-2.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h3 id={titulo} className="flex items-baseline gap-1.5 text-[15px] font-extrabold text-system-900">
+          <h3 id={titulo} className="flex items-baseline gap-1.5 text-14 font-extrabold text-system-900">
             {nombreDeRanura}
             <span className={ETIQUETA_MONO}>{T.deTotal(tiene.length, total)}</span>
           </h3>
           {unoALaVez && (
-            <p className="text-[12.5px] text-system-600">
+            <p className="text-12 text-system-600">
               <span className="max-md:hidden">{T.unoALaVez(tiene.map((o) => o.nombre))}</span>
               <span className="md:hidden">{T.unoALaVezCorto}</span>
             </p>
           )}
           {ranura === "mano" && (
-            <div className="flex items-center gap-2 text-[12.5px] text-system-600">
+            <div className="flex items-center gap-2 text-12 text-system-600">
               <span id="avatar-pose" className="max-md:sr-only">
                 {T.comoLoLleva}
               </span>
@@ -509,7 +509,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                     tabIndex={borrador.pose === pose ? 0 : -1}
                     disabled={!puesto}
                     onClick={() => editar((b) => ({ ...b, pose }))}
-                    className={`min-h-9 rounded-pill border px-3.5 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-45 ${ENFOQUE} ${
+                    className={`min-h-9 rounded-pill border px-3.5 text-13 font-bold disabled:cursor-not-allowed disabled:opacity-45 ${ENFOQUE} ${
                       borrador.pose === pose ? "border-brand-600 bg-brand-50 text-system-900" : "border-system-300 bg-white text-system-700 hover:border-brand-600"
                     }`}
                   >
@@ -533,7 +533,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
               <div className="relative flex h-full flex-col">
                 <Casilla marcada={puesto === o.clave} etiqueta={o.nombre} alPulsar={() => poner(ranura, o.clave)} conError={marcadoConError && puesto === o.clave} conPie={ranura === "espalda"}>
                   {o.origen === "sorpresa" && (
-                    <span className="absolute left-1 top-1 rounded bg-warning-100 px-1 font-mono text-[8.5px] font-bold uppercase tracking-wide text-warning-700">{T.sorpresa}</span>
+                    <span className="absolute left-1 top-1 rounded bg-warning-100 px-1 font-mono text-11 font-bold uppercase tracking-wide text-warning-700">{T.sorpresa}</span>
                   )}
                   {o.origen === "rol" && o.rol && (
                     <span className="absolute left-1 top-1 rounded bg-brand-100 px-1 font-mono text-[8.5px] font-bold uppercase tracking-wide text-brand-700">{T.roles[o.rol]}</span>
@@ -542,7 +542,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                   <span className="line-clamp-2 md:line-clamp-3">{o.nombre}</span>
                 </Casilla>
                 {ranura === "espalda" && (
-                  <button type="button" onClick={() => verDeEspalda(o.clave)} aria-label={T.verDeEspaldaDe(o.nombre)} className={`absolute inset-x-1 bottom-1 min-h-9 rounded-lg border-t border-system-200 px-0.5 text-[11px] font-semibold leading-tight text-brand-700 hover:bg-brand-50 hover:underline md:text-[12px] ${ENFOQUE}`}>
+                  <button type="button" onClick={() => verDeEspalda(o.clave)} aria-label={T.verDeEspaldaDe(o.nombre)} className={`absolute inset-x-1 bottom-1 min-h-9 rounded-lg border-t border-system-200 px-0.5 text-11 font-semibold leading-tight text-brand-700 hover:bg-brand-50 hover:underline md:text-12 ${ENFOQUE}`}>
                     {T.verDeEspalda}
                   </button>
                 )}
@@ -577,12 +577,12 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const objetos = sinObjetos ? (
     <div className="space-y-4">
       <div className="rounded-xl bg-brand-50 px-4 py-3">
-        <p className="text-[14.5px] font-extrabold text-system-900">{T.sinObjetosTitulo}</p>
-        {primerObjeto && <p className="mt-0.5 text-[13.5px] text-system-700">{T.sinObjetos(primerObjeto.nombre, primerObjeto.rango ?? 2)}</p>}
+        <p className="text-14 font-extrabold text-system-900">{T.sinObjetosTitulo}</p>
+        {primerObjeto && <p className="mt-0.5 text-13 text-system-700">{T.sinObjetos(primerObjeto.nombre, primerObjeto.rango ?? 2)}</p>}
       </div>
       <ul className="flex flex-wrap gap-2">
         {RANURAS.map((r) => (
-          <li key={r} className="rounded-pill border border-dashed border-system-300 px-3 py-1 font-mono text-[11px] font-semibold uppercase tracking-wide text-system-600">
+          <li key={r} className="rounded-pill border border-dashed border-system-300 px-3 py-1 font-mono text-11 font-semibold uppercase tracking-wide text-system-600">
             {T.ranuras[r]} {T.deTotal(0, objetosDeLaRanura(r, poseidos, datos).total)}
           </li>
         ))}
@@ -618,7 +618,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     elegir: (tipo: Tipo | null) => void,
   ) => (
     <section aria-labelledby={`aspecto-${clase}`} className="space-y-2.5">
-      <h3 id={`aspecto-${clase}`} className="text-[15px] font-extrabold text-system-900">
+      <h3 id={`aspecto-${clase}`} className="text-14 font-extrabold text-system-900">
         {titulo}
       </h3>
       <ul className="grid max-w-sm grid-cols-4 gap-2">
@@ -648,21 +648,21 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const aspecto = (
     <div className="space-y-6">
       <section aria-labelledby="aspecto-cuerpo" className="space-y-2.5">
-        <h3 id="aspecto-cuerpo" className="text-[15px] font-extrabold text-system-900">
+        <h3 id="aspecto-cuerpo" className="text-14 font-extrabold text-system-900">
           {T.cuerpo}
         </h3>
         <ul className="grid max-w-sm grid-cols-2 gap-2">
           {CUERPOS.map((c) => (
             <li key={c}>
               <Casilla marcada={borrador.cuerpo === c} etiqueta={T.cuerpos[c]} alPulsar={() => cambiarCuerpo(c)}>
-                <span className="text-[13.5px]">{T.cuerpos[c]}</span>
+                <span className="text-13">{T.cuerpos[c]}</span>
               </Casilla>
             </li>
           ))}
         </ul>
       </section>
       <section aria-labelledby="aspecto-piel" className="space-y-2.5">
-        <h3 id="aspecto-piel" className="text-[15px] font-extrabold text-system-900">
+        <h3 id="aspecto-piel" className="text-14 font-extrabold text-system-900">
           {T.piel}
         </h3>
         <ul className="grid max-w-sm grid-cols-3 gap-2">
@@ -677,7 +677,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         </ul>
       </section>
       <section aria-labelledby="aspecto-peinado" className="space-y-2.5">
-        <h3 id="aspecto-peinado" className="text-[15px] font-extrabold text-system-900">
+        <h3 id="aspecto-peinado" className="text-14 font-extrabold text-system-900">
           {T.peinado}
         </h3>
         <ul className="grid max-w-sm grid-cols-3 gap-2 sm:max-w-[520px] sm:grid-cols-5">
@@ -694,14 +694,14 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                   draggable={false}
                   className="h-12 w-12 select-none object-contain"
                 />
-                <span className="text-[13px]">{T.peinados[p] ?? p}</span>
+                <span className="text-13">{T.peinados[p] ?? p}</span>
               </Casilla>
             </li>
           ))}
         </ul>
       </section>
       <section aria-labelledby="aspecto-color-pelo" className="space-y-2.5">
-        <h3 id="aspecto-color-pelo" className="text-[15px] font-extrabold text-system-900">
+        <h3 id="aspecto-color-pelo" className="text-14 font-extrabold text-system-900">
           {T.colorDePelo}
         </h3>
         <ul className="grid max-w-sm grid-cols-3 gap-2">
@@ -714,7 +714,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
             </li>
           ))}
         </ul>
-        <p className="max-w-sm text-[12.5px] text-system-600">{T.colorDePeloNota}</p>
+        <p className="max-w-sm text-12 text-system-600">{T.colorDePeloNota}</p>
       </section>
       <section aria-labelledby="aspecto-color-tunica" className="space-y-3">
         <h3 id="aspecto-color-tunica" className="text-[15px] font-extrabold text-system-900">
@@ -781,14 +781,14 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     >
       {huboError && (
         <div role="alert" className="mb-3 rounded-xl border border-system-200 bg-white p-3.5 max-md:mb-2.5 max-md:border-0 max-md:p-0">
-          <p className="flex items-start gap-2 text-[13.5px] font-bold text-error-700">
+          <p className="flex items-start gap-2 text-13 font-bold text-error-700">
             <Icono trazo={TRAZOS.alerta} className="mt-0.5 h-[18px] w-[18px] shrink-0" />
             <span>{error?.texto}</span>
           </p>
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5">
-        <p className={`text-[13.5px] max-md:flex-1 ${hayCambios ? "font-semibold text-warning-700" : "text-system-600"}`}>{hayCambios ? T.sinGuardar : T.asiSeVe}</p>
+        <p className={`text-13 max-md:flex-1 ${hayCambios ? "font-semibold text-warning-700" : "text-system-600"}`}>{hayCambios ? T.sinGuardar : T.asiSeVe}</p>
         <div className="flex items-center gap-2 max-md:flex-1 max-md:justify-end">
           {hayCambios && (
             <button type="button" onClick={descartar} disabled={guardando} className={buttonClasses("secondary", "md", "min-h-11")}>
@@ -839,7 +839,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                 aria-controls={`avatar-panel-${clave}`}
                 tabIndex={pestana === clave ? 0 : -1}
                 onClick={() => setPestana(clave)}
-                className={`min-h-11 rounded-pill px-6 text-[14.5px] font-bold transition-[background-color,box-shadow] max-md:flex-1 ${ENFOQUE} ${
+                className={`min-h-11 rounded-pill px-6 text-14 font-bold transition-[background-color,box-shadow] max-md:flex-1 ${ENFOQUE} ${
                   pestana === clave ? "bg-white text-system-900 shadow-sm" : "text-system-600 hover:text-system-900"
                 }`}
               >
@@ -847,7 +847,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
               </button>
             ))}
           </div>
-          <p className="text-[13.5px] text-system-600">{pestana === "objetos" ? T.introObjetos : T.introComoTeVes}</p>
+          <p className="text-13 text-system-600">{pestana === "objetos" ? T.introObjetos : T.introComoTeVes}</p>
           <div id={`avatar-panel-${pestana}`} role="tabpanel" aria-labelledby={`avatar-pestana-${pestana}`}>
             {pestana === "objetos" ? objetos : aspecto}
           </div>

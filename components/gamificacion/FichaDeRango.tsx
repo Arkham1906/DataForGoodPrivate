@@ -39,7 +39,7 @@ const CLASE_DE_BOTON =
 function Seccion({ id, titulo, children }: { id: string; titulo: string; children: ReactNode }) {
   return (
     <section aria-labelledby={id}>
-      <h3 id={id} className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">
+      <h3 id={id} className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-system-500">
         {titulo}
       </h3>
       <div className="mt-2 space-y-2">{children}</div>
@@ -69,7 +69,7 @@ function ListaDeMetas({ requisitos, cumplidos }: { requisitos: RequisitoDeRango[
         <li key={r.clave} className="flex items-center gap-2.5 text-sm">
           <Marca cumplido={cumplidos} />
           <span className="flex-1 text-system-900">{r.etiqueta}</span>
-          <span className="font-mono text-[13px] font-semibold text-system-900">{r.textoMeta}</span>
+          <span className="font-mono text-13 font-semibold text-system-900">{r.textoMeta}</span>
         </li>
       ))}
     </ul>
@@ -88,7 +88,7 @@ function ListaDeAvance({ requisitos }: { requisitos: AvanceDeRequisito[] }) {
               {r.etiqueta}
               {r.clave === "racha" && <Ayuda concepto="rachaMaxima" />}
             </span>
-            <span className={`font-mono text-[13px] font-semibold ${r.cumplido ? "text-success-800" : "text-system-900"}`}>
+            <span className={`font-mono text-13 font-semibold ${r.cumplido ? "text-success-800" : "text-system-900"}`}>
               {r.textoAvance}
             </span>
           </div>
@@ -116,7 +116,7 @@ function Recompensa({ titulo, detalle }: { titulo: string; detalle?: string }) {
   return (
     <li className="rounded-lg border border-system-200 bg-system-50 px-3.5 py-2.5">
       <p className="text-sm font-semibold text-system-900">{titulo}</p>
-      {detalle && <p className="text-[12.5px] text-system-600">{detalle}</p>}
+      {detalle && <p className="text-12 text-system-600">{detalle}</p>}
     </li>
   );
 }
@@ -151,19 +151,19 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
           ) : (
             <>
               <p className="text-base font-bold text-system-900">{ficha.textoQueFalta}</p>
-              <p className="text-[15px] text-system-700">
+              <p className="text-14 text-system-700">
                 Cumples {ficha.cumplidos} de {ficha.requisitos.length}. Completas tu rango cuando cumplas todos a la vez y
                 entonces pasas al {ficha.numero + 1}; la racha que cuenta es la más larga que hayas logrado.
               </p>
             </>
           )}
-          {ficha.textoDeAscenso && <p className="text-[14px] text-system-600">{ficha.textoDeAscenso} Es tuyo aunque dejes de aportar o pierdas la racha.</p>}
+          {ficha.textoDeAscenso && <p className="text-14 text-system-600">{ficha.textoDeAscenso} Es tuyo aunque dejes de aportar o pierdas la racha.</p>}
         </div>
         <Descripcion texto={ficha.descripcion} />
         {!ultimo && (
           <Seccion id="ficha-rango-pide" titulo="Para completarlo y tu avance">
             <ListaDeAvance requisitos={ficha.requisitos} />
-            <p className="text-[14px] text-system-500">Un aporte Excepcional también cuenta como Sobresaliente o superior.</p>
+            <p className="text-14 text-system-500">Un aporte Excepcional también cuenta como Sobresaliente o superior.</p>
           </Seccion>
         )}
         {!ultimo && (
@@ -194,7 +194,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
       <>
         <div id="ficha-rango-intro" className="space-y-1">
           <p className="text-base font-semibold text-system-900">{ficha.textoDeCompletado || "Ya completaste este rango."}</p>
-          {ficha.textoDeAscenso && <p className="text-[14px] text-system-600">{ficha.textoDeAscenso}</p>}
+          {ficha.textoDeAscenso && <p className="text-14 text-system-600">{ficha.textoDeAscenso}</p>}
         </div>
         <Descripcion texto={ficha.descripcion} />
         <Seccion id="ficha-rango-pidio" titulo="Lo que pidió completarlo">
@@ -203,7 +203,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
           ) : (
             <>
               <ListaDeMetas requisitos={ficha.requisitos} cumplidos />
-              <p className="text-[14px] text-system-500">Los cumpliste todos el día que pasaste al rango {ficha.numero + 1}.</p>
+              <p className="text-14 text-system-500">Los cumpliste todos el día que pasaste al rango {ficha.numero + 1}.</p>
             </>
           )}
         </Seccion>
@@ -250,7 +250,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
             De este rango solo puedes ver lo que pedirá completarlo. Su nombre, su insignia y sus recompensas aparecen cuando
             llegues al rango {ficha.numero - 1}.
           </p>
-          {ficha.numero >= total && <p className="text-[15px] text-system-700">{TEXTOS.camino.fichaUltimo}</p>}
+          {ficha.numero >= total && <p className="text-14 text-system-700">{TEXTOS.camino.fichaUltimo}</p>}
         </div>
         <LoQuePedira requisitos={ficha.requisitos} numero={ficha.numero} total={total} />
       </>
@@ -264,7 +264,7 @@ function Cuerpo({ ficha, total }: { ficha: DatosDeFicha; total: number }) {
       </p>
       <div className="rounded-lg bg-brand-50 px-4 py-3">
         <p className="text-base font-bold text-brand-950">Pista: {ficha.pista}</p>
-        <p className="text-[14px] text-brand-800">Los rangos más lejanos no tienen pista.</p>
+        <p className="text-14 text-brand-800">Los rangos más lejanos no tienen pista.</p>
       </div>
       <LoQuePedira requisitos={ficha.requisitos} numero={ficha.numero} total={total} />
     </>
@@ -345,7 +345,7 @@ export default function FichaDeRango({
                     `Rango ${ficha.numero} de ${total}`
                   ) : (
                     <>
-                      <span className="block text-[14px] font-semibold text-brand-200">Rango {ficha.numero} de {total}</span>
+                      <span className="block text-14 font-semibold text-brand-200">Rango {ficha.numero} de {total}</span>
                       {ficha.estado === "avistado" || ficha.estado === "oculto" ? "Nombre por descubrir" : ficha.nombre}
                     </>
                   )}

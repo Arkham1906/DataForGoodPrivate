@@ -2,10 +2,11 @@
 
 // Presenta los aportes aceptados de un usuario en lista o cuadrícula.
 
-import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
 import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
+import TarjetaDeAporte from "@/components/aportes/TarjetaDeAporte";
+import { ESTILOS_DE_APORTE as estilos } from "@/components/aportes/estilos-de-aportes";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
@@ -119,55 +120,34 @@ export default function VistaAportesAceptados({
       </div>
       <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />
       {filtrados.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-system-300 p-6 text-[13px] text-system-600">
+        <p className="rounded-lg border border-dashed border-system-300 p-6 text-13 text-system-600">
           {aportes.length === 0 ? "Aún no has aceptado aportes de usuarios en esta campaña." : "Ningún aporte aceptado coincide con los filtros."}
         </p>
       ) : (
       <>
-      <div className={vistaCuadricula ? "grid grid-cols-1 auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-2"}>
-        {paginados.map((aporte) => (
-          <Link
+      <div className={vistaCuadricula ? estilos.rejilla : estilos.filas}>
+        {paginados.map((aporte) => {
+          const miniatura = vistaCuadricula ? estilos.miniaturaCuadricula : estilos.miniaturaLista;
+          return <TarjetaDeAporte
             key={aporte.id}
             href={`/revisiones/campanas/${campaignId}/usuarios/${aporte.participantId}/aportes/${aporte.id}`}
-            className={vistaCuadricula
-              ? "flex h-full min-w-0 flex-col gap-4 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600"
-              : "flex min-w-0 items-center gap-4 overflow-hidden rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 max-md:items-start max-md:gap-3"}
-          >
-            {aporte.archivoBorrado ? (
-              <div className={vistaCuadricula ? "flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12px] text-system-500" : "flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-[9px] text-system-500"}>
-                Archivo eliminado
-              </div>
-            ) : (
-              <MiniaturaDeAporte
-                aporteId={aporte.id}
-                tipo={aporte.fileType}
-                sinArchivo={aporte.sinArchivo}
-                mimeType={aporte.fileMimeType}
-                alt={`Aporte de ${aporte.participantName}`}
-                className={vistaCuadricula ? "aspect-[4/3] w-full object-cover" : "h-14 w-14 shrink-0"}
-              />
-            )}
-            <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col gap-2" : "flex min-w-0 flex-1 flex-wrap items-center gap-2 md:flex-nowrap md:gap-4"}>
-              <div className={vistaCuadricula ? "flex min-w-0 items-start justify-between gap-2" : "contents"}>
-                <p className="min-w-0 truncate text-[13px] font-bold text-system-900">{aporte.participantName}</p>
-                <Tag tone="ok" className="shrink-0">Aceptado</Tag>
-              </div>
-              <div className={vistaCuadricula ? "min-h-20" : "contents"}>
-                <h2 className="text-[13px] font-extrabold text-system-900">Aporte #{aporte.id}</h2>
-                <p className={vistaCuadricula ? "mt-1 line-clamp-2 text-[12px] leading-5 text-system-600" : "min-w-0 basis-full truncate text-[12px] text-system-600 md:flex-1"}>
-                  {aporte.description || "Sin descripción"}
-                </p>
-              </div>
-              <div className={vistaCuadricula ? "mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-system-200 pt-3 text-[11px]" : "grid w-full grid-cols-2 gap-x-3 gap-y-2 text-[11px] sm:grid-cols-3 md:flex md:w-auto md:shrink-0 md:items-center md:gap-4 md:whitespace-nowrap"}>
-                <p><span className="text-system-500">Tipo</span><br /><span className="font-semibold text-system-700">{NOMBRE_DE_TIPO[aporte.fileType as keyof typeof NOMBRE_DE_TIPO] ?? aporte.fileType}</span></p>
-                <p><span className="text-system-500">Enviado</span><br /><span className="font-mono text-system-600">{new Date(aporte.submittedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</span></p>
-                <p><span className="text-system-500">Aceptado</span><br /><span className="font-mono text-system-600">{aporte.acceptedAt ? new Date(aporte.acceptedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "Sin dato"}</span></p>
-                <div><span className="text-system-500">Calificación</span><br />{aporte.calificacion == null ? <span className="text-system-600">Sin calificación</span> : <EstrellasDeCalificacion valor={aporte.calificacion} className="text-[13px]" />}</div>
-                <span className="col-span-2 border-t border-system-100 pt-2 font-semibold text-brand-600">Ver detalles →</span>
-              </div>
-            </div>
-          </Link>
-        ))}
+            cuadricula={vistaCuadricula}
+            titulo={aporte.participantName || "Anónimo"}
+            descripcion={aporte.description || "Sin descripción"}
+            miniatura={aporte.archivoBorrado ? (
+              <div className={`${miniatura} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center ${estilos.datos}`}>Archivo eliminado</div>
+            ) : <MiniaturaDeAporte aporteId={aporte.id} tipo={aporte.fileType} sinArchivo={aporte.sinArchivo} mimeType={aporte.fileMimeType} alt={`Aporte de ${aporte.participantName}`} className={miniatura} />}
+            estado={<Tag tone="ok" className={estilos.etiqueta}>Aceptado</Tag>}
+            detalles={<>
+              <span>Aporte #{aporte.id}</span>
+              <span>{NOMBRE_DE_TIPO[aporte.fileType as keyof typeof NOMBRE_DE_TIPO] ?? aporte.fileType}</span>
+              <time dateTime={aporte.submittedAt}>Enviado: {new Date(aporte.submittedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</time>
+              <span>Aceptado: {aporte.acceptedAt ? new Date(aporte.acceptedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "Sin dato"}</span>
+            </>}
+            calificacion={aporte.calificacion == null ? <span>Sin calificación</span> : <EstrellasDeCalificacion valor={aporte.calificacion} className={estilos.calificacion} />}
+            accion="Ver detalles →"
+          />;
+        })}
       </div>
       <PaginacionDeCampanas pagina={paginaActual} total={filtrados.length} alCambiar={setPagina} nombre="aportes aceptados" />
       </>

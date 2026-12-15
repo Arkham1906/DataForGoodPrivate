@@ -78,7 +78,7 @@ export default function EnlacePublico({
 
   return (
     <div className="mb-4">
-      <label htmlFor="enlace-publico" className="mb-1.5 block text-[13px] font-medium text-system-900">
+      <label htmlFor="enlace-publico" className="mb-1.5 block text-13 font-medium text-system-900">
         Enlace público
       </label>
       <div
@@ -91,7 +91,7 @@ export default function EnlacePublico({
           value={url}
           readOnly
           onFocus={(e) => e.currentTarget.select()}
-          className={`min-w-0 flex-1 truncate bg-transparent font-mono text-[13px] outline-none ${
+          className={`min-w-0 flex-1 truncate bg-transparent font-mono text-13 outline-none ${
             vencido ? "text-error-700 line-through opacity-70" : "text-system-900"
           }`}
         />
@@ -103,7 +103,7 @@ export default function EnlacePublico({
           </Button>
         )}
       </div>
-      <p className={`mt-1.5 text-[11.5px] ${vencido ? "font-medium text-error-700" : "text-warning-800"}`} aria-live="polite">
+      <p className={`mt-1.5 text-11 ${vencido ? "font-medium text-error-700" : "text-warning-800"}`} aria-live="polite">
         {ahora === null
           ? "Calculando la vigencia del token…"
           : vencido

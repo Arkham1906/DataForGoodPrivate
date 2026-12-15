@@ -10,9 +10,11 @@ import { busquedaDeLaUrl } from "@/lib/filtros-en-la-url";
 
 type Respuesta = { consulta: string; campanas: CampanaPublica[] | null };
 
-export default function BuscadorDeCampanas({ children, tematica }: {
+export default function BuscadorDeCampanas({ children, tematica, sinFranja = false }: {
   children?: ReactNode;
   tematica?: string;
+  /** La barra va sola, sin la franja ilustrada detrás (landing, 2026-12-11: la franja lleva las cifras). */
+  sinFranja?: boolean;
 }) {
   const idResultados = useId();
   const [texto, setTexto] = useState("");
@@ -58,21 +60,29 @@ export default function BuscadorDeCampanas({ children, tematica }: {
     else mensaje = campanas.length === 1 ? "1 campaña encontrada" : `${campanas.length} campañas encontradas`;
   }
 
+  const barra = (
+    <div role="search" className="text-left">
+      <Input
+        type="search"
+        aria-label="Buscar por campaña, creador, estado o municipio"
+        aria-controls={idResultados}
+        placeholder="Campaña, creador, estado o municipio"
+        maxLength={100}
+        value={texto}
+        onChange={(evento) => cambiarBusqueda(evento.target.value)}
+      />
+    </div>
+  );
+
   return (
     <>
-      <FranjaDeBusqueda>
-        <div role="search" className="text-left">
-          <Input
-            type="search"
-            aria-label="Buscar por campaña, creador, estado o municipio"
-            aria-controls={idResultados}
-            placeholder="Campaña, creador, estado o municipio"
-            maxLength={100}
-            value={texto}
-            onChange={(evento) => cambiarBusqueda(evento.target.value)}
-          />
+      {sinFranja ? (
+        <div className="mx-auto mt-8 max-w-[680px] px-6">
+          <div className="rounded-[18px] border border-system-200 bg-white p-2 shadow-sm">{barra}</div>
         </div>
-      </FranjaDeBusqueda>
+      ) : (
+        <FranjaDeBusqueda>{barra}</FranjaDeBusqueda>
+      )}
 
       <div id={idResultados} className={consulta ? "mx-auto mt-8 max-w-[1180px] px-6 pb-24 text-left" : undefined}>
         <p role="status" className={consulta ? "mb-4 text-sm text-system-600" : "sr-only"}>{mensaje}</p>

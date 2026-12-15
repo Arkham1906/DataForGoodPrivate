@@ -189,7 +189,7 @@ export default function ZonaDeAportesProtegida({
       </div>
       {oculto && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-system-950 p-6 text-center text-white">
-          <p className="max-w-sm text-[14px] leading-relaxed">
+          <p className="max-w-sm text-14 leading-relaxed">
             {tapado
               ? AVISO_CAPTURA
               : "Los aportes se ocultan mientras estás fuera de esta ventana. Vuelve a ella para seguir revisando."}
@@ -199,7 +199,7 @@ export default function ZonaDeAportesProtegida({
       {aviso && (
         <p
           role="status"
-          className="fixed bottom-4 left-1/2 z-[80] w-[min(92vw,420px)] -translate-x-1/2 rounded-lg bg-system-900 px-4 py-3 text-center text-[12.5px] text-white shadow-lg"
+          className="fixed bottom-4 left-1/2 z-[80] w-[min(92vw,420px)] -translate-x-1/2 rounded-lg bg-system-900 px-4 py-3 text-center text-12 text-white shadow-lg"
         >
           {aviso}
         </p>
@@ -219,7 +219,7 @@ export function MarcaDeAgua({ marca, clara = false, pantallaCompleta = false }: 
     <div aria-hidden="true" className={`pointer-events-none inset-0 z-10 select-none overflow-hidden ${pantallaCompleta ? "fixed" : "absolute"}`}>
       <div className="absolute -inset-1/2 flex rotate-[-24deg] flex-wrap content-start gap-x-24 gap-y-20 p-8">
         {Array.from({ length: 120 }, (_, i) => (
-          <span key={i} className={`whitespace-nowrap text-[13px] font-semibold ${clara ? "text-system-400/[0.3]" : "text-brand-600/[0.26]"}`}>
+          <span key={i} className={`whitespace-nowrap text-13 font-semibold ${clara ? "text-system-400/[0.3]" : "text-brand-600/[0.26]"}`}>
             {marca}
           </span>
         ))}

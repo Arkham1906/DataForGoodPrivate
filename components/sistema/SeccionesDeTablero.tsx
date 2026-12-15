@@ -6,12 +6,16 @@ import type { ReactNode } from "react";
 
 import { TituloDeSeccion } from "@/components/sistema/ui";
 
-/** Una sección principal: su título dice si es del periodo o de hoy. */
-export function Seccion({ titulo, cuando, children }: { titulo: string; cuando: string; children: ReactNode }) {
+/**
+ * Una sección principal: su título dice si es del periodo o de hoy. Sin `cuando` (2026-12-14, tablero de organizaciones),
+ * cuando sus bloques son de momentos distintos y cada uno lo dice en su título.
+ */
+export function Seccion({ titulo, cuando, children }: { titulo: string; cuando?: string; children: ReactNode }) {
   return (
     <section className="mb-10">
       <TituloDeSeccion>
-        {titulo} <span className="font-normal text-system-500">· {cuando}</span>
+        {titulo}
+        {cuando ? <span className="font-normal text-system-500"> · {cuando}</span> : null}
       </TituloDeSeccion>
       <div className="flex flex-col gap-4">{children}</div>
     </section>
@@ -27,16 +31,16 @@ export function Bloque({ titulo, nota, children }: { titulo?: string; nota?: Rea
   return (
     <div className="min-w-0 rounded-lg border border-system-200 bg-white p-4 shadow-sm md:p-5">
       {titulo ? (
-        <h3 className="mb-3 border-b border-system-100 pb-2.5 text-[13.5px] font-semibold text-system-800">{titulo}</h3>
+        <h3 className="mb-3 border-b border-system-100 pb-2.5 text-13 font-semibold text-system-800">{titulo}</h3>
       ) : null}
       {children}
-      {nota ? <p className="mt-3 text-[12.5px] text-system-500">{nota}</p> : null}
+      {nota ? <p className="mt-3 text-12 text-system-500">{nota}</p> : null}
     </div>
   );
 }
 
 export function Vacio({ children }: { children: string }) {
-  return <p className="text-[12.5px] text-system-600">{children}</p>;
+  return <p className="text-12 text-system-600">{children}</p>;
 }
 
 /** Redondeado, pero sin decir 100% si falta alguno ni 0% si hay alguno. */

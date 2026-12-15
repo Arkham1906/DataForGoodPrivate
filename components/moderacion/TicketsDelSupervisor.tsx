@@ -16,17 +16,17 @@ export default function TicketsDelSupervisor({ tickets }: { tickets: TicketParaL
   if (tickets.length === 0) return null;
   return (
     <section aria-labelledby="tus-tickets" className="mb-8">
-      <h2 id="tus-tickets" className="mb-1 text-[15px] font-bold text-system-900">
+      <h2 id="tus-tickets" className="mb-1 text-14 font-bold text-system-900">
         Tus reportes al SuperUsuario
       </h2>
-      <p className="mb-3 text-[12.5px] text-system-600">
+      <p className="mb-3 text-12 text-system-600">
         Suspensiones, baneos y decisiones de datos abiertos que enviaste al SuperUsuario. Se aplican solo si los aprueba.
       </p>
       <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white shadow-sm">
         {tickets.map((t) => (
           <li key={t.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 px-4 py-3">
             <div className="min-w-0">
-              <p className="text-[13.5px] font-semibold text-system-900">
+              <p className="text-13 font-semibold text-system-900">
                 {t.pedido}
                 {t.persona ? ` · ${t.persona.nombre}` : ""}
                 {t.campana ? (
@@ -38,12 +38,12 @@ export default function TicketsDelSupervisor({ tickets }: { tickets: TicketParaL
                   </>
                 ) : null}
               </p>
-              <p className="mt-0.5 text-[12px] text-system-500">
+              <p className="mt-0.5 text-12 text-system-500">
                 Enviado el {formatearFecha(t.creadoEn)}
                 {t.resueltoEn ? ` · resuelto el ${formatearFecha(t.resueltoEn)}` : ""}
               </p>
               {t.estado === "rechazado" && t.respuesta ? (
-                <p className="mt-1 text-[12.5px] text-system-700">
+                <p className="mt-1 text-12 text-system-700">
                   <span className="font-semibold">Respuesta:</span> {t.respuesta}
                 </p>
               ) : null}

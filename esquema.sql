@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict SEewOWZx6HlAefl78gmN5En4LKUMvoCchZjneketqyhSPgM5IfBcPbP7tDCoRL3
+\restrict knaC1pGjAP5DBosHMeCbw5aPWCKuWGwbz85klxhNdu6pz0GUUstfAPH1ybur1LE
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -334,6 +334,10 @@ CREATE TABLE public.aportes_eliminados (
     con_archivo boolean DEFAULT false NOT NULL,
     enviado_en timestamp with time zone NOT NULL,
     eliminado_en timestamp with time zone DEFAULT now() NOT NULL,
+    contenido jsonb,
+    archivo_id integer,
+    por_superusuario boolean DEFAULT false NOT NULL,
+    motivo text,
     CONSTRAINT aportes_eliminados_estado_check CHECK (((estado)::text = ANY ((ARRAY['pendiente'::character varying, 'espera_final'::character varying, 'aceptado'::character varying, 'rechazado'::character varying])::text[])))
 );
 
@@ -4738,6 +4742,14 @@ ALTER TABLE ONLY public.aportes
 
 
 --
+-- Name: aportes_eliminados aportes_eliminados_archivo_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.aportes_eliminados
+    ADD CONSTRAINT aportes_eliminados_archivo_id_fkey FOREIGN KEY (archivo_id) REFERENCES public.archivos(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: aportes_eliminados aportes_eliminados_campana_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5685,5 +5697,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict SEewOWZx6HlAefl78gmN5En4LKUMvoCchZjneketqyhSPgM5IfBcPbP7tDCoRL3
+\unrestrict knaC1pGjAP5DBosHMeCbw5aPWCKuWGwbz85klxhNdu6pz0GUUstfAPH1ybur1LE
 

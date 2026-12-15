@@ -86,7 +86,7 @@ export default function RedesSociales({
 
   return (
     <div className="mb-4">
-      <label htmlFor="mensaje-para-compartir" className="mb-1.5 block text-[13px] font-medium text-system-900">
+      <label htmlFor="mensaje-para-compartir" className="mb-1.5 block text-13 font-medium text-system-900">
         Compartir en redes
       </label>
       <textarea
@@ -95,9 +95,9 @@ export default function RedesSociales({
         onChange={(e) => setMensaje(e.target.value)}
         rows={5}
         maxLength={500}
-        className="w-full resize-y rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] leading-5 text-system-900 focus:border-brand-600 focus:outline-none"
+        className="w-full resize-y rounded-lg border border-system-300 bg-white px-3 py-2 text-13 leading-5 text-system-900 focus:border-brand-600 focus:outline-none"
       />
-      <p className="mt-1 text-[11.5px] text-system-500">El enlace se agrega al final. Facebook y LinkedIn solo publican el enlace.</p>
+      <p className="mt-1 text-11 text-system-500">El enlace se agrega al final. Facebook y LinkedIn solo publican el enlace.</p>
 
       {banner && !bannerRoto && (
         // Cómo se verá el enlace al compartirlo: las redes arman su tarjeta con el banner, el nombre y el sitio.
@@ -110,8 +110,8 @@ export default function RedesSociales({
             className="aspect-[1.91/1] w-full bg-system-100 object-cover"
           />
           <figcaption className="px-3 py-2">
-            <span className="block truncate text-[12.5px] font-semibold text-system-900">Participa en «{nombre}»</span>
-            <span className="block text-[11px] text-system-500">
+            <span className="block truncate text-12 font-semibold text-system-900">Participa en «{nombre}»</span>
+            <span className="block text-11 text-system-500">
               DataForGood · Así se verá la vista previa al compartir el enlace
             </span>
           </figcaption>
@@ -140,7 +140,7 @@ export default function RedesSociales({
         </Button>
       </div>
       {sinMenuDelSistema && (
-        <p role="status" className="mt-1.5 text-[11.5px] text-system-500">
+        <p role="status" className="mt-1.5 text-11 text-system-500">
           Este navegador no tiene menú para compartir: usa un botón de arriba o copia el mensaje.
         </p>
       )}

@@ -20,11 +20,11 @@ function TarjetaDeSeccion({ s, nivel = "h2", vistosDe }: { s: SeccionConPendient
   return (
     <section aria-labelledby={`pendientes-${s.clave}`} className="space-y-2">
       <header className="border-l-4 border-brand-600 pl-3">
-        <Encabezado id={`pendientes-${s.clave}`} className="flex scroll-mt-24 items-center gap-2 text-[16px] font-bold text-system-900">
+        <Encabezado id={`pendientes-${s.clave}`} className="flex scroll-mt-24 items-center gap-2 text-16 font-bold text-system-900">
           {s.titulo}
           <MarcaDePendientes cantidad={s.lista.length} />
         </Encabezado>
-        <p className="mt-1 text-[13px] text-system-700">{s.descripcion}</p>
+        <p className="mt-1 text-13 text-system-700">{s.descripcion}</p>
       </header>
       <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white">
         {s.lista.map((p) => (
@@ -64,11 +64,11 @@ export default function ListaDePendientes({
     <div className="space-y-6">
       {pendientes.length === 0 ? (
         <div className="rounded-[18px] border border-success-200 bg-success-50 p-6 text-center">
-          <p className="text-[15px] font-bold text-success-800">Todo al día</p>
-          <p className="mt-1 text-[13.5px] text-system-700">{sinPendientes}</p>
+          <p className="text-14 font-bold text-success-800">Todo al día</p>
+          <p className="mt-1 text-13 text-system-700">{sinPendientes}</p>
         </div>
       ) : (
-        <p className="text-[13.5px] text-system-700" aria-live="polite">
+        <p className="text-13 text-system-700" aria-live="polite">
           <strong className="text-system-900">{plural(pendientes.length, "pendiente", "pendientes")}</strong>
           {urgentes > 0 ? (
             <>
@@ -89,12 +89,12 @@ export default function ListaDePendientes({
             return (
               <section key={grupo.clave} aria-labelledby={`pendientes-grupo-${grupo.clave}`} className="space-y-3">
                 <div className="flex items-center gap-2 border-b border-system-300 pb-2">
-                  <h2 id={`pendientes-grupo-${grupo.clave}`} className="text-[18px] font-bold text-system-900">{grupo.titulo}</h2>
+                  <h2 id={`pendientes-grupo-${grupo.clave}`} className="text-16 font-bold text-system-900">{grupo.titulo}</h2>
                   <MarcaDePendientes cantidad={seccionesDelGrupo.reduce((total, s) => total + s.lista.length, 0)} />
                 </div>
                 {seccionesDelGrupo.length > 0
                   ? seccionesDelGrupo.map((s) => <TarjetaDeSeccion key={s.clave} s={s} nivel="h3" vistosDe={vistosDe} />)
-                  : <p className="text-[13px] text-system-600">Sin pendientes en este rol.</p>}
+                  : <p className="text-13 text-system-600">Sin pendientes en este rol.</p>}
               </section>
             );
           })
@@ -103,10 +103,10 @@ export default function ListaDePendientes({
       {sugerencia ? (
         <section aria-labelledby="pendientes-sugerencia" className="space-y-2">
           <header className="border-l-4 border-brand-600 pl-3">
-            <h2 id="pendientes-sugerencia" className="text-[16px] font-bold text-system-900">
+            <h2 id="pendientes-sugerencia" className="text-16 font-bold text-system-900">
               Te puede interesar
             </h2>
-            <p className="mt-1 text-[13px] text-system-700">No es un pendiente: una campaña que cierra pronto y necesita aportes.</p>
+            <p className="mt-1 text-13 text-system-700">No es un pendiente: una campaña que cierra pronto y necesita aportes.</p>
           </header>
           <ul className="rounded-lg border border-dashed border-system-300 bg-white">
             <RenglonDePendiente p={sugerencia} />

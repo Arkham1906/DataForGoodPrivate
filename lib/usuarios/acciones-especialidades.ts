@@ -51,7 +51,7 @@ export async function asignarTematicasAEspecialidad(especialidadId: number, tema
     objetivo: { tipo: "especialidad", id: especialidadId },
     detalle: { especialidad: resultado.especialidad, antes: resultado.antes, despues: resultado.despues },
   });
-  revalidatePath("/sistema/especialidades");
+  revalidatePath("/sistema/especialidades", "layout"); // también la pestaña de propuestas (2026-12-13)
   revalidatePath("/usuarios", "layout");
   return { ok: true };
 }

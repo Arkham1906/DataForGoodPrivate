@@ -17,7 +17,7 @@
 // Topes de legibilidad: MAX_TEMATICAS, MAX_CAMPANAS y MAX_PUNTOS por campaña. Quedan las campañas con más aportes
 // tuyos (a igual cuenta, la de actividad más reciente): con «la más reciente» sola, en una tanda de aportes el grupo
 // dibujado cambiaba en cada recarga y los nodos entraban y salían sin parar (prueba de carga, 2026-11-13).
-// Los nombres se recortan a LARGO_DE_ETIQUETA en el dibujo; el completo va en el panel y en la etiqueta accesible.
+// Los nombres se recortan a LARGO_DE_ETIQUETA en el dibujo; el completo va en la ruta y en la etiqueta accesible.
 // Al acercarse, la temática muestra TODAS sus campañas (hasta MAX_CAMPANAS_ACERCADAS), no solo las que cabían en la
 // vista general: las que no estaban ahí no tienen posición general y salen de la temática al acercarse.
 
@@ -62,7 +62,7 @@ export type LadoDeEtiqueta =
   | "abajo-izquierda"
   | "arriba-derecha"
   | "arriba-izquierda";
-export type GrupoDePunto = "excepcional" | "alto" | "aceptado" | "pendiente";
+export type GrupoDePunto = "excepcional" | "alto" | "aceptado" | "pendiente" | "rechazado";
 /** Un punto relativo al centro de su campaña. */
 export type PuntoDeAporte = Posicion & { aporte: AporteEnElMapa; grupo: GrupoDePunto };
 /** Segmento de línea: origen, largo y ángulo en grados (se dibuja como un div rotado). */
@@ -73,8 +73,7 @@ export type NodoDeTematica = {
   general: Posicion;
   ladoGeneral: LadoDeEtiqueta;
   extraGeneral: number;
-  // Acercada, en el centro, no lleva etiqueta: su nombre ya está en las migas y en el panel, y de ahí salen líneas
-  // hacia todas sus subtemáticas (no queda ningún lado libre para un texto ancho).
+  // Acercada al centro, su etiqueta indica el regreso a la temática o a la vista general.
 };
 
 export type NodoDeSubtematica = {
@@ -163,6 +162,7 @@ export function alejada(p: Posicion, factor = 1.14): Posicion {
 
 export function grupoDe(aporte: Pick<AporteEnElMapa, "estado" | "calificacion">): GrupoDePunto | null {
   if (aporte.estado === "pendiente") return "pendiente";
+  if (aporte.estado === "rechazado") return "rechazado";
   if (aporte.estado !== "aceptado") return null;
   if (aporte.calificacion === 5) return "excepcional";
   if (aporte.calificacion === 4) return "alto";
@@ -350,7 +350,7 @@ export function geometriaDeIntereses(intereses: readonly string[]): (Posicion & 
 
 /**
  * Qué campañas y temáticas dibuja la vista general (2026-12-05: separado de armarGeometria para que el Resumen sepa,
- * con la misma regla, a qué temáticas puede enviar al mapa). Campañas con algo que dibujar (aceptados o en revisión):
+ * con la misma regla, a qué temáticas puede enviar al mapa). Campañas con algo que dibujar (aceptados, en revisión o rechazados):
  * primero las de más aportes; a igual cuenta, la más reciente (ya vienen de la más reciente a la más antigua y el
  * orden de JavaScript es estable). Hasta MAX_TEMATICAS temáticas y MAX_CAMPANAS campañas.
  */
@@ -544,13 +544,15 @@ export function armarGeometria(datos: DatosDelMapaDeAportes): GeometriaDelMapa {
     const nodoAcercado = new Map(propias.map((c) => [c.id, cajaDeNodo(c.acercada, (c.radio + 3) * ESCALA_ACERCADA)] as const));
     const ocupadas: Caja[] = [
       cajaDeNodo(CENTRO, RADIO_DE_TEMATICA * ESCALA_DEL_CENTRO),
+      cajaDeEtiqueta(CENTRO, RADIO_DE_TEMATICA * ESCALA_DEL_CENTRO, 240, 26, "abajo", 0,
+        (SEPARACION_DE_ETIQUETA + 8) * ESCALA_DEL_CENTRO - SEPARACION_DE_ETIQUETA),
       ...subs.map((s) => cajaDeNodo(s.posicion, RADIO_DE_SUBTEMATICA)),
       ...nodoAcercado.values(),
     ];
     for (const c of propias) {
       const r = elegirLado(
         LADOS_DE_CAMPANA,
-        (l, e) => cajaDeEtiqueta(c.acercada, c.radio * ESCALA_ACERCADA, anchoDeCampana(c) * ESCALA_ACERCADA, ALTO_DE_ETIQUETA_DE_CAMPANA * ESCALA_ACERCADA, l, c.etiquetaAcercada, e * ESCALA_ACERCADA),
+        (l, e) => cajaDeEtiqueta(c.acercada, c.radio * ESCALA_ACERCADA, (anchoDeCampana(c) + 16) * ESCALA_ACERCADA, ALTO_DE_ETIQUETA_DE_CAMPANA * ESCALA_ACERCADA, l, c.etiquetaAcercada, e * ESCALA_ACERCADA),
         lineas,
         ocupadas,
         nodoAcercado.get(c.id),
@@ -559,7 +561,8 @@ export function armarGeometria(datos: DatosDelMapaDeAportes): GeometriaDelMapa {
       c.extraAcercado = r.extra;
     }
     for (const s of subs) {
-      const ancho = Math.min(150, anchoDeEtiqueta(s.nombre.startsWith("__") ? "Sin subtemática" : s.nombre, 7));
+      // Reserva también la flecha de regreso que acompaña a las etiquetas de los nodos padre.
+      const ancho = Math.min(150, anchoDeEtiqueta(s.nombre.startsWith("__") ? "Sin subtemática" : s.nombre, 7) + 16);
       const r = elegirLado(LADOS, (l, e) => cajaDeEtiqueta(s.posicion, RADIO_DE_SUBTEMATICA, ancho, ALTO_DE_ETIQUETA, l, 0, e), lineas, ocupadas);
       s.lado = r.lado;
       s.extra = r.extra;

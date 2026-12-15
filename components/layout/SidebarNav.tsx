@@ -39,7 +39,7 @@ type Opcion = {
 };
 
 // Mismo estilo que el título "Participar".
-const CLASE_DE_TITULO = "px-2 text-[10px] font-semibold uppercase tracking-wider text-system-500";
+const CLASE_DE_TITULO = "px-2 text-11 font-semibold uppercase tracking-wider text-system-500";
 
 // Todas las opciones se marcan en azul (accent), el color principal del sistema.
 const NAV_ITEMS: Opcion[] = [
@@ -120,6 +120,7 @@ export default function SidebarNav({
                 <item.Icono className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 {item.label}
                 <MarcaDePendientes
+                  enMenuLateral
                   cantidad={pendientes.find((p) => p.clave === item.categoriaPendiente)?.cantidad}
                   className="ml-auto"
                 />
@@ -129,17 +130,20 @@ export default function SidebarNav({
         })}
       </nav>
 
-      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-[13px] font-semibold text-brand-800">
+      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-13 font-semibold text-brand-800">
         {pendientes.length > 0 ? (
-          <ul aria-label="Pendientes por categoría" className="space-y-1.5">
-            {pendientes.map(({ clave, titulo, cantidad }) => (
-              <li key={clave}>
-                <Link href={`/pendientes#pendientes-${clave}`} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
-                  {cantidad} {cantidad === 1 ? "pendiente" : "pendientes"} en {titulo.toLocaleLowerCase("es-MX")}
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <>
+            <p className="mb-1.5">Pendientes:</p>
+            <ul aria-label="Pendientes por categoría" className="space-y-1.5">
+              {pendientes.map(({ clave, titulo, cantidad }) => (
+                <li key={clave}>
+                  <Link href={`/pendientes#pendientes-${clave}`} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
+                    {cantidad} en {titulo.toLocaleLowerCase("es-MX")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
           <Link href="/pendientes" aria-current={pathname === "/pendientes" ? "page" : undefined} className="hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600">
             Sin pendientes

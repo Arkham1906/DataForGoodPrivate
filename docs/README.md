@@ -109,8 +109,8 @@ DataForGood/
 │   ├── cards/              # CampaignCard, ContributionCard
 │   ├── layout/             # TopBar, SidebarNav, NotificationsBell, Logo (animado), Public{Header,Footer}...
 │   ├── sistema/            # kit visual del panel del SuperUsuario
-│   ├── supervision/        # piezas compartidas entre /supervision y /supervisar
-│   ├── campanas/           # BarraDeFiltros: filtros de campañas (/sistema/campanas, /supervision, /supervisar, /revisiones)
+│   ├── supervision/        # piezas de /supervision; también las usa Campañas del panel (antes /supervisar)
+│   ├── campanas/           # BarraDeFiltros: filtros de campañas (/sistema/campanas, /supervision, /revisiones)
 │   └── auth/               # LogoutButton
 ├── lib/                    # LÓGICA DE SERVIDOR: BD, sesiones, reglas, consultas, server actions (ver lib.md)
 ├── types/index.ts          # tipos que devuelve la API a la zona de usuario

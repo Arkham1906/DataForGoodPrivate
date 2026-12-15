@@ -36,7 +36,7 @@ export default async function AvatarPage() {
   if (!rango || !manifiesto) {
     return (
       <Card>
-        <p className="text-[13px] text-system-600">{TEXTOS.avatar.pantalla.error}</p>
+        <p className="text-13 text-system-600">{TEXTOS.avatar.pantalla.error}</p>
       </Card>
     );
   }

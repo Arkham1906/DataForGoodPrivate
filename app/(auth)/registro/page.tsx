@@ -106,8 +106,8 @@ function RegistroForm() {
     <div className="rounded-lg border border-system-200 bg-white p-8">
       <div className="mb-2 text-center">
         <h1 className="text-xl font-extrabold text-system-900">Crea tu cuenta</h1>
-        <p className="mt-1 text-[13px] text-system-600">Con tu cuenta puedes aportar a campañas y crear las tuyas.</p>
-        <p className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-brand-600">
+        <p className="mt-1 text-13 text-system-600">Con tu cuenta puedes aportar a campañas y crear las tuyas.</p>
+        <p className="mt-2 font-mono text-11 uppercase tracking-wider text-brand-600">
           {`Paso 1 de ${PASOS_DEL_REGISTRO} · Tus datos`}
         </p>
       </div>
@@ -146,7 +146,7 @@ function RegistroForm() {
             required
           />
           {serverError && (
-            <p className="mt-1.5 text-[12px] text-error-700">{serverError}</p>
+            <p className="mt-1.5 text-12 text-error-700">{serverError}</p>
           )}
         </Field>
 
@@ -172,7 +172,7 @@ function RegistroForm() {
           {confirmationMismatch && (
             <p
               id="registro-error-confirmacion"
-              className="mt-1.5 text-[12px] text-error-700"
+              className="mt-1.5 text-12 text-error-700"
               aria-live="polite"
             >
               Las contraseñas no coinciden.
@@ -186,7 +186,7 @@ function RegistroForm() {
             return (
               <li
                 key={rule.label}
-                className={`text-[12.5px] ${pass ? "text-success-700" : "text-system-500"}`}
+                className={`text-12 ${pass ? "text-success-700" : "text-system-500"}`}
               >
                 {pass ? "✓" : "·"} {rule.label}
               </li>
@@ -194,7 +194,7 @@ function RegistroForm() {
           })}
         </ul>
 
-        <label className="mb-5 flex items-start gap-2.5 text-[12.5px] text-system-600">
+        <label className="mb-5 flex items-start gap-2.5 text-12 text-system-600">
           <input
             type="checkbox"
             checked={acceptedTerms}
@@ -234,7 +234,7 @@ function RegistroForm() {
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-[13px] text-system-600">
+      <p className="mt-6 text-center text-13 text-system-600">
         ¿Ya tienes cuenta?{" "}
         <Link href={conDestino("/entrar", next)} className="font-medium text-brand-600 hover:underline">
           Inicia sesión

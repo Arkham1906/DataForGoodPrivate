@@ -1,5 +1,5 @@
 // Pasos comunes de las server actions de un catálogo del perfil en el panel (2026-10-26):
-// sesión raíz → validación → lógica (catalogo-de-perfil.ts) → bitácora → revalidar la pantalla.
+// sesión raíz → validación → lógica (catalogo-de-perfil.ts) → bitácora → revalidar la pantalla y sus subrutas (`"layout"`, desde el 2026-12-13: las pestañas de Especialidades).
 // Las llaman lib/usuarios/acciones-especialidades.ts y lib/usuarios/acciones-organizaciones.ts
 // (que son los archivos "use server"); este no lo es, porque exporta una función que no es acción.
 
@@ -36,7 +36,7 @@ export function accionesDeCatalogo(opciones: {
       objetivo: { tipo, id: resultado.id },
       detalle: { nombre: validada.nombre },
     });
-    revalidatePath(ruta);
+    revalidatePath(ruta, "layout");
     return { ok: true };
   }
 
@@ -55,7 +55,7 @@ export function accionesDeCatalogo(opciones: {
         detalle: { antes: resultado.anterior, despues: validada.nombre, perfiles: resultado.perfiles, campanas: resultado.campanas },
       });
     }
-    revalidatePath(ruta);
+    revalidatePath(ruta, "layout");
     return { ok: true };
   }
 
@@ -70,7 +70,7 @@ export function accionesDeCatalogo(opciones: {
       objetivo: { tipo, id },
       detalle: { nombre: resultado.nombre, perfiles: resultado.perfiles },
     });
-    revalidatePath(ruta);
+    revalidatePath(ruta, "layout");
     return { ok: true };
   }
 

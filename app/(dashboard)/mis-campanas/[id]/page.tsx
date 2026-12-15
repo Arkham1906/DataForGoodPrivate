@@ -56,8 +56,8 @@ const fechaDeRechazo = new Intl.DateTimeFormat("es-MX", {
 function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[11px] font-semibold uppercase tracking-wide text-system-500">{titulo}</dt>
-      <dd className="mt-0.5 break-words text-[13px] text-system-900">{children}</dd>
+      <dt className="text-11 font-semibold uppercase tracking-wide text-system-500">{titulo}</dt>
+      <dd className="mt-0.5 break-words text-13 text-system-900">{children}</dd>
     </div>
   );
 }
@@ -208,7 +208,7 @@ export default function DetalleDeMisCampanasPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl lg:mx-0 lg:max-w-none">
-      <Link href="/mis-campanas" className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900">
+      <Link href="/mis-campanas" className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">
         ← Volver a Mis campañas
       </Link>
 
@@ -222,7 +222,7 @@ export default function DetalleDeMisCampanasPage() {
           </div>
           <h1 className="break-words text-2xl font-extrabold text-system-900">{campana.name}</h1>
           <RutaDeTematica tematica={campana.tematica || campana.tag} etiquetas={campana.etiquetas} className="mt-2" />
-          <p className="mt-2 text-[13px] text-system-600">
+          <p className="mt-2 text-13 text-system-600">
             Consulta el avance, los aportes y los detalles de tu campaña desde aquí.
           </p>
         </div>
@@ -247,15 +247,15 @@ export default function DetalleDeMisCampanasPage() {
             </div>
           )}
           <div className="p-5 max-md:p-4">
-            <h2 className="mb-2 text-[15px] font-bold text-system-900">Descripción</h2>
-            <p className="whitespace-pre-line break-words text-[13.5px] leading-relaxed text-system-600">
+            <h2 className="mb-2 text-14 font-bold text-system-900">Descripción</h2>
+            <p className="whitespace-pre-line break-words text-13 leading-relaxed text-system-600">
               {campana.description || "Sin descripción"}
             </p>
           </div>
         </section>
 
         <section className="rounded-lg border border-system-200 bg-white p-5 max-md:p-4">
-          <h2 className="mb-4 text-[15px] font-bold text-system-900">Detalles de la campaña</h2>
+          <h2 className="mb-4 text-14 font-bold text-system-900">Detalles de la campaña</h2>
           <dl className="grid grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2">
             <Dato titulo="Creador">{campana.creatorName || "Sin especificar"}</Dato>
             <Dato titulo="Organización">{campana.organizer || "Sin organización"}</Dato>
@@ -287,7 +287,7 @@ export default function DetalleDeMisCampanasPage() {
         </section>
 
         {campana.status === "aceptada" && (
-          <div className="rounded-lg border border-success-700 bg-success-50 p-3 text-[12.5px] text-system-900">
+          <div className="rounded-lg border border-success-700 bg-success-50 p-3 text-12 text-system-900">
             <p className="font-semibold">La supervisión aprobó tu campaña</p>
             <p className="mt-1 text-system-600">
               Se activará sola el {campana.startDate ? fechaDDMMAAAA(campana.startDate) : "día de inicio"}
@@ -300,8 +300,8 @@ export default function DetalleDeMisCampanasPage() {
           <>
             <section aria-labelledby="resumen-de-campana">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                <h2 id="resumen-de-campana" className="text-[15px] font-bold text-system-900">Resumen de la campaña</h2>
-                <span className="text-[12px] text-system-500">
+                <h2 id="resumen-de-campana" className="text-14 font-bold text-system-900">Resumen de la campaña</h2>
+                <span className="text-12 text-system-500">
                   {campana.status === "finalizada" ? "Solo lectura" : <TextoDeActualizacion iso={actualizadoEn} />}
                 </span>
               </div>
@@ -316,16 +316,16 @@ export default function DetalleDeMisCampanasPage() {
 
             <section className="rounded-lg border border-system-200 bg-white p-5 max-md:p-4">
               <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="text-[15px] font-bold text-system-900">Progreso hacia la meta</h2>
-                <span className="font-mono text-[13px] font-semibold text-system-900">{pct}%</span>
+                <h2 className="text-14 font-bold text-system-900">Progreso hacia la meta</h2>
+                <span className="font-mono text-13 font-semibold text-system-900">{pct}%</span>
               </div>
               <ProgressBar pct={pct} tone="ok" />
-              <p className="mt-2 text-[12.5px] text-system-600">
+              <p className="mt-2 text-12 text-system-600">
                 {nf.format(campana.approvedContributions)} de {nf.format(campana.goalContributions)} aportes aprobados
                 {campana.status === "finalizada" ? " · Campaña finalizada" : campana.daysRemaining != null ? ` · ${campana.daysRemaining} días restantes` : ""}
               </p>
               {campana.status === "activa" && (
-                <p className="mt-3 rounded-lg bg-system-50 p-3 text-[12px] leading-relaxed text-system-600">
+                <p className="mt-3 rounded-lg bg-system-50 p-3 text-12 leading-relaxed text-system-600">
                   {TEXTO_DEL_PRONOSTICO[pronostico]}
                 </p>
               )}
@@ -338,17 +338,17 @@ export default function DetalleDeMisCampanasPage() {
 
         {secciones.length > 0 && (
           <section className="rounded-lg border border-system-200 bg-white p-5 max-md:p-4">
-            <h2 className="mb-3 text-[15px] font-bold text-system-900">Qué se marca al aportar</h2>
+            <h2 className="mb-3 text-14 font-bold text-system-900">Qué se marca al aportar</h2>
             <div className="flex flex-col gap-3">
               {secciones.map((seccion, index) => (
                 <div key={`${seccion.titulo}-${index}`}>
-                  <p className="text-[12.5px] font-semibold text-system-900">
+                  <p className="text-12 font-semibold text-system-900">
                     {seccion.titulo}
                     {seccion.tipo && (
                       <span className="font-normal text-system-500"> · {NOMBRE_DE_TIPO[seccion.tipo as TipoDeDato] ?? seccion.tipo}</span>
                     )}
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-system-600">{seccion.opciones.join(" · ")}</p>
+                  <p className="mt-0.5 text-12 text-system-600">{seccion.opciones.join(" · ")}</p>
                 </div>
               ))}
             </div>
@@ -357,7 +357,7 @@ export default function DetalleDeMisCampanasPage() {
 
         {campana.status !== "en_revision" && (
           <section className="rounded-lg border border-system-200 bg-white p-5 max-md:p-4">
-            <h2 className="mb-4 text-[11px] font-semibold uppercase tracking-wide text-system-500">Solo para ti, como creador</h2>
+            <h2 className="mb-4 text-11 font-semibold uppercase tracking-wide text-system-500">Solo para ti, como creador</h2>
             {["activa", "pausada"].includes(campana.status) && (
               <PermitirAnonimos
                 campanaId={campana.id}
@@ -371,7 +371,7 @@ export default function DetalleDeMisCampanasPage() {
               />
             )}
             {campana.status === "rechazada" && (
-              <div className="mb-4 rounded-lg border border-error-200 bg-error-50 p-3 text-[12.5px]">
+              <div className="mb-4 rounded-lg border border-error-200 bg-error-50 p-3 text-12">
                 <p className="font-semibold text-error-700">
                   {campana.rechazo?.porSuperUsuario ? "La supervisión" : "Un supervisor"} la rechazó
                   {campana.rechazo && <> el {fechaDeRechazo.format(new Date(campana.rechazo.fecha))}</>}
@@ -384,14 +384,14 @@ export default function DetalleDeMisCampanasPage() {
               </div>
             )}
             {campana.aceptacion && (campana.aceptacion.mensaje || campana.aceptacion.relacionada) && (
-              <div className="mb-4 rounded-lg border border-brand-200 bg-brand-50 p-4 text-[13px] text-system-800">
+              <div className="mb-4 rounded-lg border border-brand-200 bg-brand-50 p-4 text-13 text-system-800">
                 <p className="font-semibold">Mensaje de la supervisión al aceptar</p>
                 {campana.aceptacion.mensaje && <p className="mt-2 whitespace-pre-line break-words">{campana.aceptacion.mensaje}</p>}
                 {campana.aceptacion.relacionada && <div className="mt-3"><p>Campaña relacionada: {campana.aceptacion.relacionada.nombre}</p>{campana.aceptacion.relacionada.abrible ? <Link href={`/campanas/${campana.aceptacion.relacionada.id}`} className="mt-2 inline-flex rounded-pill border border-brand-600 px-3 py-1.5 font-semibold text-brand-600">Ver campaña relacionada</Link> : <p className="mt-1 text-system-600">El enlace estará disponible cuando puedas abrir esta campaña.</p>}</div>}
               </div>
             )}
             {campana.status === "pausada" && (
-              <div className="mb-4 rounded-lg border border-warning-200 bg-warning-50 p-3 text-[12.5px] text-system-900">
+              <div className="mb-4 rounded-lg border border-warning-200 bg-warning-50 p-3 text-12 text-system-900">
                 <p className="font-semibold">
                   {campana.pausa?.por === "supervision" ? "La supervisión pausó esta campaña" : "La pausaste tú"}
                 </p>
@@ -410,11 +410,11 @@ export default function DetalleDeMisCampanasPage() {
               </div>
             )}
             {campana.datosAbiertos && (
-              <p className="mb-4 whitespace-pre-line break-words text-[12.5px] text-system-600">{textoDeDatosAbiertos(campana.datosAbiertos)}</p>
+              <p className="mb-4 whitespace-pre-line break-words text-12 text-system-600">{textoDeDatosAbiertos(campana.datosAbiertos)}</p>
             )}
             {!sinAportes && (
               <>
-                <p className="text-[12.5px] text-system-600">
+                <p className="text-12 text-system-600">
                   {campana.hasReviewerAssigned
                     ? "Tiene revisor de aportes asignado."
                     : "Todavía no tiene revisor de aportes: los revisas tú."}

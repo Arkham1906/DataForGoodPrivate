@@ -19,7 +19,7 @@ export default function TarjetaDeAvatar({
   const contenido = (
     <>
       <AvatarDeGamificacion etapa={etapa} tamano="lg" />
-      <span className="text-[12px] font-bold text-brand-700">
+      <span className="text-12 font-bold text-brand-700">
         Etapa {etapa} de {total}
       </span>
     </>

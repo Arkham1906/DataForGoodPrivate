@@ -12,6 +12,10 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 import Tag from "@/components/sistema/Tag";
+import TagDeAporte from "@/components/ui/Tag";
+import BotonBorrarAporte from "@/components/aportes/BotonBorrarAporte";
+import TarjetaDeAporteResumen from "@/components/aportes/TarjetaDeAporte";
+import { ESTILOS_DE_APORTE as estilos } from "@/components/aportes/estilos-de-aportes";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import { ListaDeRenglones, RenglonDesplegable } from "@/components/sistema/Renglones";
 import type { FilaDeAporte, GrupoDeAportes } from "@/lib/aportes/bandeja";
@@ -125,28 +129,28 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
                 className="flex w-full items-start justify-between gap-3 p-4 text-left"
               >
                 <span className="min-w-0">
-                  <span className="block break-words text-[14px] font-bold leading-snug text-system-900">{g.participante}</span>
-                  <span className="mt-1 block text-[12px] text-system-600">
+                  <span className="block break-words text-14 font-bold leading-snug text-system-900">{g.participante}</span>
+                  <span className="mt-1 block text-12 text-system-600">
                     {g.campanas.length === 1 ? g.campanas[0].nombre : `${g.campanas.length} campañas`}
                   </span>
-                  <span className="mt-1 block font-mono text-[11px] text-system-500">Último: {formatearEnvio(g.ultimoEnvio)}</span>
+                  <span className="mt-1 block font-mono text-11 text-system-500">Último: {formatearEnvio(g.ultimoEnvio)}</span>
                   <span className="mt-2 block"><Etapas g={g} /></span>
                 </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-[12px] font-semibold text-brand-600">
+                <span className="flex shrink-0 items-center gap-1.5 text-12 font-semibold text-brand-600">
                   {g.total} <Chevron abierto={abierto} />
                 </span>
               </button>
               {abierto && (
                 <div id={idPanel} className="space-y-3 border-t border-system-200 bg-system-50 p-3">
                   {g.usuarioId && (
-                    <Link href={`/usuarios/${g.usuarioId}`} className="block text-[12px] font-semibold text-brand-600 hover:underline">
+                    <Link href={`/usuarios/${g.usuarioId}`} className="block text-12 font-semibold text-brand-600 hover:underline">
                       Ver ficha de {g.participante}
                     </Link>
                   )}
                   {g.aportes.map((a) => (
                     <TarjetaDeAporte key={a.id} a={a} />
                   ))}
-                  <p className="text-[12px] text-system-500"><Faltan g={g} /></p>
+                  <p className="text-12 text-system-500"><Faltan g={g} /></p>
                 </div>
               )}
             </article>
@@ -175,11 +179,11 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
                 <>
                   <Etapas g={g} />
                   {g.usuarioId ? (
-                    <Link href={`/usuarios/${g.usuarioId}`} className="whitespace-nowrap text-[12px] font-semibold text-brand-600 hover:underline">
+                    <Link href={`/usuarios/${g.usuarioId}`} className="whitespace-nowrap text-12 font-semibold text-brand-600 hover:underline">
                       Ver ficha<span className="sr-only"> de {g.participante}</span>
                     </Link>
                   ) : (
-                    <span className="text-[11px] text-system-500">Sin cuenta</span>
+                    <span className="text-11 text-system-500">Sin cuenta</span>
                   )}
                 </>
               }
@@ -190,7 +194,7 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
                 ))}
               </ListaDeRenglones>
               {g.total > g.aportes.length && (
-                <p className="mt-3 text-[12px] text-system-500"><Faltan g={g} /></p>
+                <p className="mt-3 text-12 text-system-500"><Faltan g={g} /></p>
               )}
             </RenglonDesplegable>
           );
@@ -204,38 +208,20 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
  * Reutiliza las miniaturas de la vista de lista del usuario. */
 function TarjetaDeAporte({ a }: { a: FilaDeAporte }) {
 
-  return (
-    <Link
-      href={`/sistema/campanas/${a.campanaId}`}
-      aria-label={`Ver campaña ${a.campana}, aporte ${a.id}`}
-      className="flex items-center gap-3 rounded-lg border border-system-200 bg-white p-2.5 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2"
-    >
-      {a.archivoBorrado ? (
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-[9px] text-system-500">Archivo eliminado</span>
-      ) : (
-        <MiniaturaDeAporte
-          aporteId={a.id}
-          tipo={a.tipoArchivo}
-          mimeType={a.mimeArchivo}
-          sinArchivo={a.sinArchivo}
-          alt={`Vista previa de ${a.tipo.toLowerCase()} en ${a.campana}`}
-          className="h-12 w-12 shrink-0"
-        />
-      )}
-      <div className="min-w-0 flex-1 text-left">
-        <div className="flex min-w-0 items-center gap-2 text-[12px]">
-          <span className="truncate font-bold text-system-900">{a.campana}</span>
-          <span aria-hidden="true" className="shrink-0 text-system-400">•</span>
-          <span className="shrink-0 text-[11px] font-medium uppercase tracking-[0.08em] text-system-500">{a.tipo}</span>
-        </div>
-        <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-system-600">
-          <span className="min-w-0 truncate" title={a.resumen ?? SIN_REGISTRO}>{a.resumen || (a.anonimo ? SIN_REGISTRO : "Sin descripción")}</span>
-          <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-system-300" />
-          <span className="shrink-0">{formatearEnvio(a.enviadoEn)}</span>
-        </div>
-        <span className="mt-1 inline-flex md:hidden"><Tag tone={a.etapa.tono}>{a.etapa.texto}</Tag></span>
-      </div>
-      <span className="hidden shrink-0 md:inline-flex"><Tag tone={a.etapa.tono}>{a.etapa.texto}</Tag></span>
-    </Link>
-  );
+  // El botón va fuera de la tarjeta: toda ella es un enlace a la campaña.
+  return <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+   <div className="min-w-0 flex-1"><TarjetaDeAporteResumen
+    href={`/sistema/campanas/${a.campanaId}`}
+    titulo={a.campana}
+    descripcion={a.resumen || (a.anonimo ? SIN_REGISTRO : "Sin descripción")}
+    miniatura={a.archivoBorrado ? (
+      <span className={`${estilos.miniaturaLista} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center ${estilos.datos}`}>Archivo eliminado</span>
+    ) : <MiniaturaDeAporte aporteId={a.id} tipo={a.tipoArchivo} mimeType={a.mimeArchivo} sinArchivo={a.sinArchivo} alt={`Vista previa de ${a.tipo.toLowerCase()} en ${a.campana}`} className={estilos.miniaturaLista} />}
+    estado={<TagDeAporte tone={a.etapa.tono} className={estilos.etiqueta}>{a.etapa.texto}</TagDeAporte>}
+    detalles={<><span>{a.tipo}</span><span>{formatearEnvio(a.enviadoEn)}</span><span>Aporte #{a.id}</span></>}
+   /></div>
+   <div className="flex shrink-0 justify-end">
+    <BotonBorrarAporte aporteId={a.id} campana={a.campana} conCuenta={a.conCuenta} aprobado={a.aprobado} finalizada={a.campanaTerminada} reportado={a.reportado} />
+   </div>
+  </div>;
 }

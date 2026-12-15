@@ -108,16 +108,16 @@ export default function SelectorDeArchivo({
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="break-all text-[14px] font-semibold text-system-900">{archivo.name}</p>
-              <p className="mt-0.5 text-[12px] text-system-600">
+              <p className="break-all text-14 font-semibold text-system-900">{archivo.name}</p>
+              <p className="mt-0.5 text-12 text-system-600">
                 {tipoElegido ? NOMBRE[tipoElegido] : "Archivo"} · {formatearTamano(archivo.size)}
               </p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <label className="cursor-pointer rounded-pill border border-system-300 bg-white px-3 py-1 text-[12px] font-semibold text-system-800 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600 hover:border-brand-600">
+                <label className="cursor-pointer rounded-pill border border-system-300 bg-white px-3 py-1 text-12 font-semibold text-system-800 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-brand-600 hover:border-brand-600">
                   {entrada}
                   Cambiar
                 </label>
-                <button type="button" onClick={quitar} className="rounded-pill border border-transparent px-3 py-1 text-[12px] font-semibold text-error-700 hover:bg-error-50">
+                <button type="button" onClick={quitar} className="rounded-pill border border-transparent px-3 py-1 text-12 font-semibold text-error-700 hover:bg-error-50">
                   Quitar
                 </button>
               </div>
@@ -141,16 +141,16 @@ export default function SelectorDeArchivo({
             <span className="flex size-12 items-center justify-center rounded-full bg-brand-100 text-brand-700 transition-transform group-hover:-translate-y-0.5">
               <IconoSubir className="size-6" />
             </span>
-            <span className="text-[14px] font-semibold text-system-900">
+            <span className="text-14 font-semibold text-system-900">
               {arrastrando ? "Suelta el archivo aquí" : "Toca o haz clic para elegir un archivo"}
             </span>
-            <span className="text-[12px] text-system-500 max-md:hidden">o arrástralo a este recuadro</span>
+            <span className="text-12 text-system-500 max-md:hidden">o arrástralo a este recuadro</span>
             <span className="mt-2 flex flex-wrap justify-center gap-1.5">
               {tipos.map((tipo) => (
                 <span
                   key={tipo}
                   title={extensionesDe(tipo, formatosDeDocumento).join(" ")}
-                  className="inline-flex items-center gap-1.5 rounded-pill border border-system-200 bg-white px-2.5 py-1 text-[11.5px] text-system-700"
+                  className="inline-flex items-center gap-1.5 rounded-pill border border-system-200 bg-white px-2.5 py-1 text-11 text-system-700"
                 >
                   <IconoDeTipoDeArchivo tipo={tipo} className="size-3.5 text-brand-600" />
                   <span className="font-semibold">{NOMBRE[tipo]}</span>
@@ -163,22 +163,22 @@ export default function SelectorDeArchivo({
           </label>
         )}
         {mostrarAyudaSoloTexto && opcional && !archivo && (
-          <p className="mt-2 text-[12px] text-system-600">
+          <p className="mt-2 text-12 text-system-600">
             ¿No tienes archivo? Puedes enviar <span className="font-semibold text-system-900">solo un texto</span>: escríbelo en el siguiente paso.
           </p>
         )}
-        {conMetadatos && <p className="mt-2 text-[11.5px] leading-5 text-system-500">{AVISO_METADATOS_MEDIA}</p>}
-        {error && <p role="alert" className="mt-2 rounded-lg border border-error-700 bg-error-50 p-2.5 text-[12px] text-error-700">{error}</p>}
+        {conMetadatos && <p className="mt-2 text-11 leading-5 text-system-500">{AVISO_METADATOS_MEDIA}</p>}
+        {error && <p role="alert" className="mt-2 rounded-lg border border-error-700 bg-error-50 p-2.5 text-12 text-error-700">{error}</p>}
       </div>
     );
   }
 
   return (
     <div className={className}>
-      <p className="mb-1.5 text-[13px] font-medium text-system-900">
+      <p className="mb-1.5 text-13 font-medium text-system-900">
         Archivo {opcional ? <span className="font-normal text-system-500">(opcional)</span> : <span className="text-error-700">*</span>}
       </p>
-      <label className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-system-300 bg-system-100 p-6 text-center text-[13px] text-system-600 hover:border-brand-600 ${compactoEnEscritorio ? "lg:p-2" : ""}`}>
+      <label className={`flex cursor-pointer flex-col items-center gap-1 rounded-lg border border-dashed border-system-300 bg-system-100 p-6 text-center text-13 text-system-600 hover:border-brand-600 ${compactoEnEscritorio ? "lg:p-2" : ""}`}>
         <input key={`${reinicio}-${vaciado}`} type="file" accept={acceptDeArchivo(tipos, formatosDeDocumento)} className="hidden" onChange={elegir} />
         {archivo ? (
           <span className="font-medium break-all text-system-900">{archivo.name}</span>
@@ -186,7 +186,7 @@ export default function SelectorDeArchivo({
           <>
             <span className="font-medium text-system-900">Toca o haz clic para elegir un archivo</span>
             {tipos.map((tipo) => (
-              <span key={tipo} className="font-mono text-[11px]">
+              <span key={tipo} className="font-mono text-11">
                 {NOMBRE[tipo]}: {extensionesDe(tipo, formatosDeDocumento).join(" ")} · máximo {textoDeTamano(FORMATOS[tipo].tamanoMaximo)}
               </span>
             ))}
@@ -194,7 +194,7 @@ export default function SelectorDeArchivo({
         )}
       </label>
       {opcional && (
-        <p className="mt-1.5 text-[11.5px] text-system-500">
+        <p className="mt-1.5 text-11 text-system-500">
           {/* Desde el 2026-11-11 sin archivo se escribe un texto con título (aportes/CamposDelAporte). */}
           Sin archivo, puedes enviar solo un texto.
           {archivo && (
@@ -204,8 +204,8 @@ export default function SelectorDeArchivo({
           )}
         </p>
       )}
-      {conMetadatos && <p className="mt-1.5 text-[11.5px] text-system-500">{AVISO_METADATOS_MEDIA}</p>}
-      {error && <p className="mt-2 rounded border border-error-700 bg-error-50 p-2 text-[12px] text-error-700">{error}</p>}
+      {conMetadatos && <p className="mt-1.5 text-11 text-system-500">{AVISO_METADATOS_MEDIA}</p>}
+      {error && <p className="mt-2 rounded border border-error-700 bg-error-50 p-2 text-12 text-error-700">{error}</p>}
     </div>
   );
 }

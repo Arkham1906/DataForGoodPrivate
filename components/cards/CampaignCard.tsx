@@ -67,7 +67,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
             )}
           </div>
           <div className="flex flex-1 flex-col p-3">
-            <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={campaign.name}>
+            <h3 className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-16 font-semibold leading-snug text-system-900" title={campaign.name}>
               {campaign.name}
             </h3>
             <div className="mt-2 flex h-8 items-start overflow-hidden">
@@ -82,7 +82,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
                   <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>
                 ))}
               </div>
-              <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+              <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-11 text-system-600">
                 <span className="whitespace-nowrap">{estadoDeCierre ?? etiquetaDeCierre(campaign.daysRemaining)}</span>
                 <span className="min-w-0 text-right" title={fechasDeTarjeta(campaign, mostrarCierre)}>{fechasDeTarjeta(campaign, mostrarCierre)}</span>
               </div>
@@ -107,14 +107,14 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
                 }}
               />
             ) : (
-              <span className="flex h-full items-center justify-center text-[8px] font-semibold uppercase tracking-[0.06em] text-system-400">
+              <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">
                 Sin imagen
               </span>
             )}
           </div>
         )}
         <div className="min-w-0 flex-1">
-        <h3 className={`line-clamp-2 break-words font-bold text-system-900 ${compact ? "text-[14px]" : "text-[15px]"} ${mobileCompact ? "max-sm:text-[14px]" : ""}`}>
+        <h3 className={`line-clamp-2 break-words font-bold text-system-900 ${compact ? "text-14" : "text-14"} ${mobileCompact ? "max-sm:text-14" : ""}`}>
           {campaign.name}
         </h3>
         <div className="mt-1">
@@ -124,22 +124,22 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
       </div>
       {!compact && campaign.hasBanner && <div className="aspect-[4/3] overflow-hidden rounded-md bg-system-100"><img src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`} alt="" className="h-full w-full object-contain" style={{ objectPosition: `${campaign.bannerPositionX ?? 50}% ${campaign.bannerPositionY ?? 50}%`, transform: `scale(${campaign.bannerScale ?? 1})` }} /></div>}
 
-      <p className={`min-w-0 text-system-600 ${compact ? "flex flex-col justify-center text-[10.5px]" : "truncate text-[12px] max-md:text-[11px]"}`} title={campaign.creatorName || "Sin especificar"}>
+      <p className={`min-w-0 text-system-600 ${compact ? "flex flex-col justify-center text-11" : "truncate text-12 max-md:text-11"}`} title={campaign.creatorName || "Sin especificar"}>
         <span className="font-semibold text-system-700">Creador:</span>
         <span className={compact ? "truncate" : ""}>{campaign.creatorName || "Sin especificar"}</span>
       </p>
 
-      <p className={`text-system-600 ${compact ? "flex flex-col justify-center text-[10.5px]" : "text-[12px] max-md:text-[11px]"}`}>
+      <p className={`text-system-600 ${compact ? "flex flex-col justify-center text-11" : "text-12 max-md:text-11"}`}>
         <span className="font-semibold text-system-700">{estadoDeCierre ?? "Fecha de cierre:"}</span>
         <span className={compact ? "whitespace-nowrap" : ""}>{closeDate}</span>
       </p>
 
-      <p className={`min-w-0 text-system-600 ${compact ? "flex min-w-0 flex-col justify-center text-[10.5px]" : "truncate text-[12px] max-md:text-[11px]"}`} title={location}>
+      <p className={`min-w-0 text-system-600 ${compact ? "flex min-w-0 flex-col justify-center text-11" : "truncate text-12 max-md:text-11"}`} title={location}>
         <span className="font-semibold text-system-700">Ubicación:</span> {location}
       </p>
 
       <div className={`min-w-0 ${compact ? "xl:flex xl:flex-col xl:justify-center" : ""}`}>
-        <p className={`font-semibold text-system-700 ${compact ? "text-[10.5px]" : "text-[12px] max-md:text-[11px]"}`}>Tipo de dato:</p>
+        <p className={`font-semibold text-system-700 ${compact ? "text-11" : "text-12 max-md:text-11"}`}>Tipo de dato:</p>
         <div className="mt-1 flex flex-wrap gap-1.5">
           {campaign.dataTypes.map((type) => (
             <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>
@@ -147,7 +147,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
         </div>
       </div>
 
-      <p className={`mt-auto whitespace-nowrap border-t border-system-200 pt-2 font-mono font-semibold text-system-700 ${compact ? "text-[11px] xl:my-auto xl:border-l xl:border-t-0 xl:py-2 xl:pl-4" : "text-[12px] max-md:text-[11px]"}`}>
+      <p className={`mt-auto whitespace-nowrap border-t border-system-200 pt-2 font-mono font-semibold text-system-700 ${compact ? "text-11 xl:my-auto xl:border-l xl:border-t-0 xl:py-2 xl:pl-4" : "text-12 max-md:text-11"}`}>
         Avance total: {pct}%
       </p>
         </>

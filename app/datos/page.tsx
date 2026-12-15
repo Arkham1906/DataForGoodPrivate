@@ -126,9 +126,9 @@ export default async function CatalogoDeDatosPage({
           <aside style={retraso(320)} className="landing-entrada flex flex-col gap-6">
             <div>
               <div className="mb-2 flex items-baseline justify-between gap-2">
-                <p className="text-[12.5px] font-semibold text-system-900">Filtros</p>
+                <p className="text-12 font-semibold text-system-900">Filtros</p>
                 {activos > 0 && (
-                  <Link href={enlaceCon({ q: undefined, tematica: undefined, estado: undefined, tipo: undefined })} className="text-[12.5px] font-medium text-brand-600 hover:underline">
+                  <Link href={enlaceCon({ q: undefined, tematica: undefined, estado: undefined, tipo: undefined })} className="text-12 font-medium text-brand-600 hover:underline">
                     Limpiar
                   </Link>
                 )}
@@ -213,7 +213,7 @@ export default async function CatalogoDeDatosPage({
               ))}
             </nav>
 
-            <p className="mb-4 font-mono text-[12px] text-system-600">
+            <p className="mb-4 font-mono text-12 text-system-600">
               {nf.format(conjuntos.length)} {conjuntos.length === 1 ? "conjunto" : "conjuntos"}
               {activos > 0 ? ` · ${activos} ${activos === 1 ? "filtro activo" : "filtros activos"}` : ""}
             </p>

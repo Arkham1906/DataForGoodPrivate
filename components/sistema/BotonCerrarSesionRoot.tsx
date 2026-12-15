@@ -32,7 +32,7 @@ export default function BotonCerrarSesionRoot() {
   return (
     <span className="flex items-center gap-2">
       {error && (
-        <span role="alert" className="text-[12px] text-error-700">
+        <span role="alert" className="text-12 text-error-700">
           No se pudo cerrar la sesión.
         </span>
       )}
@@ -40,7 +40,7 @@ export default function BotonCerrarSesionRoot() {
         type="button"
         onClick={() => void salir()}
         disabled={saliendo}
-        className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-system-300 bg-white px-3 text-[12.5px] font-semibold text-system-900 transition-colors hover:border-error-700 hover:text-error-700 disabled:opacity-60"
+        className="inline-flex min-h-8 items-center gap-1.5 rounded-pill border border-system-300 bg-white px-3 text-12 font-semibold text-system-900 transition-colors hover:border-error-700 hover:text-error-700 disabled:opacity-60"
       >
         <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0">
           <path

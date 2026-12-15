@@ -2,8 +2,10 @@
 
 // Etiquetas (subtemáticas, 2026-10-27) de una temática en /sistema/tematicas: lista desplegable con
 // las del catálogo y las que propusieron los creadores (arriba, "Por revisar": Aprobar/Rechazar),
-// Ocultar/Mostrar, "Más" → Editar/Borrar (components/sistema/catalogo) y "Nueva etiqueta".
+// Ocultar/Mostrar, "Más" → Editar/Borrar (components/sistema/catalogo) y "Nueva subtemática".
 // Server actions en lib/etiquetas/acciones-etiquetas.ts, que revalidan la página.
+// Desde el 2026-12-13 (a pedido del usuario) en pantalla se llaman «subtemáticas», no «etiquetas»; el código,
+// las tablas y la bitácora siguen diciendo etiqueta.
 // Ocultar, mostrar, aprobar y rechazar piden confirmación desde el 2026-11-22 (components/sistema/useConfirmacion).
 
 import { useState, useTransition, type FormEvent } from "react";
@@ -25,6 +27,8 @@ import {
 } from "@/lib/etiquetas/acciones-etiquetas";
 import type { EtiquetaDelPanel } from "@/lib/etiquetas/catalogo";
 import { LARGO_DEL_NOMBRE } from "@/lib/tematicas/analizar";
+
+import LetreroPorRevisar from "./LetreroPorRevisar";
 
 const cuantos = (n: number, uno: string, varios: string) => `${n} ${n === 1 ? uno : varios}`;
 
@@ -61,20 +65,25 @@ export default function EtiquetasDeTematica({
 
   return (
     <details className="group relative w-full rounded border border-system-200 bg-system-50" open={porRevisar > 0}>
-      <summary className="cursor-pointer select-none px-3 py-2 text-[12.5px] font-semibold text-system-600 has-[>.aviso-pendiente]:pr-9">
-        Etiquetas · {etiquetas.length}
+      <summary className="cursor-pointer select-none px-3 py-2 text-12 font-semibold text-system-600 has-[>.aviso-pendiente]:pr-9">
+        Subtemáticas · {etiquetas.length}
         <MarcaDePendientes cantidad={porRevisar} enEsquina />
       </summary>
       <div className="border-t border-system-200 px-3 py-3">
         {etiquetas.length === 0 ? (
-          <p className="mb-3 text-[12.5px] text-system-500">{tematica} todavía no tiene etiquetas.</p>
+          <p className="mb-3 text-12 text-system-500">{tematica} todavía no tiene subtemáticas.</p>
         ) : (
           // Renglones como la vista de lista de Mis aportes (2026-11-26, a pedido del usuario; antes una lista dividida).
-          <ListaDeRenglones etiqueta={`Etiquetas de ${tematica}`} className="mb-3">
+          <ListaDeRenglones etiqueta={`Subtemáticas de ${tematica}`} className="mb-3">
             {etiquetas.map((e) => (
               <Renglon
                 key={e.id}
-                titulo={<span className={e.oculta ? "text-system-500 line-through" : undefined}>#{e.nombre}</span>}
+                titulo={
+                  <>
+                    <span className={e.oculta ? "text-system-500 line-through" : undefined}>#{e.nombre}</span>
+                    {e.aprobada ? null : <LetreroPorRevisar />}
+                  </>
+                }
                 aviso={<MarcaDelUsuario claves={[`subtematica-${e.id}`]} enEsquina />}
                 rotulo={e.origen === "panel" ? "Creada aquí" : "Propuesta por un usuario"}
                 detalles={[
@@ -122,7 +131,6 @@ export default function EtiquetasDeTematica({
                     </>
                   ) : (
                     <>
-                      <Tag tone="on">Por revisar</Tag>
                       <Button
                         size="sm"
                         variant="danger"
@@ -161,8 +169,8 @@ export default function EtiquetasDeTematica({
                     nombre={e.nombre}
                     personas={e.personas}
                     campanas={e.campanas}
-                    sustantivo="etiqueta"
-                    sinElDato="sin esa etiqueta"
+                    sustantivo="subtemática"
+                    sinElDato="sin esa subtemática"
                     maximo={LARGO_DEL_NOMBRE.maximo}
                     editar={editarEtiqueta}
                     borrar={borrarEtiquetaDelPanel}
@@ -182,17 +190,17 @@ export default function EtiquetasDeTematica({
               setAviso(null);
             }}
             maxLength={LARGO_DEL_NOMBRE.maximo}
-            placeholder="Nueva etiqueta, ej. Perros"
-            aria-label={`Nueva etiqueta de ${tematica}`}
+            placeholder="Nueva subtemática, ej. Perros"
+            aria-label={`Nueva subtemática de ${tematica}`}
             disabled={pendiente}
             className="max-w-xs"
           />
           <Button type="submit" size="sm" variant="primary" disabled={pendiente || nombre.trim().length === 0}>
-            {pendiente ? "Guardando…" : "Crear etiqueta"}
+            {pendiente ? "Guardando…" : "Crear subtemática"}
           </Button>
         </form>
         {aviso ? (
-          <p role={aviso.tipo === "error" ? "alert" : "status"} className={`mt-2 text-[12.5px] ${aviso.tipo === "error" ? "text-error-700" : "text-success-700"}`}>
+          <p role={aviso.tipo === "error" ? "alert" : "status"} className={`mt-2 text-12 ${aviso.tipo === "error" ? "text-error-700" : "text-success-700"}`}>
             {aviso.texto}
           </p>
         ) : null}

@@ -139,7 +139,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
             vacio="Aún no hay aportes asociados a tu revisión."
             descripcion={`Distribución de ${nf.format(distribucionTotal)} aportes asociados a tu revisión`}
           />
-          <p className="mt-3 text-[11px] leading-4 text-system-500">
+          <p className="mt-3 text-11 leading-4 text-system-500">
             Las decisiones corresponden al periodo elegido; los pendientes son la cola actual.
           </p>
         </Panel>
@@ -203,7 +203,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
             vacio="No hay aportes revisados por tipo de dato en este periodo."
             descripcion={`Distribución de aportes revisados por tipo de dato, ${textoDelPeriodo(periodo)}`}
           />
-          <p className="mt-3 text-[11px] leading-4 text-system-500">
+          <p className="mt-3 text-11 leading-4 text-system-500">
             Cada aporte tiene un único tipo registrado; se cuenta una sola vez.
           </p>
         </Panel>
@@ -222,12 +222,12 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
 
         <Panel titulo="Calificación de aportes" className="min-w-0">
           {conEstrellas === 0 ? (
-            <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">
+            <p className="rounded-lg bg-system-100 p-4 text-center text-13 text-system-600">
               Cuando aceptes aportes, aquí verás cómo los calificas.
             </p>
           ) : (
             <>
-              <p className="mb-3 text-[13px] text-system-600">
+              <p className="mb-3 text-13 text-system-600">
                 Promedio{" "}
                 <span className="font-semibold text-system-900">
                   {datos.promedioDeEstrellas === null ? "—" : `${decimal.format(datos.promedioDeEstrellas)} ★`}
@@ -238,7 +238,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
                 {[5, 4, 3, 2, 1].map((estrellas) => {
                   const n = datos.porEstrellas[estrellas - 1];
                   return (
-                    <li key={estrellas} className="grid grid-cols-[2.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-[12.5px]">
+                    <li key={estrellas} className="grid grid-cols-[2.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-12">
                       <span className="font-mono text-system-600">{estrellas} ★</span>
                       <span className="h-2.5 overflow-hidden rounded-full bg-system-100" aria-hidden="true">
                         <span

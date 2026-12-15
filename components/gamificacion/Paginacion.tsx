@@ -19,7 +19,7 @@ function numerosDePagina(actual: number, paginas: number, vecinos: number): (num
 }
 
 const BOTON_DE_PAGINA =
-  "inline-flex h-10 min-w-10 items-center justify-center rounded-pill px-2 font-mono text-[13.5px] font-bold transition-[transform,background-color] duration-150 ease-salida active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100";
+  "inline-flex h-10 min-w-10 items-center justify-center rounded-pill px-2 font-mono text-13 font-bold transition-[transform,background-color] duration-150 ease-salida active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:pointer-events-none disabled:opacity-40 motion-reduce:transition-none motion-reduce:active:scale-100";
 
 /**
  * Páginas numeradas: «‹», la primera, la actual con sus vecinas, la última y «›». En teléfono solo la actual entre la
@@ -81,7 +81,7 @@ export default function Paginacion({
   );
   return (
     <nav aria-label={etiqueta} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-system-100 pt-3 max-md:justify-center">
-      <p aria-live="polite" className="text-[12.5px] text-system-600 max-md:order-last max-md:w-full max-md:text-center">
+      <p aria-live="polite" className="text-12 text-system-600 max-md:order-last max-md:w-full max-md:text-center">
         {rango}
       </p>
       <div className="flex items-center gap-1.5">

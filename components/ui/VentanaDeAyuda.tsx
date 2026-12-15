@@ -43,7 +43,7 @@ export default function VentanaDeAyuda({
       : soloIcono
         ? "text-system-600 hover:bg-system-100 hover:text-system-900 focus-visible:outline-brand-600"
         : "text-brand-700 hover:bg-brand-50 focus-visible:outline-brand-600";
-  const forma = soloIcono ? "-my-1.5 h-7 w-7" : "-my-2 min-h-11 min-w-11 gap-1.5 px-2 text-[13px] font-bold";
+  const forma = soloIcono ? "-my-1.5 h-7 w-7" : "-my-2 min-h-11 min-w-11 gap-1.5 px-2 text-13 font-bold";
   return (
     <>
       <button

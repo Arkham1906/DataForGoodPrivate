@@ -54,7 +54,7 @@ export default function VentanaDeEnfoque({ opciones }: { opciones: OpcionDeEnfoq
     >
       <div className={VENTANA.marco}>
         <div className={VENTANA.encabezado}>
-          <p className="text-[13.5px] font-bold text-brand-600">{T.ventana.antetitulo}</p>
+          <p className="text-13 font-bold text-brand-600">{T.ventana.antetitulo}</p>
           <div className="mt-1 flex items-center gap-2">
             {/* El foco empieza en el título: si fuera al primer botón, abriría la ayuda sola. */}
             <h2 id={idTitulo} tabIndex={-1} autoFocus className={`${VENTANA.titulo} outline-none`}>
@@ -69,11 +69,11 @@ export default function VentanaDeEnfoque({ opciones }: { opciones: OpcionDeEnfoq
             <ExplicacionDelEnfoque />
             <SelectorDeEnfoque nombre="enfoque-ventana" opciones={opciones} valor={elegido} onCambiar={setElegido} deshabilitado={guardando} />
           </fieldset>
-          <p className="mt-4 text-[13px] text-system-600">{T.queCambia}</p>
+          <p className="mt-4 text-13 text-system-600">{T.queCambia}</p>
         </div>
         <div className={VENTANA.pie}>
           {error && (
-            <p role="alert" className="mr-auto text-[13.5px] text-error-700">
+            <p role="alert" className="mr-auto text-13 text-error-700">
               {error}
             </p>
           )}

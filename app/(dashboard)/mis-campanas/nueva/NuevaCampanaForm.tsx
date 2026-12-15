@@ -121,7 +121,8 @@ function campoDelMensaje(mensaje: string): CampoDeCampana {
   if (m.includes("límite") || m.includes("limite")) return "limites";
   if (m.includes("característica") || m.includes("checklist") || m.includes("opción")) return "checklists";
   if (m.includes("tipo de dato") || m.includes("tipos de dato")) return "tipos";
-  if (m.includes("etiqueta")) return "etiquetas";
+  // Antes que «temática»: «subtemática» la contiene (los mensajes dicen «subtemática» desde el 2026-12-13).
+  if (m.includes("etiqueta") || m.includes("subtemática") || m.includes("subtematica")) return "etiquetas";
   if (m.includes("temática") || m.includes("tematica")) return "tematica";
   if (m.includes("organización") || m.includes("organizacion")) return "organizacion";
   if (m.includes("descripción") || m.includes("descripcion")) return "descripcion";
@@ -1027,7 +1028,7 @@ function CampanaFormulario({
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h1 className="text-xl font-extrabold text-system-900">{name}</h1>
-            <p className="mt-1 text-[13px] text-system-600">
+            <p className="mt-1 text-13 text-system-600">
               {"Esta campaña ya finalizó y queda en solo lectura: no se puede editar. Para reactivarla, primero define una nueva fecha de finalización."}
             </p>
           </div>
@@ -1035,7 +1036,7 @@ function CampanaFormulario({
         </div>
 
         {reactivarError && (
-          <div className="mb-4 max-w-lg rounded-lg bg-error-50 p-4 text-[12.5px] text-error-700">
+          <div className="mb-4 max-w-lg rounded-lg bg-error-50 p-4 text-12 text-error-700">
             {reactivarError}
           </div>
         )}
@@ -1377,7 +1378,7 @@ function CampanaFormulario({
           <h1 className="text-xl font-extrabold text-system-900">
             {editingCampaign ? "Editar campaña" : "Nueva campaña"}
           </h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             {editaEnPausa
               ? pausadaPorSupervision
                 ? "La supervisión pausó esta campaña: haz los ajustes que te pidió y guárdalos. Sigue pausada hasta que quien la supervisa la reanude."
@@ -1410,7 +1411,7 @@ function CampanaFormulario({
 
       {/* Al corregir una rechazada, el motivo a la vista (2026-10-22, lib/campanas/rechazo.ts). */}
       {status === "rechazada" && (
-        <div className="mb-6 rounded-lg border border-error-200 bg-error-50 p-4 text-[13px] text-system-900">
+        <div className="mb-6 rounded-lg border border-error-200 bg-error-50 p-4 text-13 text-system-900">
           <p className="font-semibold text-error-700">
             {editingCampaign?.rechazo?.porSuperUsuario ? "La supervisión de DataForGood" : "Un supervisor"} rechazó esta campaña
           </p>
@@ -1426,7 +1427,7 @@ function CampanaFormulario({
       )}
 
       {sinRolParaEnviar && (
-        <div role="status" className="mb-6 rounded-lg border border-warning-200 bg-warning-50 p-4 text-[13px] text-warning-800">
+        <div role="status" className="mb-6 rounded-lg border border-warning-200 bg-warning-50 p-4 text-13 text-warning-800">
           <p>
             <b>No puedes enviarla a revisión.</b> {SIN_ROL_DE_CREADOR} Puedes seguir guardándola como borrador.
           </p>
@@ -1434,7 +1435,7 @@ function CampanaFormulario({
       )}
 
       {colaLlena && (
-        <div className="mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-error-50 p-4 text-[13px] text-error-700">
+        <div className="mb-6 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-error-50 p-4 text-13 text-error-700">
           <p>
             <b>Ya tienes {MAX_CAMPANAS_EN_REVISION} campañas en revisión.</b>{" "}
             {editaEnPausa
@@ -1478,7 +1479,7 @@ function CampanaFormulario({
                     className="disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </Field>
-                <p className="mb-3 -mt-3 text-right font-mono text-[11px] text-system-500">
+                <p className="mb-3 -mt-3 text-right font-mono text-11 text-system-500">
                   {name.length} / 80
                 </p>
 
@@ -1507,11 +1508,11 @@ function CampanaFormulario({
                     )}
                     {/* Sin imagen elegida ni banner propio, la imagen predeterminada de la temática (2026-11-21). */}
                     <div className="mt-3 overflow-hidden rounded-lg border border-system-200 bg-system-50">
-                      <p className="px-3 pt-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-system-500">
+                      <p className="px-3 pt-2 text-11 font-semibold uppercase tracking-[0.08em] text-system-500">
                         {conBannerPropio ? "Vista previa del banner" : "Imagen predeterminada"}
                       </p>
                       {!conBannerPropio && (
-                        <p className="px-3 pt-1 text-[12px] text-system-600">
+                        <p className="px-3 pt-1 text-12 text-system-600">
                           {theme ? `Es la imagen de «${theme}». Se usa mientras no subas una.` : "Cambia según la temática que elijas. Se usa mientras no subas una."}
                         </p>
                       )}
@@ -1530,7 +1531,7 @@ function CampanaFormulario({
                           className="h-full w-full object-contain"
                         />
                       </div>
-                      <div className="hidden grid gap-3 border-t border-system-200 p-3 text-[12px] text-system-700 sm:grid-cols-3">
+                      <div className="hidden grid gap-3 border-t border-system-200 p-3 text-12 text-system-700 sm:grid-cols-3">
                         <label className="flex flex-col gap-1">
                           <span className="font-semibold">Tamaño</span>
                         </label>
@@ -1544,7 +1545,7 @@ function CampanaFormulario({
                     </div>
                 </Field>
 
-                <p className="mb-1.5 text-[13px] font-medium text-system-900">
+                <p className="mb-1.5 text-13 font-medium text-system-900">
                   Temática <span className="text-error-700">*</span>
                 </p>
                 <div
@@ -1571,15 +1572,15 @@ function CampanaFormulario({
                   />
                 </div>
                 {errorDe("tematica") && (
-                  <p className="mt-1.5 text-[12px] font-medium text-error-700">{errorDe("tematica")}</p>
+                  <p className="mt-1.5 text-12 font-medium text-error-700">{errorDe("tematica")}</p>
                 )}
-                <p className="text-[11.5px] text-system-500">
+                <p className="text-11 text-system-500">
                   Define en qué categoría aparece la campaña en el catálogo público. Si no está la tuya, puedes
                   proponerla: queda pendiente hasta que la apruebe el SuperUsuario y, si no la acepta, tu campaña
                   pasa a la temática que él elija.
                 </p>
 
-                <p className="mb-1.5 mt-4 text-[13px] font-medium text-system-900">
+                <p className="mb-1.5 mt-4 text-13 font-medium text-system-900">
                   Subtemáticas <span className="font-normal text-system-500">(opcional)</span>
                 </p>
                 <div
@@ -1598,16 +1599,16 @@ function CampanaFormulario({
                   />
                 </div>
                 {errorDe("etiquetas") && (
-                  <p className="mt-1.5 text-[12px] font-medium text-error-700">{errorDe("etiquetas")}</p>
+                  <p className="mt-1.5 text-12 font-medium text-error-700">{errorDe("etiquetas")}</p>
                 )}
-                <p className="text-[11.5px] text-system-500">
+                <p className="text-11 text-system-500">
                   Subtemáticas que precisan de qué trata (en Protección animal: Perros, Gatos...). Hasta{" "}
                   {MAXIMO_DE_ETIQUETAS_POR_CAMPANA}; una que propongas se ve en tu campaña cuando la aprueba el SuperUsuario.
                 </p>
                 {theme && (
                   // Vista previa (2026-10-27): la temática y sus etiquetas como se verán en la campaña.
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <span className="text-[11.5px] text-system-500">Así se verá:</span>
+                    <span className="text-11 text-system-500">Así se verá:</span>
                     <RutaDeTematica
                       tematica={theme}
                       etiquetas={etiquetas.map((nombre) => ({
@@ -1632,7 +1633,7 @@ function CampanaFormulario({
                     className="disabled:cursor-not-allowed disabled:opacity-50"
                   />
                 </Field>
-                <p className="-mt-3 mb-3 text-right font-mono text-[11px] text-system-500">
+                <p className="-mt-3 mb-3 text-right font-mono text-11 text-system-500">
                   {description.length} / 500
                 </p>
 
@@ -1670,10 +1671,10 @@ function CampanaFormulario({
           >
             {!editingCampaign && (
               <fieldset className="mb-4 max-w-xl">
-                <legend className="mb-2 text-[12px] font-medium text-system-700">
+                <legend className="mb-2 text-12 font-medium text-system-700">
                   ¿Cómo quieres definir la finalización?
                 </legend>
-                <div className="flex flex-wrap gap-4 text-[13px] text-system-800">
+                <div className="flex flex-wrap gap-4 text-13 text-system-800">
                   <label className="flex cursor-pointer items-center gap-2">
                     <input
                       type="radio"
@@ -1697,7 +1698,7 @@ function CampanaFormulario({
                     Fecha específica (opcional)
                   </label>
                 </div>
-                <p className="mt-1 text-[12px] text-system-500">
+                <p className="mt-1 text-12 text-system-500">
                   Elige una duración en meses o una fecha exacta para finalizar la campaña.
                 </p>
               </fieldset>
@@ -1742,7 +1743,7 @@ function CampanaFormulario({
                             >
                               −
                             </Button>
-                            <p aria-live="polite" className="min-w-0 text-[13px] font-semibold text-system-900">
+                            <p aria-live="polite" className="min-w-0 text-13 font-semibold text-system-900">
                               {duracionEnMeses} {duracionEnMeses === 1 ? "mes" : "meses"}
                             </p>
                             <Button
@@ -1755,7 +1756,7 @@ function CampanaFormulario({
                               +
                             </Button>
                           </div>
-                          <p className="text-[12px] text-system-600">
+                          <p className="text-12 text-system-600">
                             {fechaFinFormulario ? `Finaliza el ${fechaDDMMAAAA(fechaFinFormulario)}` : "Selecciona la fecha de inicio"}
                           </p>
                         </>
@@ -1774,7 +1775,7 @@ function CampanaFormulario({
               </Field>
             </div>
             {errorDeFechas && (fechaInicioFormulario || fechaFinFormulario) && !errorDe("inicio") && !errorDe("fin") && (
-              <p className="mt-3 text-[12px] text-error-700">{errorDeFechas}</p>
+              <p className="mt-3 text-12 text-error-700">{errorDeFechas}</p>
             )}
           </TarjetaDePaso>
 
@@ -1788,7 +1789,7 @@ function CampanaFormulario({
             aviso={contenidoBloqueado ? "No se puede cambiar" : undefined}
           >
             <fieldset disabled={contenidoBloqueado} className="mb-4">
-              <legend className="mb-2 text-[13px] font-medium text-system-900">¿Dónde aplica la campaña?</legend>
+              <legend className="mb-2 text-13 font-medium text-system-900">¿Dónde aplica la campaña?</legend>
               <div className="flex flex-col gap-2">
                 {opcionesDeLugar.map((opcion) => (
                   <label
@@ -1804,13 +1805,13 @@ function CampanaFormulario({
                       className="mt-0.5 h-4 w-4 shrink-0 accent-brand-600"
                     />
                     <span>
-                      <span className="block text-[13px] font-semibold text-system-900">
+                      <span className="block text-13 font-semibold text-system-900">
                         {opcion.titulo}
                         {opcion.modo === "actual" && ubicacionActual && (
                           <span className="ml-1 font-semibold text-brand-700">: {ubicacionActual}</span>
                         )}
                       </span>
-                      <span className="mt-0.5 block text-[12px] text-system-600">{opcion.detalle}</span>
+                      <span className="mt-0.5 block text-12 text-system-600">{opcion.detalle}</span>
                     </span>
                   </label>
                 ))}
@@ -1819,7 +1820,7 @@ function CampanaFormulario({
             {avisoDeZona && !avisoDeZona.ok && (
               <p
                 role={avisoDeZona.ok ? "status" : "alert"}
-                className={`mb-3 text-[12px] ${avisoDeZona.ok ? "text-system-600" : "text-error-700"}`}
+                className={`mb-3 text-12 ${avisoDeZona.ok ? "text-system-600" : "text-error-700"}`}
               >
                 {avisoDeZona.texto}
               </p>
@@ -1903,17 +1904,17 @@ function CampanaFormulario({
                   className="-mt-2"
                 />
               )}
-              <p className="mt-1.5 text-[11.5px] text-system-500">
+              <p className="mt-1.5 text-11 text-system-500">
                 Se muestra en la campaña, en el acuerdo que acepta quien participa y en los datos abiertos.
                 {contenidoBloqueado && proposito ? " Ya no se cambia: quien participa lo aceptó." : ""}
               </p>
             </div>
 
             <div className="mb-6">
-              <p className="mb-1.5 text-[13px] font-medium text-system-900">
+              <p className="mb-1.5 text-13 font-medium text-system-900">
                 Tipo de dato solicitado <span className="text-error-700">*</span>
               </p>
-              <p className="mb-2.5 text-[12px] text-system-500">Marca uno o varios.</p>
+              <p className="mb-2.5 text-12 text-system-500">Marca uno o varios.</p>
               <div
                 data-campo="tipos"
                 role="group"
@@ -1928,7 +1929,7 @@ function CampanaFormulario({
                     disabled={contenidoBloqueado}
                     onClick={() => toggleDataType(dt.value)}
                     aria-pressed={dataTypes.includes(dt.value)}
-                    className={`rounded-pill border px-3 py-1.5 text-[12.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                    className={`rounded-pill border px-3 py-1.5 text-12 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                       dataTypes.includes(dt.value)
                         ? "border-brand-600 bg-brand-600 text-white"
                         : "border-system-300 bg-white text-system-600 hover:border-brand-600"
@@ -1938,13 +1939,13 @@ function CampanaFormulario({
                   </button>
                 ))}
               </div>
-              {errorDe("tipos") && <p id="error-de-tipos" className="mt-1.5 text-[12px] font-medium text-error-700">{errorDe("tipos")}</p>}
+              {errorDe("tipos") && <p id="error-de-tipos" className="mt-1.5 text-12 font-medium text-error-700">{errorDe("tipos")}</p>}
 
               {/* Al marcar "Archivo": qué formatos acepta (2026-10-28). Ninguno marcado = todos. */}
               {dataTypes.includes("documento") && (
                 <div className="mt-3 rounded-lg border border-system-200 bg-system-50 p-3.5">
-                  <p className="text-[12.5px] font-semibold text-system-900">¿Qué archivos aceptas?</p>
-                  <p className="mb-2.5 text-[11.5px] text-system-500">
+                  <p className="text-12 font-semibold text-system-900">¿Qué archivos aceptas?</p>
+                  <p className="mb-2.5 text-11 text-system-500">
                     Marca los formatos que se pueden subir. Si no marcas ninguno, se aceptan todos.
                   </p>
                   <div role="group" aria-label="Formatos de archivo aceptados" className="flex flex-wrap gap-2">
@@ -1957,7 +1958,7 @@ function CampanaFormulario({
                           disabled={contenidoBloqueado}
                           onClick={() => alternarFormato(formato.valor)}
                           aria-pressed={marcado}
-                          className={`rounded-pill border px-3 py-1.5 text-[12px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
+                          className={`rounded-pill border px-3 py-1.5 text-12 font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                             marcado
                               ? "border-brand-600 bg-brand-600 text-white"
                               : "border-system-300 bg-white text-system-600 hover:border-brand-600"
@@ -1968,7 +1969,7 @@ function CampanaFormulario({
                       );
                     })}
                   </div>
-                  <p className="mt-2 text-[11.5px] text-system-600" aria-live="polite">
+                  <p className="mt-2 text-11 text-system-600" aria-live="polite">
                     {formatosDeDocumento.length === 0 || formatosDeDocumento.length === FORMATOS_DE_DOCUMENTO.length
                       ? "Se aceptan todos: PDF, Word, PowerPoint, Excel y TXT."
                       : `Solo se acepta: ${FORMATOS_DE_DOCUMENTO.filter((f) => formatosDeDocumento.includes(f.valor))
@@ -1980,17 +1981,17 @@ function CampanaFormulario({
             </div>
 
             <div>
-              <p className="mb-1 text-[13px] font-medium text-system-900">
+              <p className="mb-1 text-13 font-medium text-system-900">
                 Cómo describe su aporte el participante
               </p>
-              <p className="mb-2.5 text-[12px] text-system-500">
+              <p className="mb-2.5 text-12 text-system-500">
                 Siempre escribe una descripción con sus palabras. Además, para cada tipo de dato que pides
                 puedes agregar características con título para que marque lo que aplique: las que necesites, o
                 ninguna. Quien aporta solo ve las del tipo de lo que manda. Para cambiar el orden de las
                 características y sus opciones, arrástralas desde ⠿.
               </p>
               {editaEnPausa && (
-                <p className="mb-2.5 text-[12px] text-system-500">
+                <p className="mb-2.5 text-12 text-system-500">
                   Los aportes que ya llegaron conservan lo que marcaron, aunque cambies o quites una opción.
                 </p>
               )}
@@ -1998,7 +1999,7 @@ function CampanaFormulario({
               {/* data-orden-grupo / data-orden-elemento: lo que reacomoda ui/AsaDeArrastre. Mientras se arrastra,
                   el elemento lleva data-arrastrando. */}
               {errorDe("checklists") && (
-                <p className="mb-2.5 rounded-lg border border-error-700 bg-error-50 p-3 text-[12.5px] font-medium text-error-700">
+                <p className="mb-2.5 rounded-lg border border-error-700 bg-error-50 p-3 text-12 font-medium text-error-700">
                   {errorDe("checklists")}
                 </p>
               )}
@@ -2006,7 +2007,7 @@ function CampanaFormulario({
                   campaña, cada uno con los suyos; quien aporta solo ve los del tipo de su archivo. */}
               <div data-campo="checklists" className="grid grid-cols-1 gap-4">
                 {gruposDeChecklists.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-system-300 p-3 text-[12px] text-system-500">
+                  <p className="rounded-lg border border-dashed border-system-300 p-3 text-12 text-system-500">
                     Marca arriba los tipos de dato que pides para agregar sus características.
                   </p>
                 )}
@@ -2014,8 +2015,8 @@ function CampanaFormulario({
                   const delGrupo = checklists.filter((c) => c.tipo === grupo.tipo);
                   return (
                     <section key={grupo.tipo || "general"} aria-label={grupo.titulo} className="rounded-lg border border-system-200 p-3.5">
-                      <p className="text-[13px] font-semibold text-system-900">{grupo.titulo}</p>
-                      <p className="mb-2.5 text-[11.5px] text-system-500">{grupo.detalle}</p>
+                      <p className="text-13 font-semibold text-system-900">{grupo.titulo}</p>
+                      <p className="mb-2.5 text-11 text-system-500">{grupo.detalle}</p>
                       <div data-orden-grupo className="grid grid-cols-1 gap-3">
                         {delGrupo.map((c, i) => (
                           <div
@@ -2037,27 +2038,27 @@ function CampanaFormulario({
                                 placeholder="Título de la característica, p. ej. Estado del árbol"
                                 aria-label={`Título de la característica ${i + 1}`}
                                 disabled={contenidoBloqueado}
-                                className="w-full rounded border border-system-300 bg-white px-3 py-2 text-[13px] font-semibold text-system-900 outline-none focus:border-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="w-full rounded border border-system-300 bg-white px-3 py-2 text-13 font-semibold text-system-900 outline-none focus:border-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
                               />
                               <button
                                 type="button"
                                 disabled={contenidoBloqueado}
                                 onClick={() => setChecklists((prev) => prev.filter((x) => x.clave !== c.clave))}
-                                className="whitespace-nowrap text-[11.5px] font-medium text-error-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="whitespace-nowrap text-11 font-medium text-error-700 disabled:cursor-not-allowed disabled:opacity-50"
                               >
                                 Quitar característica
                               </button>
                             </div>
 
                             {c.opciones.length === 0 && (
-                              <p className="mb-2 text-[12px] text-system-500">Aún no agregas opciones a esta característica.</p>
+                              <p className="mb-2 text-12 text-system-500">Aún no agregas opciones a esta característica.</p>
                             )}
                             <div data-orden-grupo>
                               {c.opciones.map((opcion, j) => (
                                 <div
                                   key={opcion.clave}
                                   data-orden-elemento={j}
-                                  className="mb-2 flex items-center gap-2 rounded text-[12.5px] text-system-600 data-[arrastrando]:bg-brand-50 data-[arrastrando]:ring-1 data-[arrastrando]:ring-brand-600"
+                                  className="mb-2 flex items-center gap-2 rounded text-12 text-system-600 data-[arrastrando]:bg-brand-50 data-[arrastrando]:ring-1 data-[arrastrando]:ring-brand-600"
                                 >
                                   <AsaDeArrastre
                                     etiqueta={`la opción ${opcion.texto.trim() || j + 1}`}
@@ -2076,13 +2077,13 @@ function CampanaFormulario({
                                     aria-invalid={opcionRepetida(c, j) || undefined}
                                     title={opcionRepetida(c, j) ? "Esta opción está repetida" : undefined}
                                     disabled={contenidoBloqueado}
-                                    className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-1 text-[12.5px] text-system-900 outline-none hover:border-system-300 focus:border-brand-600 focus:bg-white aria-invalid:border-error-700 aria-invalid:bg-error-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="min-w-0 flex-1 rounded border border-transparent bg-transparent px-1.5 py-1 text-12 text-system-900 outline-none hover:border-system-300 focus:border-brand-600 focus:bg-white aria-invalid:border-error-700 aria-invalid:bg-error-50 disabled:cursor-not-allowed disabled:opacity-50"
                                   />
                                   <button
                                     type="button"
                                     disabled={contenidoBloqueado}
                                     onClick={() => cambiarOpciones(c.clave, (ops) => ops.filter((o) => o.clave !== opcion.clave))}
-                                    className="text-[11.5px] font-medium text-error-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                    className="text-11 font-medium text-error-700 disabled:cursor-not-allowed disabled:opacity-50"
                                   >
                                     Quitar
                                   </button>
@@ -2091,7 +2092,7 @@ function CampanaFormulario({
                             </div>
                             {/* Repetidas al momento (2026-10-31, a pedido del usuario), no solo al enviar. */}
                             {c.opciones.some((_, j) => opcionRepetida(c, j)) && (
-                              <p className="mb-2 text-[11.5px] font-medium text-error-700">
+                              <p className="mb-2 text-11 font-medium text-error-700">
                                 Hay opciones repetidas: cada opción debe ser distinta. Cambia o quita la marcada en rojo.
                               </p>
                             )}
@@ -2112,19 +2113,19 @@ function CampanaFormulario({
                                 placeholder="Nueva opción"
                                 aria-label={`Nueva opción de la característica ${c.titulo || i + 1}`}
                                 disabled={contenidoBloqueado}
-                                className="w-full rounded border border-system-300 bg-white px-3 py-2 text-[12.5px] text-system-900 outline-none focus:border-brand-600 aria-invalid:border-error-700 aria-invalid:bg-error-50 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="w-full rounded border border-system-300 bg-white px-3 py-2 text-12 text-system-900 outline-none focus:border-brand-600 aria-invalid:border-error-700 aria-invalid:bg-error-50 disabled:cursor-not-allowed disabled:opacity-50"
                               />
                               <button
                                 type="button"
                                 onClick={() => agregarOpcion(c.clave)}
                                 disabled={!c.nuevaOpcion.trim() || opcionYaExiste(c, c.nuevaOpcion) || contenidoBloqueado}
-                                className="whitespace-nowrap text-[12.5px] font-medium text-brand-600 disabled:opacity-40"
+                                className="whitespace-nowrap text-12 font-medium text-brand-600 disabled:opacity-40"
                               >
                                 + Agregar opción
                               </button>
                             </div>
                             {opcionYaExiste(c, c.nuevaOpcion) && (
-                              <p className="mt-1 text-[11.5px] font-medium text-error-700">
+                              <p className="mt-1 text-11 font-medium text-error-700">
                                 Ya existe la opción &quot;{c.nuevaOpcion.trim()}&quot; en esta característica.
                               </p>
                             )}
@@ -2161,7 +2162,7 @@ function CampanaFormulario({
           >
             {/* Cómo se mide la meta (2026-10-28): por tipo de dato (por defecto) o meta general. */}
             <fieldset className="max-w-xl">
-              <legend className="mb-2 text-[13px] font-medium text-system-900">¿Cómo se mide la meta?</legend>
+              <legend className="mb-2 text-13 font-medium text-system-900">¿Cómo se mide la meta?</legend>
               <div role="group" aria-label="Cómo se mide la meta" className="grid grid-cols-1 gap-2">
                 {[
                   {
@@ -2186,8 +2187,8 @@ function CampanaFormulario({
                         : "border-system-300 bg-white hover:border-brand-600"
                     }`}
                   >
-                    <span className="block text-[13px] font-semibold text-system-900">{opcion.titulo}</span>
-                    <span className="block text-[11.5px] text-system-500">{opcion.detalle}</span>
+                    <span className="block text-13 font-semibold text-system-900">{opcion.titulo}</span>
+                    <span className="block text-11 text-system-500">{opcion.detalle}</span>
                   </button>
                 ))}
               </div>
@@ -2195,15 +2196,15 @@ function CampanaFormulario({
 
             {metaPorTipo ? (
               <fieldset data-campo="limites" className="mt-4 max-w-xl">
-                <legend className="text-[13px] font-medium text-system-900">
+                <legend className="text-13 font-medium text-system-900">
                   Límite por tipo de dato <span className="text-error-700">*</span>
                 </legend>
-                <p className="mb-2.5 text-[11.5px] text-system-500">
+                <p className="mb-2.5 text-11 text-system-500">
                   Cuántos aportes de cada tipo recibe la campaña en total. Al llegar al límite de un tipo, nadie puede mandar
                   más de ese tipo; un aporte rechazado libera su lugar.
                 </p>
                 {dataTypes.length === 0 ? (
-                  <p className="rounded-lg border border-dashed border-system-300 p-3 text-[12px] text-system-500">
+                  <p className="rounded-lg border border-dashed border-system-300 p-3 text-12 text-system-500">
                     Marca en &quot;Qué se recolecta&quot; los tipos de dato que pides para ponerles límite.
                   </p>
                 ) : (
@@ -2231,9 +2232,9 @@ function CampanaFormulario({
                     })}
                   </div>
                 )}
-                {errorDe("limites") && <p className="mt-1.5 text-[12px] text-error-700">{errorDe("limites")}</p>}
+                {errorDe("limites") && <p className="mt-1.5 text-12 text-error-700">{errorDe("limites")}</p>}
                 {sumaDeLimites > 0 && (
-                  <p className="mt-2 text-[12.5px] text-system-600" aria-live="polite">
+                  <p className="mt-2 text-12 text-system-600" aria-live="polite">
                     Meta de la campaña: <span className="font-mono font-semibold text-system-900">{sumaDeLimites}</span> aportes
                     aprobados (la suma de los límites).
                   </p>
@@ -2277,14 +2278,14 @@ function CampanaFormulario({
 
             {metaPorTipo && (
               <fieldset data-campo="cuotaPorTipo" className="mt-4 max-w-xl">
-                <legend className="text-[13px] font-medium text-system-900">
+                <legend className="text-13 font-medium text-system-900">
                   Máximo por persona de cada tipo <span className="text-error-700">*</span>
                 </legend>
-                <p className="mb-2.5 text-[11.5px] text-system-500">
+                <p className="mb-2.5 text-11 text-system-500">
                   Cuántos aportes de cada tipo puede mandar cada persona, sin pasar del límite de ese tipo. La cuota por persona es la suma.
                 </p>
                 {dataTypes.length === 0 && (
-                  <p className="rounded-lg border border-dashed border-system-300 p-3 text-[12px] text-system-500">
+                  <p className="rounded-lg border border-dashed border-system-300 p-3 text-12 text-system-500">
                     Marca en &quot;Qué se recolecta&quot; los tipos de dato que pides para ponerles un máximo.
                   </p>
                 )}
@@ -2305,10 +2306,10 @@ function CampanaFormulario({
                   ))}
                 </div>
                 {(errorDe("cuotaPorTipo") ?? validarTopes()) && (
-                  <p className="mt-1.5 text-[12px] text-error-700">{errorDe("cuotaPorTipo") ?? validarTopes()}</p>
+                  <p className="mt-1.5 text-12 text-error-700">{errorDe("cuotaPorTipo") ?? validarTopes()}</p>
                 )}
                 {sumaDeMaximos > 0 && (
-                  <p className="mt-2 text-[12.5px] text-system-600" aria-live="polite">
+                  <p className="mt-2 text-12 text-system-600" aria-live="polite">
                     Cuota por persona: <span className="font-mono font-semibold text-system-900">{sumaDeMaximos}</span> aportes
                     (la suma de los máximos).
                   </p>
@@ -2317,7 +2318,7 @@ function CampanaFormulario({
             )}
 
             {!metaPorTipo && sugerencia && (
-              <p className="mt-1 max-w-xl text-[12px] text-system-500" aria-live="polite">
+              <p className="mt-1 max-w-xl text-12 text-system-500" aria-live="polite">
                 La cuota vale para cualquier tipo de dato. A quien aporte se le sugerirá balancearlos:{" "}
                 <span className="font-medium text-system-700">{sugerencia}</span>.
               </p>
@@ -2325,14 +2326,14 @@ function CampanaFormulario({
           </TarjetaDePaso>
 
           {edicionCompleta && (
-            <div className="mb-6 max-w-lg rounded-lg bg-warning-50 p-4 text-[12.5px] text-warning-800">
+            <div className="mb-6 max-w-lg rounded-lg bg-warning-50 p-4 text-12 text-warning-800">
               {status === "en_revision" || status === "rechazada"
                 ? "Solo el supervisor revisará tu campaña. Puedes editarla y volver a enviarla mientras no responda."
                 : "Al enviar, la campaña pasa a “En revisión” y solo la revisará el supervisor. Podrás seguir editándola mientras no responda."}
             </div>
           )}
           {edicionLimitada && (
-            <div className="mb-6 max-w-lg rounded-lg bg-system-100 p-4 text-[12.5px] text-system-600">
+            <div className="mb-6 max-w-lg rounded-lg bg-system-100 p-4 text-12 text-system-600">
               {editaProgramada && soloMetaYFechaCambiables
                 ? "La campaña está programada: estos cambios se guardan y sigue programada. Si cambias algo más, pasará a En revisión y no empezará hasta que la supervisión lo acepte."
                 : editaProgramada
@@ -2351,7 +2352,7 @@ function CampanaFormulario({
           {errores.length > 0 && (
             <div
               role="alert"
-              className="mb-6 flex max-w-lg flex-wrap items-center justify-between gap-3 rounded-lg border border-error-700 bg-error-50 p-4 text-[12.5px] text-error-700"
+              className="mb-6 flex max-w-lg flex-wrap items-center justify-between gap-3 rounded-lg border border-error-700 bg-error-50 p-4 text-12 text-error-700"
             >
               <span>
                 <b>No se puede guardar todavía.</b>{" "}
@@ -2364,7 +2365,7 @@ function CampanaFormulario({
           )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-system-200 pt-4">
-            <p className="w-full font-mono text-[12.5px] text-system-600 sm:w-auto">
+            <p className="w-full font-mono text-12 text-system-600 sm:w-auto">
               {campanasEnRevision} de {MAX_CAMPANAS_EN_REVISION} campañas en revisión
             </p>
             <div className="flex w-full flex-nowrap justify-end gap-1.5 sm:w-auto sm:gap-2.5">
@@ -2415,7 +2416,7 @@ function CampanaFormulario({
             </div>
           </div>
           {errorDeCancelacion && (
-            <p role="alert" className="mt-3 text-right text-[12px] text-error-700">
+            <p role="alert" className="mt-3 text-right text-12 text-error-700">
               {errorDeCancelacion}
             </p>
           )}

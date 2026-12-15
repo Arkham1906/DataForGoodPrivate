@@ -231,7 +231,7 @@ export default function CampaignDetailPage() {
     return (
       <div className="w-full min-w-0">
         <BackLink href={regreso.href}>{regreso.texto}</BackLink>
-        <p className="text-[14px] text-system-600">{error ?? "No se encontró la campaña."}</p>
+        <p className="text-14 text-system-600">{error ?? "No se encontró la campaña."}</p>
       </div>
     );
   }
@@ -285,21 +285,21 @@ export default function CampaignDetailPage() {
       <BackLink href={regreso.href}>{regreso.texto}</BackLink>
 
       {similarDe && !isMySupervision && !isAvailable && (
-        <div role="alert" className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-[13px] text-system-800">
+        <div role="alert" className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-13 text-system-800">
           Esta campaña se parece a la que estás revisando, pero no la supervisas. Puedes consultarla; no puedes dictaminarla ni cambiar su estado.
         </div>
       )}
 
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
           <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             {campaign.status === "en_revision"
               ? "Revisa lo que pide esta campaña y decide si se acepta o se rechaza."
               : "Los datos de la campaña, su estado y lo que puedes hacer con ella como supervisor."}
           </p>
-          <p className="mt-1 text-[13px] text-system-500">
+          <p className="mt-1 text-13 text-system-500">
             {(campaign.tag || campaign.tematica || "Sin temática")} · creada por {campaign.creatorName || "Usuario"} · meta {Number(campaign.goalContributions ?? 0)} aportes
           </p>
         </div>
@@ -323,7 +323,7 @@ export default function CampaignDetailPage() {
         </section>
       )}
 
-      <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-[13px] text-system-600">
+      <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">
         La decisión queda registrada y vinculada al supervisor que la toma.
       </div>
       {(isMySupervision || desdeHistorial) && campaign.dictamenDeAceptacion && <HistorialDelDictamen dictamen={campaign.dictamenDeAceptacion} />}
@@ -331,13 +331,13 @@ export default function CampaignDetailPage() {
 
       {puedeGestionar && reporteDeEstaCampana && campaign.creatorId && (
         <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4">
-          <h2 className="text-[13.5px] font-bold text-system-900">Amonestación de esta campaña</h2>
-          <p className="mt-1 text-[12.5px] text-system-600">
+          <h2 className="text-13 font-bold text-system-900">Amonestación de esta campaña</h2>
+          <p className="mt-1 text-12 text-system-600">
             Puedes elegir un aviso, una suspensión o un baneo para el creador. La sanción resolverá las amonestaciones pendientes de esta campaña.
           </p>
           <Link
             href={rutasDeModeracion("supervision").sancionar(campaign.creatorId, claveDeReporte ?? undefined)}
-            className="mt-3 inline-flex rounded-pill border border-error-700/40 bg-white px-3.5 py-2 text-[12.5px] font-bold text-error-700 hover:bg-error-50"
+            className="mt-3 inline-flex rounded-pill border border-error-700/40 bg-white px-3.5 py-2 text-12 font-bold text-error-700 hover:bg-error-50"
           >
             Elegir sanción para el creador
           </Link>
@@ -371,16 +371,16 @@ export default function CampaignDetailPage() {
         )}
 
         <div className="p-4 sm:p-5 lg:p-6">
-          <p className="max-w-prose text-[13.5px] leading-6 text-system-600 [overflow-wrap:anywhere]">{campaign.description}</p>
+          <p className="max-w-prose text-13 leading-6 text-system-600 [overflow-wrap:anywhere]">{campaign.description}</p>
 
-          <div className="mt-5 grid gap-x-4 gap-y-2 border-b border-system-200 pb-3 text-[13px] [overflow-wrap:anywhere] sm:grid-cols-[11rem_minmax(0,1fr)] xl:w-[calc(50%-1rem)]">
+          <div className="mt-5 grid gap-x-4 gap-y-2 border-b border-system-200 pb-3 text-13 [overflow-wrap:anywhere] sm:grid-cols-[11rem_minmax(0,1fr)] xl:w-[calc(50%-1rem)]">
             <span className="text-system-600">Creador de la campaña</span>
             <div className="flex min-w-0 flex-wrap items-center gap-3">
               <span className="min-w-0 font-semibold text-system-900">{campaign.creatorName || "Usuario"}</span>
               {campaign.creatorId && !soloConsulta && !(similarDe && !isMySupervision && campaign.status === "aceptada") && (
                 <Link
                   href={`/supervision/${campaignId}/creador`}
-                  className="rounded-pill border border-brand-600 px-3 py-1.5 text-[12px] font-bold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                  className="rounded-pill border border-brand-600 px-3 py-1.5 text-12 font-bold text-brand-700 transition-colors hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                 >
                   Ver perfil
                 </Link>
@@ -390,48 +390,48 @@ export default function CampaignDetailPage() {
 
           <div className="mt-3 grid gap-x-8 gap-y-3 [overflow-wrap:anywhere] xl:grid-cols-2">
           <div className="space-y-3">
-            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Organiza</span>
               {/* La organización que puso; si no puso ninguna, el nombre de quien la creó (2026-10-23). */}
               <span className="min-w-0 break-words text-right">{quienOrganiza(campaign)}</span>
             </div>
             {/* Para qué se usarán los datos (2026-10-27): el supervisor lo revisa antes de aceptarla. */}
-            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Propósito</span>
               <span className="min-w-0 break-words text-right">{textoDelProposito(campaign.proposito, campaign.propositoOtro) ?? "Sin definir"}</span>
             </div>
-            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Temática</span>
               <span className="text-right">{campaign.tag || campaign.tematica || "Sin temática"}</span>
             </div>
-            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Subtemática</span>
               <span className="min-w-0 break-words text-right">{campaign.etiquetas?.map((etiqueta) => etiqueta.nombre).join(", ") || "Sin subtemática"}</span>
             </div>
-            <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Estado</span>
               <Tag tone={currentStatus.tone}>{currentStatus.label}</Tag>
             </div>
-            <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Tipo de aporte</span>
               <span>{dataTypes.join(" y ")}</span>
             </div>
           </div>
 
           <div className="space-y-3">
-            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between gap-4 border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Ubicación</span>
               <span className="text-right">{location}</span>
             </div>
-            <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Periodo</span>
               <span className="text-right font-mono">{formatDate(campaign.startDate)} - {formatDate(campaign.endDate)}</span>
             </div>
-            <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Meta de la campaña</span>
               <span className="font-mono">{Number(campaign.goalContributions ?? 0)} aportes</span>
             </div>
-            <div className="flex justify-between border-b border-system-200 pb-3 text-[13px]">
+            <div className="flex justify-between border-b border-system-200 pb-3 text-13">
               <span className="text-system-600">Cuota por usuario</span>
               <span className="text-right font-mono">
                 {Number(campaign.quotaPerUser ?? 0)}
@@ -441,7 +441,7 @@ export default function CampaignDetailPage() {
               </span>
             </div>
             {resumenDeLimites(dataTypes, campaign.limitePorTipo ?? {}, campaign.enviadosPorTipo ?? {}) && (
-              <div className="flex justify-between gap-3 border-b border-system-200 pb-3 text-[13px]">
+              <div className="flex justify-between gap-3 border-b border-system-200 pb-3 text-13">
                 <span className="text-system-600">Límite por tipo</span>
                 <span className="text-right font-mono">{resumenDeLimites(dataTypes, campaign.limitePorTipo ?? {}, campaign.enviadosPorTipo ?? {})}</span>
               </div>
@@ -451,12 +451,12 @@ export default function CampaignDetailPage() {
 
           <div className="mt-5 flex flex-wrap gap-3">
           {isMySupervision && (campaign.status === "activa" || campaign.status === "pausada" || campaign.status === "finalizada") && (
-            <Link href={`/supervision/${campaign.id}/usuarios`} className="rounded-pill bg-brand-600 px-5 py-3 text-[12.5px] font-bold text-white shadow-sm hover:bg-brand-800">
+            <Link href={`/supervision/${campaign.id}/usuarios`} className="rounded-pill bg-brand-600 px-5 py-3 text-12 font-bold text-white shadow-sm hover:bg-brand-800">
               Ver participantes
             </Link>
           )}
           {isMySupervision && (
-            <Link href={`/supervision/${campaign.id}/panel`} className="rounded-pill border border-system-300 bg-white px-5 py-3 text-[12.5px] font-bold text-system-600 hover:border-brand-600 hover:text-brand-600">
+            <Link href={`/supervision/${campaign.id}/panel`} className="rounded-pill border border-system-300 bg-white px-5 py-3 text-12 font-bold text-system-600 hover:border-brand-600 hover:text-brand-600">
               Abrir panel
             </Link>
           )}
@@ -478,7 +478,7 @@ export default function CampaignDetailPage() {
                   aria-controls="formulario-de-rechazo"
                   onClick={() => { setErrorDeDecision(null); setShowRejectForm(true); }}
                   disabled={actionLoading !== null}
-                  className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700 disabled:opacity-60"
+                  className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-12 font-bold text-error-700 disabled:opacity-60"
                 >
                   Rechazar
                 </button>
@@ -486,7 +486,7 @@ export default function CampaignDetailPage() {
                   type="button"
                   onClick={() => { setErrorDeDecision(null); setShowAcceptForm(true); }}
                   disabled={actionLoading !== null}
-                  className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
+                  className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-12 font-bold text-success-700 disabled:opacity-60"
                 >
                   {actionLoading === "aceptada" ? "Aceptando…" : "Aceptar campaña"}
                 </button>

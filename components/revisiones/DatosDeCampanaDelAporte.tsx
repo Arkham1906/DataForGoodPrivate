@@ -36,8 +36,8 @@ export default function DatosDeCampanaDelAporte({ campaignId }: { campaignId: st
 
   return (
     <section aria-label="Datos de la campaña" className="mb-5 rounded-lg border border-system-200 bg-white p-4 sm:p-5">
-      <h2 className="text-[15px] font-bold text-system-900">Datos de la campaña</h2>
-      <p role="status" className="mt-2 text-[13px] text-system-600">
+      <h2 className="text-14 font-bold text-system-900">Datos de la campaña</h2>
+      <p role="status" className="mt-2 text-13 text-system-600">
         {actual?.error ? "No se pudieron cargar los datos de la campaña." : "Cargando datos de la campaña…"}
       </p>
       {actual?.error && (

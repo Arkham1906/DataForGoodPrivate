@@ -22,17 +22,17 @@ export default function CalificacionesDeAportes({ calificaciones }: { calificaci
   return (
     <section aria-labelledby="progreso-calificaciones" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-x-2.5 gap-y-1">
-        <h2 id="progreso-calificaciones" className="flex items-center gap-1 text-lg font-extrabold text-system-900">
+        <h2 id="progreso-calificaciones" className="flex items-center gap-1 text-base font-extrabold text-system-900">
           {T.titulo}
           <Ayuda concepto="estrellas" />
         </h2>
       </div>
-      <p className="text-[13px] text-system-600">
+      <p className="text-13 text-system-600">
         {calificaciones.calificados === 0 ? T.vacio : T.resumen(calificaciones.calificados, calificaciones.altos, calificaciones.maximos)}
       </p>
       <ul aria-label="Aportes aceptados por calificación" className="flex flex-col gap-2">
         {calificaciones.filas.map((f) => (
-          <li key={f.estrellas} className="grid grid-cols-[82px_minmax(0,108px)_1fr_28px] items-center gap-2.5 text-[13px] max-md:grid-cols-[82px_1fr_28px]">
+          <li key={f.estrellas} className="grid grid-cols-[82px_minmax(0,108px)_1fr_28px] items-center gap-2.5 text-13 max-md:grid-cols-[82px_1fr_28px]">
             <EstrellasDeCalificacion valor={f.estrellas} className="text-sm" />
             <span aria-hidden="true" className="font-semibold text-system-900">
               {f.nombre}
@@ -45,11 +45,11 @@ export default function CalificacionesDeAportes({ calificaciones }: { calificaci
         ))}
       </ul>
       {sinCalificacion > 0 && (
-        <p className="text-[12.5px] text-system-600">
+        <p className="text-12 text-system-600">
           Además, {nf.format(sinCalificacion)} {sinCalificacion === 1 ? "aporte aceptado" : "aportes aceptados"} sin calificación.
         </p>
       )}
-      <p className="border-t border-system-100 pt-2.5 text-[12.5px] text-system-600">{T.pie}</p>
+      <p className="border-t border-system-100 pt-2.5 text-12 text-system-600">{T.pie}</p>
     </section>
   );
 }

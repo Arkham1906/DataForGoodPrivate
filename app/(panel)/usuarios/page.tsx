@@ -22,7 +22,7 @@ import {
 import Filtros from "./filtros";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
-export const metadata: Metadata = { title: "Directorio de usuarios" };
+export const metadata: Metadata = { title: "Listado de usuarios" };
 export const dynamic = "force-dynamic";
 
 type Busqueda = {
@@ -77,7 +77,7 @@ export default async function DirectorioPage({
       <div className={sp.movil === "menu" ? "hidden md:block" : undefined}>
         <Encabezado
           titulo="Usuarios"
-          descripcion="El directorio de cuentas de la plataforma. Busca o filtra por rol, estado, organización o especialidad y abre una para ver su ficha."
+          descripcion="El listado de cuentas de la plataforma. Busca o filtra por rol, estado, organización o especialidad y abre una para ver su ficha."
           subtitulo={`${formatearNumero(total)} registrados`}
           acciones={<EnlaceBoton href="/usuarios/dashboard">Ver tablero</EnlaceBoton>}
         />
@@ -95,7 +95,7 @@ export default async function DirectorioPage({
         </Suspense>
 
         {filas.length === 0 ? (
-          <p className="py-7 text-[13px] text-system-600">
+          <p className="py-7 text-13 text-system-600">
             Ningún usuario coincide con la búsqueda. Prueba con otro término o quita
             alguno de los filtros.
           </p>
@@ -107,11 +107,11 @@ export default async function DirectorioPage({
                 return (
                   <article key={u.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                     <div className="min-w-0">
-                      <p className="break-words text-[14px] font-bold leading-snug text-system-900">
+                      <p className="break-words text-14 font-bold leading-snug text-system-900">
                         {u.nombre}
                       </p>
-                      <p className="mt-1 break-all font-mono text-[11px] text-system-500">{u.correo}</p>
-                      <p className="mt-0.5 break-words text-[12px] text-system-600">{u.organizacion ?? "Sin organización"}</p>
+                      <p className="mt-1 break-all font-mono text-11 text-system-500">{u.correo}</p>
+                      <p className="mt-0.5 break-words text-12 text-system-600">{u.organizacion ?? "Sin organización"}</p>
                     </div>
 
                     <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-system-200 pt-3">
@@ -122,12 +122,12 @@ export default async function DirectorioPage({
                         <Tag key={rol} tone="warn">{rol}</Tag>
                       ))}
                       {u.rolDetalle ? (
-                        <span className="text-[12.5px] text-system-500">{u.rolDetalle}</span>
+                        <span className="text-12 text-system-500">{u.rolDetalle}</span>
                       ) : null}
                     </div>
 
                     <div className="mt-3 flex items-center justify-between gap-3">
-                      <span className="text-[11px] text-system-600">Estado</span>
+                      <span className="text-11 text-system-600">Estado</span>
                       <Tag tone={estado.tono}>
                         {u.estado === "CON_STRIKES" ? `${u.strikes} ${u.strikes === 1 ? "aviso" : "avisos"}` : estado.texto}
                       </Tag>

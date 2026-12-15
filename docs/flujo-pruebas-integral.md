@@ -78,7 +78,7 @@ Repite el alta para `QA-CREADOR`, `QA-REVISOR`, `QA-PARTICIPANTE` y `QA-SUP`.
 1. Inicia sesión como `QA-ROOT` por `/root`.
 2. En `/usuarios`, busca `QA-SUP`; abre sus roles y asígnale `supervisor`.
 3. Verifica que `QA-SUP` puede entrar a `/supervision` sin volver a iniciar sesión y que un usuario común no puede entrar.
-4. Comprueba que QA-ROOT tiene acceso a `/sistema`, `/usuarios`, `/aportes` y al modo `/supervisar`; una sesión de usuario normal no sustituye la sesión raíz.
+4. Comprueba que QA-ROOT tiene acceso a `/sistema`, `/usuarios`, `/aportes`, a Campañas › Por supervisar y a Reportes de conducta (el modo `/supervisar` se quitó el 2026-12-14); una sesión de usuario normal no sustituye la sesión raíz.
 5. En el panel, revisa dashboard, directorio, detalle de usuario, roles, supervisores, temáticas y sanciones (esta última es de consulta desde `/usuarios/sanciones`).
 
 ### Fase D — Crear, rechazar, corregir y aprobar campañas
@@ -102,7 +102,7 @@ En la campaña de rechazo:
 - [ ] `QA-CREADOR` recibe el aviso, edita la campaña rechazada y la reenvía.
 - [ ] `QA-SUP` la toma y aprueba. Verifica los cambios de estado y el historial.
 
-Comprueba además que otro supervisor no puede tomar una campaña ya reservada, y que quien creó una campaña no puede supervisarla. Si se prueba la supervisión con SuperUsuario, hazlo en una campaña aparte desde `/supervisar` y verifica que queda registrada como supervisada por la cuenta raíz.
+Comprueba además que otro supervisor no puede tomar una campaña ya reservada, y que quien creó una campaña no puede supervisarla. Si se prueba la supervisión con SuperUsuario, hazlo en una campaña aparte desde Campañas › Por supervisar (`/sistema/campanas/por-supervisar`; antes `/supervisar`) y verifica que queda registrada como supervisada por la cuenta raíz.
 
 ### Fase E — Aportes con cuenta, archivos y revisión
 
@@ -160,7 +160,7 @@ Sobre la campaña principal, mientras no esté finalizada:
 - [ ] Como `QA-SUP`, abre `/supervision/reportes`, consulta el caso y descártalo con una nota o sigue al flujo de sanción.
 - [ ] Como `QA-SUP`, abre `/supervision/sanciones`; revisa el detalle de una persona QA y aplica una sanción solo a `QA-DESCARTABLE`.
 - [ ] Verifica que no se puede moderar a uno mismo y que al supervisor no se le muestra información que no debe ver.
-- [ ] En `/supervisar/reportes` y `/supervisar/sanciones`, confirma que SuperUsuario puede realizar la misma moderación en modo supervisor; `/usuarios/sanciones` solo consulta.
+- [ ] En `/reportes-y-apelaciones?tipo=contenido` y `/sanciones`, confirma que SuperUsuario puede realizar la misma moderación (antes en `/supervisar`); `/usuarios/sanciones` solo consulta.
 - [ ] Si aplicaste suspensión o baneo, verifica que la cuenta queda bloqueada y luego restaura el acceso desde el área correspondiente. Confirma que el acceso se recupera.
 - [ ] Si pruebas la escala completa de avisos (aviso, suspensión de 2 días, suspensión de 7 días y baneo/lista negra), usa cuentas desechables distintas o un entorno reiniciable. No escales las cuentas que necesitas para otras fases.
 

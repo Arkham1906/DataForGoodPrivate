@@ -16,7 +16,6 @@ import {
   IconoBirrete,
   IconoCampanas,
   IconoEdificio,
-  IconoEscudo,
   IconoEtiqueta,
   IconoInicio,
   IconoRevisar,
@@ -35,43 +34,42 @@ type Entrada = {
   exacto?: boolean;
 };
 
+// Desde el 2026-12-13 (a pedido del usuario) las opciones que tienen tablero lo abren primero (Usuarios, Campañas,
+// Aportes y Organizaciones), como Modo supervisor; antes abrían el directorio, el listado, la bandeja o el catálogo,
+// que siguen en sus pestañas. Supervisores, Especialidades y Temáticas no tienen tablero.
+// Orden desde el 2026-12-13 (a pedido del usuario): Temáticas, Especialidades, Organizaciones, Usuarios, Supervisores,
+// Campañas y Aportes, después de Inicio y antes de Modo supervisor, que va aparte.
 const MENU: Entrada[] = [
   { href: "/sistema", etiqueta: "Inicio", Icono: IconoInicio, seccion: ["/sistema"], exacto: true },
   // "Pendientes" (2026-11-24) pasó el mismo día a la barra superior (components/layout/BotonDePendientes en sistema/Topbar).
+  // Lleva el número de temáticas nuevas por revisar (2026-10-19).
+  { href: "/sistema/tematicas", etiqueta: "Temáticas", Icono: IconoEtiqueta, seccion: ["/sistema/tematicas"] },
+  // El grupo de temáticas de cada especialidad decide qué supervisa cada supervisor (2026-11-28).
+  { href: "/sistema/especialidades", etiqueta: "Especialidades", Icono: IconoBirrete, seccion: ["/sistema/especialidades"] },
+  // Organizaciones del perfil (2026-10-26).
+  { href: "/sistema/organizaciones/dashboard", etiqueta: "Organizaciones", Icono: IconoEdificio, seccion: ["/sistema/organizaciones"] },
   {
-    href: "/usuarios?movil=menu",
+    href: "/usuarios/dashboard",
     etiqueta: "Usuarios",
     Icono: IconoUsuarios,
     // Sanciones (con Tickets y Apelaciones) volvió a Usuarios el 2026-11-28 por orden del PM.
     // Supervisores y Especialidades dejaron de ser pestañas de Usuarios el 2026-12-05 (a pedido del usuario): son
-    // opciones propias, aquí abajo.
+    // opciones propias del menú.
     seccion: ["/usuarios", "/sanciones", "/reportes-y-apelaciones", "/tickets", "/apelaciones"],
   },
   // Con sus pestañas Supervisores · Dictámenes; marca también la actividad de cada uno (/usuarios/supervisores/[id]).
   { href: "/usuarios/supervisores", etiqueta: "Supervisores", Icono: IconoRevisar, seccion: ["/usuarios/supervisores"] },
-  // Junto a Supervisores: el grupo de temáticas de cada especialidad decide qué supervisa cada uno (2026-11-28).
-  { href: "/sistema/especialidades", etiqueta: "Especialidades", Icono: IconoBirrete, seccion: ["/sistema/especialidades"] },
   {
     // Bajo /sistema: /campanas es la pantalla del usuario común.
-    href: "/sistema/campanas",
+    href: "/sistema/campanas/dashboard",
     etiqueta: "Campañas",
     Icono: IconoCampanas,
     seccion: ["/sistema/campanas"],
   },
-  { href: "/aportes", etiqueta: "Aportes", Icono: IconoAportes, seccion: ["/aportes"] },
-  // Lleva el número de temáticas nuevas por revisar (2026-10-19).
-  { href: "/sistema/tematicas", etiqueta: "Temáticas", Icono: IconoEtiqueta, seccion: ["/sistema/tematicas"] },
-  // Catálogo de organizaciones del perfil (2026-10-26).
-  { href: "/sistema/organizaciones", etiqueta: "Organizaciones", Icono: IconoEdificio, seccion: ["/sistema/organizaciones"] },
-  {
-    // Reportes y sanciones están dentro (2026-10-13): lleva el número de reportes pendientes.
-    // Abre el Dashboard (2026-11-26), como /supervision del supervisor con cuenta; la lista sigue en /supervisar.
-    href: "/supervisar/dashboard",
-    etiqueta: "Modo supervisor",
-    Icono: IconoEscudo,
-    seccion: ["/supervisar"],
-    apartado: true,
-  },
+  { href: "/aportes/dashboard", etiqueta: "Aportes", Icono: IconoAportes, seccion: ["/aportes"] },
+  // «Modo supervisor» (/supervisar) se quitó el 2026-12-14 (a pedido del usuario: «quitar toda la sección de supervisor
+  // y que las funciones pasen directamente al SuperUsuario»): sus campañas están en Campañas y sus reportes en
+  // Usuarios › Reportes de conducta.
 ];
 
 type Tarea = TareasDelPanel[number];
@@ -82,20 +80,22 @@ type Tarea = TareasDelPanel[number];
  * y «Modo supervisor» contaba solo los reportes, no las campañas por supervisar.
  */
 const PENDIENTES_DEL_MENU: Record<string, { cuenta: (t: Tarea) => boolean; texto: string }> = {
-  // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes y apelaciones» (2026-11-28).
-  "/usuarios?movil=menu": {
-    cuenta: (t) => t.seccion === "tickets" || t.clave.startsWith("apelacion-"),
-    texto: "reportes de supervisores y apelaciones por resolver",
+  // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes de conducta» (2026-11-28; ese nombre, desde el
+  // 2026-12-14). Desde el 2026-12-14 también los reportes de campañas y aportes (la tarea «reportes» cuenta cada uno).
+  "/usuarios/dashboard": {
+    cuenta: (t) => t.seccion === "tickets" || t.clave.startsWith("apelacion-") || t.clave === "reportes",
+    texto: "reportes y apelaciones por resolver",
   },
   "/usuarios/supervisores": { cuenta: (t) => t.clave === "sin-supervisores", texto: "falta asignar un supervisor" },
-  // Campañas por supervisar, datos abiertos por decidir y reportes (la tarea «reportes» cuenta cada reporte).
-  "/supervisar/dashboard": {
-    cuenta: (t) => (t.seccion === "supervision" && t.clave !== "sin-supervisores") || t.clave === "reportes",
-    texto: "campañas, datos abiertos o reportes por atender",
+  // Campañas por supervisar o por reasignar y datos abiertos por decidir (antes en «Modo supervisor», 2026-12-14).
+  "/sistema/campanas/dashboard": {
+    cuenta: (t) => t.seccion === "supervision" && t.clave !== "sin-supervisores",
+    texto: "campañas o datos abiertos por atender",
   },
   // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
-  "/sistema/tematicas": { cuenta: (t) => t.href === "/sistema/tematicas", texto: "temáticas o subtemáticas por revisar" },
-  "/sistema/organizaciones": { cuenta: (t) => t.clave.startsWith("organizacion-"), texto: "organizaciones por revisar" },
+  // Desde el 2026-12-13 cada una lleva a su pestaña (Del sistema, Propuestas, Creadas aquí): se cuentan por su clave.
+  "/sistema/tematicas": { cuenta: (t) => t.clave.startsWith("tematica-") || t.clave.startsWith("subtematica-"), texto: "temáticas o subtemáticas por revisar" },
+  "/sistema/organizaciones/dashboard": { cuenta: (t) => t.clave.startsWith("organizacion-"), texto: "organizaciones por revisar" },
 };
 
 export default function Sidebar({
@@ -124,7 +124,7 @@ export default function Sidebar({
 
   return (
     <aside className="dashboard-root-sidebar dashboard-sidebar w-64 shrink-0 border-r border-system-200 bg-white p-3 lg:sticky lg:top-0 lg:h-[calc(100vh-61px)]">
-      <p className="mb-1 px-3 pt-3 text-[10px] font-semibold uppercase tracking-wider text-system-500">
+      <p className="mb-1 px-3 pt-3 text-11 font-semibold uppercase tracking-wider text-system-500">
         Sistema
       </p>
 
@@ -148,7 +148,7 @@ export default function Sidebar({
               >
                 <Icono className="h-4 w-4 shrink-0 transition-transform duration-200 group-hover:translate-x-0.5 motion-reduce:transition-none" />
                 {etiqueta}
-                <MarcaDePendientes cantidad={numeroDe(href)} texto={PENDIENTES_DEL_MENU[href]?.texto} className="ml-auto" />
+                <MarcaDePendientes enMenuLateral cantidad={numeroDe(href)} texto={PENDIENTES_DEL_MENU[href]?.texto} className="ml-auto" />
               </Link>
             </Fragment>
           );
@@ -158,7 +158,7 @@ export default function Sidebar({
       {/* Nota, no botón: fondo claro y franja lateral para no confundirse con la opción activa del menú. Desde el
           2026-12-06 con el mismo estilo que el de la zona de usuario (components/layout/SidebarNav): «N pendientes en
           moderación» por sección, o «Sin pendientes» (lib/sistema/aviso-del-menu.ts). En móvil no se ve. */}
-      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-[13px] font-semibold text-brand-800">
+      <div className="dashboard-sidebar-callout mt-6 rounded-r-lg border-l-4 border-brand-600 bg-brand-50 px-4 py-3 text-13 font-semibold text-brand-800">
         {categorias.length > 0 ? (
           <ul aria-label="Pendientes por categoría" className="space-y-1.5">
             {categorias.map(({ clave, titulo, cantidad }) => (

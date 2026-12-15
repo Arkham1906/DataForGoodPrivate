@@ -102,7 +102,7 @@ function Mision({ mision }: { mision: MisionVigente }) {
         <strong className="text-sm text-system-900">{mision.nombre}</strong>
       </p>
       {recompensa ? (
-        <span className={`inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap rounded-pill border py-1 pl-2 pr-2.5 text-[12.5px] font-bold ${recompensa.clase}`}>
+        <span className={`inline-flex items-center gap-1.5 justify-self-end whitespace-nowrap rounded-pill border py-1 pl-2 pr-2.5 text-12 font-bold ${recompensa.clase}`}>
           <IconoDeRecompensa tipo={recompensa.tipo} />
           {recompensa.texto}
         </span>
@@ -112,9 +112,9 @@ function Mision({ mision }: { mision: MisionVigente }) {
       <div className="col-span-2 col-start-2 flex items-center gap-2.5">
         <BarraDeAvance progreso={progreso} objetivo={objetivo} completada={completada} />
         {completada ? (
-          <span className="whitespace-nowrap text-[12.5px] font-bold text-success-800">{T.completada}</span>
+          <span className="whitespace-nowrap text-12 font-bold text-success-800">{T.completada}</span>
         ) : (
-          <span className="whitespace-nowrap font-mono text-[12.5px] font-extrabold text-system-700">
+          <span className="whitespace-nowrap font-mono text-12 font-extrabold text-system-700">
             <span className="sr-only">{T.avance(progreso, objetivo)}</span>
             <span aria-hidden="true">
               {progreso}/{objetivo}
@@ -146,37 +146,37 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
   return (
     <li className="mt-3 list-none rounded-lg border border-warning-300 bg-warning-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="inline-flex items-center gap-2 text-[12.5px] font-bold text-warning-900">
+        <p className="inline-flex items-center gap-2 text-12 font-bold text-warning-900">
           <Icono trazo={TRAZOS.regalo} className="h-[18px] w-[18px]" />
           {completada ? `${S.etiqueta} · ${T.completada.toLowerCase()}` : S.etiqueta}
         </p>
-        {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-[12px] font-bold text-warning-900">{S.quedan(quedan)}</span>}
+        {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-12 font-bold text-warning-900">{S.quedan(quedan)}</span>}
       </div>
       {completada && datos.descubierto ? (
         <>
           <h3 className="mt-1.5 text-base font-extrabold text-system-900">{S.descubriste(datos.descubierto.quien)}</h3>
           <Link
             href="/progreso/avatar"
-            className="mt-1 inline-flex min-h-11 items-center text-[13px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
+            className="mt-1 inline-flex min-h-11 items-center text-13 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
           >
             {S.verEnAvatar}
           </Link>
-          <p className="mt-1 text-[12.5px] text-system-700">
+          <p className="mt-1 text-12 text-system-700">
             {mision.nombre} · {progreso}/{objetivo}
           </p>
         </>
       ) : (
         <>
-          <h3 className="mt-1.5 text-[15px] font-extrabold text-system-900">{mision.nombre}</h3>
-          <p className="mt-1.5 text-[13.5px] text-system-800">
-            <span className="block text-[12.5px] font-semibold text-warning-900">{S.pistaDelObjeto}</span>
+          <h3 className="mt-1.5 text-14 font-extrabold text-system-900">{mision.nombre}</h3>
+          <p className="mt-1.5 text-13 text-system-800">
+            <span className="block text-12 font-semibold text-warning-900">{S.pistaDelObjeto}</span>
             <span className="italic">«{datos.pista}»</span>
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5">
-            <span className="text-[12.5px] font-semibold text-warning-900">{S.lugar[datos.ranura]}</span>
+            <span className="text-12 font-semibold text-warning-900">{S.lugar[datos.ranura]}</span>
             <div className="flex min-w-[120px] flex-1 items-center gap-2.5">
               <BarraDeAvance progreso={progreso} objetivo={objetivo} completada={false} />
-              <span className="whitespace-nowrap font-mono text-[12.5px] font-extrabold text-system-700">
+              <span className="whitespace-nowrap font-mono text-12 font-extrabold text-system-700">
                 <span className="sr-only">{T.avance(progreso, objetivo)}</span>
                 <span aria-hidden="true">
                   {progreso}/{objetivo}
@@ -190,7 +190,7 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
               )}
             </div>
           </div>
-          {progreso > 0 && faltan === 1 && <p className="mt-2 text-[12.5px] font-semibold text-warning-900">{S.faltaUno}</p>}
+          {progreso > 0 && faltan === 1 && <p className="mt-2 text-12 font-semibold text-warning-900">{S.faltaUno}</p>}
         </>
       )}
     </li>
@@ -227,7 +227,7 @@ export default function GrupoDeMisiones({
         )}
       </div>
       {grupo.misiones.length === 0 ? (
-        <p className="py-3 text-[13px] text-system-600">Por ahora no tienes misiones aquí.</p>
+        <p className="py-3 text-13 text-system-600">Por ahora no tienes misiones aquí.</p>
       ) : (
         <ul>
           {grupo.misiones.filter((m) => !m.sorpresa).map((m) => (

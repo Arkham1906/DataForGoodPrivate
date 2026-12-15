@@ -49,11 +49,11 @@ function PodioCerrado({ resumen, paso, alSiguiente, conCorona }: { resumen: Resu
         <p className="cel-linea text-sm font-bold text-warning-300" style={retraso(320)}>
           {P.antetitulo(T.podio.fecha(resumen.fecha))}
         </p>
-        <h2 id="celebracion-titulo" className="cel-linea text-[28px] font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(370)}>
+        <h2 id="celebracion-titulo" className="cel-linea text-28 font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(370)}>
           {conCorona ? P.corona.titulo(lugar) : P.titulo}
         </h2>
         {resumen.yo && (
-          <p className="cel-linea text-[15px] text-brand-100" style={retraso(420)}>
+          <p className="cel-linea text-14 text-brand-100" style={retraso(420)}>
             {conCorona ? P.corona.sub(textoDelValor("reto", resumen.yo.misiones), resumen.de) : P.lugar(resumen.yo.lugar, resumen.de)}
             {!conCorona && resumen.racha >= 2 && ` ${P.racha(resumen.racha)}`}
           </p>
@@ -63,19 +63,19 @@ function PodioCerrado({ resumen, paso, alSiguiente, conCorona }: { resumen: Resu
         <ol className="divide-y divide-system-200 rounded-xl border border-system-200" aria-label={T.podio.tabla.aria}>
           {resumen.lideres.map((f) => (
             <li key={f.usuarioId} className="flex items-center gap-3 px-4 py-2.5">
-              <span className="w-6 shrink-0 text-center font-mono text-[13px] font-bold text-system-500" aria-label={P.lugarAria(f.lugar)}>
+              <span className="w-6 shrink-0 text-center font-mono text-13 font-bold text-system-500" aria-label={P.lugarAria(f.lugar)}>
                 {f.lugar}
               </span>
-              <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-system-900">
+              <span className="min-w-0 flex-1 truncate text-14 font-semibold text-system-900">
                 {f.nombre}
                 {conCorona && <span className="ml-1.5 align-middle"><Corona className="size-3.5" /></span>}
-                {f.esYo && <span className="ml-2 text-[11.5px] font-bold text-brand-700">{P.tu}</span>}
+                {f.esYo && <span className="ml-2 text-11 font-bold text-brand-700">{P.tu}</span>}
               </span>
-              <span className="shrink-0 font-mono text-[13px] tabular-nums text-system-700">{textoDelValor("reto", f.misiones)}</span>
+              <span className="shrink-0 font-mono text-13 tabular-nums text-system-700">{textoDelValor("reto", f.misiones)}</span>
             </li>
           ))}
         </ol>
-        {conCorona && <p className="text-[13.5px] text-system-700">{P.corona.texto(resumen.coronaHasta ?? "manana", T.podio.hora)}{resumen.racha >= 2 && ` ${P.racha(resumen.racha)}`}</p>}
+        {conCorona && <p className="text-13 text-system-700">{P.corona.texto(resumen.coronaHasta ?? "manana", T.podio.hora)}{resumen.racha >= 2 && ` ${P.racha(resumen.racha)}`}</p>}
         <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           <Accion tono="claro" href="/progreso/leaderboard?categoria=reto" alPulsar={alSiguiente}>
             {P.clasificacion}
@@ -127,10 +127,10 @@ function ElegirRecompensa({ datos, paso, alSiguiente }: { datos: Datos; paso: st
           <Icono trazo={TRAZOS.palomita} className="h-10 w-10" grosor={1.8} />
         </span>
         <p className="cel-linea text-sm font-bold text-warning-300" style={retraso(320)}>{T.nombre}</p>
-        <h2 id="celebracion-titulo" className="cel-linea text-[26px] font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(370)}>
+        <h2 id="celebracion-titulo" className="cel-linea text-24 font-extrabold leading-[1.1] tracking-[-0.015em]" style={retraso(370)}>
           {R.titulo(MISIONES_PARA_RECOMPENSA)}
         </h2>
-        <p className="cel-linea text-[15px] text-brand-100" style={retraso(420)}>{R.texto}</p>
+        <p className="cel-linea text-14 text-brand-100" style={retraso(420)}>{R.texto}</p>
       </div>
       <div className="flex flex-col gap-3.5 px-6 pb-6 pt-5">
         <div role="radiogroup" aria-label={R.texto} className="grid grid-cols-2 gap-3">
@@ -147,8 +147,8 @@ function ElegirRecompensa({ datos, paso, alSiguiente }: { datos: Datos; paso: st
                 onClick={() => setElegido(o.objeto)}
                 className={`rounded-xl p-3 text-left disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${activo ? "border-2 border-success-700" : "border border-system-300"}`}
               >
-                <span className="block text-[14.5px] font-extrabold text-system-900">{R[o.objeto].titulo}</span>
-                <span className="block text-[12.5px] text-system-600">{deshabilitado ? R.lleno : R[o.objeto].detalle}</span>
+                <span className="block text-14 font-extrabold text-system-900">{R[o.objeto].titulo}</span>
+                <span className="block text-12 text-system-600">{deshabilitado ? R.lleno : R[o.objeto].detalle}</span>
               </button>
             );
           })}
@@ -237,13 +237,13 @@ export default function CelebracionDelReto({
         </p>
         <h2
           id="celebracion-titulo"
-          className="cel-linea text-[28px] font-extrabold leading-[1.1] tracking-[-0.015em]"
+          className="cel-linea text-28 font-extrabold leading-[1.1] tracking-[-0.015em]"
           style={retraso(370)}
         >
           {titulo}
         </h2>
         <p
-          className={`cel-linea text-[15px] ${oscuro ? "text-brand-100" : "text-system-700"}`}
+          className={`cel-linea text-14 ${oscuro ? "text-brand-100" : "text-system-700"}`}
           style={retraso(420)}
         >
           {texto}
@@ -252,13 +252,13 @@ export default function CelebracionDelReto({
       <div className="flex flex-col gap-3.5 px-6 pb-6 pt-5">
         {datos.momento === "ventana" && (
           <>
-            <p className="text-[14px] text-system-700">{T.campanasSegunTusTematicas}</p>
-            {datos.hasta && <p className="text-[14px] text-system-700">{T.hasta(datos.hasta)}</p>}
+            <p className="text-14 text-system-700">{T.campanasSegunTusTematicas}</p>
+            {datos.hasta && <p className="text-14 text-system-700">{T.hasta(datos.hasta)}</p>}
             <PuntosDeRecompensa cumplidos={0} />
           </>
         )}
         {datos.momento === "vencido" && (
-          <p className="text-[14px] text-system-700">{T.vencido.manana}</p>
+          <p className="text-14 text-system-700">{T.vencido.manana}</p>
         )}
         <div className="flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
           {datos.momento === "ventana" ? (

@@ -65,9 +65,9 @@ export default function EnlaceAlPerfil({ avatar, nombre }: { avatar: DatosDeAvat
       </span>
       <div className="hidden min-w-0 sm:block">
         <ViewTransition name="perfil-nombre" share="perfil-viaje" default="none">
-          <p className="max-w-[min(28vw,16rem)] truncate text-[13px] font-semibold text-system-900" title={nombre}>{nombre}</p>
+          <p className="max-w-[min(28vw,16rem)] truncate text-13 font-semibold text-system-900" title={nombre}>{nombre}</p>
         </ViewTransition>
-        <p className="text-[11.5px] text-system-500">Ver perfil</p>
+        <p className="text-11 text-system-500">Ver perfil</p>
       </div>
     </Link>
   );

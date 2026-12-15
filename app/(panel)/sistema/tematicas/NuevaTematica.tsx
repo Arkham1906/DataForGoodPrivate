@@ -33,7 +33,7 @@ export default function NuevaTematica() {
 
   return (
     <form onSubmit={enviar} className="mb-5 rounded-lg border border-system-200 bg-white p-4 shadow-sm">
-      <label htmlFor="nueva-tematica" className="mb-2 block text-[13px] font-bold text-system-900">
+      <label htmlFor="nueva-tematica" className="mb-2 block text-13 font-bold text-system-900">
         Nueva temática
       </label>
       <div className="flex flex-wrap items-center gap-2">
@@ -54,11 +54,11 @@ export default function NuevaTematica() {
           {pendiente ? "Creando…" : "Crear"}
         </Button>
       </div>
-      <p id="nueva-tematica-ayuda" className="mt-2 text-[12px] text-system-500">
+      <p id="nueva-tematica-ayuda" className="mt-2 text-12 text-system-500">
         Se ofrece desde ya en los perfiles y al crear campañas. Solo letras, espacios, guiones y comas.
       </p>
       {aviso ? (
-        <p role={aviso.tipo === "error" ? "alert" : "status"} className={`mt-2 text-[12.5px] ${aviso.tipo === "error" ? "text-error-700" : "text-success-700"}`}>
+        <p role={aviso.tipo === "error" ? "alert" : "status"} className={`mt-2 text-12 ${aviso.tipo === "error" ? "text-error-700" : "text-success-700"}`}>
           {aviso.texto}
         </p>
       ) : null}

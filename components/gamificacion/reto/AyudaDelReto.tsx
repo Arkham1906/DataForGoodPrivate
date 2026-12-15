@@ -32,7 +32,7 @@ export default function AyudaDelReto() {
           </div>
           <div className="mt-2 flex items-center gap-2.5">
             <BarraDeAvance progreso={1} objetivo={3} completada={false} />
-            <span className="font-mono text-[12.5px] font-extrabold text-system-700">1/3</span>
+            <span className="font-mono text-12 font-extrabold text-system-700">1/3</span>
           </div>
         </EjemploDeAyuda>
 
@@ -54,7 +54,7 @@ export default function AyudaDelReto() {
           <p className="mt-1.5">{T.recompensa(MISIONES_PARA_RECOMPENSA)}</p>
         </SeccionDeAyuda>
 
-        <p className="text-[13px]">{TEXTOS.reto.campanasSegunTusTematicas}</p>
+        <p className="text-13">{TEXTOS.reto.campanasSegunTusTematicas}</p>
       </div>
     </VentanaDeAyuda>
   );

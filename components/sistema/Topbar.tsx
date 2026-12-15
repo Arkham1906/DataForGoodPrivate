@@ -34,15 +34,15 @@ export default function Topbar({ identificador, pendientes = 0 }: TopbarProps) {
         <span className="min-w-0 flex items-center gap-2">
           <span
             aria-hidden="true"
-            className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-brand-600 text-[11px] font-bold tracking-tight text-white"
+            className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full bg-brand-600 text-11 font-bold tracking-tight text-white"
           >
             {iniciales}
           </span>
           <span className="hidden min-w-0 sm:block">
-            <span className="block max-w-[min(28vw,16rem)] truncate text-[13px] font-semibold leading-tight text-system-900" title={identificador}>
+            <span className="block max-w-[min(28vw,16rem)] truncate text-13 font-semibold leading-tight text-system-900" title={identificador}>
               {identificador}
             </span>
-            <span className="block text-[11px] text-system-500">Sesión raíz</span>
+            <span className="block text-11 text-system-500">Sesión raíz</span>
           </span>
         </span>
 

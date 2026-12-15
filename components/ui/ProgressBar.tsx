@@ -25,7 +25,7 @@ export default function ProgressBar({ pct, tone = "accent", color, conPorcentaje
   return (
     <div className="flex items-center gap-2">
       {barra}
-      <span className="shrink-0 font-mono text-[11px] font-semibold text-system-600">{Math.round(clamped)}%</span>
+      <span className="shrink-0 font-mono text-11 font-semibold text-system-600">{Math.round(clamped)}%</span>
     </div>
   );
 }

@@ -106,7 +106,7 @@ export default function PerfilForm({
   usuario: Usuario;
   /** Avatar (con el lápiz para cambiarlo), nombre y rol: la parte izquierda de la tarjeta superior. */
   encabezado: ReactNode;
-  /** Tarjeta "Eliminar cuenta": va después del formulario y antes de los botones de guardar. */
+  /** Gestión de datos y cuenta: después del formulario y antes de los botones de guardar. */
   pie: ReactNode;
   /** Tarjeta de seguridad, que va junto a los datos personales. */
   children?: ReactNode;
@@ -396,19 +396,17 @@ export default function PerfilForm({
       <section className="rounded-lg border border-system-200 bg-white p-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           {encabezado}
-          <div className="flex gap-2">
-            <LogoutButton />
-          </div>
+          <LogoutButton />
         </div>
       </section>
 
       {borradorRestaurado && (
-        <p role="status" className="rounded border border-warning-700/30 bg-warning-50 px-4 py-3 text-[13px] text-system-800">
+        <p role="status" className="rounded border border-warning-700/30 bg-warning-50 px-4 py-3 text-13 text-system-800">
           Tienes cambios sin guardar. Recuperamos las ediciones anteriores de tu perfil en este dispositivo.
         </p>
       )}
       {errorPersistencia && (
-        <p role="alert" className="rounded border border-error-700 bg-error-50 px-4 py-3 text-[13px] text-error-700">
+        <p role="alert" className="rounded border border-error-700 bg-error-50 px-4 py-3 text-13 text-error-700">
           {errorPersistencia}
         </p>
       )}
@@ -416,10 +414,10 @@ export default function PerfilForm({
       <div className="grid gap-4 md:grid-cols-2">
         <section className="rounded-lg border border-system-200 bg-white p-5">
           <div className="mb-4">
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">
+            <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-system-500">
               Perfil
             </p>
-            <h2 className="mt-1 text-lg font-extrabold text-system-900">Datos personales</h2>
+            <h2 className="mt-1 text-base font-extrabold text-system-900">Datos personales</h2>
           </div>
 
           <div className="space-y-4">
@@ -509,10 +507,10 @@ export default function PerfilForm({
         <section id="mis-intereses" className="relative scroll-mt-24 rounded-lg border border-system-200 bg-white p-5 md:col-span-2">
           <div className="mb-4 has-[>.aviso-pendiente]:pr-3">
             <MarcaDelUsuario claves={["tematicas"]} enEsquina />
-            <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">
+            <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-system-500">
               Mis intereses
             </p>
-            <h2 className="mt-1 text-lg font-extrabold text-system-900">Temáticas que guían tus aportes</h2>
+            <h2 className="mt-1 text-base font-extrabold text-system-900">Temáticas que guían tus aportes</h2>
           </div>
 
           <InteresesDesdeTexto
@@ -539,7 +537,7 @@ export default function PerfilForm({
             error={errorDeEtiquetas}
             tematicasPropuestas={tematicasNuevas}
           />
-          <p className="mt-3 text-[12.5px] text-system-600">
+          <p className="mt-3 text-12 text-system-600">
             Determinan qué campañas aparecen en “Sugeridas para ti”. Los cambios se aplican al dar “Guardar cambios”.
           </p>
         </section>
@@ -551,7 +549,7 @@ export default function PerfilForm({
       {(hayCambios || error) && (
         <div className="flex flex-wrap items-center justify-end gap-3">
           {error && (
-            <p role="alert" className="text-[12.5px] text-error-700">
+            <p role="alert" className="text-12 text-error-700">
               {error}
             </p>
           )}

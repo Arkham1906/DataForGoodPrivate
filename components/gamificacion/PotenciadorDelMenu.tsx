@@ -27,16 +27,16 @@ export default function PotenciadorDelMenu({ potenciadores }: { potenciadores: R
       <div className="flex items-center gap-2.5">
         <AnilloDelPotenciador segundos={segundos} duracionMinutos={activo.duracionMinutos} lado={52} />
         <div>
-          <h2 id="potenciador-del-menu" className="flex items-center gap-0.5 text-[12.5px] font-bold text-brand-800">
+          <h2 id="potenciador-del-menu" className="flex items-center gap-0.5 text-12 font-bold text-brand-800">
             {T.titulo}
             <Ayuda concepto="potenciador" />
           </h2>
-          <p role="timer" aria-label={T.quedan(segundos)} className="font-mono text-[22px] font-extrabold leading-tight text-system-900">
+          <p role="timer" aria-label={T.quedan(segundos)} className="font-mono text-20 font-extrabold leading-tight text-system-900">
             {T.reloj(segundos)}
           </p>
         </div>
       </div>
-      <p className="mt-2 text-[12.5px] leading-snug text-brand-800">
+      <p className="mt-2 text-12 leading-snug text-brand-800">
         {T.suma(activo.bonificacion)}
         {potenciadores.enEspera > 0 && ` ${T.enEspera(potenciadores.enEspera)}`}
       </p>

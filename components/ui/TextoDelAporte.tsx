@@ -33,7 +33,7 @@ export default function TextoDelAporte({ src, alto = "aspect-video" }: { src: st
 
   return (
     <div className={`${alto} flex w-full flex-col overflow-hidden rounded-lg border border-system-300 bg-white text-left`}>
-      <p className="border-b border-system-200 bg-system-50 px-3 py-2 pr-14 text-[11px] font-semibold uppercase tracking-wide text-system-500">
+      <p className="border-b border-system-200 bg-system-50 px-3 py-2 pr-14 text-11 font-semibold uppercase tracking-wide text-system-500">
         Texto del aporte
       </p>
       {/* Dentro de una tarjeta que se abre con clic o teclado (ContributionCard): aquí se selecciona
@@ -47,18 +47,18 @@ export default function TextoDelAporte({ src, alto = "aspect-video" }: { src: st
         onKeyDown={(e) => e.stopPropagation()}
       >
         {!actual ? (
-          <p role="status" className="text-[12.5px] text-system-500">
+          <p role="status" className="text-12 text-system-500">
             Cargando el texto…
           </p>
         ) : actual.error ? (
-          <p className="text-[12.5px] text-system-600">No se pudo cargar el texto. Ábrelo con el enlace de abajo.</p>
+          <p className="text-12 text-system-600">No se pudo cargar el texto. Ábrelo con el enlace de abajo.</p>
         ) : (
           <>
-            <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-system-900">
+            <p className="whitespace-pre-wrap break-words text-13 leading-relaxed text-system-900">
               {recortado ? texto!.slice(0, MAXIMO_A_LA_VISTA) : texto}
             </p>
             {recortado ? (
-              <p className="mt-2 text-[11.5px] text-system-500">
+              <p className="mt-2 text-11 text-system-500">
                 Se muestran los primeros {nf.format(MAXIMO_A_LA_VISTA)} caracteres. Abre el archivo para verlo completo.
               </p>
             ) : null}
@@ -69,7 +69,7 @@ export default function TextoDelAporte({ src, alto = "aspect-video" }: { src: st
         href={src}
         target="_blank"
         rel="noreferrer"
-        className="border-t border-system-200 px-3 py-2 text-[12px] font-semibold text-brand-600 hover:underline"
+        className="border-t border-system-200 px-3 py-2 text-12 font-semibold text-brand-600 hover:underline"
       >
         Abrir el archivo
       </a>

@@ -108,7 +108,7 @@ export default function AvisoDeUbicacion({
   if (preferencia === "si" || zona) {
     if (soloInvitacion) return null;
     return (
-      <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12.5px] text-system-600">
+      <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-12 text-system-600">
         <span>
           {zona ? (
             <>
@@ -138,7 +138,7 @@ export default function AvisoDeUbicacion({
   if (preferencia === "no") {
     if (soloInvitacion) return null;
     return (
-      <p className="mb-4 text-[12px] text-system-500">
+      <p className="mb-4 text-12 text-system-500">
         <button type="button" onClick={() => void activar()} disabled={ocupado} className="font-semibold text-brand-600 hover:underline">
           {ocupado ? "Buscando dónde estás…" : "Usar mi ubicación"}
         </button>{" "}
@@ -149,7 +149,7 @@ export default function AvisoDeUbicacion({
   }
 
   return (
-    <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
+    <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
       <p>{texto}</p>
       {error && <p className="mt-1.5 text-error-700">{error}</p>}
       <div className="mt-2.5 flex flex-wrap gap-2">

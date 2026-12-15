@@ -120,10 +120,10 @@ export default function CelebracionDeRango({
         </div>
 
         <div className="flex flex-col items-center gap-2">
-          <p className="cel-linea text-[15px] font-bold text-brand-300" style={retraso(700)}>
+          <p className="cel-linea text-14 font-bold text-brand-300" style={retraso(700)}>
             {varios ? T.rangosEyebrow(rango.intermedios.length + 1, rango.numero, rango.total) : T.rangoEyebrow(rango.numero, rango.total)}
           </p>
-          <h1 id="celebracion-titulo" className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[46px]">
+          <h1 id="celebracion-titulo" className="text-36 font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-48">
             {palabras.map((p, i) => (
               <span key={i} className="cel-palabra mx-[0.12em]" style={retraso(760 + i * 60)}>
                 {p}
@@ -143,8 +143,8 @@ export default function CelebracionDeRango({
                 <Icono trazo={l.trazo} />
               </span>
               <span className="min-w-0 flex-1">
-                <strong className="block text-[14.5px]">{l.titulo}</strong>
-                <span className="block text-[13px] text-brand-200">{l.detalle}</span>
+                <strong className="block text-14">{l.titulo}</strong>
+                <span className="block text-13 text-brand-200">{l.detalle}</span>
               </span>
             </li>
           ))}

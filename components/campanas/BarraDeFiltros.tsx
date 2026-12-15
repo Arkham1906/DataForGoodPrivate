@@ -11,6 +11,7 @@
 // desde md la búsqueda va a todo el ancho y debajo los controles en columnas iguales (2 en md, 4 en lg), como el
 // directorio /usuarios y components/sistema/FiltrosEnLaUrl. En el teléfono y en la zona de usuario no cambia nada.
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { useEffect, useId, useState } from "react";
 
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
@@ -20,7 +21,7 @@ import { ORDENES_DE_CAMPANA, VIGENCIAS } from "@/lib/campanas/sistema-opciones";
 import type { ListaDeFiltro } from "@/components/sistema/FiltrosEnLaUrl";
 
 const CLASE_SELECT =
-  "min-h-[38px] w-full rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
+  "min-h-[38px] w-full rounded border border-system-300 bg-white px-3.5 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
 
 export type ValoresDeFiltros = {
   q: string;
@@ -150,7 +151,7 @@ export default function BarraDeFiltros({
             <label className="sr-only" htmlFor={`${idVista}-${sufijo}`}>
               Qué campañas mostrar
             </label>
-            <select
+            <SelectDeFiltro
               id={`${idVista}-${sufijo}`}
               className={CLASE_SELECT}
               value={filtros.vista ?? ""}
@@ -161,7 +162,7 @@ export default function BarraDeFiltros({
                   {v.etiqueta}
                 </option>
               ))}
-            </select>
+            </SelectDeFiltro>
           </div>
         )}
 
@@ -170,7 +171,7 @@ export default function BarraDeFiltros({
             <label className="sr-only" htmlFor={`${idTema}-${sufijo}`}>
               Filtrar por temática
             </label>
-            <select
+            <SelectDeFiltro
               id={`${idTema}-${sufijo}`}
               className={CLASE_SELECT}
               value={filtros.tematica}
@@ -182,7 +183,7 @@ export default function BarraDeFiltros({
                   {tema}
                 </option>
               ))}
-            </select>
+            </SelectDeFiltro>
           </div>
         )}
 
@@ -191,7 +192,7 @@ export default function BarraDeFiltros({
             <label className="sr-only" htmlFor={`${idEtiqueta}-${sufijo}`}>
               Filtrar por etiqueta
             </label>
-            <select
+            <SelectDeFiltro
               id={`${idEtiqueta}-${sufijo}`}
               className={CLASE_SELECT}
               value={filtros.etiqueta ?? ""}
@@ -203,7 +204,7 @@ export default function BarraDeFiltros({
                   #{etiqueta}
                 </option>
               ))}
-            </select>
+            </SelectDeFiltro>
           </div>
         )}
 
@@ -214,10 +215,10 @@ export default function BarraDeFiltros({
           return (
             <div key={clave} className="min-w-0 flex-1">
               <label className="sr-only" htmlFor={id}>{etiqueta}</label>
-              <select id={id} className={CLASE_SELECT} value={filtros[clave] ?? ""} onChange={(e) => cambiar(clave, e.target.value)}>
+              <SelectDeFiltro id={id} className={CLASE_SELECT} value={filtros[clave] ?? ""} onChange={(e) => cambiar(clave, e.target.value)}>
                 <option value="">{todas}</option>
                 {opciones.map((opcion) => <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>)}
-              </select>
+              </SelectDeFiltro>
             </div>
           );
         })}
@@ -227,7 +228,7 @@ export default function BarraDeFiltros({
             <label className="sr-only" htmlFor={`${idVig}-${sufijo}`}>
               Filtrar por vigencia
             </label>
-            <select
+            <SelectDeFiltro
               id={`${idVig}-${sufijo}`}
               className={CLASE_SELECT}
               value={filtros.vigencia ?? ""}
@@ -239,7 +240,7 @@ export default function BarraDeFiltros({
                   {vigencia.etiqueta}
                 </option>
               ))}
-            </select>
+            </SelectDeFiltro>
           </div>
         )}
 
@@ -256,7 +257,7 @@ export default function BarraDeFiltros({
           <label className="sr-only" htmlFor={`${idOrden}-${sufijo}`}>
             Ordenar por
           </label>
-          <select
+          <SelectDeFiltro
             id={`${idOrden}-${sufijo}`}
             className={CLASE_SELECT}
             value={filtros.orden}
@@ -268,7 +269,7 @@ export default function BarraDeFiltros({
                 {orden.etiqueta}
               </option>
             ))}
-          </select>
+          </SelectDeFiltro>
         </div>}
       </>
     );

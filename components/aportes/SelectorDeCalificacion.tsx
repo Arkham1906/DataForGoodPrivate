@@ -31,7 +31,7 @@ export default function SelectorDeCalificacion({
             key={n}
             title={`${n} ${n === 1 ? "estrella" : "estrellas"}: ${NOMBRES_DE_ESTRELLAS[n]}`}
             onMouseEnter={() => !disabled && setBajoElCursor(n)}
-            className={`text-[28px] leading-none transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600 ${
+            className={`text-28 leading-none transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600 ${
               disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"
             } ${n <= iluminadas ? "text-warning-500" : "text-system-300"}`}
           >
@@ -49,7 +49,7 @@ export default function SelectorDeCalificacion({
           </label>
         ))}
       </div>
-      <span className="text-[12px] text-system-600" aria-live="polite">
+      <span className="text-12 text-system-600" aria-live="polite">
         {nombre}
       </span>
     </div>

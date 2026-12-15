@@ -52,7 +52,7 @@ const POR_PAGINA = CAMPANAS_POR_PAGINA;
 type Pestana = "favoritas" | "participadas" | "paraTi" | "todas";
 // Subtítulo de las secciones (Campañas favoritas y Todas las campañas; 2026-11-13). El de "Campañas para ti" lo pinta
 // CampanasParaTi con su prop `descripcion`, con las mismas clases.
-const CLASE_DE_SUBTITULO = "mt-1 max-w-2xl text-[13px] text-system-600 max-md:text-[12px] max-md:leading-5";
+const CLASE_DE_SUBTITULO = "mt-1 max-w-2xl text-13 text-system-600 max-md:text-12 max-md:leading-5";
 const CLAVE_VISTA_CAMPANAS = "dfg:campanas:vista";
 const EVENTO_VISTA_CAMPANAS = "dfg:campanas:vista-cambio";
 let vistaCampanasEnMemoria = true;
@@ -385,12 +385,12 @@ export default function CampanasPage() {
           <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl max-md:leading-tight">Campañas disponibles</h1>
           {/* Descripción (2026-11-13, a pedido del usuario; antes "Descubre proyectos con impacto social cerca de ti.").
               max-w-2xl: en escritorio no se estira de lado a lado; el ancho de móvil quedó como estaba (Gerard). */}
-          <p className="mt-1 max-w-2xl text-[13px] text-system-600 max-md:max-w-[220px] max-md:text-[12px] max-md:leading-5">
+          <p className="mt-1 max-w-2xl text-13 text-system-600 max-md:max-w-[220px] max-md:text-12 max-md:leading-5">
             Explora las campañas activas y elige en cuáles participar con fotos, videos, audios, archivos o texto.
           </p>
         </div>
         <div className="shrink-0">
-          <BotonCrearCampana variant="primary" size="sm" className="whitespace-nowrap max-md:max-w-[126px] max-md:px-2.5 max-md:py-1.5 max-md:text-[11.5px] max-md:leading-4">
+          <BotonCrearCampana variant="primary" size="sm" className="whitespace-nowrap max-md:max-w-[126px] max-md:px-2.5 max-md:py-1.5 max-md:text-11 max-md:leading-4">
             Crear campaña
           </BotonCrearCampana>
         </div>
@@ -426,7 +426,7 @@ export default function CampanasPage() {
         <div id="panel-favoritas" role="tabpanel" aria-labelledby="pestana-favoritas">
           <section aria-labelledby="campanas-favoritas" className="mb-6 max-md:mb-5">
             <div className="mb-3">
-              <h2 id="campanas-favoritas" className="text-lg font-extrabold text-system-900">
+              <h2 id="campanas-favoritas" className="text-base font-extrabold text-system-900">
                 Campañas favoritas
               </h2>
               {/* Subtítulos de las secciones (2026-11-13, a pedido del usuario), como el de "Campañas disponibles". */}
@@ -485,7 +485,7 @@ export default function CampanasPage() {
         <div id="panel-participadas" role="tabpanel" aria-labelledby="pestana-participadas">
           <section aria-labelledby="campanas-participadas" className="mb-6 max-md:mb-5">
             <div className="mb-3 flex items-center justify-between gap-3">
-              <h2 id="campanas-participadas" className="text-lg font-extrabold text-system-900">Campañas participadas</h2>
+              <h2 id="campanas-participadas" className="text-base font-extrabold text-system-900">Campañas participadas</h2>
               {participadas.length > 0 && <BotonCambiarVista vistaCuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} />}
             </div>
             {participadas.length === 0 ? (
@@ -590,7 +590,7 @@ export default function CampanasPage() {
 
       {pestanaActiva === "todas" && <div id="panel-todas" role="tabpanel" aria-labelledby="pestana-todas">
       <div className="mb-3">
-        <h2 id="todas-las-campanas" className="text-lg font-extrabold text-system-900">
+        <h2 id="todas-las-campanas" className="text-base font-extrabold text-system-900">
           Todas las campañas
         </h2>
         <p className={CLASE_DE_SUBTITULO}>

@@ -118,7 +118,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
 
       <main id="contenido">
         <div className="mx-auto max-w-[1180px] px-6 pt-14 md:pt-20">
-          <nav aria-label="Ruta" className="landing-entrada mb-6 text-center font-mono text-[12.5px] text-system-500">
+          <nav aria-label="Ruta" className="landing-entrada mb-6 text-center font-mono text-12 text-system-500">
             <Link href="/explorar" className="hover:text-brand-700 hover:underline">
               Explorar
             </Link>
@@ -138,8 +138,8 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
               <IconoDeTematica tematica={tematica} className="h-9 w-9" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-[15px] font-semibold text-system-900">¿Te importa {tematica.toLocaleLowerCase("es-MX")}?</p>
-              <p className="mt-1 text-[13.5px] leading-relaxed text-system-600">
+              <p className="text-14 font-semibold text-system-900">¿Te importa {tematica.toLocaleLowerCase("es-MX")}?</p>
+              <p className="mt-1 text-13 leading-relaxed text-system-600">
                 Súmate con fotos, videos, audios, documentos o testimonios, o abre tu propia campaña.
               </p>
             </div>
@@ -166,7 +166,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
                       className={claseDePastilla(etiqueta === e.valor)}
                     >
                       #{e.valor}
-                      <span className={`font-mono text-[11px] ${etiqueta === e.valor ? "text-white/75" : "text-system-500"}`}>{e.total}</span>
+                      <span className={`font-mono text-11 ${etiqueta === e.valor ? "text-white/75" : "text-system-500"}`}>{e.total}</span>
                     </Link>
                   ))}
                 </div>
@@ -197,7 +197,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
                         className={claseDePastilla(elegido)}
                       >
                         {NOMBRE_DE_TIPO[t.valor as TipoDeDato] ?? t.valor}
-                        <span className={`font-mono text-[11px] ${elegido ? "text-white/75" : "text-system-500"}`}>{t.total}</span>
+                        <span className={`font-mono text-11 ${elegido ? "text-white/75" : "text-system-500"}`}>{t.total}</span>
                       </Link>
                     );
                   })}
@@ -207,7 +207,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
 
             {campanas.length === 0 ? (
               <div className="rounded-[18px] bg-system-100 p-6 text-center">
-                <p className="text-[15px] text-system-700">
+                <p className="text-14 text-system-700">
                   {vaciaPorElTipo
                     ? mensajeSinTiposDeDato(tipo, `campañas activas de ${tematica}${etiqueta ? ` en #${etiqueta}` : ""}`, "alguno")
                     : etiqueta
@@ -230,7 +230,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
                 persistKey="dfg:explorar:tematicas:vista"
                 orden={<OrdenDeCampanasPorEnlace valor={orden} opciones={ORDENES.map((o) => ({ value: o.valor, label: o.etiqueta, href: enlaceCon({ orden: o.valor }) }))} />}
                 toolbar={
-                  <p className="font-mono text-[12px] text-system-600">
+                  <p className="font-mono text-12 text-system-600">
                     {nf.format(campanas.length)} {campanas.length === 1 ? "campaña" : "campañas"}
                     {etiqueta ? ` · #${etiqueta}` : ""}
                     {tipo ? ` · ${textoDeTipos}` : ""}
@@ -251,8 +251,8 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
           {otras.length > 0 && (
             <section aria-labelledby="otras-tematicas" className="border-t border-system-200 bg-system-50">
               <div className="mx-auto max-w-[1180px] px-6 py-12 md:py-16">
-                <p className="mb-3 font-mono text-[13px] text-system-600">Sigue explorando</p>
-                <h2 id="otras-tematicas" className="mb-6 text-[24px] font-semibold tracking-tight text-system-900 md:text-[28px]">
+                <p className="mb-3 font-mono text-13 text-system-600">Sigue explorando</p>
+                <h2 id="otras-tematicas" className="mb-6 text-24 font-semibold tracking-tight text-system-900 md:text-28">
                   Otras temáticas
                 </h2>
                 <FilaDeTematicas tematicas={otras} etiqueta="Otras temáticas" />
@@ -269,7 +269,7 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
 }
 
 function claseDePastilla(elegida: boolean): string {
-  return `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-pill border px-3.5 py-1.5 text-[13px] transition-colors ${
+  return `flex shrink-0 items-center gap-2 whitespace-nowrap rounded-pill border px-3.5 py-1.5 text-13 transition-colors ${
     elegida ? "border-system-900 bg-system-900 font-semibold text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"
   }`;
 }

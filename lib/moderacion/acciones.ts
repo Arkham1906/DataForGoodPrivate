@@ -45,7 +45,9 @@ const A_SI_MISMO: ResultadoDeAccion = { ok: false, error: "No puedes moderar tu 
 
 /** Las dos zonas muestran lo mismo, y el directorio del panel muestra el estado de la cuenta. */
 function revalidarModeracion() {
-  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/campanas", "layout");
+  // Los reportes de campañas y aportes del SuperUsuario están en Reportes de conducta (2026-12-14).
+  revalidatePath("/reportes-y-apelaciones");
   revalidatePath("/supervision", "layout");
   revalidatePath("/usuarios", "layout");
   revalidatePath("/sanciones", "layout");

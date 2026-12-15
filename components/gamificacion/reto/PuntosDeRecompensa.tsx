@@ -7,12 +7,12 @@ const T = TEXTOS.reto;
 export default function PuntosDeRecompensa({ cumplidos }: { cumplidos: number }) {
   const lista = cumplidos >= MISIONES_PARA_RECOMPENSA;
   return (
-    <div className="flex items-center gap-2 text-[12.5px] text-system-700">
+    <div className="flex items-center gap-2 text-12 text-system-700">
       {Array.from({ length: MISIONES_PARA_RECOMPENSA }, (_, i) => (
         <span
           key={i}
           aria-hidden="true"
-          className={`grid h-[22px] w-[22px] place-items-center rounded-full text-[11px] font-extrabold ${i < cumplidos ? "bg-success-700 text-white" : "bg-system-200 text-system-600"}`}
+          className={`grid h-[22px] w-[22px] place-items-center rounded-full text-11 font-extrabold ${i < cumplidos ? "bg-success-700 text-white" : "bg-system-200 text-system-600"}`}
         >
           {i + 1}
         </span>

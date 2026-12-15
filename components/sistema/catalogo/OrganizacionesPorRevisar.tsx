@@ -51,7 +51,7 @@ export default function OrganizacionesPorRevisar({
           <p>
             Avisaremos a {cuantos(e.personas, "la persona que la tiene", "las personas que la tienen")} en su perfil
             {e.campanas > 0 ? ` y a quien organiza ${cuantos(e.campanas, "la campaña que la usa", "las campañas que la usan")}` : ""}.
-            Después se puede editar o borrar desde el catálogo.
+            Después se puede editar o borrar desde el listado.
           </p>
         </>
       ),
@@ -70,7 +70,7 @@ export default function OrganizacionesPorRevisar({
             {e.campanas > 0 ? ` y de ${cuantos(e.campanas, "campaña", "campañas")}` : ""}, que quedan sin organización.
             No se puede deshacer.
           </p>
-          <label className="block text-[13px] font-semibold text-system-900" htmlFor={`motivo-organizacion-${e.id}`}>
+          <label className="block text-13 font-semibold text-system-900" htmlFor={`motivo-organizacion-${e.id}`}>
             Motivo del rechazo
           </label>
           {/* <textarea> directo (no sistema/Input): necesita la ref para leer el motivo al confirmar. */}
@@ -82,7 +82,7 @@ export default function OrganizacionesPorRevisar({
             placeholder="Ej. No encontramos ninguna organización con ese nombre."
             className="w-full rounded border border-system-300 bg-white px-3.5 py-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600"
           />
-          <p className="text-[12px] text-system-500">
+          <p className="text-12 text-system-500">
             Al menos {LARGO_MINIMO_MOTIVO_DE_RECHAZO} caracteres. Lo reciben en su aviso las personas y los creadores
             afectados.
           </p>
@@ -119,7 +119,7 @@ export default function OrganizacionesPorRevisar({
               cuantos(e.campanas, "campaña", "campañas"),
             ]}
             debajo={
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-12">
                 {e.campanasQueLoUsan.map((c) => (
                   <Link key={c.id} href={`/sistema/campanas/${c.id}`} className="text-brand-700 hover:underline">
                     {c.nombre}

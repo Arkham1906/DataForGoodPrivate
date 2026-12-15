@@ -21,8 +21,8 @@ export default function FranjaDeBienvenida({ semana }: { semana: SemanaDeBienven
         <Brote className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[13.5px] font-extrabold text-system-900">{T.franja(semana.bonificacion)}</span>
-        <span className="block text-[12.5px] text-warning-800">{T.franjaDetalle(quedan, semana.completadas, semana.totalMisiones)}</span>
+        <span className="block text-13 font-extrabold text-system-900">{T.franja(semana.bonificacion)}</span>
+        <span className="block text-12 text-warning-800">{T.franjaDetalle(quedan, semana.completadas, semana.totalMisiones)}</span>
       </span>
       <svg viewBox="0 0 24 24" aria-hidden="true" className="h-[18px] w-[18px] shrink-0 text-brand-700" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
         <path d="M5 12h14M13 6l6 6-6 6" />

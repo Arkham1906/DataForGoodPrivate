@@ -51,7 +51,7 @@ export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelRe
             </div>
             <div className="mt-2 flex items-center gap-2.5">
               <BarraDeAvance progreso={avance} objetivo={objetivo} completada={false} />
-              <span className="whitespace-nowrap font-mono text-[12.5px] font-extrabold text-system-700">
+              <span className="whitespace-nowrap font-mono text-12 font-extrabold text-system-700">
                 <span className="sr-only">{T.avance(avance, objetivo)}</span>
                 <span aria-hidden="true">
                   {avance}/{objetivo}
@@ -60,7 +60,7 @@ export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelRe
             </div>
             <div className="mt-1.5 flex items-center gap-2">
               {m.titulo && (
-                <p className="min-w-0 text-[12.5px] text-system-600 [overflow-wrap:anywhere]">
+                <p className="min-w-0 text-12 text-system-600 [overflow-wrap:anywhere]">
                   {m.campana} · {T.tipoCorto(m.tipo)}
                 </p>
               )}
@@ -70,7 +70,7 @@ export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelRe
                   onClick={() => void (cambiando === null && cambiar(i))}
                   disabled={cambiando !== null}
                   aria-label={T.cambiarAria}
-                  className="min-h-9 rounded-pill px-3 text-[12.5px] font-bold text-brand-700 hover:bg-brand-50 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+                  className="min-h-9 rounded-pill px-3 text-12 font-bold text-brand-700 hover:bg-brand-50 disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                 >
                   {T.cambiar}
                 </button>

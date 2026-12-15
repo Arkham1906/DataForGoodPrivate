@@ -30,8 +30,8 @@ function fechaYHora(fecha: string | null | undefined, hora: string | null | unde
 function Dato({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-[13px] font-semibold uppercase tracking-wide text-system-500">{titulo}</dt>
-      <dd className="mt-0.5 break-words text-[15px] text-system-900">{children}</dd>
+      <dt className="text-13 font-semibold uppercase tracking-wide text-system-500">{titulo}</dt>
+      <dd className="mt-0.5 break-words text-14 text-system-900">{children}</dd>
     </div>
   );
 }
@@ -97,7 +97,7 @@ export default function VentanaDeCampana({
             type="button"
             onClick={() => dialogo.current?.close()}
             aria-label="Cerrar"
-            className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-[18px] leading-none text-system-500 transition-colors hover:bg-system-100 hover:text-system-900"
+            className="-mr-1 -mt-1 grid size-8 shrink-0 place-items-center rounded-full text-16 leading-none text-system-500 transition-colors hover:bg-system-100 hover:text-system-900"
           >
             ×
           </button>
@@ -105,13 +105,13 @@ export default function VentanaDeCampana({
 
         <div className="flex-1 overflow-y-auto px-5 py-5 md:px-8 md:py-6">
           {campana.description && (
-            <p className="mb-4 whitespace-pre-line break-words text-[15.5px] leading-relaxed text-system-600">{campana.description}</p>
+            <p className="mb-4 whitespace-pre-line break-words text-16 leading-relaxed text-system-600">{campana.description}</p>
           )}
 
           {!sinAvance && (
           <div className="mb-4">
             <ProgressBar pct={pct} tone="ok" />
-            <p className="mt-1.5 font-mono text-[13.5px] text-system-600">
+            <p className="mt-1.5 font-mono text-13 text-system-600">
               {nf.format(campana.approvedContributions)} de {nf.format(campana.goalContributions)} aportes aprobados · {pct}% de la meta
             </p>
           </div>
@@ -145,15 +145,15 @@ export default function VentanaDeCampana({
 
           {checklists.length > 0 && (
             <div className="mt-4">
-              <p className="text-[13px] font-semibold uppercase tracking-wide text-system-500">Qué se marca al aportar</p>
+              <p className="text-13 font-semibold uppercase tracking-wide text-system-500">Qué se marca al aportar</p>
               <div className="mt-1.5 flex flex-col gap-2">
                 {checklists.map((s, i) => (
                   <div key={`${s.titulo}-${i}`}>
-                    <p className="text-[15px] font-semibold text-system-900">
+                    <p className="text-14 font-semibold text-system-900">
                       {s.titulo}
                       {s.tipo && <span className="font-normal text-system-500"> · {NOMBRE_DE_TIPO[s.tipo as TipoDeDato] ?? s.tipo}</span>}
                     </p>
-                    <p className="text-[15px] text-system-600">{s.opciones.join(" · ")}</p>
+                    <p className="text-14 text-system-600">{s.opciones.join(" · ")}</p>
                   </div>
                 ))}
               </div>

@@ -296,7 +296,7 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
   return (
     <section aria-labelledby="historial-movs" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 max-md:p-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="historial-movs" ref={titulo} tabIndex={-1} className="flex items-center gap-1 text-xl font-extrabold text-system-900 outline-none max-md:px-1 max-md:text-lg">
+        <h2 id="historial-movs" ref={titulo} tabIndex={-1} className="flex items-center gap-1 text-xl font-extrabold text-system-900 outline-none max-md:px-1 max-md:text-base">
           {T.movimientos}
           <Ayuda concepto="movimientos" />
         </h2>
@@ -309,7 +309,7 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
                 type="button"
                 aria-pressed={activo}
                 onClick={() => elegirFiltro(f)}
-                className={`min-h-10 shrink-0 rounded-pill border px-3.5 text-[13px] font-bold transition-[transform,background-color] duration-150 ease-salida active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 motion-reduce:transition-none motion-reduce:active:scale-100 md:min-h-9 ${
+                className={`min-h-10 shrink-0 rounded-pill border px-3.5 text-13 font-bold transition-[transform,background-color] duration-150 ease-salida active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 motion-reduce:transition-none motion-reduce:active:scale-100 md:min-h-9 ${
                   activo ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:bg-system-50"
                 }`}
               >
@@ -324,14 +324,14 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
         {cargando && <span className="sr-only" role="status">{T.cargando}</span>}
 
         {estado.movimientos.length === 0 && !cargando && !error && (
-          <p className="my-2 rounded-lg border border-dashed border-system-300 px-4 py-6 text-center text-[13.5px] text-system-600">{T.vacioFiltro}</p>
+          <p className="my-2 rounded-lg border border-dashed border-system-300 px-4 py-6 text-center text-13 text-system-600">{T.vacioFiltro}</p>
         )}
 
         {dias.map((dia) => {
           const total = estado.totales[dia.clave] ?? dia.movimientos.reduce((s, m) => s + m.exp, 0);
           return (
             <section key={dia.clave} aria-labelledby={`historial-dia-${dia.clave}`} className="flex flex-col">
-              <h3 id={`historial-dia-${dia.clave}`} className="mt-2 mb-1 flex justify-between gap-3 px-2 text-[13px] font-extrabold text-system-700 max-md:px-1">
+              <h3 id={`historial-dia-${dia.clave}`} className="mt-2 mb-1 flex justify-between gap-3 px-2 text-13 font-extrabold text-system-700 max-md:px-1">
                 <span>{dia.etiqueta}</span>
                 <span className={`font-mono font-bold ${total < 0 ? "text-error-700" : "text-success-800"}`}>
                   <span aria-hidden="true">{expConSigno(total)} EXP</span>
@@ -348,12 +348,12 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
         })}
 
         {error && (
-          <div role="alert" className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-error-50 px-4 py-3 text-[13.5px] text-error-800">
+          <div role="alert" className="mt-2 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-error-50 px-4 py-3 text-13 text-error-800">
             <span>{T.errorPagina}</span>
             <button
               type="button"
               onClick={() => void pedir(error, error.irA ? () => enfocarFila(error.irA!) : error.pagina !== estado.pagina ? enfocarTitulo : undefined)}
-              className="min-h-11 rounded-pill border border-error-300 bg-white px-4 text-[13px] font-bold text-error-800 hover:bg-error-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+              className="min-h-11 rounded-pill border border-error-300 bg-white px-4 text-13 font-bold text-error-800 hover:bg-error-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
             >
               {T.reintentar}
             </button>
@@ -361,7 +361,7 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
         )}
 
         {estado.filtro === "todos" && estado.pagina === estado.paginas && estado.movimientos.length > 0 && !cargando && (
-          <p className="mt-3 text-center text-[12.5px] text-system-500">{T.primerMovimiento}</p>
+          <p className="mt-3 text-center text-12 text-system-500">{T.primerMovimiento}</p>
         )}
       </div>
 
@@ -413,10 +413,10 @@ function FilaDeMovimiento({
         </span>
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="flex min-w-0 items-center gap-2">
-            <span className="truncate text-[14.5px] font-bold text-system-900 max-md:text-sm">{v.titulo}</span>
+            <span className="truncate text-14 font-bold text-system-900 max-md:text-sm">{v.titulo}</span>
             {v.calificacion && <EstrellasDeNivel valor={v.calificacion} />}
           </span>
-          <span className="truncate text-[12.5px] text-system-600 max-md:text-xs">
+          <span className="truncate text-12 text-system-600 max-md:text-xs">
             {/* En teléfono la hora va primero: un nombre de campaña largo la cortaba. */}
             <span className="md:hidden">{HORA.format(new Date(m.creadoEn))} · </span>
             <span className="max-md:hidden">{T.tipos[m.tipo]} · </span>
@@ -424,11 +424,11 @@ function FilaDeMovimiento({
             <span className="max-md:hidden"> · {HORA.format(new Date(m.creadoEn))}</span>
           </span>
           {v.marca && (
-            <span className="self-start rounded-[6px] bg-error-50 px-2 text-[11.5px] font-bold text-error-800">{v.marca}</span>
+            <span className="self-start rounded-[6px] bg-error-50 px-2 text-11 font-bold text-error-800">{v.marca}</span>
           )}
         </span>
         <span
-          className={`inline-flex items-center rounded-full px-2 py-1 font-mono text-[13px] leading-none font-bold tabular-nums ${
+          className={`inline-flex items-center rounded-full px-2 py-1 font-mono text-13 leading-none font-bold tabular-nums ${
             negativo ? "bg-error-50 text-error-700" : "bg-success-50 text-success-700"
           }`}
         >
@@ -453,7 +453,7 @@ function FilaDeMovimiento({
       {abierto && (
         <div id={idDetalle} className="historial-detalle mx-2 mb-3 ml-[62px] flex flex-col gap-2.5 rounded-lg border border-system-100 bg-system-50 px-3.5 py-3 max-md:mx-1 max-md:ml-1">
           {v.filas.length > 0 && (
-            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-[13.5px] max-md:grid-cols-1 max-md:gap-y-0.5 max-md:text-[13px]">
+            <dl className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-13 max-md:grid-cols-1 max-md:gap-y-0.5 max-md:text-13">
               {v.filas.map((f) => (
                 <div key={f.etiqueta} className="contents">
                   <dt className="text-system-600 max-md:mt-1.5 max-md:text-xs">{f.etiqueta}</dt>
@@ -462,14 +462,14 @@ function FilaDeMovimiento({
               ))}
             </dl>
           )}
-          {v.nota && <p className="text-[13px] text-system-700">{v.nota}</p>}
+          {v.nota && <p className="text-13 text-system-700">{v.nota}</p>}
           {(v.href || v.salto) && (
             <div className="flex flex-wrap gap-x-5 gap-y-1">
               {v.salto && (
                 <button
                   type="button"
                   onClick={() => saltarA(v.salto!.id)}
-                  className="inline-flex min-h-11 items-center text-[13.5px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
+                  className="inline-flex min-h-11 items-center text-13 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
                 >
                   {v.salto.texto} →
                 </button>
@@ -477,7 +477,7 @@ function FilaDeMovimiento({
               {v.href && (
                 <Link
                   href={v.href}
-                  className="inline-flex min-h-11 items-center text-[13.5px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
+                  className="inline-flex min-h-11 items-center text-13 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
                 >
                   {T.verAporte} →
                 </Link>

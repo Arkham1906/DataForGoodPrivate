@@ -79,7 +79,7 @@ export default function CelebracionDeAvatar({
 
   return (
     <div className="relative flex min-h-full items-center justify-center px-5 py-16">
-      {paso && <span className="absolute left-4 top-4 rounded-pill border border-brand-800 px-3 py-1 font-mono text-[12.5px] font-bold uppercase text-brand-300 md:left-6 md:top-5">{paso}</span>}
+      {paso && <span className="absolute left-4 top-4 rounded-pill border border-brand-800 px-3 py-1 font-mono text-12 font-bold uppercase text-brand-300 md:left-6 md:top-5">{paso}</span>}
       <button
         type="button"
         onClick={alCerrar}
@@ -106,9 +106,9 @@ export default function CelebracionDeAvatar({
                 />
               )}
             </div>
-            <figcaption className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-brand-300">{T.etapaAntes(antes)}</figcaption>
+            <figcaption className="font-mono text-11 font-bold uppercase tracking-wide text-brand-300">{T.etapaAntes(antes)}</figcaption>
           </figure>
-          <span aria-hidden="true" className={`mb-24 text-3xl text-success-300 ${animar ? "cel-linea" : "opacity-0"}`} style={retraso(150)}>
+          <span aria-hidden="true" className={`mb-24 text-28 leading-tight text-success-300 ${animar ? "cel-linea" : "opacity-0"}`} style={retraso(150)}>
             →
           </span>
           <figure className="flex flex-col items-center gap-2">
@@ -131,22 +131,22 @@ export default function CelebracionDeAvatar({
                 )}
               </div>
             </div>
-            <figcaption className="font-mono text-[11.5px] font-bold uppercase tracking-wide text-success-300">{T.etapaAhora(datos.etapa, datos.total)}</figcaption>
+            <figcaption className="font-mono text-11 font-bold uppercase tracking-wide text-success-300">{T.etapaAhora(datos.etapa, datos.total)}</figcaption>
           </figure>
         </div>
 
         <div className="flex flex-col items-center gap-2">
-          <p className="cel-linea font-mono text-[12.5px] font-bold uppercase tracking-wide text-brand-200" style={retraso(600)}>
+          <p className="cel-linea font-mono text-12 font-bold uppercase tracking-wide text-brand-200" style={retraso(600)}>
             {T.eyebrow(datos.numero, datos.nombre)}
           </p>
-          <h1 id="celebracion-titulo" className="text-[34px] font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-[44px]">
+          <h1 id="celebracion-titulo" className="text-36 font-extrabold leading-[1.05] tracking-[-0.02em] sm:text-48">
             {T.titulo}
           </h1>
           <p className="cel-linea max-w-[520px] text-base text-brand-100" style={retraso(800)}>
             {estrena ? `${T.estrenas(estrena)} ` : ""}
             {T.objetosSiguen}
           </p>
-          <p className="cel-linea text-[14px] text-brand-200" style={retraso(900)}>
+          <p className="cel-linea text-14 text-brand-200" style={retraso(900)}>
             {datos.proximo ? T.siguienteCambio(datos.proximo) : T.ultimaEtapa}
           </p>
         </div>
@@ -171,7 +171,7 @@ export default function CelebracionDeAvatar({
                   href={avatar}
                   onClick={alCerrar}
                   data-foco=""
-                  className="inline-flex min-h-12 items-center justify-center rounded-pill bg-white px-6 text-[15px] font-bold text-brand-900 transition-transform duration-150 hover:bg-brand-50 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
+                  className="inline-flex min-h-12 items-center justify-center rounded-pill bg-white px-6 text-14 font-bold text-brand-900 transition-transform duration-150 hover:bg-brand-50 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-200"
                 >
                   {T.verMiAvatar}
                 </Link>

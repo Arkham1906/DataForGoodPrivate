@@ -54,7 +54,7 @@ export default function RegistroDeSupervision({ registro }: { registro: Registro
   return (
     <>
       <h1 className="mb-2 text-2xl font-extrabold text-system-900">{registro.nombre}</h1>
-      <p className="mb-5 text-[13px] text-system-600">Registro de tu supervisión de esta campaña.</p>
+      <p className="mb-5 text-13 text-system-600">Registro de tu supervisión de esta campaña.</p>
       <MovimientosDelHistorial registro={registro} />
     </>
   );

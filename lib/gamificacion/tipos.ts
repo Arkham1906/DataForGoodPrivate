@@ -103,6 +103,23 @@ export type TablaDeLideres = {
 /** La tabla de la landing armada para cada periodo; el cliente cambia de periodo sin recargar. */
 export type TablasPorPeriodo = Record<PeriodoDeClasificacion, TablaDeLideres>;
 
+/**
+ * Clasificación global de la landing (2026-12-11, a pedido del usuario: la misma que la de Mi progreso, con lo que la
+ * landing ya mostraba). Las 6 primeras personas de cada tabla: aportes y temática por periodo, rango (también por
+ * enfoque, si está activo), el último podio cerrado del reto y los retos seguidos. Sin nada de quien mira: es pública.
+ */
+export type ClasificacionDeLaPortada = {
+  porPeriodo: TablasPorPeriodo;
+  /** «Por rango» de cada enfoque activo; vacío con el enfoque apagado (ENFOQUE_ACTIVO). */
+  enfoques: { clave: string; nombre: string; lideres: Lider[] }[];
+  /** «Reto del día» → «Ayer»: el último podio cerrado (fecha null si aún no se cierra ninguno). */
+  reto: { fecha: string | null; haySiguiente: boolean; lideres: Lider[] };
+  /** «Reto del día» → «Retos seguidos»: las rachas vivas. */
+  seguidos: Lider[];
+  /** Quién lleva la corona del podio de ayer (24 h), como en Clasificación global. */
+  coronas: number[];
+};
+
 /** Texto del valor de un líder en cada categoría ("12 aportes", "Rango 5", "12:34 min"). */
 export function textoDelValor(categoria: CategoriaDeLaTabla, valor: number): string {
   // «Reto del día»: el valor son los segundos que tardó («12:34 min»).

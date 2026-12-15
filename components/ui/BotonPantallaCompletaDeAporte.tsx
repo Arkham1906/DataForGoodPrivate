@@ -220,7 +220,7 @@ export default function BotonPantallaCompletaDeAporte({
           </button>
           {abierto && (sinArchivo ? (
             <div className="max-h-full w-full max-w-3xl overflow-y-auto rounded-lg bg-white p-6 text-system-900">
-              <h2 className="mb-3 text-lg font-bold">Aporte de solo texto</h2>
+              <h2 className="mb-3 text-base font-bold">Aporte de solo texto</h2>
               <p className="whitespace-pre-wrap text-sm leading-relaxed">{descripcion}</p>
             </div>
           ) : tipo === "foto" ? (
@@ -230,7 +230,7 @@ export default function BotonPantallaCompletaDeAporte({
             <video src={src} controls playsInline preload="metadata" className="h-full w-full object-contain" aria-label={alt} />
           ) : tipo === "audio" ? (
             <div className="w-full max-w-xl rounded-lg border border-system-700 bg-system-900 p-6 text-center">
-              <p className="mb-5 text-lg font-bold">Audio</p>
+              <p className="mb-5 text-base font-bold">Audio</p>
               <audio src={src} controls preload="metadata" className="w-full" aria-label={alt} />
             </div>
           ) : esTextoPlano ? (
@@ -259,7 +259,7 @@ export default function BotonPantallaCompletaDeAporte({
             ) : null
           ) : (
             <div className="w-full max-w-xl rounded-lg border border-system-700 bg-system-900 p-6 text-center">
-              <p className="mb-3 text-lg font-bold">Vista previa no disponible</p>
+              <p className="mb-3 text-base font-bold">Vista previa no disponible</p>
               <p className="text-sm text-system-200">Puedes descargar el archivo para abrirlo con una aplicación compatible.</p>
             </div>
           ))}

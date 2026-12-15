@@ -27,7 +27,7 @@ export type ResultadoDeAccion = { ok: true } | { ok: false; error: string };
 const idValido = (id: number) => Number.isInteger(id) && id > 0;
 
 function terminar() {
-  revalidatePath("/sistema/tematicas");
+  revalidatePath("/sistema/tematicas", "layout"); // y sus pestañas (2026-12-13)
 }
 
 /** Nueva etiqueta del panel en una temática: aprobada y visible desde ya. */
@@ -52,7 +52,7 @@ export async function crearEtiquetaDelPanel(tematicaId: number, nombreEscrito: s
 /** Cambia el nombre de una etiqueta; campañas y perfiles la tienen por id y ya ven el nuevo. */
 export async function editarEtiqueta(id: number, nombreEscrito: string): Promise<ResultadoDeAccion> {
   if (!(await hasRootSession())) throw new Error("No autorizado");
-  if (!idValido(id)) return { ok: false, error: "Etiqueta inválida." };
+  if (!idValido(id)) return { ok: false, error: "Subtemática inválida." };
   const validado = validarNombreDeTematica(nombreEscrito);
   if (!validado.ok) return validado;
 
@@ -73,7 +73,7 @@ export async function editarEtiqueta(id: number, nombreEscrito: string): Promise
 /** Borra una etiqueta que ninguna campaña usa; se quita de los perfiles. */
 export async function borrarEtiquetaDelPanel(id: number): Promise<ResultadoDeAccion> {
   if (!(await hasRootSession())) throw new Error("No autorizado");
-  if (!idValido(id)) return { ok: false, error: "Etiqueta inválida." };
+  if (!idValido(id)) return { ok: false, error: "Subtemática inválida." };
 
   const resultado = await borrarEtiqueta(id);
   if (!resultado.ok) return resultado;
@@ -90,10 +90,10 @@ export async function borrarEtiquetaDelPanel(id: number): Promise<ResultadoDeAcc
 /** Oculta (deja de ofrecerse, se queda donde ya está) o vuelve a mostrar una etiqueta. */
 export async function cambiarVisibilidadDeEtiqueta(id: number, oculta: boolean): Promise<ResultadoDeAccion> {
   if (!(await hasRootSession())) throw new Error("No autorizado");
-  if (!idValido(id)) return { ok: false, error: "Etiqueta inválida." };
+  if (!idValido(id)) return { ok: false, error: "Subtemática inválida." };
 
   const nombre = await cambiarVisibilidad(id, oculta);
-  if (!nombre) return { ok: false, error: "La etiqueta no existe." };
+  if (!nombre) return { ok: false, error: "La subtemática no existe." };
   await registrarAuditoria({
     actor: { tipo: "superusuario" },
     accion: oculta ? "etiqueta.ocultar" : "etiqueta.mostrar",
@@ -107,18 +107,18 @@ export async function cambiarVisibilidadDeEtiqueta(id: number, oculta: boolean):
 /** Aprueba (se ofrece a todos y se ve en su campaña) o rechaza (se borra y sale de su campaña) una propuesta. */
 export async function revisarEtiqueta(id: number, aprobada: boolean): Promise<ResultadoDeAccion> {
   if (!(await hasRootSession())) throw new Error("No autorizado");
-  if (!idValido(id)) return { ok: false, error: "Etiqueta inválida." };
+  if (!idValido(id)) return { ok: false, error: "Subtemática inválida." };
 
   // Antes de decidir: rechazar la borra, y después ya no se sabe quién la propuso (2026-10-28).
   const propuesta = await propuestaDeEtiqueta(id);
   let detalle: Record<string, unknown>;
   if (aprobada) {
     const nombre = await aprobarEtiqueta(id);
-    if (!nombre) return { ok: false, error: "La etiqueta no existe." };
+    if (!nombre) return { ok: false, error: "La subtemática no existe." };
     detalle = { nombre };
   } else {
     const rechazo = await rechazarEtiqueta(id);
-    if (!rechazo) return { ok: false, error: "La etiqueta no existe o ya estaba aprobada." };
+    if (!rechazo) return { ok: false, error: "La subtemática no existe o ya estaba aprobada." };
     detalle = { nombre: rechazo.nombre, campanas: rechazo.campanas };
   }
   await registrarAuditoria({

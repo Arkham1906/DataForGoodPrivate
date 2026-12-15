@@ -3,8 +3,7 @@
 // personales y los intereses, que se editan directamente (2026-10-20), y guarda con PATCH /api/usuarios/[id].
 // La contraseña se cambia (o, en una cuenta de Google, se crea) en CambiarContrasena.tsx con un
 // código enviado al correo de la cuenta; no se pide la actual.
-// La tarjeta "Eliminar cuenta" (prop `pie`, justo antes de los botones de guardar) lleva a
-// /cuenta/eliminar (baja voluntaria, SCR-WEB-31).
+// GestionDeDatos ofrece borrar perfil, borrar aportes y eliminar cuenta (baja voluntaria).
 // «Tu enfoque» (SeccionDeEnfoque.tsx, RF-GAM-116): retirado el 28 nov con ENFOQUE_ACTIVO (enfoque-activo.ts).
 // «Aparecer en la clasificación» (AparecerEnLideres.tsx, RF-GAM-95) va en la ventana de Preferencias, y debajo
 // «Mostrar mis aportes destacados en las campañas» (MostrarMisDestacados.tsx, RF-GAM-110 rehecho, 2026-12-06).
@@ -17,12 +16,12 @@
 
 import { ViewTransition } from "react";
 import ButtonLink from "@/components/ui/ButtonLink";
-import Card from "@/components/ui/Card";
 import { exigirUsuario } from "@/lib/session";
 import { etiquetasDelUsuario } from "@/lib/etiquetas/catalogo";
 import { zonaDetectadaDe } from "@/lib/ubicacion/zona-detectada";
 import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
 import PerfilForm from "./PerfilForm";
+import GestionDeDatos from "./GestionDeDatos";
 import CambiarContrasena from "./CambiarContrasena";
 import PreferenciasDeComunicacion from "./PreferenciasDeComunicacion";
 import EditarAvatar from "./EditarAvatar";
@@ -77,13 +76,13 @@ export default async function CuentaPage() {
     <div className="space-y-6">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">
             Cuenta
           </p>
           <h1 className="mt-2 text-2xl font-extrabold text-system-900">
             Configuración de cuenta
           </h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Gestiona tus datos, preferencias y acceso a la plataforma.
           </p>
         </div>
@@ -103,21 +102,7 @@ export default async function CuentaPage() {
           interesesTexto: currentUser.intereses_texto,
           etiquetas: await etiquetasDelUsuario(currentUser.id),
         }}
-        pie={
-          <Card>
-            <div className="space-y-3">
-              <div>
-                <h2 className="text-sm font-bold text-system-900">Eliminar cuenta</h2>
-                <p className="mt-1 text-[12.5px] text-system-600">
-                  Solicita la eliminación de tu cuenta y revisa qué pasará con tus aportes.
-                </p>
-              </div>
-              <ButtonLink href="/cuenta/eliminar" variant="danger" size="sm">
-                Eliminar cuenta
-              </ButtonLink>
-            </div>
-          </Card>
-        }
+        pie={<GestionDeDatos usuarioId={currentUser.id} />}
         encabezado={
           <div className="flex items-center gap-4">
             <div className="relative shrink-0">
@@ -131,11 +116,11 @@ export default async function CuentaPage() {
             </div>
             <div>
               <ViewTransition name="perfil-nombre" share="perfil-viaje" default="none">
-                <p className="w-fit text-lg font-extrabold text-system-900">{`${currentUser.nombre ?? ""} ${currentUser.apellidos ?? ""}`.trim()}</p>
+                <p className="w-fit text-base font-extrabold text-system-900">{`${currentUser.nombre ?? ""} ${currentUser.apellidos ?? ""}`.trim()}</p>
               </ViewTransition>
-              <p className="text-[13px] text-system-600">{currentUser.email}</p>
+              <p className="text-13 text-system-600">{currentUser.email}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <span className="rounded-pill border border-system-300 bg-system-100 px-3 py-1 text-[11px] font-semibold text-system-600">
+                <span className="rounded-pill border border-system-300 bg-system-100 px-3 py-1 text-11 font-semibold text-system-600">
                   {roleLabel}
                 </span>
                 {/* A6 (2026-11-13): el rango de la gamificación, no usuarios.level. Lleva a la trayectoria. Pendiente:
@@ -144,14 +129,14 @@ export default async function CuentaPage() {
                   <Link
                     href={rutaDeTrayectoria}
                     aria-label={TEXTOS.cuenta.rangoAria(rango.numero, rango.nombre)}
-                    className="rounded-pill border border-brand-700/25 bg-brand-50 px-3 py-1 text-[11px] font-semibold text-brand-700 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
+                    className="rounded-pill border border-brand-700/25 bg-brand-50 px-3 py-1 text-11 font-semibold text-brand-700 transition-colors hover:bg-brand-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700"
                   >
                     {TEXTOS.cuenta.rango(rango.numero, rango.nombre)}
                   </Link>
                 )}
               </div>
               {mostrarHistorialDeSupervision && (
-                <Link href={RUTA_DEL_HISTORIAL_DE_SUPERVISION} className="mt-2 inline-block text-[13px] font-semibold text-brand-700 hover:underline">
+                <Link href={RUTA_DEL_HISTORIAL_DE_SUPERVISION} className="mt-2 inline-block text-13 font-semibold text-brand-700 hover:underline">
                   Historial de supervisión
                 </Link>
               )}
@@ -162,10 +147,10 @@ export default async function CuentaPage() {
         <section className="rounded-lg border border-system-200 bg-white p-5">
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-system-500">
+              <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-system-500">
                 Seguridad
               </p>
-              <h2 className="mt-1 text-lg font-extrabold text-system-900">
+              <h2 className="mt-1 text-base font-extrabold text-system-900">
                 Acceso y privacidad
               </h2>
             </div>
@@ -176,7 +161,7 @@ export default async function CuentaPage() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-bold text-system-900">Contraseña</p>
-                  <p className="text-[12.5px] text-system-600">
+                  <p className="text-12 text-system-600">
                     {currentUser.tiene_contrasena
                       ? "Inicia sesión con tu correo y contraseña"
                       : "Esta cuenta inicia sesión con Google. Crea una contraseña para entrar también con tu correo"}
@@ -194,16 +179,16 @@ export default async function CuentaPage() {
               <div className="flex items-center justify-between gap-4">
                 <div>
                   <p className="text-sm font-bold text-system-900">Verificación</p>
-                  <p className="text-[12.5px] text-system-600">
+                  <p className="text-12 text-system-600">
                     {currentUser.email_verificado ? "Correo confirmado" : "Correo sin confirmar"}
                   </p>
                 </div>
                 {currentUser.email_verificado ? (
-                  <span className="rounded-pill border border-success-700/30 bg-success-50 px-3 py-1 text-[11px] font-bold text-success-700">
+                  <span className="rounded-pill border border-success-700/30 bg-success-50 px-3 py-1 text-11 font-bold text-success-700">
                     Activa
                   </span>
                 ) : (
-                  <span className="rounded-pill border border-warning-500/30 bg-warning-50 px-3 py-1 text-[11px] font-bold text-warning-800">
+                  <span className="rounded-pill border border-warning-500/30 bg-warning-50 px-3 py-1 text-11 font-bold text-warning-800">
                     Pendiente
                   </span>
                 )}
@@ -216,7 +201,7 @@ export default async function CuentaPage() {
                 <MarcaDelUsuario seccion="apelaciones" enEsquina />
                 <div>
                   <p className="text-sm font-bold text-system-900">Apelaciones</p>
-                  <p className="text-[12.5px] text-system-600">
+                  <p className="text-12 text-system-600">
                     Si recibiste una sanción o un baneo en una campaña que crees injusto, puedes apelarlo
                   </p>
                 </div>

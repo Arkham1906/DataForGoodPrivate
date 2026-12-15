@@ -28,7 +28,7 @@ export default function CampanasPorTematica({ secciones }: { secciones: SeccionD
         return (
           <section key={s.tematica} aria-labelledby={id}>
             <div className="mb-5 flex items-center justify-between gap-4">
-              <h2 id={id} className="flex min-w-0 items-center gap-3 text-[20px] font-semibold tracking-tight text-system-900 md:text-[24px]">
+              <h2 id={id} className="flex min-w-0 items-center gap-3 text-20 font-semibold tracking-tight text-system-900 md:text-24">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-system-100 text-system-800" aria-hidden="true">
                   <IconoDeTematica tematica={s.tematica} className="h-5 w-5" />
                 </span>
@@ -36,10 +36,10 @@ export default function CampanasPorTematica({ secciones }: { secciones: SeccionD
               </h2>
               <Link
                 href={rutaDeTematica(s.tematica)}
-                className="shrink-0 whitespace-nowrap rounded-pill border border-system-300 px-3.5 py-1.5 text-[13px] font-semibold text-system-800 transition-colors hover:border-brand-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 motion-reduce:transition-none"
+                className="shrink-0 whitespace-nowrap rounded-pill border border-system-300 px-3.5 py-1.5 text-13 font-semibold text-system-800 transition-colors hover:border-brand-600 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 motion-reduce:transition-none"
               >
                 Ver todas<span className="sr-only"> las campañas de {s.tematica}</span>
-                <span className="ml-1.5 font-mono text-[11.5px] font-normal text-system-500">{nf.format(s.total)}</span>
+                <span className="ml-1.5 font-mono text-11 font-normal text-system-500">{nf.format(s.total)}</span>
               </Link>
             </div>
             <ul className="dashboard-nav flex min-w-0 snap-x snap-mandatory gap-4 overflow-x-auto overscroll-x-contain pb-2 [-webkit-overflow-scrolling:touch] sm:grid sm:snap-none sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-3">

@@ -56,16 +56,16 @@ export default function ResumenDelEnvio({ resumen }: { resumen: Datos }) {
       {exp && (
         <>
           {/* Teléfono: una frase. */}
-          <p className="text-[13px] leading-5 text-system-700 md:hidden">
+          <p className="text-13 leading-5 text-system-700 md:hidden">
             {T.ganasDe}{" "}
             <b className="font-bold text-success-800">{T.exp(exp.minimo, exp.maximo)}</b>
             {bono && <span className="font-semibold text-warning-800"> ({bono.toLowerCase()})</span>}.
           </p>
           {/* Desde md: recuadro a la izquierda. */}
           <div className="hidden w-[200px] shrink-0 rounded-xl bg-success-50 px-3.5 py-3 md:block">
-            <p className="text-[12px] text-system-600">{T.siLoAceptan}</p>
+            <p className="text-12 text-system-600">{T.siLoAceptan}</p>
             <p className="mt-0.5 text-xl font-extrabold text-success-800">{T.exp(exp.minimo, exp.maximo)}</p>
-            {bono && <p className="mt-0.5 text-[12px] font-bold text-warning-800">{bono}</p>}
+            {bono && <p className="mt-0.5 text-12 font-bold text-warning-800">{bono}</p>}
           </div>
         </>
       )}
@@ -74,9 +74,9 @@ export default function ResumenDelEnvio({ resumen }: { resumen: Datos }) {
           {lineas.map((linea) => (
             <li key={linea.tipo === "mision" ? linea.id : linea.tipo} className="flex items-center gap-2.5 py-1">
               <Icono linea={linea} />
-              <span className="min-w-0 flex-1 text-[13px] leading-5 text-system-700">{textoDe(linea)}</span>
+              <span className="min-w-0 flex-1 text-13 leading-5 text-system-700">{textoDe(linea)}</span>
               {linea.tipo === "mision" && linea.recompensa && (
-                <span className="shrink-0 font-mono text-[12px] font-extrabold text-success-800">+{linea.recompensa}</span>
+                <span className="shrink-0 font-mono text-12 font-extrabold text-success-800">+{linea.recompensa}</span>
               )}
             </li>
           ))}

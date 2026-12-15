@@ -23,7 +23,7 @@ export default function RutaDeTematica({
     <div className={`flex min-w-0 flex-wrap items-center gap-1.5 ${className}`}>
       {tematica && <Tag tone="ok">{tematica}</Tag>}
       {tematica && hayEtiquetas && (
-        <span aria-hidden="true" className="text-[13px] font-semibold text-system-500">
+        <span aria-hidden="true" className="text-13 font-semibold text-system-500">
           ›
         </span>
       )}

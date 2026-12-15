@@ -7,7 +7,7 @@
 
 import { BASE_PATH } from "@/lib/base-path";
 
-const CAJA = "flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-system-300 bg-system-100 p-4 text-center text-[12.5px] text-system-600";
+const CAJA = "flex w-full flex-col items-center justify-center gap-2 rounded-lg border border-system-300 bg-system-100 p-4 text-center text-12 text-system-600";
 const MIME_PDF = "application/pdf";
 const MIME_DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const MIME_PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
@@ -49,7 +49,7 @@ function IconoDeDocumento({ mimeType, etiquetaPorDefecto = "DOC", className = "h
         <path d="M6 3.75h8l4 4V20.25H6z" strokeLinejoin="round" />
         <path d="M14 3.75v4h4" strokeLinejoin="round" />
       </svg>
-      <span className="text-[10px] font-extrabold tracking-[0.08em]">{configuracion.etiqueta}</span>
+      <span className="text-12 font-extrabold tracking-[0.08em]">{configuracion.etiqueta}</span>
     </div>
   );
 }
@@ -73,7 +73,7 @@ export function MiniaturaDeAporte({
 
   if (sinArchivo) {
     if (tipo === "texto") return <IconoDeDocumento etiquetaPorDefecto="TXT" className={className} />;
-    return <div className={`${className} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[9px] font-semibold uppercase tracking-[0.08em] text-system-600`}>Texto</div>;
+    return <div className={`${className} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-12 font-semibold uppercase tracking-[0.08em] text-system-600`}>Texto</div>;
   }
 
   if (tipo === "foto") {
@@ -104,11 +104,11 @@ export function MiniaturaDeAporte({
   }
 
   if (tipo === "audio") {
-    return <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-[9px] font-semibold uppercase tracking-[0.08em] text-system-700`}>Audio</div>;
+    return <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-12 font-semibold uppercase tracking-[0.08em] text-system-700`}>Audio</div>;
   }
 
   return (
-    <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-[9px] font-semibold uppercase tracking-[0.08em] text-system-700`}>
+    <div className={`${className} flex items-center justify-center rounded-lg border border-system-300 bg-system-100 text-12 font-semibold uppercase tracking-[0.08em] text-system-700`}>
       {etiquetaDeTipo(tipo)}
     </div>
   );

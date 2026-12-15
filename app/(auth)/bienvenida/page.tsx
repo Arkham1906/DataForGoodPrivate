@@ -239,7 +239,7 @@ function BienvenidaForm() {
       <div className="mb-1 flex items-start justify-between">
         <div>
           <h1 className="text-xl font-extrabold text-system-900 lg:text-2xl">Cuéntanos de ti</h1>
-          <p className="mt-1 font-mono text-[10.5px] uppercase tracking-wider text-brand-600">
+          <p className="mt-1 font-mono text-11 uppercase tracking-wider text-brand-600">
             {paso === 3
               ? `Paso 3 de ${PASOS_DEL_REGISTRO} · Tu ubicación`
               : paso === 4
@@ -254,7 +254,7 @@ function BienvenidaForm() {
         )}
       </div>
       {paso !== 5 && (
-        <p className="mb-4 text-[13px] text-system-600">
+        <p className="mb-4 text-13 text-system-600">
           {paso === 3 ? "Con esto te mostramos campañas cercanas." : "Con esto te mostramos campañas relevantes para ti."}
         </p>
       )}
@@ -268,7 +268,7 @@ function BienvenidaForm() {
       {paso === 5 ? (
         <>
           <fieldset className="mb-5 space-y-3">
-            <legend className="mb-1 flex items-center gap-2 text-base font-bold text-system-900 lg:text-lg">
+            <legend className="mb-1 flex items-center gap-2 text-base font-bold text-system-900 lg:text-base">
               {TEXTOS.enfoque.pregunta}
               <Ayuda concepto="enfoque" />
             </legend>
@@ -281,7 +281,7 @@ function BienvenidaForm() {
                 ))}
               </div>
             ) : enfoque === null ? (
-              <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-error-50 p-4 text-[13.5px] text-error-700">
+              <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg bg-error-50 p-4 text-13 text-error-700">
                 {TEXTOS.enfoque.errores.cargar}
                 <Button size="sm" onClick={cargarYElegirEnfoque}>
                   {TEXTOS.enfoque.errores.reintentar}
@@ -301,9 +301,9 @@ function BienvenidaForm() {
             )}
           </fieldset>
 
-          <div className="mb-5 rounded-lg bg-system-100 p-4 text-[12.5px] text-system-600">{TEXTOS.enfoque.queCambia}</div>
+          <div className="mb-5 rounded-lg bg-system-100 p-4 text-12 text-system-600">{TEXTOS.enfoque.queCambia}</div>
           {errorDeEnfoque && (
-            <p role="alert" className="mb-4 text-[13px] text-error-700">
+            <p role="alert" className="mb-4 text-13 text-error-700">
               {errorDeEnfoque}
             </p>
           )}
@@ -398,7 +398,7 @@ function BienvenidaForm() {
                 aria-invalid={errorDeEspecialidad ? true : undefined}
               />
               {errorDeEspecialidad && (
-                <p role="alert" className="mt-1.5 text-[12.5px] text-error-700">
+                <p role="alert" className="mt-1.5 text-12 text-error-700">
                   {errorDeEspecialidad}
                 </p>
               )}
@@ -417,7 +417,7 @@ function BienvenidaForm() {
                 aria-invalid={errorDeOrganizacion ? true : undefined}
               />
               {errorDeOrganizacion && (
-                <p role="alert" className="mt-1.5 text-[12.5px] text-error-700">
+                <p role="alert" className="mt-1.5 text-12 text-error-700">
                   {errorDeOrganizacion}
                 </p>
               )}
@@ -449,12 +449,12 @@ function BienvenidaForm() {
               />
             </div>
           </div>
-          <p className="mb-5 text-[11.5px] text-system-500">
+          <p className="mb-5 text-11 text-system-500">
             Podrás cambiar tu texto y tus temáticas en cualquier momento desde tu perfil.
           </p>
 
-          <div className="mb-5 rounded-lg bg-system-100 p-4 text-[12.5px] text-system-600">
-            Si omites este paso te asignamos etiquetas por defecto según las
+          <div className="mb-5 rounded-lg bg-system-100 p-4 text-12 text-system-600">
+            Si omites este paso te asignamos subtemáticas por defecto según las
             campañas más populares de tu zona.
           </div>
 
@@ -465,14 +465,14 @@ function BienvenidaForm() {
             <div className="grid w-full grid-cols-2 gap-2.5 lg:w-[560px] lg:max-w-full">
               <Button
                 variant="secondary"
-                className="w-full whitespace-nowrap px-1.5 text-[11px] lg:px-5 lg:text-sm"
+                className="w-full whitespace-nowrap px-1.5 text-11 lg:px-5 lg:text-sm"
                 onClick={guardarIntereses}
               >
                 Omitir por ahora
               </Button>
               <Button
                 variant="primary"
-                className="w-full whitespace-nowrap px-1.5 text-[11px] lg:px-5 lg:text-sm"
+                className="w-full whitespace-nowrap px-1.5 text-11 lg:px-5 lg:text-sm"
                 onClick={guardarIntereses}
               >
                 {ENFOQUE_ACTIVO ? "Continuar" : <><span className="lg:hidden">Finalizar</span><span className="hidden lg:inline">Finalizar y explorar campañas</span></>}

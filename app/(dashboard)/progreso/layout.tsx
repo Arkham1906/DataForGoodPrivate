@@ -15,7 +15,7 @@ export default function ProgresoLayout({ children }: { children: ReactNode }) {
       <div>
         <Link
           href="/inicio"
-          className="inline-flex min-h-11 items-center text-[13.5px] font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
+          className="inline-flex min-h-11 items-center text-13 font-bold text-brand-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:min-h-0"
         >
           ← Inicio
         </Link>
@@ -23,7 +23,7 @@ export default function ProgresoLayout({ children }: { children: ReactNode }) {
           Mi progreso
           <Ayuda concepto="rango" />
         </h1>
-        <p className="mt-1 text-[13px] text-system-600">{TEXTOS.progreso.encabezado}</p>
+        <p className="mt-1 text-13 text-system-600">{TEXTOS.progreso.encabezado}</p>
       </div>
       <PestanasDeProgreso />
       {children}

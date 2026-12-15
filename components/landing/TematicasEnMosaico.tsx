@@ -30,7 +30,7 @@ export default function TematicasEnMosaico({
 
   return (
     <nav aria-labelledby="tematicas-en-mosaico">
-      <h2 id="tematicas-en-mosaico" className="mb-4 text-[15px] font-bold text-system-900">
+      <h2 id="tematicas-en-mosaico" className="mb-4 text-14 font-bold text-system-900">
         Explora por temática
       </h2>
       <ul className="grid grid-cols-3 gap-x-3 gap-y-5 sm:grid-cols-5 sm:gap-x-4 lg:grid-cols-8">
@@ -55,10 +55,10 @@ export default function TematicasEnMosaico({
                     </span>
                   ) : null}
                 </span>
-                <span className={`w-full break-words text-[13px] leading-4 ${elegida ? "font-semibold text-brand-800" : "font-medium text-system-900"}`}>
+                <span className={`w-full break-words text-13 leading-4 ${elegida ? "font-semibold text-brand-800" : "font-medium text-system-900"}`}>
                   {t.valor}
                 </span>
-                <span className="-mt-1 font-mono text-[11px] text-system-500">
+                <span className="-mt-1 font-mono text-11 text-system-500">
                   {t.total} {t.total === 1 ? "campaña" : "campañas"}
                 </span>
               </Link>

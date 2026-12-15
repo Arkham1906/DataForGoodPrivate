@@ -24,7 +24,7 @@ export default function EncabezadoPublico({
     <>
       <p
         className={`landing-entrada font-mono ${
-          centrado ? "mb-4 text-center text-[13px] text-system-600" : "mb-2 text-[10.5px] uppercase tracking-widest text-brand-600"
+          centrado ? "mb-4 text-center text-13 text-system-600" : "mb-2 text-11 uppercase tracking-widest text-brand-600"
         }`}
       >
         {etiqueta}
@@ -33,8 +33,8 @@ export default function EncabezadoPublico({
         style={retraso(80)}
         className={`landing-entrada tracking-tight text-system-900 ${
           centrado
-            ? "mx-auto max-w-3xl text-center text-[36px] font-semibold leading-[1.1] md:text-[44px]"
-            : "max-w-2xl text-[32px] font-extrabold leading-tight"
+            ? "mx-auto max-w-3xl text-center text-36 font-semibold leading-[1.1] md:text-48"
+            : "max-w-2xl text-28 font-extrabold leading-tight"
         }`}
       >
         {titulo}
@@ -43,7 +43,7 @@ export default function EncabezadoPublico({
         <div
           style={retraso(160)}
           className={`landing-entrada space-y-3 leading-relaxed text-system-600 ${
-            centrado ? "mx-auto mt-5 max-w-2xl text-center text-[16.5px]" : "mt-4 max-w-2xl text-[14.5px]"
+            centrado ? "mx-auto mt-5 max-w-2xl text-center text-16" : "mt-4 max-w-2xl text-14"
           }`}
         >
           {children}

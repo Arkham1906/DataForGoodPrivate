@@ -56,7 +56,7 @@ function Accion({ paso, corta = false }: { paso: PasoDeLaGuia; corta?: boolean }
   return (
     <Link
       href={paso.accion.href}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-success-700 px-4 py-2 text-[13.5px] font-bold text-white hover:bg-success-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-success-700 px-4 py-2 text-13 font-bold text-white hover:bg-success-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
     >
       {corta && paso.clave === "i_primer_aporte" && paso.accion.href.endsWith("/aportar") ? T.aportar : paso.accion.texto}
       <Trazo d="M5 12h14M13 6l6 6-6 6" className="h-[15px] w-[15px]" />
@@ -70,14 +70,14 @@ function Detalle({ paso, numero, total }: { paso: PasoDeLaGuia; numero: number; 
     <div className="flex items-center gap-3.5 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3.5">
       <Circulo paso={paso} actual chico />
       <div className="min-w-0 flex-1">
-        <p className="text-[12px] font-extrabold text-brand-800">
+        <p className="text-12 font-extrabold text-brand-800">
           {T.paso(numero, total)}
           {avance}
         </p>
         <p className="text-base font-extrabold text-system-900">{paso.nombre}</p>
-        {paso.porQue && <p className="mt-0.5 text-[13px] text-system-700">{paso.porQue}</p>}
+        {paso.porQue && <p className="mt-0.5 text-13 text-system-700">{paso.porQue}</p>}
       </div>
-      {paso.exp > 0 && <span className="shrink-0 font-mono text-[13px] font-extrabold text-success-700">+{paso.exp} EXP</span>}
+      {paso.exp > 0 && <span className="shrink-0 font-mono text-13 font-extrabold text-success-700">+{paso.exp} EXP</span>}
       <Accion paso={paso} />
     </div>
   );
@@ -88,14 +88,14 @@ function Cabecera({ guia }: { guia: Guia }) {
   return (
     <div className="flex items-center justify-between gap-3 max-md:flex-col max-md:items-start">
       <div>
-        <h2 id="misiones-inicio-titulo" className="text-[22px] font-extrabold text-system-900 max-md:text-xl">
+        <h2 id="misiones-inicio-titulo" className="text-20 font-extrabold text-system-900 max-md:text-xl">
           {TEXTOS.misionesDeInicio.titulo}
         </h2>
-        <p className="mt-0.5 text-[13px] text-system-600">{T.resumen(completadas, guia.pasos.length, guia.expRecibida, guia.expTotal)}</p>
+        <p className="mt-0.5 text-13 text-system-600">{T.resumen(completadas, guia.pasos.length, guia.expRecibida, guia.expTotal)}</p>
       </div>
       {guia.semana && (
         <div className="flex flex-col items-end gap-2 max-md:items-start">
-          <span className="inline-flex items-center gap-1.5 rounded-pill bg-warning-100 px-2.5 py-1 text-[12.5px] font-extrabold text-warning-800">
+          <span className="inline-flex items-center gap-1.5 rounded-pill bg-warning-100 px-2.5 py-1 text-12 font-extrabold text-warning-800">
             <Brote className="h-[15px] w-[15px]" />
             {B.suma(guia.semana.bonificacion)}
           </span>
@@ -121,7 +121,7 @@ function Completa({ guia }: { guia: Guia }) {
         <h2 id="misiones-inicio-titulo" className="text-base font-extrabold text-system-900">
           {T.completaTitulo}
         </h2>
-        <p className="text-[13px] text-system-700">
+        <p className="text-13 text-system-700">
           {T.completaDetalle(guia.pasos.length, guia.expTotal)}
           {guia.semana && ` · ${T.completaBono(guia.semana.bonificacion, B.fin(guia.semana.finEn))}`}
         </p>
@@ -155,8 +155,8 @@ export default function GuiaDePrimeraSemana({ guia }: { guia: Guia }) {
           {guia.pasos.map((p, i) => (
             <li key={p.id} className="flex flex-1 flex-col items-center gap-2 text-center" aria-current={i === guia.actual ? "step" : undefined}>
               <Circulo paso={p} actual={i === guia.actual} />
-              <span className={`max-w-[150px] text-[13px] leading-snug ${i === guia.actual ? "font-extrabold text-system-900" : "font-semibold text-system-600"}`}>{p.nombre}</span>
-              <span className={`text-[12px] font-bold ${p.completada ? "text-success-700" : "text-system-500"}`}>{p.completada ? T.completada : T.pasoCorto(i + 1)}</span>
+              <span className={`max-w-[150px] text-13 leading-snug ${i === guia.actual ? "font-extrabold text-system-900" : "font-semibold text-system-600"}`}>{p.nombre}</span>
+              <span className={`text-12 font-bold ${p.completada ? "text-success-700" : "text-system-500"}`}>{p.completada ? T.completada : T.pasoCorto(i + 1)}</span>
             </li>
           ))}
         </ol>
@@ -180,18 +180,18 @@ export default function GuiaDePrimeraSemana({ guia }: { guia: Guia }) {
               <Circulo paso={p} actual={esActual} chico />
               {esActual ? (
                 <div className="min-w-0 flex-1 rounded-xl border border-brand-200 bg-brand-50 px-3 py-2.5">
-                  <p className="text-[11.5px] font-extrabold text-brand-800">{T.paso(i + 1, total)}</p>
-                  <p className="text-[14.5px] font-extrabold text-system-900">{p.nombre}</p>
-                  {p.porQue && <p className="mb-2 mt-0.5 text-[12.5px] text-system-700">{p.porQue}</p>}
+                  <p className="text-11 font-extrabold text-brand-800">{T.paso(i + 1, total)}</p>
+                  <p className="text-14 font-extrabold text-system-900">{p.nombre}</p>
+                  {p.porQue && <p className="mb-2 mt-0.5 text-12 text-system-700">{p.porQue}</p>}
                   <div className="flex items-center justify-between gap-2">
                     <Accion paso={p} corta />
-                    {p.exp > 0 && <span className="font-mono text-[12.5px] font-extrabold text-success-700">+{p.exp} EXP</span>}
+                    {p.exp > 0 && <span className="font-mono text-12 font-extrabold text-success-700">+{p.exp} EXP</span>}
                   </div>
                 </div>
               ) : (
                 <div className="min-w-0 flex-1 pt-2">
-                  <p className={`text-[13.5px] font-semibold ${p.completada ? "text-system-600" : "text-system-800"}`}>{p.nombre}</p>
-                  <p className={`text-[12px] font-semibold ${p.completada ? "text-success-700" : "text-system-500"}`}>{p.completada ? T.completada : T.pasoCorto(i + 1)}</p>
+                  <p className={`text-13 font-semibold ${p.completada ? "text-system-600" : "text-system-800"}`}>{p.nombre}</p>
+                  <p className={`text-12 font-semibold ${p.completada ? "text-success-700" : "text-system-500"}`}>{p.completada ? T.completada : T.pasoCorto(i + 1)}</p>
                 </div>
               )}
             </li>

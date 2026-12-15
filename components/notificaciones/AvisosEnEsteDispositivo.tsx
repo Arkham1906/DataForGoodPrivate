@@ -71,8 +71,8 @@ export default function AvisosEnEsteDispositivo() {
     <section className={`rounded-lg border p-4 ${estado === "activo" ? "border-success-700 bg-success-50" : "border-system-200 bg-white"}`}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className={`text-[13.5px] font-bold ${estado === "activo" ? "text-success-700" : "text-system-900"}`}>{titulo}</p>
-          <p className="mt-1 text-[12.5px] leading-5 text-system-600">{texto}</p>
+          <p className={`text-13 font-bold ${estado === "activo" ? "text-success-700" : "text-system-900"}`}>{titulo}</p>
+          <p className="mt-1 text-12 leading-5 text-system-600">{texto}</p>
         </div>
         {estado === "inactivo" && (
           <Button size="sm" variant="primary" onClick={() => void activar()} disabled={ocupado}>
@@ -86,7 +86,7 @@ export default function AvisosEnEsteDispositivo() {
         )}
       </div>
       {error && (
-        <p role="alert" className="mt-2 text-[12px] text-error-700">
+        <p role="alert" className="mt-2 text-12 text-error-700">
           {error}
         </p>
       )}

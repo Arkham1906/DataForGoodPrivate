@@ -121,7 +121,7 @@ export default function CampoDeFecha({ value, onChange, min, disabled, required,
         className="pointer-events-none absolute bottom-0 right-0 h-px w-px opacity-0"
       />
       {/* Debajo, sin empujar el renglón: así no se estira el campo de la hora de al lado. */}
-      {invalida && <p className="absolute left-0 top-full mt-0.5 whitespace-nowrap text-[11.5px] text-error-700">Esa fecha no existe.</p>}
+      {invalida && <p className="absolute left-0 top-full mt-0.5 whitespace-nowrap text-11 text-error-700">Esa fecha no existe.</p>}
     </div>
   );
 }

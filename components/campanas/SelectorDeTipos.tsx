@@ -10,6 +10,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 
 import { NOMBRE_DE_TIPO, alternarTipo, tiposDesde, type TipoDeDato } from "@/lib/campanas/sistema-opciones";
+import { FlechaDeFiltro } from "@/components/ui/SelectDeFiltro";
 
 const TIPOS = Object.keys(NOMBRE_DE_TIPO) as TipoDeDato[];
 
@@ -60,12 +61,10 @@ export default function SelectorDeTipos({
         aria-expanded={abierto}
         aria-controls={idLista}
         onClick={() => setAbierto((a) => !a)}
-        className={`${clase} flex items-center justify-between gap-2 text-left`}
+        className={`${clase} relative flex items-center gap-2 !pl-3.5 !pr-10 text-left`}
       >
         <span className="truncate">{etiqueta}: {texto}</span>
-        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-4 shrink-0 text-system-500">
-          <path d="m6 9 6 6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <FlechaDeFiltro />
       </button>
 
       <div
@@ -88,7 +87,7 @@ export default function SelectorDeTipos({
             />
             {NOMBRE_DE_TIPO[tipo]}
             {conteos && (
-              <span className="ml-auto font-mono text-[11px] text-system-500">
+              <span className="ml-auto font-mono text-11 text-system-500">
                 {conteos[tipo] ?? 0}
                 <span className="sr-only"> {conteos[tipo] === 1 ? "campaña" : "campañas"}</span>
               </span>
@@ -99,7 +98,7 @@ export default function SelectorDeTipos({
           <button
             type="button"
             onClick={() => onCambiar("")}
-            className="mt-1 w-full rounded border-t border-system-200 px-2 py-1.5 text-left text-[12.5px] font-semibold text-brand-600 hover:bg-system-100"
+            className="mt-1 w-full rounded border-t border-system-200 px-2 py-1.5 text-left text-12 font-semibold text-brand-600 hover:bg-system-100"
           >
             Quitar selección
           </button>

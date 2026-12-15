@@ -81,12 +81,12 @@ function VentanaDeAcuerdo({
             {TITULO_DEL_ACUERDO[cual]}
           </h2>
         </div>
-        <div className="flex-1 overflow-y-auto px-5 py-5 md:px-8 md:py-6 text-[15px] text-system-600">
+        <div className="flex-1 overflow-y-auto px-5 py-5 md:px-8 md:py-6 text-14 text-system-600">
           {cual === "confirmacion" ? (
             <>
               <p>{AVISO_DE_CONTENIDO}</p>
               {/* Qué pasa si no se cumple: es de este acuerdo (antes iba al final de la ventana con los dos). */}
-              <p className="mt-4 text-[13.5px] text-system-500">{CONSECUENCIA_DEL_CONTENIDO}</p>
+              <p className="mt-4 text-13 text-system-500">{CONSECUENCIA_DEL_CONTENIDO}</p>
             </>
           ) : (
             <>
@@ -139,7 +139,7 @@ export function CasillasDeAcuerdos({
   const [leyendo, setLeyendo] = useState<CualAcuerdo | null>(null);
   const idConfirmacion = useId();
   const idUso = useId();
-  const claseDelRenglon = "flex items-start gap-2 text-[length:var(--ventana-campo,12.5px)] text-system-700";
+  const claseDelRenglon = "flex items-start gap-2 text-[length:var(--ventana-campo,12px)] text-system-700";
 
   return (
     <div className="flex flex-col gap-2">
@@ -168,7 +168,7 @@ export function CasillasDeAcuerdos({
         />
         <span>
           <label htmlFor={idUso}>{CASILLA_DE_USO}</label> <EnlaceDeAcuerdo cual="uso" onAbrir={setLeyendo} />
-          {proposito && <span className="mt-0.5 block text-[length:var(--ventana-pista,11.5px)] text-system-500">Los datos se usarán para: {proposito}.</span>}
+          {proposito && <span className="mt-0.5 block text-[length:var(--ventana-pista,11px)] text-system-500">Los datos se usarán para: {proposito}.</span>}
         </span>
       </div>
       <VentanaDeAcuerdo cual="confirmacion" abierta={leyendo === "confirmacion"} onCerrar={() => setLeyendo(null)} />
@@ -270,7 +270,7 @@ export function InscripcionACampana({
 
   return (
     <div className="flex flex-col gap-3">
-      <p className="text-[12.5px] text-system-600">
+      <p className="text-12 text-system-600">
         Para aportar, inscríbete aceptando estos acuerdos. Solo se piden una vez en esta campaña.
       </p>
       <CasillasDeAcuerdos acuerdos={acuerdos} onCambio={setAcuerdos} deshabilitado={enviando} proposito={proposito} />
@@ -346,7 +346,7 @@ export function VentanaDeInscripcion({
           <h2 id="inscripcion-titulo" className="text-xl font-extrabold md:text-2xl text-system-900">
             Acuerdos para aportar
           </h2>
-          <p className="mt-1 text-[15px] text-system-600">
+          <p className="mt-1 text-14 text-system-600">
             Para aportar en esta campaña, acepta los dos acuerdos. Solo se piden una vez.
           </p>
         </div>

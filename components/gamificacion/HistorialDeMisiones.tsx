@@ -64,7 +64,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
   return (
     <section aria-labelledby="misiones-historial" className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="misiones-historial" ref={titulo} tabIndex={-1} className="text-lg font-extrabold text-system-900 outline-none">
+        <h2 id="misiones-historial" ref={titulo} tabIndex={-1} className="text-base font-extrabold text-system-900 outline-none">
           {TEXTOS.misiones.historialTitulo}
         </h2>
         <div role="group" aria-label="Filtrar historial" className="flex flex-wrap gap-1.5">
@@ -77,7 +77,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
                 setFiltro(f.valor);
                 setPagina(1);
               }}
-              className={`min-h-10 rounded-pill border px-3.5 text-[13px] font-semibold ${
+              className={`min-h-10 rounded-pill border px-3.5 text-13 font-semibold ${
                 filtro === f.valor ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"
               }`}
             >
@@ -87,7 +87,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
         </div>
       </div>
       {filas.length === 0 ? (
-        <p className="rounded-lg border border-dashed border-system-300 p-8 text-center text-[13px] text-system-600">
+        <p className="rounded-lg border border-dashed border-system-300 p-8 text-center text-13 text-system-600">
           Aquí aparecerán las misiones que completes.
         </p>
       ) : (
@@ -98,10 +98,10 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
             <li key={h.id} className="flex items-center gap-3 border-t border-system-100 py-2.5 first:border-t-0">
               <IconoDeMision clave={h.clave} tamano={28} />
               <span className="min-w-0 flex-1">
-                <span className="block text-[13.5px] font-semibold text-system-900">
+                <span className="block text-13 font-semibold text-system-900">
                   {h.sorpresa ? (h.sorpresa.quien ? TEXTOS.misiones.sorpresa.descubriste(h.sorpresa.quien) : TEXTOS.misiones.sorpresa.vencida) : h.nombre}
                 </span>
-                <span className="block text-[12.5px] text-system-600">
+                <span className="block text-12 text-system-600">
                   {h.sorpresa?.vencida
                     ? TEXTOS.misiones.sorpresa.vencidaDetalle(h.nombre, h.sorpresa.progreso, h.sorpresa.objetivo)
                     : `${h.sorpresa ? `${TEXTOS.misiones.sorpresa.etiqueta}: ${h.nombre}` : `${NOMBRE_DE_PERIODO[h.periodicidad]}, ${h.periodo}`} · ${TEXTOS.misiones.completadaEl(h.completadaEn)}`}

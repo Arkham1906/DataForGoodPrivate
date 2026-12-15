@@ -9,6 +9,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
 import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
+import TarjetaDeAporte from "@/components/aportes/TarjetaDeAporte";
+import { ESTILOS_DE_APORTE as estilos } from "@/components/aportes/estilos-de-aportes";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import type { Campaign, Contribution } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
@@ -94,9 +96,9 @@ export default function ReviewerCampaignPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <Link href={campaign.status === "finalizada" ? "/revisiones/finalizadas" : "/revisiones/campanas"} className="mb-4 inline-block text-[13px] text-system-600 hover:text-system-900">← Volver a campañas</Link>
+      <Link href={campaign.status === "finalizada" ? "/revisiones/finalizadas" : "/revisiones/campanas"} className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">← Volver a campañas</Link>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0"><p className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-brand-600">Revisor de aportes</p><h1 className="mt-2 break-words text-2xl font-extrabold text-system-900">{campaign.name}</h1><p className="mt-1 text-[13px] text-system-600">Los aportes de esta campaña que esperan tu decisión y los que ya aceptaste. Abre uno para revisarlo.</p><p className="mt-1 text-[13px] text-system-500">{campaign.tag || "Sin temática"} · {campaign.participants} participantes</p></div>
+        <div className="min-w-0"><p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Revisor de aportes</p><h1 className="mt-2 break-words text-2xl font-extrabold text-system-900">{campaign.name}</h1><p className="mt-1 text-13 text-system-600">Los aportes de esta campaña que esperan tu decisión y los que ya aceptaste. Abre uno para revisarlo.</p><p className="mt-1 text-13 text-system-500">{campaign.tag || "Sin temática"} · {campaign.participants} participantes</p></div>
         <Tag tone={campaign.status === "finalizada" ? "default" : "on"}>{campaign.status === "finalizada" ? "Finalizada" : "En curso"}</Tag>
       </div>
 
@@ -104,14 +106,14 @@ export default function ReviewerCampaignPage() {
 
       <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <section className="flex min-h-32 flex-col rounded-lg border border-warning-200 bg-warning-50 p-4 sm:min-h-36">
-          <p className="text-[12px] font-bold uppercase tracking-wide text-warning-800">Por evaluar</p>
-          <p className="mt-1 text-3xl font-extrabold text-system-900">{pending.length}</p>
-          <p className="mt-auto pt-2 text-[13px] text-system-600">Aportes que requieren tu revisión.</p>
+          <p className="text-12 font-bold uppercase tracking-wide text-warning-800">Por evaluar</p>
+          <p className="mt-1 text-28 leading-tight font-extrabold text-system-900">{pending.length}</p>
+          <p className="mt-auto pt-2 text-13 text-system-600">Aportes que requieren tu revisión.</p>
         </section>
         <Link href={`/revisiones/campanas/${campaignId}/usuarios`} className="flex min-h-32 flex-col rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600 sm:min-h-36">
-          <p className="text-[12px] font-bold uppercase tracking-wide text-success-700">Aportes aceptados</p>
-          <p className="mt-1 text-3xl font-extrabold text-system-900">{accepted.length}</p>
-          <p className="mt-auto flex items-center justify-between gap-3 pt-2 text-[13px] text-system-600">
+          <p className="text-12 font-bold uppercase tracking-wide text-success-700">Aportes aceptados</p>
+          <p className="mt-1 text-28 leading-tight font-extrabold text-system-900">{accepted.length}</p>
+          <p className="mt-auto flex items-center justify-between gap-3 pt-2 text-13 text-system-600">
             <span>Consulta directamente los aportes que aceptaste.</span>
             <span className="shrink-0 font-bold text-brand-600">Ver aportes →</span>
           </p>
@@ -124,7 +126,7 @@ export default function ReviewerCampaignPage() {
 
       <section className="rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-extrabold text-system-900">Aportes por evaluar</h2>
+          <h2 className="text-base font-extrabold text-system-900">Aportes por evaluar</h2>
           <div className="flex shrink-0 items-center gap-2">
             <Tag tone={campaign.status === "finalizada" || pending.length === 0 ? "default" : "danger"}>{pending.length}</Tag>
             <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
@@ -167,57 +169,34 @@ export default function ReviewerCampaignPage() {
         </div>
         <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />
         {pending.length === 0 ? (
-          <p className="rounded-lg bg-system-50 p-4 text-[13px] text-system-600">No hay aportes pendientes de validación.</p>
+          <p className="rounded-lg bg-system-50 p-4 text-13 text-system-600">No hay aportes pendientes de validación.</p>
         ) : pendientesFiltrados.length === 0 ? (
-          <p className="rounded-lg bg-system-50 p-4 text-[13px] text-system-600">Ningún aporte pendiente coincide con los filtros.</p>
+          <p className="rounded-lg bg-system-50 p-4 text-13 text-system-600">Ningún aporte pendiente coincide con los filtros.</p>
         ) : (
           <>
-          <div className={vistaCuadricula ? "grid grid-cols-1 auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" : "grid grid-cols-1 auto-rows-fr gap-2"}>
-            {pendientesPaginados.map((item) => (
-              <Link
+          <div className={vistaCuadricula ? estilos.rejilla : estilos.filas}>
+            {pendientesPaginados.map((item) => {
+              const miniatura = vistaCuadricula ? estilos.miniaturaCuadricula : estilos.miniaturaLista;
+              return <TarjetaDeAporte
                 key={item.id}
                 href={`/revisiones/${item.id}`}
-                className={vistaCuadricula
-                  ? "relative flex h-full min-w-0 flex-col gap-4 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600"
-                  : "relative flex min-w-0 items-center gap-4 overflow-hidden rounded-lg border border-system-200 bg-white p-3 shadow-sm transition-colors hover:border-brand-600 max-md:items-start max-md:gap-3 has-[>.aviso-pendiente]:pr-9"}
-              >
-                {campaign.status !== "finalizada" && (
-                  <MarcaDePendientes cantidad={1} texto="aporte por revisar" enEsquina />
-                )}
-                {item.archivoBorrado ? (
-                  <div className={vistaCuadricula ? "flex aspect-video w-full items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-[12px] text-system-500" : "flex h-14 w-14 shrink-0 items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center text-[9px] text-system-500"}>
-                    Archivo eliminado
-                  </div>
-                ) : (
-                  <MiniaturaDeAporte
-                    aporteId={item.id}
-                    tipo={item.fileType}
-                    sinArchivo={item.sinArchivo}
-                    mimeType={item.fileMimeType}
-                    alt={`Aporte de ${item.participantName}`}
-                    className={vistaCuadricula ? "aspect-[4/3] w-full object-cover" : "h-14 w-14 shrink-0"}
-                  />
-                )}
-                <div className={vistaCuadricula ? "flex min-w-0 flex-1 flex-col gap-2" : "flex min-w-0 flex-1 flex-nowrap items-center gap-4 overflow-hidden"}>
-                  <div className={vistaCuadricula ? "flex min-w-0 items-start justify-between gap-2" : "contents"}>
-                    <p className="min-w-0 truncate text-[13px] font-bold text-system-900">{item.participantName}</p>
-                    <Tag tone={campaign.status === "finalizada" ? "warn" : "danger"} className="shrink-0">Pendiente</Tag>
-                  </div>
-                  <div className={vistaCuadricula ? "min-h-20" : "contents"}>
-                    <h3 className="text-[13px] font-extrabold text-system-900">Aporte #{item.id}</h3>
-                    <p className={vistaCuadricula ? "mt-1 line-clamp-2 text-[12px] leading-5 text-system-600" : "min-w-0 flex-1 truncate text-[12px] text-system-600"}>
-                      {item.description || "Sin descripción"}
-                    </p>
-                  </div>
-                  <div className={vistaCuadricula ? "mt-auto grid grid-cols-2 gap-x-3 gap-y-2 border-t border-system-200 pt-3 text-[11px]" : "flex shrink-0 items-center gap-4 whitespace-nowrap text-[11px]"}>
-                    <p><span className="text-system-500">Tipo</span><br /><span className="font-semibold text-system-700">{NOMBRE_DE_TIPO[item.fileType] ?? item.fileType}</span></p>
-                    <p><span className="text-system-500">Enviado</span><br /><span className="font-mono text-system-600">{new Date(item.submittedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</span></p>
-                    <p><span className="text-system-500">Estado</span><br /><span className="font-mono text-system-600">Pendiente de revisión</span></p>
-                    <span className="col-span-2 border-t border-system-100 pt-2 font-semibold text-brand-600">Revisar aporte →</span>
-                  </div>
-                </div>
-              </Link>
-            ))}
+                cuadricula={vistaCuadricula}
+                titulo={item.participantName || "Anónimo"}
+                descripcion={item.description || "Sin descripción"}
+                aviso={campaign.status !== "finalizada" ? <MarcaDePendientes cantidad={1} texto="aporte por revisar" enEsquina /> : undefined}
+                miniatura={item.archivoBorrado ? (
+                  <div className={`${miniatura} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center ${estilos.datos}`}>Archivo eliminado</div>
+                ) : <MiniaturaDeAporte aporteId={item.id} tipo={item.fileType} sinArchivo={item.sinArchivo} mimeType={item.fileMimeType} alt={`Aporte de ${item.participantName}`} className={miniatura} />}
+                estado={<Tag tone={campaign.status === "finalizada" ? "warn" : "danger"} className={estilos.etiqueta}>Pendiente</Tag>}
+                detalles={<>
+                  <span>Aporte #{item.id}</span>
+                  <span>{NOMBRE_DE_TIPO[item.fileType] ?? item.fileType}</span>
+                  <time dateTime={item.submittedAt}>Enviado: {new Date(item.submittedAt).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</time>
+                  <span>Pendiente de revisión</span>
+                </>}
+                accion="Revisar aporte →"
+              />;
+            })}
           </div>
           <PaginacionDeCampanas pagina={paginaActual} total={pendientesFiltrados.length} alCambiar={setPagina} nombre="aportes por evaluar" />
           </>

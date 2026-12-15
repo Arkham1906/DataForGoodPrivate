@@ -22,7 +22,7 @@ export default function ExpDelAporte({
 
   if (expOtorgada === null) {
     return (
-      <span className={`inline-flex items-center text-[11px] font-medium text-system-500 ${className}`}>
+      <span className={`inline-flex items-center text-11 font-medium text-system-500 ${className}`}>
         EXP en camino
       </span>
     );
@@ -30,7 +30,7 @@ export default function ExpDelAporte({
   if (expOtorgada <= 0) {
     return (
       <span
-        className={`inline-flex items-center text-[11px] font-medium text-system-500 ${className}`}
+        className={`inline-flex items-center text-11 font-medium text-system-500 ${className}`}
         title="Este aporte no otorgó EXP"
       >
         Sin EXP
@@ -39,7 +39,7 @@ export default function ExpDelAporte({
   }
   return (
     <span
-      className={`inline-flex items-center rounded-full bg-success-50 px-1.5 py-0.5 font-mono text-[11px] leading-none font-bold text-success-700 tabular-nums ${className}`}
+      className={`inline-flex items-center rounded-full bg-success-50 px-1.5 py-0.5 font-mono text-11 leading-none font-bold text-success-700 tabular-nums ${className}`}
     >
       <span aria-hidden="true">+{nf.format(expOtorgada)} EXP</span>
       <span className="sr-only">Ganaste {nf.format(expOtorgada)} de EXP con este aporte</span>

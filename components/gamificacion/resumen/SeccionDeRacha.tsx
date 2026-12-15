@@ -57,14 +57,14 @@ export default function SeccionDeRacha({ racha, minutosParaMedianoche }: { racha
       }`}
     >
       <div className="flex min-w-0 flex-col gap-0.5">
-        <h2 id="resumen-racha" className={`flex items-center gap-1 text-[13px] font-bold ${pendiente ? "text-fuego-800" : "text-system-900"}`}>
+        <h2 id="resumen-racha" className={`flex items-center gap-1 text-13 font-bold ${pendiente ? "text-fuego-800" : "text-system-900"}`}>
           {T.titulo}
           <Ayuda concepto="racha" />
         </h2>
-        <p className={`font-mono text-[30px] font-extrabold leading-tight ${pendiente ? "text-fuego-700" : "text-system-900"}`}>
+        <p className={`font-mono text-28 font-extrabold leading-tight ${pendiente ? "text-fuego-700" : "text-system-900"}`}>
           {racha.actual > 0 ? TEXTOS.racha.dias(racha.actual) : TEXTOS.racha.sinRacha}
         </p>
-        {seApaga && <p className="text-[12.5px] font-bold text-fuego-800">{T.seApaga(textoParaMedianoche(minutosParaMedianoche))}</p>}
+        {seApaga && <p className="text-12 font-bold text-fuego-800">{T.seApaga(textoParaMedianoche(minutosParaMedianoche))}</p>}
       </div>
 
       <ol aria-label="Últimos 7 días" className="grid min-w-0 grid-cols-7 gap-1.5 lg:max-w-md">
@@ -77,14 +77,14 @@ export default function SeccionDeRacha({ racha, minutosParaMedianoche }: { racha
               {d.nombre}
               {d.hoy ? " (hoy)" : ""}: {TEXTO_DEL_DIA[d.estado]}
             </span>
-            <span aria-hidden="true" className={`text-[11px] ${textoSecundario}`}>
+            <span aria-hidden="true" className={`text-11 ${textoSecundario}`}>
               {d.hoy ? T.hoy : d.letra}
             </span>
           </li>
         ))}
       </ol>
 
-      <div className={`flex min-w-0 flex-col gap-1 text-[12.5px] lg:items-end ${textoSecundario}`}>
+      <div className={`flex min-w-0 flex-col gap-1 text-12 lg:items-end ${textoSecundario}`}>
         {PROTECTORES_ACTIVOS && (
           <p className="flex items-center gap-1.5">
             <GlifoDeObjeto objeto="protector" className="h-4 w-4 text-brand-700" />
@@ -98,7 +98,7 @@ export default function SeccionDeRacha({ racha, minutosParaMedianoche }: { racha
         <CalendarioDeRacha
           racha={racha}
           texto={T.verCalendario}
-          className="self-start py-1 text-[13px] font-semibold text-brand-700 hover:underline lg:self-end"
+          className="self-start py-1 text-13 font-semibold text-brand-700 hover:underline lg:self-end"
         />
       </div>
     </section>

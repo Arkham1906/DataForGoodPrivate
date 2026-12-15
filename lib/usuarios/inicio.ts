@@ -2,18 +2,14 @@
 // campañas, campañas para él y actividad reciente. Solo lectura y solo de la persona con sesión.
 
 import { pool } from "@/lib/db";
-import { columnasDeArchivo } from "@/lib/aportes/tabla-archivos";
 import { mapCampana, type CampanaPublica } from "@/lib/campanas/publicas";
 import { columnaDeTipos } from "@/lib/campanas/tipos-de-campana";
-import type { Contribution, DataType } from "@/types";
-import { calificacionDesde, type CalificacionDeAporte } from "@/lib/aportes/calificacion";
 import { listarNotificaciones } from "@/lib/notificaciones/notificaciones";
 import type { Notificacion } from "@/lib/notificaciones/tipos";
 
 /** Tres recomendaciones por defecto; Inicio muestra hasta ocho en dos filas. */
 export const CAMPANAS_PARA_TI = 3;
 const CAMPANAS_PARA_TI_EN_INICIO = 8;
-export const APORTES_RECIENTES = 5;
 export const NOTIFICACIONES_RECIENTES = 3;
 
 export type CampanaParaTi = {
@@ -28,30 +24,10 @@ export type CampanaParaTi = {
   motivo: "interes" | "estado" | "popular";
 };
 
-export type AporteReciente = {
-  id: string;
-  campanaId: string;
-  campana: string;
-  descripcion: string;
-  /** pendiente, espera_final, aceptado o rechazado. */
-  estado: Contribution["status"];
-  tipo: DataType;
-  mimeType?: string;
-  sinArchivo: boolean;
-  tematica: string;
-  expOtorgada: number | null;
-  /** De 1 a 5 estrellas (aportes.calificacion); null si aún no se decide. 2026-11-03: en vez de la calidad
-   *  buena/excelente/excepcional de la gamificación (decisión del usuario: se dejan las estrellas). */
-  calificacion: CalificacionDeAporte | null;
-  /** ISO con "Z" (submitted_at es TIMESTAMP en UTC). */
-  enviadoEn: string;
-};
-
 export type ResumenDeInicio = {
   aportes: { total: number; aceptados: number; enRevision: number; rechazados: number };
   campanas: { total: number; activas: number; enRevision: number; borradores: number };
   paraTi: CampanaParaTi[];
-  recientes: AporteReciente[];
   notificaciones: Notificacion[];
   notificacionesSinLeer: number;
 };
@@ -60,7 +36,6 @@ const VACIO: ResumenDeInicio = {
   aportes: { total: 0, aceptados: 0, enRevision: 0, rechazados: 0 },
   campanas: { total: 0, activas: 0, enRevision: 0, borradores: 0 },
   paraTi: [],
-  recientes: [],
   notificaciones: [],
   notificacionesSinLeer: 0,
 };
@@ -130,7 +105,7 @@ export async function obtenerResumenDeInicio(
   zona: { estado: string; municipio: string } | null = null,
 ): Promise<ResumenDeInicio> {
   try {
-    const [aportes, campanas, paraTi, recientes, notificaciones] = await Promise.all([
+    const [aportes, campanas, paraTi, notificaciones] = await Promise.all([
       pool.query(
         `SELECT COUNT(*)::int AS total,
                 COUNT(*) FILTER (WHERE status = 'aceptado')::int AS aceptados,
@@ -149,17 +124,6 @@ export async function obtenerResumenDeInicio(
       ),
       // Sin populares de otras temáticas (2026-11-03, a pedido del usuario; igual que /campanas).
       campanasParaTi(usuario, CAMPANAS_PARA_TI_EN_INICIO, { zona, sinPopulares: true }),
-      pool.query(
-        `SELECT a.id, a.campaign_id, c.name AS campana, a.description, a.status, a.calificacion,
-                a.file_type, ${columnasDeArchivo("a")},
-                c.tematica, a.exp_otorgada,
-                to_char(a.submitted_at, 'YYYY-MM-DD"T"HH24:MI:SS"Z"') AS enviado_en
-         FROM aportes a JOIN campanas c ON c.id = a.campaign_id
-         WHERE a.user_id = $1
-         ORDER BY a.submitted_at DESC, a.id DESC
-         LIMIT $2`,
-        [usuario.id, APORTES_RECIENTES]
-      ),
       listarNotificaciones(usuario.id, { porPagina: NOTIFICACIONES_RECIENTES, filtro: "no-leidas" }),
     ]);
 
@@ -179,20 +143,6 @@ export async function obtenerResumenDeInicio(
         borradores: Number(c.borradores ?? 0),
       },
       paraTi,
-      recientes: recientes.rows.map((r) => ({
-        id: String(r.id),
-        campanaId: String(r.campaign_id),
-        campana: String(r.campana ?? ""),
-        descripcion: String(r.description ?? ""),
-        estado: String(r.status ?? "pendiente") as Contribution["status"],
-        tipo: String(r.file_type ?? "foto") as DataType,
-        mimeType: r.file_mime_type ? String(r.file_mime_type) : undefined,
-        sinArchivo: !r.file_path,
-        tematica: String(r.tematica ?? ""),
-        expOtorgada: r.exp_otorgada == null ? null : Number(r.exp_otorgada),
-        calificacion: calificacionDesde(r.calificacion),
-        enviadoEn: String(r.enviado_en ?? ""),
-      })),
       notificaciones: notificaciones.data,
       notificacionesSinLeer: notificaciones.noLeidas,
     };

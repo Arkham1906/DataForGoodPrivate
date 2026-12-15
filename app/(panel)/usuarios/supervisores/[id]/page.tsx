@@ -69,10 +69,10 @@ export default async function ActividadDeSupervisorPage({
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-extrabold text-system-900">Actividad de {s.nombre}</h1>
-          <p className="mt-1 text-[13px] text-system-600">
+          <p className="mt-1 text-13 text-system-600">
             Las campañas a su cargo y el historial de sus decisiones. Desde aquí puedes revertir una decisión suya.
           </p>
-          <p className="mt-1 text-[13px] text-system-500">
+          <p className="mt-1 text-13 text-system-500">
             <span className="font-mono">{s.correo}</span> ·{" "}
             {s.conRol ? `Supervisor desde ${formatearFechaSup(s.desde)}` : "Ya no tiene el rol de Supervisor"}
           </p>
@@ -92,7 +92,7 @@ export default async function ActividadDeSupervisorPage({
 
       <TituloDeSeccion>Campañas a su cargo</TituloDeSeccion>
       {s.campanas.length === 0 ? (
-        <p className="mb-6 text-[13px] text-system-600">Todavía no ha tomado ninguna campaña.</p>
+        <p className="mb-6 text-13 text-system-600">Todavía no ha tomado ninguna campaña.</p>
       ) : (
         <FiltrosEnLaUrl
           busqueda={{ clave: "qc", etiqueta: "Buscar campañas a su cargo", placeholder: "Buscar campaña" }}
@@ -108,10 +108,10 @@ export default async function ActividadDeSupervisorPage({
         />
       )}
       {s.campanas.length > 0 && campanas.length === 0 && (
-        <p className="mb-6 text-[13px] text-system-600">Ninguna campaña coincide con los filtros.</p>
+        <p className="mb-6 text-13 text-system-600">Ninguna campaña coincide con los filtros.</p>
       )}
       {campanas.length < s.campanas.length && campanas.length > 0 && (
-        <p className="mb-2 text-[12.5px] text-system-500">{cuantosDeCuantos(campanas.length, s.campanas.length)} campañas</p>
+        <p className="mb-2 text-12 text-system-500">{cuantosDeCuantos(campanas.length, s.campanas.length)} campañas</p>
       )}
       <div className="mb-6">
         <ListaClaveValor
@@ -146,9 +146,9 @@ export default async function ActividadDeSupervisorPage({
         />
       )}
       {s.acciones.length === 0 ? (
-        <p className="text-[13px] text-system-600">Todavía no tiene acciones registradas.</p>
+        <p className="text-13 text-system-600">Todavía no tiene acciones registradas.</p>
       ) : acciones.length === 0 ? (
-        <p className="text-[13px] text-system-600">Ninguna decisión coincide con los filtros.</p>
+        <p className="text-13 text-system-600">Ninguna decisión coincide con los filtros.</p>
       ) : (
       // Renglones como la vista de lista de Mis aportes (2026-11-25). Sin tarjetas propias para el teléfono: se ven así
       // en todos los anchos.
@@ -202,12 +202,12 @@ export default async function ActividadDeSupervisorPage({
           <ul className="space-y-3">
             {s.observaciones.map((o, i) => (
               <li key={i} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
-                <p className="text-[13px] font-semibold text-system-900">
+                <p className="text-13 font-semibold text-system-900">
                   {o.causal}
                   {o.sobre ? <span className="font-normal text-system-600"> · {o.sobre}</span> : null}
                 </p>
-                <p className="mt-1 text-[13px] text-system-600">{o.descripcion}</p>
-                <p className="mt-2 font-mono text-[11px] text-system-500">{formatearFechaHoraSup(o.fecha)}</p>
+                <p className="mt-1 text-13 text-system-600">{o.descripcion}</p>
+                <p className="mt-2 font-mono text-11 text-system-500">{formatearFechaHoraSup(o.fecha)}</p>
               </li>
             ))}
           </ul>

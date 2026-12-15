@@ -72,13 +72,13 @@ export default function CelebracionDeSorpresaNueva({
         </p>
         <h2
           id="celebracion-titulo"
-          className="cel-linea text-[28px] font-extrabold leading-[1.1] tracking-[-0.015em]"
+          className="cel-linea text-28 font-extrabold leading-[1.1] tracking-[-0.015em]"
           style={retraso(570)}
         >
           {C.titulo}
         </h2>
         <p
-          className="cel-linea text-[15px] text-brand-100"
+          className="cel-linea text-14 text-brand-100"
           style={retraso(620)}
         >
           {C.texto}
@@ -86,14 +86,14 @@ export default function CelebracionDeSorpresaNueva({
       </div>
       <div className="flex flex-col gap-3.5 px-6 pb-6 pt-5">
         <div className="rounded-xl bg-warning-50 px-4 py-3 text-warning-900">
-          <p className="text-[14px] font-extrabold text-system-900">
+          <p className="text-14 font-extrabold text-system-900">
             {datos.nombre}
           </p>
-          <p className="mt-1.5 text-[13.5px] text-system-800">
-            <span className="block text-[12.5px] font-semibold text-warning-900">{S.pistaDelObjeto}</span>
+          <p className="mt-1.5 text-13 text-system-800">
+            <span className="block text-12 font-semibold text-warning-900">{S.pistaDelObjeto}</span>
             <span className="italic">«{datos.pista}»</span>
           </p>
-          <p className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[12.5px] font-semibold">
+          <p className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-12 font-semibold">
             <span>{S.lugar[datos.ranura]}</span>
             <span>{S.quedan(datos.quedan)}</span>
           </p>

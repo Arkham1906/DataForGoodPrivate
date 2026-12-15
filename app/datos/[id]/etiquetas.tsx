@@ -9,7 +9,7 @@ import { useId, useState, type ReactNode } from "react";
 
 const ENLACE_DE_LA_LICENCIA = "https://creativecommons.org/licenses/by/4.0/deed.es";
 
-const ETIQUETA = "inline-flex items-center gap-1 rounded-pill border border-system-300 bg-white px-2.5 py-1 text-[12.5px] font-semibold text-system-600";
+const ETIQUETA = "inline-flex items-center gap-1 rounded-pill border border-system-300 bg-white px-2.5 py-1 text-12 font-semibold text-system-600";
 
 // Hacia dónde se abre el aviso: la primera etiqueta está pegada al borde izquierdo y la última puede
 // quedar cerca del derecho en un celular; centrado se saldría de la pantalla.
@@ -36,7 +36,7 @@ function ConAyuda({
       <span
         role="tooltip"
         id={id}
-        className={`pointer-events-none invisible absolute bottom-full z-20 mb-2 w-max max-w-[min(240px,75vw)] rounded-md bg-system-900 px-2.5 py-1.5 text-left text-[11.5px] font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 motion-reduce:transition-none ${LADO[lado].caja}`}
+        className={`pointer-events-none invisible absolute bottom-full z-20 mb-2 w-max max-w-[min(240px,75vw)] rounded-md bg-system-900 px-2.5 py-1.5 text-left text-11 font-medium leading-snug text-white opacity-0 shadow-lg transition-opacity duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100 motion-reduce:transition-none ${LADO[lado].caja}`}
       >
         {ayuda}
         <span aria-hidden="true" className={`absolute top-full border-4 border-transparent border-t-system-900 ${LADO[lado].flecha}`} />
@@ -128,7 +128,7 @@ export default function EtiquetasDelConjunto({
         <section
           id={idDelPanel}
           aria-label={`Qué es la licencia ${licencia}`}
-          className="mt-3 max-w-2xl rounded-lg border border-system-200 border-l-4 border-l-brand-600 bg-white p-4 text-[13px] leading-relaxed text-system-600"
+          className="mt-3 max-w-2xl rounded-lg border border-system-200 border-l-4 border-l-brand-600 bg-white p-4 text-13 leading-relaxed text-system-600"
         >
           <p className="font-semibold text-system-900">{licencia}: Creative Commons Atribución 4.0 Internacional</p>
           <p className="mt-1.5">
@@ -150,7 +150,7 @@ export default function EtiquetasDelConjunto({
             </li>
           </ul>
           <p className="mt-3 font-semibold text-system-900">Cómo citarlo</p>
-          <p className="mt-1 rounded bg-system-100 px-3 py-2 font-mono text-[12px] text-system-800">
+          <p className="mt-1 rounded bg-system-100 px-3 py-2 font-mono text-12 text-system-800">
             «{nombre}», DataForGood. Licencia {licencia}.
           </p>
           <a

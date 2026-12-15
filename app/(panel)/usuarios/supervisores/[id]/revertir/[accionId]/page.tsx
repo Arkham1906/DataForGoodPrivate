@@ -77,10 +77,10 @@ export default async function RevertirAccionPage({ params }: { params: Params })
 
       <header className="mb-6">
         <h1 className="text-xl font-extrabold text-system-900">{d.titulo}</h1>
-        <p className="mt-1 text-[13px] text-system-600">
+        <p className="mt-1 text-13 text-system-600">
           Lo que decidió este supervisor y qué cambia si reviertes su decisión.
         </p>
-        <p className="mt-1 text-[13px] text-system-500">
+        <p className="mt-1 text-13 text-system-500">
           Decisión de {supervisor.nombre} · {formatearFechaHoraSup(accion.ejecutadaEn)}
         </p>
       </header>
@@ -104,11 +104,11 @@ export default async function RevertirAccionPage({ params }: { params: Params })
           />
 
           <div className="mt-3.5">
-            <span className="mb-1.5 block text-[13px] font-medium text-system-900">
+            <span className="mb-1.5 block text-13 font-medium text-system-900">
               Motivo que registró el supervisor
             </span>
             <div className="rounded-lg border border-system-200 bg-system-100 p-4">
-              <p className="text-[12.5px] text-system-600">«{accion.motivo}»</p>
+              <p className="text-12 text-system-600">«{accion.motivo}»</p>
             </div>
           </div>
 

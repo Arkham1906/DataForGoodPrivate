@@ -8,7 +8,16 @@ import { useEffect, useRef, useTransition } from "react";
 
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
 import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
-import { ESTADOS_DEL_LISTADO, ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
+import { ESTADOS_DEL_LISTADO, ETIQUETA_DE_CAMPANA, FILTROS_DE_SUPERVISION } from "@/lib/campanas/sistema-opciones";
+
+// «Supervisión» (?supervision=, 2026-12-14): va en la lista adicional «clasificacion» de la barra.
+const LISTA_DE_SUPERVISION = {
+  clave: "clasificacion" as const,
+  etiqueta: "Filtrar por supervisión",
+  todas: "Supervisión: cualquiera",
+  opciones: FILTROS_DE_SUPERVISION.map(({ valor, etiqueta }) => ({ valor, etiqueta })),
+};
+const PARAMETRO: Record<string, string> = { vista: "estado", clasificacion: "supervision" };
 
 const OPCIONES_DE_ESTADO = [
   { valor: "", etiqueta: "Estado: todos" },
@@ -26,6 +35,7 @@ export default function FiltrosDeCampanas({
   etiqueta,
   tipo,
   vigencia,
+  supervision,
   orden,
   tematicas,
   etiquetasPorTematica,
@@ -36,6 +46,7 @@ export default function FiltrosDeCampanas({
   etiqueta: string;
   tipo: string;
   vigencia: string;
+  supervision: string;
   orden: string;
   tematicas: string[];
   etiquetasPorTematica: Record<string, string[]>;
@@ -53,7 +64,7 @@ export default function FiltrosDeCampanas({
     const params = new URLSearchParams(consultaActual.current);
     const estadoAnterior = params.get("estado") ?? "";
     for (const [clave, valor] of Object.entries(cambios)) {
-      const parametro = clave === "vista" ? "estado" : clave;
+      const parametro = PARAMETRO[clave] ?? clave;
       if (valor) params.set(parametro, valor);
       else params.delete(parametro);
     }
@@ -75,13 +86,16 @@ export default function FiltrosDeCampanas({
       </div>
       <BarraDeFiltros
         ordenFuera
-        valores={{ q, vista: estado, tematica, etiqueta, tipo, vigencia, orden }}
+        valores={{ q, vista: estado, tematica, etiqueta, tipo, vigencia, clasificacion: supervision, orden }}
         vistas={OPCIONES_DE_ESTADO}
         textoSinTematica="Cualquier temática"
         tematicas={tematicas}
         etiquetasPorTematica={etiquetasPorTematica}
         onCambiar={(clave, valor) => aplicar(clave === "tematica" ? { tematica: valor, etiqueta: "" } : { [clave]: valor })}
-        onAplicarPanel={({ q, vista, tematica, etiqueta, tipo, vigencia }) => aplicar({ q, vista, tematica, etiqueta, tipo, vigencia })}
+        listasAdicionales={[LISTA_DE_SUPERVISION]}
+        onAplicarPanel={({ q, vista, tematica, etiqueta, tipo, vigencia, clasificacion }) =>
+          aplicar({ q, vista, tematica, etiqueta, tipo, vigencia, clasificacion })
+        }
         conVigencia
         colapsableEnMovil
       />

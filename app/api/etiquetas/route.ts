@@ -17,6 +17,6 @@ export async function GET() {
     return NextResponse.json({ data, tematicas });
   } catch (error) {
     console.error("Error leyendo el catálogo de etiquetas", error);
-    return NextResponse.json({ error: "No se pudieron cargar las etiquetas" }, { status: 500 });
+    return NextResponse.json({ error: "No se pudieron cargar las subtemáticas" }, { status: 500 });
   }
 }

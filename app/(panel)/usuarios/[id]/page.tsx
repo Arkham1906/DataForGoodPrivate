@@ -53,7 +53,7 @@ export default async function FichaDeUsuarioPage({
 
   return (
     <div>
-      <Volver href="/usuarios">Volver al directorio</Volver>
+      <Volver href="/usuarios">Volver al listado</Volver>
 
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <Identidad
@@ -97,19 +97,19 @@ export default async function FichaDeUsuarioPage({
           <TituloDeSeccion>Historial de sanciones</TituloDeSeccion>
 
           <MedidorDeStrikes acumulados={u.strikes} limite={AVISOS_PARA_BANEO} />
-          <p className={`mb-3 text-[12px] ${u.strikes > 0 ? "text-warning-800" : "text-system-500"}`}>
+          <p className={`mb-3 text-12 ${u.strikes > 0 ? "text-warning-800" : "text-system-500"}`}>
             {u.strikes} de {AVISOS_PARA_BANEO} avisos · el siguiente trae: {describirConsecuencia(siguiente)}
           </p>
 
           {u.historialDeStrikes.length === 0 ? (
-            <p className="text-[13px] text-system-600">Sin sanciones registradas.</p>
+            <p className="text-13 text-system-600">Sin sanciones registradas.</p>
           ) : (
             <Tarjeta tenue>
               <ListaClaveValor
                 filas={u.historialDeStrikes.map((s) => ({
                   clave: s.motivo,
                   valor: (
-                    <span className="text-[12.5px] text-system-500">
+                    <span className="text-12 text-system-500">
                       {formatearFecha(s.fecha)} · {s.campana}
                     </span>
                   ),
@@ -127,7 +127,7 @@ export default async function FichaDeUsuarioPage({
           <div className="mt-6">
             <TituloDeSeccion>Baneos en campañas</TituloDeSeccion>
             {baneosEnCampanas.length === 0 ? (
-              <p className="text-[13px] text-system-600">No está baneado de ninguna campaña.</p>
+              <p className="text-13 text-system-600">No está baneado de ninguna campaña.</p>
             ) : (
               <Tarjeta tenue>
                 <ListaClaveValor
@@ -137,11 +137,11 @@ export default async function FichaDeUsuarioPage({
                         <Link href={`/sistema/campanas/${b.campanaId}`} className="font-semibold text-system-900 hover:underline">
                           {b.campana}
                         </Link>
-                        <span className="block text-[12.5px] text-system-600">{b.motivo}</span>
+                        <span className="block text-12 text-system-600">{b.motivo}</span>
                       </span>
                     ),
                     valor: (
-                      <span className="text-[12.5px] text-system-500">
+                      <span className="text-12 text-system-500">
                         {formatearFecha(b.baneadoEn)} · {b.baneadoPor}
                       </span>
                     ),
@@ -149,7 +149,7 @@ export default async function FichaDeUsuarioPage({
                 />
               </Tarjeta>
             )}
-            <p className="mt-2 text-[12px] text-system-500">
+            <p className="mt-2 text-12 text-system-500">
               Los aplica y los quita quien creó cada campaña; solo impiden aportar a esa campaña.
             </p>
           </div>

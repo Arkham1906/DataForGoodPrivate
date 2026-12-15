@@ -57,7 +57,7 @@ export default function VentanaDeProblemas({
       <div className={VENTANA.marco}>
         <div className={`flex items-start gap-3 ${VENTANA.encabezado}`}>
           <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-error-700 text-[17px] font-bold text-white"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-error-700 text-16 font-bold text-white"
             aria-hidden
           >
             !
@@ -81,11 +81,11 @@ export default function VentanaDeProblemas({
                   pendiente.current = p.campo;
                   dialogo.current?.close();
                 }}
-                className="flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left text-[15px] text-system-900 hover:bg-error-50"
+                className="flex w-full items-start gap-3 rounded-lg px-3 py-3 text-left text-14 text-system-900 hover:bg-error-50"
               >
                 <span className="mt-[7px] h-2.5 w-2.5 shrink-0 rounded-full bg-error-700" aria-hidden />
                 <span className="flex-1">{p.mensaje}</span>
-                <span className="shrink-0 text-[14px] font-semibold text-brand-600">Ir →</span>
+                <span className="shrink-0 text-14 font-semibold text-brand-600">Ir →</span>
               </button>
             </li>
           ))}

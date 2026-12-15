@@ -60,7 +60,7 @@ export default function EditarOBorrarDelCatalogo({
   const perfiles = cuantos(personas, "perfil", "perfiles");
   const enCampanas = campanas ? cuantos(campanas, "campaña", "campañas") : null;
   const alerta = error ? (
-    <p role="alert" className="mt-2 text-[12.5px] text-error-700">
+    <p role="alert" className="mt-2 text-12 text-error-700">
       {error}
     </p>
   ) : null;
@@ -86,7 +86,7 @@ export default function EditarOBorrarDelCatalogo({
           onCancelar={() => setVentana(null)}
           onConfirmar={confirmar}
         >
-          <label htmlFor={`editar-catalogo-${id}`} className="mb-2 block text-[15px] font-semibold text-system-900">
+          <label htmlFor={`editar-catalogo-${id}`} className="mb-2 block text-14 font-semibold text-system-900">
             Nombre
           </label>
           <Input

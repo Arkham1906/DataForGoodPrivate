@@ -7,6 +7,8 @@ export type TipoDeNotificacion =
   | "aporte_aceptado"
   | "aporte_rechazado"
   | "aporte_restituido"
+  // El SuperUsuario borró uno de sus aportes, con motivo (lib/aportes/borrar-como-root.ts, 2026-12-14).
+  | "aporte_eliminado"
   // Pasó un día sin aportes y la racha terminó (lib/gamificacion/racha.ts, RF-GAM-61).
   | "racha_interrumpida"
   // Se completó una misión y su recompensa ya se entregó (lib/gamificacion/misiones.ts, RF-GAM-61).
@@ -176,6 +178,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
   switch (tipo) {
     // Algo salió mal para ti.
     case "aporte_rechazado":
+    case "aporte_eliminado":
     case "campana_rechazada":
     case "datos_no_publicados":
     case "campana_baneo":

@@ -86,7 +86,7 @@ export default async function DashboardDeUsuariosPage({
           <MetricCard label="Cuentas restringidas" value={formatearNumero(d.cuentasRestringidas)} />
         </div>
       </div>
-      <p className="mb-8 text-[12px] text-system-500">
+      <p className="mb-8 text-12 text-system-500">
         Total y restringidas son de hoy; altas y activos, de {enElPeriodo}. Activos: aportaron, crearon una campaña, se
         inscribieron a una o iniciaron sesión en el periodo (una sesión ya cerrada no queda registrada).
       </p>
@@ -105,7 +105,7 @@ export default async function DashboardDeUsuariosPage({
             <Vacio>Sin datos para la gráfica.</Vacio>
           )}
           {x.altasEnPeriodo > 0 && (
-            <p className="mt-3 text-[12.5px] text-system-600">
+            <p className="mt-3 text-12 text-system-600">
               De las {contar(x.altasEnPeriodo, "alta", "altas")} del periodo, {formatearNumero(x.altasQueAportaron)} ya{" "}
               {x.altasQueAportaron === 1 ? "mandó" : "mandaron"} algún aporte (
               {porcentaje(x.altasQueAportaron, x.altasEnPeriodo)}%)
@@ -180,7 +180,7 @@ export default async function DashboardDeUsuariosPage({
                   x.sinPermisoDeCrear > 0 ? (
                     <Link href="/usuarios?rol=sin_creador" className={ENLACE}>
                       {formatearNumero(x.sinPermisoDeCrear)}
-                      <span className="sr-only">: verlos en el directorio</span>
+                      <span className="sr-only">: verlos en el listado</span>
                     </Link>
                   ) : (
                     "0"
@@ -192,7 +192,7 @@ export default async function DashboardDeUsuariosPage({
                   x.sinPermisoDeAportar > 0 ? (
                     <Link href="/usuarios?rol=sin_aportador" className={ENLACE}>
                       {formatearNumero(x.sinPermisoDeAportar)}
-                      <span className="sr-only">: verlos en el directorio</span>
+                      <span className="sr-only">: verlos en el listado</span>
                     </Link>
                   ) : (
                     "0"
@@ -235,7 +235,7 @@ export default async function DashboardDeUsuariosPage({
         </Bloque>
 
         <Bloque titulo="Organización">
-          <p className="text-[13px] text-system-700">
+          <p className="text-13 text-system-700">
             {contar(x.conOrganizacion, "persona dice", "personas dicen")} pertenecer a una organización: el{" "}
             {porcentaje(x.conOrganizacion, total)}% del total.{" "}
             <Link href="/sistema/organizaciones/dashboard" className={ENLACE}>
@@ -327,25 +327,25 @@ export default async function DashboardDeUsuariosPage({
               {d.masActivos.map((u) => (
                 <article key={u.id} className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                   <div className="min-w-0">
-                    <p className="break-words text-[14px] font-bold leading-snug text-system-900">{u.nombre}</p>
-                    <p className="mt-1 break-all font-mono text-[11px] text-system-500">{u.correo}</p>
+                    <p className="break-words text-14 font-bold leading-snug text-system-900">{u.nombre}</p>
+                    <p className="mt-1 break-all font-mono text-11 text-system-500">{u.correo}</p>
                   </div>
 
                   <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-system-200 pt-3">
                     <div>
-                      <dt className="text-[11px] text-system-600">Aportes aprobados</dt>
-                      <dd className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-system-900">
+                      <dt className="text-11 text-system-600">Aportes aprobados</dt>
+                      <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                         {formatearNumero(u.aportesAprobados)}
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-[11px] text-system-600">Campañas</dt>
-                      <dd className="mt-0.5 font-mono text-[15px] font-semibold tabular-nums text-system-900">
+                      <dt className="text-11 text-system-600">Campañas</dt>
+                      <dd className="mt-0.5 font-mono text-14 font-semibold tabular-nums text-system-900">
                         {formatearNumero(u.campanas)}
                       </dd>
                     </div>
                     <div className="col-span-2 flex items-center justify-between gap-3">
-                      <dt className="text-[11px] text-system-600">Estado</dt>
+                      <dt className="text-11 text-system-600">Estado</dt>
                       <dd>
                         <Tag tone={u.estado.tono}>{u.estado.texto}</Tag>
                       </dd>

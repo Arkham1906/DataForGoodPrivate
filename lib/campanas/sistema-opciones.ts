@@ -6,10 +6,28 @@ import type { Pestana } from "@/components/sistema/subtabs";
  * cliente (filtros.tsx). Las consultas están en ./sistema.ts.
  */
 
+/** Las dos primeras pestañas de Campañas; desde el 2026-12-14 todas las arma components/sistema/PestanasDeCampanas. */
 export const PESTANAS_CAMPANAS: Pestana[] = [
   { href: "/sistema/campanas/dashboard", etiqueta: "Tablero" },
   { href: "/sistema/campanas", etiqueta: "Listado" },
 ];
+
+/**
+ * Filtro «Supervisión» del Listado (?supervision=, 2026-12-14): reemplaza las pestañas Supervisadas, Reportadas o
+ * rechazadas y Finalizadas del Modo supervisor, que ya no existe. Quién la supervisa (tú, otro supervisor o nadie) y lo
+ * que espera una decisión (reportes de la campaña sin resolver, datos abiertos por decidir).
+ */
+export const FILTROS_DE_SUPERVISION = [
+  { valor: "mia", etiqueta: "La supervisas tú" },
+  { valor: "otro", etiqueta: "La supervisa otro" },
+  { valor: "libre", etiqueta: "Sin supervisor" },
+  { valor: "reportadas", etiqueta: "Con reportes sin resolver" },
+  { valor: "datos-por-decidir", etiqueta: "Datos abiertos por decidir" },
+] as const;
+export type FiltroDeSupervision = (typeof FILTROS_DE_SUPERVISION)[number]["valor"];
+export function filtroDeSupervisionValido(v: string | null | undefined): FiltroDeSupervision | "" {
+  return FILTROS_DE_SUPERVISION.find((f) => f.valor === v)?.valor ?? "";
+}
 
 export const POR_PAGINA = 20;
 

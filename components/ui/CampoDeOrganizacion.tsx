@@ -39,7 +39,7 @@ const CampoDeOrganizacion = marcarComoControl(function CampoDeOrganizacion({
         onOpciones={setAprobadas}
       />
       {fueraDelCatalogo ? (
-        <p className="mt-1.5 text-[12px] leading-snug text-warning-800" role="status">
+        <p className="mt-1.5 text-12 leading-snug text-warning-800" role="status">
           {AVISO[uso]}
         </p>
       ) : null}

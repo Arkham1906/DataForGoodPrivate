@@ -23,13 +23,13 @@ export default function PaginacionDeCampanas({
   const visibles = Array.from({ length: Math.min(3, paginas) }, (_, i) => inicio + i);
   return (
     <nav aria-label={`Páginas de ${nombre}`} className="mt-5 flex flex-wrap items-center justify-center gap-2">
-      <button type="button" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] disabled:opacity-40">Anterior</button>
+      <button type="button" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-13 disabled:opacity-40">Anterior</button>
       {visibles.map((numero) => (
-        <button key={numero} type="button" aria-label={`Página ${numero} de ${nombre}`} aria-current={numero === pagina ? "page" : undefined} onClick={() => alCambiar(numero)} className={`min-w-9 rounded-lg border px-3 py-2 text-[13px] font-semibold ${numero === pagina ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"}`}>
+        <button key={numero} type="button" aria-label={`Página ${numero} de ${nombre}`} aria-current={numero === pagina ? "page" : undefined} onClick={() => alCambiar(numero)} className={`min-w-9 rounded-lg border px-3 py-2 text-13 font-semibold ${numero === pagina ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"}`}>
           {numero}
         </button>
       ))}
-      <button type="button" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-[13px] disabled:opacity-40">Siguiente</button>
+      <button type="button" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-13 disabled:opacity-40">Siguiente</button>
     </nav>
   );
 }

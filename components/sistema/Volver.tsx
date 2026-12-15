@@ -49,7 +49,7 @@ export default function Volver({
     <Link
       href={destino?.url ?? href}
       onClick={alHacerClic}
-      className="mb-5 inline-block text-[13px] text-system-600 hover:text-brand-600"
+      className="mb-5 inline-block text-13 text-system-600 hover:text-brand-600"
     >
       ← {texto}
     </Link>

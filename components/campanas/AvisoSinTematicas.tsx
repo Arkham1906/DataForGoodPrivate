@@ -33,7 +33,7 @@ export default function AvisoSinTematicas({
   if (cerrado) return <>{siCerrado}</>;
 
   return (
-    <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-[12.5px] text-system-600">
+    <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
       {children}
       <div className="mt-2.5 flex flex-wrap gap-2">
         <Link href={`/cuenta?resaltarTematicas=1${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}#mis-intereses`}>

@@ -59,22 +59,22 @@ export default function TarjetaDeCampanaPublica({
             )}
           </div>
           <div className="min-w-0">
-            <Titulo className="line-clamp-2 break-words text-[14px] font-bold text-system-900" title={c.name}>{c.name}</Titulo>
+            <Titulo className="line-clamp-2 break-words text-14 font-bold text-system-900" title={c.name}>{c.name}</Titulo>
             <div className="mt-1">
               <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{c.tematica || "Sin temática"}</Tag>
             </div>
           </div>
-          <div className={`col-span-1 min-w-0 space-y-1 text-[10.5px] text-system-600 md:col-span-2 xl:col-span-1${separador}`}>
+          <div className={`col-span-1 min-w-0 space-y-1 text-11 text-system-600 md:col-span-2 xl:col-span-1${separador}`}>
             <p className="truncate" title={c.creatorName || "Sin especificar"}><span className="font-semibold text-system-700">Creador:</span> {c.creatorName || "Sin especificar"}</p>
             <p className="truncate" title={c.daysRemaining === null ? "Sin fecha" : etiquetaDeCierre(c.daysRemaining)}><span className="font-semibold text-system-700">Cierre:</span> {c.daysRemaining === null ? "Sin fecha" : etiquetaDeCierre(c.daysRemaining)}</p>
             <p className="truncate" title={fechasDeTarjeta(c, mostrarCierre)}>{fechasDeTarjeta(c, mostrarCierre)}</p>
             <p className="truncate" title={lugar}><span className="font-semibold text-system-700">Ubicación:</span> {lugar}</p>
           </div>
           <div className={`col-span-1 min-w-0 md:col-span-2 xl:col-span-1 xl:flex xl:flex-col xl:justify-center${separador}`}>
-            <p className="text-[10.5px] font-semibold text-system-700">Tipo de dato:</p>
+            <p className="text-11 font-semibold text-system-700">Tipo de dato:</p>
             <div className="mt-1 flex flex-wrap gap-1.5">{c.dataTypes.map((dt) => <Tag key={dt}>{NOMBRE_DE_TIPO[dt as TipoDeDato] ?? dt}</Tag>)}</div>
           </div>
-          <p className="col-span-1 mt-auto whitespace-nowrap border-t border-system-200 pt-2 font-mono text-[11px] font-semibold text-system-700 md:col-span-2 xl:col-span-1 xl:my-auto xl:border-l xl:border-t-0 xl:py-2 xl:pl-4">Avance total: {pct}%</p>
+          <p className="col-span-1 mt-auto whitespace-nowrap border-t border-system-200 pt-2 font-mono text-11 font-semibold text-system-700 md:col-span-2 xl:col-span-1 xl:my-auto xl:border-l xl:border-t-0 xl:py-2 xl:pl-4">Avance total: {pct}%</p>
         </article>
       </Link>
     );
@@ -98,14 +98,14 @@ export default function TarjetaDeCampanaPublica({
             )}
           </div>
           <div className="flex flex-1 flex-col p-3">
-            <Titulo className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={c.name}>
+            <Titulo className="min-h-[2.75rem] line-clamp-2 min-w-0 break-words text-16 font-semibold leading-snug text-system-900" title={c.name}>
               {c.name}
             </Titulo>
             <div className="mt-2 flex h-8 items-start overflow-hidden">
               {c.tematica && <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{c.tematica}</Tag>}
             </div>
             {mostrarCreadorYUbicacion && (c.creatorName || lugar) && (
-              <div className="mb-3 space-y-0.5 text-[12px] text-system-600">
+              <div className="mb-3 space-y-0.5 text-12 text-system-600">
                 {c.creatorName && <p className="truncate" title={c.creatorName}><span className="font-semibold">Creador:</span> {c.creatorName}</p>}
                 {lugar && <p className="truncate" title={lugar}><span className="font-semibold">Ubicación:</span> {lugar}</p>}
               </div>
@@ -117,7 +117,7 @@ export default function TarjetaDeCampanaPublica({
                   <Tag key={dt}>{NOMBRE_DE_TIPO[dt as TipoDeDato] ?? dt}</Tag>
                 ))}
               </div>
-              <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-[11px] text-system-600">
+              <div className="mt-2 grid min-h-5 grid-cols-[auto_minmax(0,1fr)] items-start gap-2 border-t border-system-200 pt-2 text-11 text-system-600">
                 <span className="whitespace-nowrap">{etiquetaDeCierre(c.daysRemaining)}</span>
                 <span className="min-w-0 text-right" title={fechasDeTarjeta(c, mostrarCierre)}>{fechasDeTarjeta(c, mostrarCierre)}</span>
               </div>
@@ -135,7 +135,7 @@ export default function TarjetaDeCampanaPublica({
       <article className="landing-tarjeta flex h-full min-w-0 flex-col rounded-[18px] border border-system-200 bg-white hover:border-brand-600">
         <div className="flex flex-1 flex-col p-4">
           <div className="flex items-start justify-between gap-2">
-            <Titulo className="line-clamp-2 min-w-0 break-words text-[16px] font-semibold leading-snug text-system-900" title={c.name}>
+            <Titulo className="line-clamp-2 min-w-0 break-words text-16 font-semibold leading-snug text-system-900" title={c.name}>
               {c.name}
             </Titulo>
             <span className="shrink-0">
@@ -159,10 +159,10 @@ export default function TarjetaDeCampanaPublica({
               />
             </div>
           )}
-          <p className="mt-2 line-clamp-2 break-words text-[13px] leading-relaxed text-system-600">
+          <p className="mt-2 line-clamp-2 break-words text-13 leading-relaxed text-system-600">
             {c.description.length > 140 ? `${c.description.slice(0, 140)}…` : c.description}
           </p>
-          <div className="mt-auto space-y-0.5 pt-4 text-[12.5px] text-system-600">
+          <div className="mt-auto space-y-0.5 pt-4 text-12 text-system-600">
             <p className="truncate" title={c.creatorName || "Sin especificar"}>
               <span className="font-semibold text-system-700">Creado por:</span> {c.creatorName || "Sin especificar"}
             </p>
@@ -180,9 +180,9 @@ export default function TarjetaDeCampanaPublica({
             ))}
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-system-200 px-4 py-3 text-[12px] text-system-500">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-system-200 px-4 py-3 text-12 text-system-500">
           <span>{etiquetaDeCierre(c.daysRemaining)}</span>
-          <span className="text-right text-[11px]" title={fechasDeTarjeta(c, mostrarCierre)}>{fechasDeTarjeta(c, mostrarCierre)}</span>
+          <span className="text-right text-11" title={fechasDeTarjeta(c, mostrarCierre)}>{fechasDeTarjeta(c, mostrarCierre)}</span>
           <span className="shrink-0 font-mono">
             {nf.format(c.participants)} {c.participants === 1 ? "participante" : "participantes"}
           </span>

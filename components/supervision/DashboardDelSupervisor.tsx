@@ -24,10 +24,10 @@ import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib
 
 const nf = new Intl.NumberFormat("es-MX");
 const REJILLA_DE_METRICAS = "grid min-w-0 grid-cols-2 gap-3 max-[359px]:grid-cols-1";
-const TITULO_DE_METRICAS = "mb-2 text-[13px] font-bold text-system-800";
+const TITULO_DE_METRICAS = "mb-2 text-13 font-bold text-system-800";
 
 const CLASE_DE_ENLACE =
-  "shrink-0 rounded-pill border border-system-300 px-3.5 py-1.5 text-[13px] font-semibold text-brand-700 transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
+  "shrink-0 rounded-pill border border-system-300 px-3.5 py-1.5 text-13 font-semibold text-brand-700 transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 
 function plural(n: number, uno: string, varios: string) {
   return `${nf.format(n)} ${n === 1 ? uno : varios}`;
@@ -145,17 +145,17 @@ export default function DashboardDelSupervisor({
 
         <Panel titulo="Motivos de tus rechazos" className="min-w-0">
           {totalDeMotivos === 0 ? (
-            <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">
+            <p className="rounded-lg bg-system-100 p-4 text-center text-13 text-system-600">
               Cuando rechaces campañas, aquí verás por qué motivos.
             </p>
           ) : (
             <>
-              <p className="mb-3 text-[13px] text-system-600">
+              <p className="mb-3 text-13 text-system-600">
                 {plural(totalDeMotivos, "campaña rechazada", "campañas rechazadas")}
               </p>
               <ul className="space-y-2.5">
                 {datos.motivos.map((m) => (
-                  <li key={m.motivo} className="text-[12.5px]">
+                  <li key={m.motivo} className="text-12">
                     <div className="mb-1 flex items-baseline justify-between gap-2">
                       <span className="min-w-0 text-system-700">{m.motivo}</span>
                       <span className="shrink-0 font-mono text-system-700">{nf.format(m.total)}</span>
@@ -178,17 +178,17 @@ export default function DashboardDelSupervisor({
         <div data-reporte-bloque="graficas" className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
           <Panel titulo="Esperan tu dictamen" className="min-w-0">
             {datos.enEspera.length === 0 ? (
-              <p className="text-[13px] text-system-600">No hay campañas en revisión esperándote.</p>
+              <p className="text-13 text-system-600">No hay campañas en revisión esperándote.</p>
             ) : (
               <ul className="divide-y divide-system-200">
                 {datos.enEspera.map((c) => (
                   <li key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-2.5 first:pt-0 last:pb-0">
                     <div className="min-w-0 flex-1">
                       <p className="flex min-w-0 items-center gap-2">
-                        <span className="truncate text-[14px] font-semibold text-system-900">{c.nombre}</span>
+                        <span className="truncate text-14 font-semibold text-system-900">{c.nombre}</span>
                         {c.tuya ? <Tag tone="ok">La supervisas tú</Tag> : <Tag tone="warn">Disponible</Tag>}
                       </p>
-                      <p className="text-[12px] text-system-500">
+                      <p className="text-12 text-system-500">
                         {c.creador}
                         {c.desde ? ` · en revisión desde hace ${esperaDesde(c.desde, ahora)}` : ""}
                       </p>
@@ -199,7 +199,7 @@ export default function DashboardDelSupervisor({
                   </li>
                 ))}
                 {datos.porDictaminar > datos.enEspera.length && (
-                  <li className="pt-2.5 text-[12px] text-system-500">
+                  <li className="pt-2.5 text-12 text-system-500">
                     Y {nf.format(datos.porDictaminar - datos.enEspera.length)} más en{" "}
                     <Link href={rutas.campanas} className="font-semibold text-brand-700 underline">
                       Campañas
@@ -213,9 +213,9 @@ export default function DashboardDelSupervisor({
 
           <Panel titulo="Por resolver" className="min-w-0">
             {nadaPorResolver ? (
-              <p className="text-[13px] text-system-600">Nada pendiente: no hay {nombreDeReporte(zona, 2)}, datos abiertos ni reanudaciones esperándote.</p>
+              <p className="text-13 text-system-600">Nada pendiente: no hay {nombreDeReporte(zona, 2)}, datos abiertos ni reanudaciones esperándote.</p>
             ) : (
-              <ul className="divide-y divide-system-200 text-[13px]">
+              <ul className="divide-y divide-system-200 text-13">
                 {datos.reportes > 0 && (
                   <li className="flex items-center justify-between gap-3 py-2 first:pt-0">
                     <span className="min-w-0 text-system-700">{plural(datos.reportes, `${nombreDeReporte(zona, 1)} por resolver`, `${nombreDeReporte(zona, 2)} por resolver`)}</span>
@@ -228,7 +228,7 @@ export default function DashboardDelSupervisor({
                   <li key={`${p.tipo}-${p.id}`} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                     <div className="min-w-0">
                       <p className="truncate font-semibold text-system-900">{p.nombre}</p>
-                      <p className="text-[12px] text-system-500">
+                      <p className="text-12 text-system-500">
                         {p.tipo === "datos" ? "Finalizó: decide si se publican sus datos" : "El creador ya la ajustó: puedes reanudarla"}
                       </p>
                     </div>
@@ -238,7 +238,7 @@ export default function DashboardDelSupervisor({
                   </li>
                 ))}
                 {datos.datosPorDecidir + datos.porReanudar > datos.porResolver.length && (
-                  <li className="pt-2 text-[12px] text-system-500">
+                  <li className="pt-2 text-12 text-system-500">
                     Y {nf.format(datos.datosPorDecidir + datos.porReanudar - datos.porResolver.length)} más.
                   </li>
                 )}

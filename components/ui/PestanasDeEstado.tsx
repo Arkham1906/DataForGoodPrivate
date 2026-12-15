@@ -116,7 +116,7 @@ export default function PestanasDeEstado({
               {p.avisoPendiente
                 ? <MarcaDePendientes cantidad={p.cantidad} />
                 : p.cantidad !== undefined && (
-                  <span className={comoCarpetas ? estilos.cantidad : "font-mono text-[12px] text-system-500"}>({p.cantidad})</span>
+                  <span className={comoCarpetas ? estilos.cantidad : "font-mono text-12 text-system-500"}>({p.cantidad})</span>
                 )}
               {p.aviso}
             </button>

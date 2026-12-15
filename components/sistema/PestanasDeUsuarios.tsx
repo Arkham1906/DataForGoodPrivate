@@ -2,7 +2,7 @@
 // (Supervisores y Especialidades pasaron al menú lateral el 2026-12-05) (PESTANAS_USUARIOS de lib/usuarios/dashboard.ts), con el número de tickets y de
 // apelaciones por resolver junto a sus pestañas. Por orden del PM todo lo de sanciones vive aquí, en una sola fila:
 // el mismo día Sanciones fue una opción del menú lateral con Tickets y Apelaciones como sub-pestañas.
-// Desde el 2026-12-06 el número de «Reportes y apelaciones» sale de los pendientes del panel (ProveedorDePendientes
+// Desde el 2026-12-06 el número de «Reportes de conducta» (así se llama desde el 2026-12-14; antes «Reportes y apelaciones») sale de los pendientes del panel (ProveedorDePendientes
 // del layout), como el del menú lateral; antes contaba aquí con su propia consulta.
 
 import Subtabs from "@/components/sistema/subtabs";
@@ -20,7 +20,8 @@ export default function PestanasDeUsuarios({
 }) {
   const pestanas = PESTANAS_USUARIOS.map((p) =>
     p.href === "/reportes-y-apelaciones"
-      ? { ...p, pendientes: { seccion: ["tickets", "moderacion"], excluirClaves: ["reportes"] } }
+      ? // Desde el 2026-12-14 también cuenta «reportes» (los de campañas y aportes, que antes estaban en /supervisar).
+        { ...p, pendientes: { seccion: ["tickets", "moderacion"] } }
       : p,
   );
 

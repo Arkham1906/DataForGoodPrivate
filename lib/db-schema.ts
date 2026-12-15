@@ -1399,9 +1399,10 @@ export async function ensureAuditLogTable(): Promise<void> {
  * Registro de los aportes que borró quien los envió (2026-12-06, a pedido del usuario: "debe haber un registro de que
  * borró el aporte, que solo vea el SuperUsuario en Aportes"). Lo escribe DELETE /api/aportes/[id] en la misma
  * transacción que el borrado; lo lee la pestaña «Eliminados» de /aportes (lib/aportes/bandeja.ts). Es una foto de lo
- * que mostraba la bandeja (nombre, campaña, tipo, estado, fecha y los primeros 90 caracteres), sin el archivo, que sí
- * se borra de MinIO. Si la cuenta se elimina por completo y no conserva su autoría, el nombre queda «Anónimo» y el
- * resumen se borra (lib/usuarios/baja.ts). Solo se inserta.
+ * que mostraba la bandeja. Desde el 14 dic 2026 los aceptados conservan su contenido y archivo
+ * para el historial privado del SuperUsuario. Los demás conservan solo el resumen.
+ * Al eliminar la cuenta sin autoría se retiran los datos identificativos del contenido archivado.
+ * Desde el 2026-12-14 también los que borra el SuperUsuario (por_superusuario, con su motivo).
  */
 export async function ensureAportesEliminadosTable(): Promise<void> {
   await pool.query(`
@@ -1423,6 +1424,12 @@ export async function ensureAportesEliminadosTable(): Promise<void> {
     CREATE INDEX IF NOT EXISTS aportes_eliminados_eliminado_en_idx ON aportes_eliminados (eliminado_en DESC);
     CREATE INDEX IF NOT EXISTS aportes_eliminados_campana_idx ON aportes_eliminados (campana_id);
     CREATE INDEX IF NOT EXISTS aportes_eliminados_usuario_idx ON aportes_eliminados (usuario_id);
+    -- Historial privado completo de los aceptados retirados por su autor.
+    ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS contenido JSONB;
+    ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS archivo_id INTEGER REFERENCES archivos(id) ON DELETE RESTRICT;
+    -- Lo borró el SuperUsuario, con motivo (2026-12-14, lib/aportes/borrar-como-root.ts); false = quien lo envió.
+    ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS por_superusuario BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS motivo TEXT;
   `);
 }
 

@@ -12,9 +12,13 @@
 // Rango de fechas (2026-12-06, a pedido del usuario para la bandeja /aportes): con `fechas`, dos campos "Desde" y
 // "Hasta" (ui/CampoDeFecha, DD/MM/AAAA) que escriben ?desde=AAAA-MM-DD y ?hasta=AAAA-MM-DD; se aplican al completar
 // la fecha. Cada uno ocupa una columna más de la barra.
+// `extra` (2026-12-14, listado de organizaciones: el «Ordenar por» de sistema/OrdenEnLaUrl) va al final de la fila de
+// las listas, en una columna del ancho del control (las listas se reparten el resto; a pedido del usuario: «hazlo un
+// poco más chico»); queda fuera del panel móvil (siempre visible) y «Quitar filtros» no lo toca.
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useId, useRef, useState, useTransition } from "react";
+import { Suspense, useEffect, useId, useRef, useState, useTransition, type ReactNode } from "react";
 import CampoDeFecha from "@/components/ui/CampoDeFecha";
 import PanelDeFiltrosMovil from "@/components/ui/PanelDeFiltrosMovil";
 
@@ -29,6 +33,8 @@ type Props = {
   listas?: ListaDeFiltro[];
   /** Rango de fechas: ?desde= y ?hasta= (AAAA-MM-DD). `etiqueta` dice de qué fecha se trata ("Enviado"). */
   fechas?: { etiqueta: string };
+  /** Un control más al final de la fila de listas (p. ej. sistema/OrdenEnLaUrl); ocupa su propia columna. */
+  extra?: ReactNode;
   tituloPanelMovil?: string;
   className?: string;
   /** "dos-filas" por defecto (panel del SuperUsuario); "fila" en la zona del supervisor con cuenta. */
@@ -45,11 +51,19 @@ const COLUMNAS_EN_LG: Record<number, string> = {
   6: "lg:grid-cols-3",
 };
 
+/** Con `extra`, desde md: las listas en columnas iguales y al final una del ancho del control (clases completas). */
+const COLUMNAS_CON_EXTRA: Record<number, string> = {
+  1: "md:grid-cols-[minmax(0,1fr)_auto]",
+  2: "md:grid-cols-[repeat(2,minmax(0,1fr))_auto]",
+  3: "md:grid-cols-[repeat(3,minmax(0,1fr))_auto]",
+  4: "md:grid-cols-[repeat(4,minmax(0,1fr))_auto]",
+};
+
 const CLAVES_DE_FECHA = ["desde", "hasta"] as const;
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
 
 const CLASE_CONTROL =
-  "min-h-[38px] rounded border border-system-300 bg-white px-3 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
+  "min-h-[38px] rounded border border-system-300 bg-white px-3.5 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
 
 /** useSearchParams pide un Suspense alrededor; así cada página no tiene que ponerlo. */
 export default function FiltrosEnLaUrl(props: Props) {
@@ -60,7 +74,7 @@ export default function FiltrosEnLaUrl(props: Props) {
   );
 }
 
-function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "mb-5", acomodo = "dos-filas" }: Props) {
+function Barra({ busqueda, listas = [], fechas, extra, tituloPanelMovil, className = "mb-5", acomodo = "dos-filas" }: Props) {
   const dosFilas = acomodo === "dos-filas";
   const router = useRouter();
   const pathname = usePathname();
@@ -137,7 +151,7 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
       return (
         <div key={lista.clave} className={`${tituloPanelMovil ? "min-w-0 flex-1" : "max-w-full"} ${dosFilas ? "md:min-w-0" : ""}`}>
           <label className="sr-only" htmlFor={id}>{lista.etiqueta}</label>
-          <select
+          <SelectDeFiltro
             id={id}
             value={enPanel ? borrador[lista.clave] ?? "" : valorDeLista(lista)}
             onChange={(e) => {
@@ -145,11 +159,12 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
               if (enPanel) setBorrador((actual) => ({ ...actual, [lista.clave]: valor }));
               else aplicar({ [lista.clave]: valor }, Boolean(tituloPanelMovil));
             }}
-            className={`${CLASE_CONTROL} ${tituloPanelMovil ? "w-full" : "max-w-full sm:max-w-[260px]"} ${dosFilas ? "md:w-full md:max-w-none" : ""}`}
+            className={CLASE_CONTROL}
+            claseContenedor={`${tituloPanelMovil ? "w-full" : "max-w-full sm:max-w-[260px]"} ${dosFilas ? "md:w-full md:max-w-none" : ""}`}
           >
             <option value="">{lista.todas}</option>
             {lista.opciones.map((o) => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
-          </select>
+          </SelectDeFiltro>
         </div>
       );
     });
@@ -166,7 +181,7 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
       const nombre = clave === "desde" ? "Desde" : "Hasta";
       return (
         <div key={clave} className={`flex min-w-0 items-center gap-2 ${tituloPanelMovil ? "flex-1" : ""}`}>
-          <span className="shrink-0 text-[12.5px] font-semibold text-system-600" aria-hidden="true">
+          <span className="shrink-0 text-12 font-semibold text-system-600" aria-hidden="true">
             {nombre}
           </span>
           <CampoDeFecha
@@ -189,12 +204,15 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
     setAbierto(false);
     aplicar(Object.fromEntries(claves.map((c) => [c, ""])));
   }
-  const claseDeQuitar = "min-h-6 shrink-0 text-[13px] font-semibold text-brand-600 hover:underline";
+  const claseDeQuitar = "min-h-6 shrink-0 text-13 font-semibold text-brand-600 hover:underline";
 
   // En dos filas, desde md la barra es una cuadrícula: la búsqueda (con "Quitar filtros") ocupa la primera fila entera.
-  const rejilla = dosFilas
-    ? `md:grid md:grid-cols-2 md:items-stretch ${COLUMNAS_EN_LG[Math.min(Math.max(listas.length + clavesDeFecha.length, 1), 6)]}`
-    : "";
+  const columnas = listas.length + clavesDeFecha.length;
+  const rejilla = !dosFilas
+    ? ""
+    : extra && COLUMNAS_CON_EXTRA[columnas]
+      ? `md:grid md:items-stretch ${COLUMNAS_CON_EXTRA[columnas]}`
+      : `md:grid md:grid-cols-2 md:items-stretch ${COLUMNAS_EN_LG[Math.min(Math.max(columnas + (extra ? 1 : 0), 1), 6)]}`;
 
   return (
     <div role="search" aria-busy={pendiente} className={`relative flex flex-wrap items-center gap-2.5 ${rejilla} ${className}`}>
@@ -259,6 +277,8 @@ function Barra({ busqueda, listas = [], fechas, tituloPanelMovil, className = "m
           {camposDeFecha(false)}
         </>
       )}
+
+      {extra ? <div className={`ml-auto flex min-w-0 ${dosFilas ? "md:ml-0" : ""}`}>{extra}</div> : null}
 
       {/* Sin búsqueda, o en el teléfono, "Quitar filtros" va al final, como antes. */}
       {hayFiltros && (

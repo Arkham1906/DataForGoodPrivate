@@ -18,22 +18,22 @@ interface MetricCardProps {
 export default function MetricCard({ label, value, unidad, links, detalle, ayuda }: MetricCardProps) {
   return (
     <div className="min-w-0 rounded-lg border border-system-200 bg-white p-4">
-      <p className="mb-1 flex items-center gap-1 text-[12px] text-system-600">
+      <p className="mb-1 flex items-center gap-1 text-12 text-system-600">
         {label}
         {ayuda}
       </p>
       <p className="text-2xl font-extrabold text-system-900">
         {value}
-        {unidad && <span className="text-[13.5px] font-normal text-system-600"> {unidad}</span>}
+        {unidad && <span className="text-13 font-normal text-system-600"> {unidad}</span>}
       </p>
-      {detalle ? <p className="mt-1 text-[12px] leading-4 text-system-500">{detalle}</p> : null}
+      {detalle ? <p className="mt-1 text-12 leading-4 text-system-500">{detalle}</p> : null}
       {links && links.length > 0 && (
         <div className="mt-4 flex items-center border-t border-system-200 pt-3">
           {links.map((link, i) => (
             <Link
               key={link.href}
               href={link.href}
-              className={`text-[12px] font-semibold text-brand-600 hover:text-brand-800 hover:underline ${
+              className={`text-12 font-semibold text-brand-600 hover:text-brand-800 hover:underline ${
                 i > 0 ? "ml-3.5 border-l border-system-300 pl-3.5" : ""
               }`}
             >

@@ -41,7 +41,7 @@ export default function AparecerEnLideres({ inicial }: { inicial: boolean }) {
           <p id="pref-lideres" className="text-base font-bold text-system-900">
             {T.interruptor}
           </p>
-          <p id="pref-lideres-detalle" aria-live="polite" className="text-[15px] text-system-600">
+          <p id="pref-lideres-detalle" aria-live="polite" className="text-14 text-system-600">
             {aparece ? T.encendida : T.apagada}
           </p>
         </div>
@@ -59,7 +59,7 @@ export default function AparecerEnLideres({ inicial }: { inicial: boolean }) {
         </button>
       </div>
       {error && (
-        <p role="alert" className="mt-1 text-[13.5px] text-error-700">
+        <p role="alert" className="mt-1 text-13 text-error-700">
           {error}
         </p>
       )}

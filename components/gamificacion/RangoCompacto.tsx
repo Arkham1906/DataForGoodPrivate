@@ -52,8 +52,8 @@ function PildoraDeRacha({ titulo, texto }: { titulo: string; texto: string }) {
         <path d={TRAZO_DE_LLAMA} />
       </svg>
       <span className="flex flex-col leading-tight">
-        <span className="text-[13px] font-extrabold">{titulo}</span>
-        <span className="text-[12px] font-semibold">{texto}</span>
+        <span className="text-13 font-extrabold">{titulo}</span>
+        <span className="text-12 font-semibold">{texto}</span>
       </span>
     </p>
   );
@@ -99,7 +99,7 @@ export default function RangoCompacto({
       </div>
 
       <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-2">
-        <p className="flex items-center gap-1 text-[13px] font-bold text-brand-700">
+        <p className="flex items-center gap-1 text-13 font-bold text-brand-700">
           <span>
             {siguiente ? T.rango(progreso.rangoActual, progreso.totalDeRangos) : TI.ultimoRango(progreso.totalDeRangos)}
             {siguiente && (
@@ -111,13 +111,13 @@ export default function RangoCompacto({
           </span>
           {conAyuda && <Ayuda concepto="rango" />}
         </p>
-        <h2 id={idDelTitulo} className="text-[28px] font-extrabold leading-[1.1] text-system-900 max-md:text-[22px]">
+        <h2 id={idDelTitulo} className="text-28 font-extrabold leading-[1.1] text-system-900 max-md:text-20">
           {progreso.nombreDelRango}
         </h2>
         {siguiente ? (
           <>
             <BarraDeTramos pasos={siguiente.pasos} etiqueta={TI.barra(siguiente.cumplidos, siguiente.activos)} />
-            <p className="text-[13.5px] text-system-700">
+            <p className="text-13 text-system-700">
               <strong className="text-system-900">
                 {progreso.sinAportesAceptados && siguiente.cumplidos === 0 ? TI.empieza : TI.llevas(siguiente.cumplidos, siguiente.activos)}
               </strong>{" "}
@@ -125,7 +125,7 @@ export default function RangoCompacto({
             </p>
           </>
         ) : (
-          <p className="text-[13.5px] text-system-700">{TI.completaste(progreso.totalDeRangos)}</p>
+          <p className="text-13 text-system-700">{TI.completaste(progreso.totalDeRangos)}</p>
         )}
       </div>
 
@@ -136,7 +136,7 @@ export default function RangoCompacto({
             {boton.texto}
           </ButtonLink>
         )}
-        {siguiente && <span className="text-[12px] text-system-600 max-md:text-center">{TI.siguiente(siguiente.nombre)}</span>}
+        {siguiente && <span className="text-12 text-system-600 max-md:text-center">{TI.siguiente(siguiente.nombre)}</span>}
       </div>
     </section>
   );

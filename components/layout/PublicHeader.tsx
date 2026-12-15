@@ -30,7 +30,7 @@ export default function PublicHeader({
         </Link>
         <nav
           aria-label="Navegación principal"
-          className={`order-3 flex w-full min-w-0 items-center justify-center gap-5 overflow-x-auto whitespace-nowrap text-[13px] text-system-600 md:order-none md:w-auto md:justify-start md:gap-8 md:overflow-visible md:whitespace-normal md:text-sm ${
+          className={`order-3 flex w-full min-w-0 items-center justify-center gap-5 overflow-x-auto whitespace-nowrap text-13 text-system-600 md:order-none md:w-auto md:justify-start md:gap-8 md:overflow-visible md:whitespace-normal md:text-sm ${
             portada ? "md:ml-4 md:mr-auto" : ""
           }`}
         >

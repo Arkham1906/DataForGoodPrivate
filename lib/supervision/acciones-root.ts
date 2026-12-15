@@ -47,7 +47,7 @@ export async function decidirComoSuperUsuario(
   const resultado = await registrarDecisionDeCampana(campanaId, accion, entrada, { tipo: "root" }, { tomarSiEstaLibre: true });
   if (!resultado.ok) return { ok: false, error: resultado.error };
 
-  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/campanas", "layout");
   return { ok: true, mensaje: resultado.mensaje };
 }
 
@@ -67,7 +67,7 @@ export async function asignarSupervisorComoSuperUsuario(
   const resultado = await asignarCampanaASupervisor(campanaId, supervisorId);
   if (!resultado.ok) return resultado;
 
-  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/campanas", "layout");
   revalidatePath("/sistema/pendientes");
   return { ok: true, mensaje: resultado.mensaje };
 }
@@ -78,7 +78,7 @@ export async function invitarSupervisorComoSuperUsuario(campanaId: string, super
     return { ok: false, error: "Petición inválida." };
   }
   const resultado = await invitarASupervisarCampana(campanaId, supervisorId, motivo);
-  if (resultado.ok) revalidatePath(`/supervisar/${campanaId}`);
+  if (resultado.ok) revalidatePath(`/sistema/campanas/${campanaId}`);
   return resultado;
 }
 
@@ -89,7 +89,7 @@ export async function cancelarInvitacionComoSuperUsuario(campanaId: string, supe
     return { ok: false, error: "Petición inválida." };
   }
   const resultado = await cancelarInvitacionDeCampana(campanaId, supervisorId);
-  if (resultado.ok) revalidatePath(`/supervisar/${campanaId}`);
+  if (resultado.ok) revalidatePath(`/sistema/campanas/${campanaId}`);
   return resultado;
 }
 
@@ -110,7 +110,7 @@ export async function cambiarSupervisorComoSuperUsuario(
   const resultado = await cambiarSupervisorDeCampana(campanaId, supervisorId, motivo);
   if (!resultado.ok) return resultado;
 
-  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/campanas", "layout");
   revalidatePath("/sistema/pendientes");
   revalidatePath("/usuarios/supervisores", "layout");
   return { ok: true, mensaje: resultado.mensaje };
@@ -134,7 +134,7 @@ export async function decidirDatosAbiertosComoSuperUsuario(
   const resultado = await decidirDatosAbiertos(campanaId, decision, motivo, { tipo: "root" });
   if (!resultado.ok) return { ok: false, error: resultado.error };
 
-  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/campanas", "layout");
   return { ok: true, mensaje: resultado.mensaje };
 }
 
@@ -151,7 +151,7 @@ export async function cambiarEstadoComoSuperUsuario(
   const resultado = await cambiarEstadoPorSupervision(campanaId, cambio, motivo, { tipo: "root" });
   if (!resultado.ok) return { ok: false, error: resultado.error };
 
-  revalidatePath("/supervisar", "layout");
+  revalidatePath("/sistema/campanas", "layout");
   return { ok: true, mensaje: resultado.mensaje };
 }
 

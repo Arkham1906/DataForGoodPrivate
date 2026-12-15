@@ -206,7 +206,7 @@ export default function BurbujaDelPotenciador({
             <div className="flex items-center justify-between">
               <h2
                 id="titulo-del-potenciador"
-                className="flex items-center gap-0.5 text-[13px] font-bold text-brand-800"
+                className="flex items-center gap-0.5 text-13 font-bold text-brand-800"
               >
                 {T.titulo}
                 <Ayuda concepto="potenciador" />
@@ -234,14 +234,14 @@ export default function BurbujaDelPotenciador({
             <p
               role="timer"
               aria-label={T.quedan(segundos)}
-              className="font-mono text-[26px] font-extrabold leading-none text-system-900"
+              className="font-mono text-24 font-extrabold leading-none text-system-900"
             >
               {T.reloj(segundos)}
             </p>
-            <p className="mt-2 text-[12.5px] leading-snug text-brand-800">
+            <p className="mt-2 text-12 leading-snug text-brand-800">
               {detalle}
             </p>
-            <p className="mt-1.5 text-[12px] text-system-600">{T.mover}</p>
+            <p className="mt-1.5 text-12 text-system-600">{T.mover}</p>
           </section>
         </>
       )}
@@ -285,14 +285,14 @@ export default function BurbujaDelPotenciador({
           />
           <span
             aria-hidden="true"
-            className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded-pill bg-brand-800 px-1.5 py-0.5 font-mono text-[11.5px] font-extrabold text-white"
+            className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 rounded-pill bg-brand-800 px-1.5 py-0.5 font-mono text-11 font-extrabold text-white"
           >
             {T.reloj(segundos)}
           </span>
           {potenciadores.enEspera > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-pill border-2 border-white bg-[var(--color-avance-3)] px-1 text-[11px] font-extrabold text-white"
+              className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-pill border-2 border-white bg-[var(--color-avance-3)] px-1 text-11 font-extrabold text-white"
             >
               +{potenciadores.enEspera}
             </span>

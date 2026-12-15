@@ -51,7 +51,7 @@ export default function PotenciadorActivo({ potenciadores }: { potenciadores: Re
 
   return (
     <>
-      <h2 className="text-lg font-extrabold text-system-900">Potenciador</h2>
+      <h2 className="text-base font-extrabold text-system-900">Potenciador</h2>
       {activo ? (
         <div className="flex items-center gap-4">
           <span className="relative block h-[72px] w-[72px] shrink-0">
@@ -74,7 +74,7 @@ export default function PotenciadorActivo({ potenciadores }: { potenciadores: Re
             <p role="timer" className="font-mono text-2xl font-extrabold leading-none text-system-900">
               {Math.floor(segundos / 60)}:{String(segundos % 60).padStart(2, "0")}
             </p>
-            <p className="mt-1 text-[13px] text-brand-800">
+            <p className="mt-1 text-13 text-brand-800">
               +{activo.bonificacion.toLocaleString("es-MX", { minimumFractionDigits: 1 })} a lo que envíes ahora.
               {enEspera > 0 && ` ${enEspera} más en espera.`}
             </p>

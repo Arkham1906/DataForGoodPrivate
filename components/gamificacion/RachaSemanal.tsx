@@ -34,7 +34,7 @@ const TEXTO_DEL_DIA: Record<EstadoDeDiaDeRacha, string> = {
 export default function RachaSemanal({ racha, accion }: { racha: ResumenDeRacha; accion?: ReactNode }) {
   return (
     <>
-      <h2 className="flex items-center gap-1 text-lg font-extrabold text-system-900">
+      <h2 className="flex items-center gap-1 text-base font-extrabold text-system-900">
         {TEXTOS.racha.titulo}
         <Ayuda concepto="racha" />
       </h2>
@@ -51,13 +51,13 @@ export default function RachaSemanal({ racha, accion }: { racha: ResumenDeRacha;
               {d.nombre}
               {d.hoy ? " (hoy)" : ""}: {TEXTO_DEL_DIA[d.estado]}
             </span>
-            <span aria-hidden="true" className="text-[11px] text-brand-800">
+            <span aria-hidden="true" className="text-11 text-brand-800">
               {d.hoy ? "Hoy" : d.letra}
             </span>
           </li>
         ))}
       </ol>
-      <p className="flex items-center gap-1 text-[12.5px] text-brand-800">
+      <p className="flex items-center gap-1 text-12 text-brand-800">
         {TEXTOS.racha.maxima(racha.maxima)}
       </p>
       {PROTECTORES_ACTIVOS && (
@@ -75,7 +75,7 @@ export default function RachaSemanal({ racha, accion }: { racha: ResumenDeRacha;
               ),
             )}
           </span>
-          <span className="text-[13px] font-semibold text-system-800">{TEXTOS.inventario.protectores(racha.protectores, MAXIMO_DE_PROTECTORES)}</span>
+          <span className="text-13 font-semibold text-system-800">{TEXTOS.inventario.protectores(racha.protectores, MAXIMO_DE_PROTECTORES)}</span>
         </p>
       )}
       {accion}

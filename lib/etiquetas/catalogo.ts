@@ -96,7 +96,7 @@ export async function guardarEtiquetasDeCampana(
   db: Db,
   { campanaId, tematica, nombres, usuarioId }: { campanaId: number; tematica: string; nombres: unknown; usuarioId: number },
 ): Promise<string | null> {
-  if (!Array.isArray(nombres)) return "Las etiquetas deben ser una lista";
+  if (!Array.isArray(nombres)) return "Las subtemáticas deben ser una lista";
   const pedidas = new Map<string, string>();
   for (const valor of nombres) {
     const nombre = String(valor ?? "").trim().replace(/\s+/g, " ");
@@ -104,12 +104,12 @@ export async function guardarEtiquetasDeCampana(
     if (clave && !pedidas.has(clave)) pedidas.set(clave, nombre);
   }
   if (pedidas.size > MAXIMO_DE_ETIQUETAS_POR_CAMPANA) {
-    return `Puedes poner hasta ${MAXIMO_DE_ETIQUETAS_POR_CAMPANA} etiquetas`;
+    return `Puedes poner hasta ${MAXIMO_DE_ETIQUETAS_POR_CAMPANA} subtemáticas`;
   }
 
   const tematicaId = await idDeTematica(db, tematica);
   if (!tematicaId) {
-    if (pedidas.size > 0) return "Elige primero una temática del catálogo para poner etiquetas";
+    if (pedidas.size > 0) return "Elige primero una temática del catálogo para poner subtemáticas";
     await db.query(`DELETE FROM campana_etiquetas WHERE campana_id = $1`, [campanaId]);
     return null;
   }
@@ -137,12 +137,12 @@ export async function guardarEtiquetasDeCampana(
         (fila.aprobada && !fila.oculta) ||
         yaLasTenia.has(id) ||
         (!fila.aprobada && Number(fila.creada_por) === Number(usuarioId));
-      if (!disponible) return `La etiqueta «${fila.nombre}» no está disponible`;
+      if (!disponible) return `La subtemática «${fila.nombre}» no está disponible`;
       if (!ids.includes(id)) ids.push(id);
       continue;
     }
     const validado = validarNombreDeTematica(nombre);
-    if (!validado.ok) return `Etiqueta «${nombre}»: ${validado.error}`;
+    if (!validado.ok) return `Subtemática «${nombre}»: ${validado.error}`;
     const esTematica = await errorDeNombreDeTematica(db, claveDeTematica(validado.nombre));
     if (esTematica) return esTematica;
     // ON CONFLICT: otra campaña la propuso en el mismo instante; se usa esa.
@@ -254,18 +254,18 @@ export async function etiquetasDelUsuario(usuarioId: number | string): Promise<n
  * los de las temáticas (validarNombreDeTematica) y que no sean el de una temática. Repetidas, una vez.
  */
 export async function validarEtiquetasNuevas(entrada: unknown): Promise<ResultadoDelCatalogo<{ nuevas: EtiquetaNueva[] }>> {
-  if (!Array.isArray(entrada)) return { ok: false, error: "Las etiquetas nuevas deben ser una lista" };
+  if (!Array.isArray(entrada)) return { ok: false, error: "Las subtemáticas nuevas deben ser una lista" };
   const nuevas = new Map<string, EtiquetaNueva>();
   for (const item of entrada) {
     const tematica = String((item as EtiquetaNueva | null)?.tematica ?? "").trim();
     const validado = validarNombreDeTematica((item as EtiquetaNueva | null)?.nombre);
-    if (!validado.ok) return { ok: false, error: `Etiqueta «${String((item as EtiquetaNueva | null)?.nombre ?? "")}»: ${validado.error}` };
+    if (!validado.ok) return { ok: false, error: `Subtemática «${String((item as EtiquetaNueva | null)?.nombre ?? "")}»: ${validado.error}` };
     const esTematica = await errorDeNombreDeTematica(pool, claveDeTematica(validado.nombre));
     if (esTematica) return { ok: false, error: esTematica };
     nuevas.set(`${claveDeTematica(tematica)}|${claveDeTematica(validado.nombre)}`, { tematica, nombre: validado.nombre });
   }
   if (nuevas.size > MAXIMO_DE_ETIQUETAS_NUEVAS_EN_PERFIL) {
-    return { ok: false, error: `Puedes proponer hasta ${MAXIMO_DE_ETIQUETAS_NUEVAS_EN_PERFIL} etiquetas nuevas a la vez` };
+    return { ok: false, error: `Puedes proponer hasta ${MAXIMO_DE_ETIQUETAS_NUEVAS_EN_PERFIL} subtemáticas nuevas a la vez` };
   }
   return { ok: true, nuevas: [...nuevas.values()] };
 }
@@ -284,7 +284,7 @@ export async function guardarEtiquetasDelUsuario(
   intereses: string[],
   nuevas: EtiquetaNueva[] = [],
 ): Promise<ResultadoDelCatalogo> {
-  if (!Array.isArray(entrada)) return { ok: false, error: "Las etiquetas deben ser una lista" };
+  if (!Array.isArray(entrada)) return { ok: false, error: "Las subtemáticas deben ser una lista" };
   const pedidas = [...new Set(entrada.map(Number).filter((n) => Number.isInteger(n) && n > 0))];
   if (pedidas.length > MAXIMO_DE_ETIQUETAS_EN_PERFIL) {
     return { ok: false, error: `Puedes marcar hasta ${MAXIMO_DE_ETIQUETAS_EN_PERFIL} subtemáticas` };
@@ -327,7 +327,7 @@ export async function guardarEtiquetasDelUsuario(
       const existente = fila.rows[0];
       if (existente.aprobada && existente.oculta) {
         await cliente.query("ROLLBACK");
-        return { ok: false, error: `La etiqueta «${nombreFinal}» no está disponible` };
+        return { ok: false, error: `La subtemática «${nombreFinal}» no está disponible` };
       }
       if (!ids.includes(Number(existente.id))) ids.push(Number(existente.id));
     }
@@ -428,7 +428,7 @@ export async function contarEtiquetasPendientes(): Promise<number> {
  */
 async function errorDeNombreDeTematica(db: Db, clave: string): Promise<string | null> {
   const r = await db.query<{ nombre: string }>(`SELECT nombre FROM tematicas WHERE clave = $1`, [clave]);
-  return r.rows[0] ? `«${r.rows[0].nombre}» ya es una temática: usa una etiqueta más específica.` : null;
+  return r.rows[0] ? `«${r.rows[0].nombre}» ya es una temática: usa una subtemática más específica.` : null;
 }
 
 /**
@@ -476,7 +476,7 @@ export async function crearEtiqueta(tematicaId: number, nombre: string): Promise
 export async function renombrarEtiqueta(id: number, nombre: string): Promise<ResultadoDelCatalogo<{ anterior: string }>> {
   const actual = await pool.query<{ nombre: string; tematica_id: number }>(`SELECT nombre, tematica_id FROM etiquetas WHERE id = $1`, [id]);
   const fila = actual.rows[0];
-  if (!fila) return { ok: false, error: "La etiqueta no existe." };
+  if (!fila) return { ok: false, error: "La subtemática no existe." };
   const clave = claveDeTematica(nombre);
   const esTematica = await errorDeNombreDeTematica(pool, clave);
   if (esTematica) return { ok: false, error: esTematica };
@@ -507,7 +507,7 @@ export async function borrarEtiqueta(id: number): Promise<ResultadoDelCatalogo<{
     `DELETE FROM etiquetas WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM campana_etiquetas WHERE etiqueta_id = $1) RETURNING nombre`,
     [id],
   );
-  if (!r.rows[0]) return { ok: false, error: "La etiqueta no existe o ya la usa una campaña." };
+  if (!r.rows[0]) return { ok: false, error: "La subtemática no existe o ya la usa una campaña." };
   return { ok: true, nombre: r.rows[0].nombre, perfiles: perfiles.rows[0]?.n ?? 0 };
 }
 

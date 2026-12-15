@@ -210,8 +210,8 @@ export default function EtiquetasEmergentes() {
     >
       {etiqueta && (
         <>
-          <span className="block text-[12px] font-semibold leading-tight text-white">{etiqueta.texto}</span>
-          {etiqueta.detalle && <span className="block text-[11px] leading-tight text-system-300">{etiqueta.detalle}</span>}
+          <span className="block text-12 font-semibold leading-tight text-white">{etiqueta.texto}</span>
+          {etiqueta.detalle && <span className="block text-11 leading-tight text-system-300">{etiqueta.detalle}</span>}
         </>
       )}
     </div>

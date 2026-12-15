@@ -564,7 +564,7 @@ async function rechazar(
     });
     await avisarSancion(Number(campana.creator_id), sancion, detalleDeSancion);
     // Reportes y sanciones de las dos zonas, y el estado de la cuenta en el directorio del panel.
-    revalidatePath("/supervisar", "layout");
+    revalidatePath("/sistema/campanas", "layout");
     revalidatePath("/supervision", "layout");
     revalidatePath("/usuarios", "layout");
   }

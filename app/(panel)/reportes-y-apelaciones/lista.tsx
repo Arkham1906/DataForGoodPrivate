@@ -141,7 +141,7 @@ function ResponderReporte({ t }: { t: ReporteParaPanel }) {
 
   return (
     <CajaDeRespuesta>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-system-900">
+      <label htmlFor={id} className="mb-1.5 block text-13 font-semibold text-system-900">
         Responder a {t.supervisor.nombre}{" "}
         <span className="font-normal text-system-500">(el mensaje es obligatorio si rechazas; al aprobar no se envía)</span>
       </label>
@@ -155,7 +155,7 @@ function ResponderReporte({ t }: { t: ReporteParaPanel }) {
         className={CLASE_TEXTAREA}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className={`text-[12px] ${largo < RESPUESTA_MINIMA_DE_TICKET ? "text-system-500" : "text-success-700"}`}>
+        <p className={`text-12 ${largo < RESPUESTA_MINIMA_DE_TICKET ? "text-system-500" : "text-success-700"}`}>
           {largo} / {RESPUESTA_MINIMA_DE_TICKET} caracteres mínimos para rechazar
         </p>
         <div className="flex flex-wrap gap-2">
@@ -176,14 +176,14 @@ function ConversacionDeReporte({ t }: { t: ReporteParaPanel }) {
   return (
     <>
       {/* Los enlaces van aquí: dentro del botón del renglón no cabe un enlace. */}
-      <p className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-system-600">
+      <p className="mb-3 flex flex-wrap gap-x-3 gap-y-1 text-12 text-system-600">
         {t.persona ? (
           <Link href={`/usuarios/${t.persona.id}`} className={CLASE_ENLACE}>
             Ver ficha de {t.persona.nombre}
           </Link>
         ) : null}
         {t.campana ? (
-          <Link href={`/supervisar/${t.campana.id}`} className={CLASE_ENLACE}>
+          <Link href={`/sistema/campanas/${t.campana.id}`} className={CLASE_ENLACE}>
             Ver la campaña «{t.campana.nombre}»
           </Link>
         ) : null}
@@ -202,7 +202,7 @@ function ConversacionDeReporte({ t }: { t: ReporteParaPanel }) {
             {t.campana ? ` en «${t.campana.nombre}»` : ""}
           </span>
           {t.origen || t.reportes > 0 ? (
-            <span className="mt-0.5 block text-[12px] text-system-500">
+            <span className="mt-0.5 block text-12 text-system-500">
               {[t.origen ? `Lo pidió ${ORIGEN[t.origen]}` : null, t.reportes > 0 ? `${t.reportes} ${t.reportes === 1 ? "reporte ligado" : "reportes ligados"}` : null]
                 .filter(Boolean)
                 .join(" · ")}
@@ -210,7 +210,7 @@ function ConversacionDeReporte({ t }: { t: ReporteParaPanel }) {
           ) : null}
           {t.motivo ? (
             <span className="mt-2 block">
-              <span className="block text-[12px] font-semibold text-system-600">
+              <span className="block text-12 font-semibold text-system-600">
                 {t.tipo === "sancion" ? "Motivo (lo leerá la persona):" : "Motivo para no publicar:"}
               </span>
               «{t.motivo}»
@@ -276,7 +276,7 @@ function ResponderApelacion({ a }: { a: ApelacionParaPanel }) {
 
   return (
     <CajaDeRespuesta>
-      <label htmlFor={id} className="mb-1.5 block text-[13px] font-semibold text-system-900">
+      <label htmlFor={id} className="mb-1.5 block text-13 font-semibold text-system-900">
         Responder a {a.persona.nombre}
       </label>
       <textarea
@@ -289,7 +289,7 @@ function ResponderApelacion({ a }: { a: ApelacionParaPanel }) {
         className={CLASE_TEXTAREA}
       />
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className={`text-[12px] ${corta ? "text-system-500" : "text-success-700"}`}>
+        <p className={`text-12 ${corta ? "text-system-500" : "text-success-700"}`}>
           {largo} / {RESPUESTA_MINIMA} caracteres mínimos
         </p>
         <div className="flex flex-wrap gap-2">
@@ -309,7 +309,7 @@ function ResponderApelacion({ a }: { a: ApelacionParaPanel }) {
 function ConversacionDeApelacion({ a }: { a: ApelacionParaPanel }) {
   return (
     <>
-      <p className="mb-3 text-[12px]">
+      <p className="mb-3 text-12">
         <Link href={`/usuarios/${a.persona.id}`} className={CLASE_ENLACE}>
           Ver ficha de {a.persona.nombre}
         </Link>
@@ -318,7 +318,7 @@ function ConversacionDeApelacion({ a }: { a: ApelacionParaPanel }) {
       <Conversacion etiqueta={`Conversación con ${a.persona.nombre}`}>
         <Contexto>
           <span className="font-semibold text-system-900">Decisión apelada: {tituloDeDecision(a.decision)}</span>
-          <span className="block text-[12px] text-system-500">
+          <span className="block text-12 text-system-500">
             {a.decisionTexto} · la tomó {a.decision.aplicadaPor}
           </span>
           <span className="mt-1 block">«{a.decision.motivo || "No se registró un motivo."}»</span>
@@ -341,7 +341,7 @@ function ConversacionDeApelacion({ a }: { a: ApelacionParaPanel }) {
       {a.estado === "pendiente" ? (
         <>
           {!a.sigueVigente && (
-            <p className="mt-3 text-[12.5px] text-warning-800">
+            <p className="mt-3 text-12 text-warning-800">
               Esta decisión ya no está en pie (se levantó o terminó) mientras esperaba: aceptar solo deja constancia.
             </p>
           )}
@@ -372,7 +372,7 @@ export default function ListaDeReportesYApelaciones({ casos }: { casos: CasoPara
     });
 
   return (
-    <ListaDeRenglones etiqueta="Reportes de supervisores y apelaciones">
+    <ListaDeRenglones etiqueta="Reportes de conducta">
       {casos.map((c) =>
         c.clase === "reporte" ? (
           <RenglonDesplegable

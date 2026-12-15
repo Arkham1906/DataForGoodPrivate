@@ -14,6 +14,7 @@ import {
   type DashboardDeCampanas,
   type EstadoDeCampana,
   type FilaDeCampana,
+  type FiltroDeSupervision,
   type TipoDeDato,
 } from "@/lib/campanas/sistema-opciones";
 
@@ -101,8 +102,18 @@ export type FiltrosDeCampanas = {
   /** Salen las campañas que piden al menos uno de estos tipos. */
   tipos?: TipoDeDato[];
   vigencia?: string;
+  /** Quién la supervisa o qué espera decisión (FILTROS_DE_SUPERVISION, 2026-12-14). */
+  supervision?: FiltroDeSupervision | "";
   orden?: string;
   pagina?: number;
+};
+
+const CONDICION_DE_SUPERVISION: Record<FiltroDeSupervision, string> = {
+  mia: "base.supervisado_por_root",
+  otro: "base.supervisor_id IS NOT NULL",
+  libre: "base.supervisor_id IS NULL AND NOT base.supervisado_por_root",
+  reportadas: "EXISTS (SELECT 1 FROM reportes r WHERE r.tipo = 'campana' AND r.campana_id = base.id AND r.estado = 'pendiente')",
+  "datos-por-decidir": "EXISTS (SELECT 1 FROM campana_datos_abiertos d WHERE d.campana_id = base.id AND d.estado = 'pendiente')",
 };
 
 const ORDEN_SQL: Record<string, string> = {
@@ -152,6 +163,8 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
           : `end_date > ${hoy}::date + 30`,
     );
   }
+
+  if (f.supervision) condiciones.push(CONDICION_DE_SUPERVISION[f.supervision]);
 
   const where = `WHERE ${condiciones.join(" AND ")}`;
   const orden = f.orden && Object.hasOwn(ORDEN_SQL, f.orden) ? ORDEN_SQL[f.orden] : "created_at DESC, id DESC";

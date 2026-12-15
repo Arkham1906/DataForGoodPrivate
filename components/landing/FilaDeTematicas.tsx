@@ -33,7 +33,7 @@ export default function FilaDeTematicas({
               <Link
                 href={rutaDeTematica(t.valor)}
                 aria-current={elegida ? "page" : undefined}
-                className={`group flex items-center gap-2 whitespace-nowrap rounded-pill border px-3.5 py-2 text-[13.5px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 motion-reduce:transition-none ${
+                className={`group flex items-center gap-2 whitespace-nowrap rounded-pill border px-3.5 py-2 text-13 font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 motion-reduce:transition-none ${
                   elegida
                     ? "border-system-900 bg-system-900 text-white"
                     : "border-system-300 bg-white text-system-700 hover:border-brand-600 hover:text-brand-700"
@@ -41,7 +41,7 @@ export default function FilaDeTematicas({
               >
                 <IconoDeTematica tematica={t.valor} className="h-4 w-4 shrink-0" />
                 <span>{t.valor}</span>
-                <span className={`font-mono text-[11.5px] ${elegida ? "text-white/75" : "text-system-500"}`}>{nf.format(t.total)}</span>
+                <span className={`font-mono text-11 ${elegida ? "text-white/75" : "text-system-500"}`}>{nf.format(t.total)}</span>
               </Link>
             </li>
           );
@@ -50,7 +50,7 @@ export default function FilaDeTematicas({
           <li className="shrink-0">
             <Link
               href={final.href}
-              className="flex items-center whitespace-nowrap rounded-pill px-3.5 py-2 text-[13.5px] font-semibold text-brand-600 hover:underline"
+              className="flex items-center whitespace-nowrap rounded-pill px-3.5 py-2 text-13 font-semibold text-brand-600 hover:underline"
             >
               {final.texto} →
             </Link>

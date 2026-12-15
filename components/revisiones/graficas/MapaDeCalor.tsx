@@ -95,7 +95,7 @@ export default function MapaDeCalor({
 
   const maximo = Math.max(0, ...celdas.map((dia) => dia.aceptados + dia.rechazados));
   if (celdas.length === 0 || maximo === 0) {
-    return <p className="rounded-lg bg-system-100 p-4 text-center text-[13px] text-system-600">{vacio}</p>;
+    return <p className="rounded-lg bg-system-100 p-4 text-center text-13 text-system-600">{vacio}</p>;
   }
 
   return (
@@ -106,7 +106,7 @@ export default function MapaDeCalor({
             {etiquetasMes.map((etiqueta, i) => (
               <span
                 key={`${etiqueta.semana}-${i}`}
-                className="absolute top-0 text-[10px] capitalize text-system-500"
+                className="absolute top-0 text-11 capitalize text-system-500"
                 style={{ left: `${etiqueta.semana * 18}px` }}
               >
                 {etiqueta.texto}
@@ -138,7 +138,7 @@ export default function MapaDeCalor({
         </div>
       </div>
 
-      <div className="mt-2 flex items-center gap-1 text-[10.5px] text-system-500" aria-label="Leyenda de menor a mayor actividad">
+      <div className="mt-2 flex items-center gap-1 text-11 text-system-500" aria-label="Leyenda de menor a mayor actividad">
         <span>Menos</span>
         {COLOR.map((color, i) => (
           <span key={color} aria-hidden="true" className="size-3 rounded-[3px]" style={{ backgroundColor: color }} />
@@ -149,7 +149,7 @@ export default function MapaDeCalor({
       {activo && (
         <div
           role="tooltip"
-          className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-lg border border-system-200 bg-white px-3 py-2 text-[12px] shadow-md"
+          className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 rounded-lg border border-system-200 bg-white px-3 py-2 text-12 shadow-md"
         >
           <p className="font-semibold capitalize text-system-900">{textoFecha(activo.dia)}</p>
           <p className="mt-1 text-system-700">Aceptados: <span className="font-mono font-semibold">{nf.format(activo.aceptados)}</span></p>

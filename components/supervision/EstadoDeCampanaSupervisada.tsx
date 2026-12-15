@@ -95,7 +95,7 @@ export default function EstadoDeCampanaSupervisada({
           type="button"
           onClick={() => abrir("pausar")}
           disabled={ocupado}
-          className="rounded-pill border border-warning-200 bg-warning-50 px-3.5 py-2 text-[12.5px] font-bold text-warning-800 disabled:opacity-60"
+          className="rounded-pill border border-warning-200 bg-warning-50 px-3.5 py-2 text-12 font-bold text-warning-800 disabled:opacity-60"
         >
           Pausar campaña
         </button>
@@ -106,7 +106,7 @@ export default function EstadoDeCampanaSupervisada({
           onClick={reanudar}
           disabled={ocupado || !ajustesEn}
           title={ajustesEn ? undefined : "Se habilita cuando quien organiza guarde los ajustes"}
-          className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-[12.5px] font-bold text-success-700 disabled:opacity-60"
+          className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-12 font-bold text-success-700 disabled:opacity-60"
         >
           {enCurso === "reanudar" ? "Reanudando…" : "Reanudar campaña"}
         </button>
@@ -115,7 +115,7 @@ export default function EstadoDeCampanaSupervisada({
         type="button"
         onClick={() => abrir("finalizar")}
         disabled={ocupado}
-        className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-[12.5px] font-bold text-error-700 disabled:opacity-60"
+        className="rounded-pill border border-error-700/40 bg-error-50 px-3.5 py-2 text-12 font-bold text-error-700 disabled:opacity-60"
       >
         Finalizar campaña
       </button>
@@ -129,8 +129,8 @@ export default function EstadoDeCampanaSupervisada({
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         {!compacto && <div className="min-w-0">
-          <h2 className="text-[13.5px] font-bold text-system-900">Estado de la campaña</h2>
-          <p className="mt-0.5 text-[12.5px] text-system-600">
+          <h2 className="text-13 font-bold text-system-900">Estado de la campaña</h2>
+          <p className="mt-0.5 text-12 text-system-600">
             {status === "activa"
               ? "Está recibiendo aportes. Puedes pausarla o finalizarla explicando el motivo."
               : pausadaPorSupervision
@@ -142,7 +142,7 @@ export default function EstadoDeCampanaSupervisada({
       </div>
 
       {status === "pausada" && (
-        <div className="mt-3 rounded-lg border border-warning-200 bg-warning-50 p-3 text-[12.5px] text-system-900">
+        <div className="mt-3 rounded-lg border border-warning-200 bg-warning-50 p-3 text-12 text-system-900">
           <p className="font-semibold">Motivo de la pausa</p>
           <p className="mt-1 whitespace-pre-line text-system-600">
             {pausa?.por === "supervision" ? pausa.motivo || "Sin motivo registrado" : "Quien organiza la campaña no da motivo al pausarla."}
@@ -158,7 +158,7 @@ export default function EstadoDeCampanaSupervisada({
       )}
 
       {error && (
-        <p role="alert" className="mt-3 text-[12.5px] text-error-700">{error}</p>
+        <p role="alert" className="mt-3 text-12 text-error-700">{error}</p>
       )}
 
       {accionIzquierda && (
@@ -192,7 +192,7 @@ export default function EstadoDeCampanaSupervisada({
             </>
           )}
         </ul>
-        <label htmlFor="motivo-de-supervision" className="mb-2 block text-[15px] font-semibold text-system-900">
+        <label htmlFor="motivo-de-supervision" className="mb-2 block text-14 font-semibold text-system-900">
           Motivo <span className="text-error-700">*</span>
         </label>
         <Textarea
@@ -209,7 +209,7 @@ export default function EstadoDeCampanaSupervisada({
           required
         />
         {errorDeVentana && (
-          <p role="alert" className="mt-2 text-[15px] text-error-700">{errorDeVentana}</p>
+          <p role="alert" className="mt-2 text-14 text-error-700">{errorDeVentana}</p>
         )}
       </VentanaDeConfirmacion>
       {confirmacion.ventana}

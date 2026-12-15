@@ -1,5 +1,6 @@
 "use client";
 
+import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { Input } from "@/components/ui/Input";
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
 import FiltroDeCalificacionDeAportes from "@/components/aportes/FiltroDeCalificacionDeAportes";
@@ -92,27 +93,27 @@ export default function FiltrosDeAportes({
       {campanas && (
         <label className="min-w-0">
           <span className="sr-only">Campaña</span>
-          <select value={filtros.campanaId ?? ""} onChange={(evento) => alCambiar({ campanaId: evento.target.value })} className={CLASE_SELECT}>
+          <SelectDeFiltro value={filtros.campanaId ?? ""} onChange={(evento) => alCambiar({ campanaId: evento.target.value })} className={CLASE_SELECT}>
             <option value="">Campaña: todas</option>
             {campanas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}
-          </select>
+          </SelectDeFiltro>
         </label>
       )}
       {tematicas && (
         <label className="min-w-0">
           <span className="sr-only">Temática</span>
-          <select value={filtros.tematica ?? ""} onChange={(evento) => alCambiar({ tematica: evento.target.value })} className={CLASE_SELECT}>
+          <SelectDeFiltro value={filtros.tematica ?? ""} onChange={(evento) => alCambiar({ tematica: evento.target.value })} className={CLASE_SELECT}>
             <option value="">Temática: todas</option>
             {tematicas.map((tema) => <option key={tema} value={tema}>{tema}</option>)}
-          </select>
+          </SelectDeFiltro>
         </label>
       )}
       <label className="min-w-0">
         <span className="sr-only">Filtrar por tipo de dato</span>
-        <select value={filtros.tipo} onChange={(evento) => alCambiar({ tipo: evento.target.value })} className={CLASE_SELECT} aria-label="Filtrar aportes por tipo de dato">
+        <SelectDeFiltro value={filtros.tipo} onChange={(evento) => alCambiar({ tipo: evento.target.value })} className={CLASE_SELECT} aria-label="Filtrar aportes por tipo de dato">
           <option value="">Tipo de dato: todos</option>
           {tipos.map((tipo) => <option key={tipo} value={tipo}>{NOMBRE_DE_TIPO[tipo as keyof typeof NOMBRE_DE_TIPO] ?? tipo}</option>)}
-        </select>
+        </SelectDeFiltro>
       </label>
       {filtros.calificacion !== undefined && (
         <FiltroDeCalificacionDeAportes valor={filtros.calificacion} alCambiar={(calificacion) => alCambiar({ calificacion })} className={CLASE_SELECT} claseDeEtiqueta="min-w-0" />
@@ -120,14 +121,14 @@ export default function FiltrosDeAportes({
       {filtros.origen !== undefined && (
         <label className="min-w-0">
           <span className="sr-only">Origen del aporte</span>
-          <select value={filtros.origen} onChange={(evento) => {
+          <SelectDeFiltro value={filtros.origen} onChange={(evento) => {
             const valor = evento.target.value;
             alCambiar({ origen: valor === "cuenta" || valor === "anonimo" ? valor : "" });
           }} className={CLASE_SELECT}>
             <option value="">Origen: todos</option>
             <option value="cuenta">Con cuenta</option>
             <option value="anonimo">Anónimos</option>
-          </select>
+          </SelectDeFiltro>
         </label>
       )}
     </div>

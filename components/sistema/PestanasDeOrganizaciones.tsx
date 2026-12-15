@@ -1,4 +1,4 @@
-// Pestañas de la sección Organizaciones del panel (2026-11-29): Tablero · Catálogo · Por revisar
+// Pestañas de la sección Organizaciones del panel (2026-11-29): Tablero · Listado (antes "Catálogo") · Por revisar
 // (PESTANAS_ORGANIZACIONES de lib/usuarios/dashboard-de-organizaciones.ts), con el número de organizaciones que
 // esperan revisión junto a "Por revisar". Desde el 2026-12-06 el número sale de los pendientes del panel
 // (ProveedorDePendientes del layout), como el del menú lateral; antes contaba aquí con su propia consulta.

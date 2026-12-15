@@ -110,7 +110,7 @@ export default function FichaDeMedalla({
                   </button>
                 )}
               </div>
-              <span className="text-[12.5px] text-brand-200">{T.fichaPosicion(posicion + 1, medallas.length)}</span>
+              <span className="text-12 text-brand-200">{T.fichaPosicion(posicion + 1, medallas.length)}</span>
               <button type="button" onClick={() => dialogo.current?.close()} aria-label={T.cerrar} className={CLASE_DE_BOTON}>
                 <Flecha trazo="M18 6L6 18M6 6l12 12" />
               </button>
@@ -127,18 +127,18 @@ export default function FichaDeMedalla({
                 />
               </MedallaConListon>
               <div className="flex min-w-0 flex-col items-start gap-1.5">
-                <span className={`rounded-[8px] px-2.5 py-0.5 text-[12.5px] font-bold ${TONO_DE_ESTADO[estado.tono]}`}>{estado.texto}</span>
-                <h2 id="ficha-medalla-titulo" className="text-[22px] leading-tight font-extrabold md:text-[26px]">
+                <span className={`rounded-[8px] px-2.5 py-0.5 text-12 font-bold ${TONO_DE_ESTADO[estado.tono]}`}>{estado.texto}</span>
+                <h2 id="ficha-medalla-titulo" className="text-20 leading-tight font-extrabold md:text-24">
                   {m.nombre}
                 </h2>
-                {m.queMide && <p className="text-[13.5px] text-brand-100">{m.queMide}</p>}
+                {m.queMide && <p className="text-13 text-brand-100">{m.queMide}</p>}
               </div>
             </div>
           </div>
 
           <div className="flex flex-1 flex-col gap-4 overflow-y-auto px-5 py-5 md:px-6">
-            <p className="flex flex-wrap items-baseline gap-x-2.5 rounded-lg bg-brand-50 px-3.5 py-2.5 text-[13.5px] text-brand-800">
-              <strong className="font-mono text-[22px] text-brand-950">{m.valor.toLocaleString("es-MX")}</strong>
+            <p className="flex flex-wrap items-baseline gap-x-2.5 rounded-lg bg-brand-50 px-3.5 py-2.5 text-13 text-brand-800">
+              <strong className="font-mono text-20 text-brand-950">{m.valor.toLocaleString("es-MX")}</strong>
               <span>{T.valorHoy(T.unidad(m.mide, m.valor), proximo ? proximo.umbral - m.valor : null, proximo?.nombre ?? null)}</span>
             </p>
 
@@ -164,10 +164,10 @@ export default function FichaDeMedalla({
                       </span>
                       <span className="flex min-w-0 flex-col">
                         <strong className="text-sm text-system-900">{n.nombre}</strong>
-                        <span className="text-[12.5px] text-system-600">{T.meta(m.mide, n.umbral, T.unidad(m.mide, n.umbral))}</span>
+                        <span className="text-12 text-system-600">{T.meta(m.mide, n.umbral, T.unidad(m.mide, n.umbral))}</span>
                       </span>
                       <span
-                        className={`text-right text-[12.5px] font-bold ${
+                        className={`text-right text-12 font-bold ${
                           alcanzado ? "text-success-800" : esSiguiente ? "font-mono text-system-900" : "text-system-500"
                         }`}
                       >
@@ -186,7 +186,7 @@ export default function FichaDeMedalla({
             </section>
 
             {m.mide && T.notas[m.mide] && (
-              <p className="rounded-lg border border-system-100 bg-system-50 px-3.5 py-2.5 text-[13px] text-system-700">{T.notas[m.mide]}</p>
+              <p className="rounded-lg border border-system-100 bg-system-50 px-3.5 py-2.5 text-13 text-system-700">{T.notas[m.mide]}</p>
             )}
           </div>
         </div>

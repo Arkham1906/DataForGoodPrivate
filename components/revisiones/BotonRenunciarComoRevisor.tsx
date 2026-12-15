@@ -51,11 +51,11 @@ export default function BotonRenunciarComoRevisor({ campaignId }: { campaignId: 
         }}
         onConfirmar={() => void renunciar()}
       >
-        <p className="text-[13px] leading-6 text-system-700">
+        <p className="text-13 leading-6 text-system-700">
           Ya no podrás revisar aportes pendientes de esta campaña. Los aportes que ya decidiste permanecerán registrados.
         </p>
         {error && (
-          <p role="alert" className="mt-3 text-[13px] text-error-700">
+          <p role="alert" className="mt-3 text-13 text-error-700">
             {error}
           </p>
         )}
