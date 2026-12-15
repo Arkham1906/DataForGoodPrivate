@@ -567,6 +567,79 @@ paths:
           description: Demasiados intentos fallidos; la cuenta está bloqueada temporalmente
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
+  /api/cuenta/borrar-datos:
+    get:
+      tags: [Usuarios]
+      summary: Resumen antes de borrar mis aportes
+      description: |
+        (`b420de4`, Gerard, 2026-12-14; tarjeta «Borrar aportes» de `/cuenta`). Cuenta los aportes de la persona
+        con sesión: `eliminables` (de campañas que no están finalizadas), `archivados` (de esos, los aceptados, que
+        quedan con contenido y archivo en el historial del SuperUsuario) y `conservados` (de campañas finalizadas,
+        que nunca se borran). Hay que mandar este resumen al `DELETE`. Sin `{ data }`: el objeto va en la raíz.
+      security:
+        - sessionCookie: []
+      responses:
+        "200":
+          description: Resumen
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ResumenDeBorrado" }
+              example: { eliminables: 4, archivados: 1, conservados: 2 }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudieron consultar los aportes
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+    delete:
+      tags: [Usuarios]
+      summary: Restablecer mi perfil o borrar mis aportes
+      description: |
+        (`b420de4`, Gerard, 2026-12-14) Solo la cuenta con sesión, con confirmación escrita.
+        - **`tipo: perfil`** (`confirmacion: "BORRAR PERFIL"`): conserva nombre, correo, credenciales, roles y
+          progreso; vacía estado, ciudad, especialidad, organización, intereses, subtemáticas, zona detectada,
+          avatar y foto (se borra de MinIO) y deja las preferencias por defecto. Bitácora `usuario.borrar_perfil`.
+        - **`tipo: aportes`** (`confirmacion: "BORRAR APORTES"` y el `resumen` del `GET`): borra los aportes de
+          campañas no finalizadas; los aceptados pasan a `aportes_eliminados` con su contenido y archivo, los demás
+          dejan solo el resumen y su archivo se borra. Recalcula los contadores de cada campaña; la EXP ya dada se
+          conserva. Si al bloquear los aportes las cifras ya no son las del `resumen`, responde 409 y no borra
+          nada. Bitácora `usuario.borrar_aportes` con el resumen.
+      security:
+        - sessionCookie: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [tipo, confirmacion]
+              properties:
+                tipo: { type: string, enum: [perfil, aportes] }
+                confirmacion: { type: string, enum: [BORRAR PERFIL, BORRAR APORTES], description: Debe corresponder al tipo }
+                resumen: { $ref: "#/components/schemas/ResumenDeBorrado" }
+            examples:
+              perfil: { value: { tipo: perfil, confirmacion: BORRAR PERFIL } }
+              aportes: { value: { tipo: aportes, confirmacion: BORRAR APORTES, resumen: { eliminables: 4, archivados: 1, conservados: 2 } } }
+      responses:
+        "200":
+          description: "Con `perfil`, `{ message }`; con `aportes`, el resumen de lo que se hizo (sin `{ data }`)"
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: "#/components/schemas/ResumenDeBorrado"
+                  - type: object
+                    properties:
+                      message: { type: string, example: Los datos de tu perfil se borraron }
+        "400":
+          description: "Confirmación que no corresponde al tipo, o `resumen` ausente o inválido"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: Los aportes cambiaron desde el resumen; hay que volver a consultarlo
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudieron borrar los datos
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
   /api/usuarios/{id}/contrasena/codigo:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -1914,6 +1987,9 @@ paths:
         (`aporte.eliminar_aceptado`). La EXP que ya dio se conserva. `GET` devuelve `puedeEliminar` a quien aportó.
         Desde el 2026-12-06 cada borrado deja un registro en `aportes_eliminados` (quién, campaña, tipo, estado,
         fechas y resumen; sin el archivo) que solo ve el SuperUsuario en `/aportes?etapa=eliminados`.
+        **Desde `b420de4` (Gerard, 2026-12-14):** si el aporte era **aceptado**, el registro guarda también su
+        contenido completo (con las respuestas de checklist) y **su archivo se conserva** para el SuperUsuario
+        (`GET /api/aportes/eliminados/{id}/archivo`); de los pendientes y rechazados el archivo se sigue borrando de MinIO.
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "409":
@@ -1922,6 +1998,36 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/aportes/eliminados/{id}/archivo:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    get:
+      tags: [Aportes]
+      summary: Descargar el archivo de un aporte aceptado que su autor borró (solo SuperUsuario)
+      description: |
+        (`b420de4`, Gerard, 2026-12-14) `{id}` es el id del registro de `aportes_eliminados`, no el del aporte.
+        Solo con sesión raíz (cookie o `rootBearer`). Solo tienen archivo los aceptados borrados desde el
+        2026-12-14; los registros anteriores, los pendientes y los rechazados responden 404. Siempre como descarga
+        (`Content-Disposition: attachment` con el nombre original), `Cache-Control: private, no-store` y
+        `X-Content-Type-Options: nosniff`. Lo usa la pestaña «Eliminados» de `/aportes`.
+      security:
+        - rootBearer: []
+      responses:
+        "200":
+          description: El archivo conservado
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        "403":
+          description: Sin sesión raíz
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404":
+          description: "Registro no encontrado, o sin archivo disponible"
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "500":
+          description: No se pudo abrir el archivo en MinIO
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /api/aportes/{id}/archivo:
     parameters:
@@ -3092,6 +3198,15 @@ components:
       type: object
       properties:
         error: { type: string }
+
+    ResumenDeBorrado:
+      type: object
+      required: [eliminables, archivados, conservados]
+      description: Aportes de la persona al pedir «Borrar aportes» (`lib/usuarios/borrar-datos.ts`, 2026-12-14)
+      properties:
+        eliminables: { type: integer, minimum: 0, description: De campañas no finalizadas; se borran }
+        archivados: { type: integer, minimum: 0, description: "De los eliminables, los aceptados: quedan con contenido y archivo para el SuperUsuario" }
+        conservados: { type: integer, minimum: 0, description: De campañas finalizadas; nunca se borran }
 
     CampaignStatus:
       type: string
