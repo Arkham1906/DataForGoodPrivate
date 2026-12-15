@@ -117,7 +117,7 @@ export default async function InicioPage() {
         </Card>
       )}
 
-      <TarjetaDelReto inicial={reto} podio={podioDelReto} />
+      <TarjetaDelReto inicial={reto} podio={podioDelReto} enInicio />
 
       <section aria-labelledby="inicio-resumen">
         <h2 id="inicio-resumen" className="sr-only">
