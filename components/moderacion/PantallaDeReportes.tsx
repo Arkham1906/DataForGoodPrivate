@@ -83,10 +83,14 @@ export async function casosDeReportes(
       motivo: r.motivo,
       descripcion: r.descripcion,
       fechaTexto: formatearFechaYHora(r.fecha),
+      fechaISO: r.fecha.toISOString(),
+      actualizacionISO: r.actualizacion.toISOString(),
+      actualizacionTexto: formatearFechaYHora(r.actualizacion),
       estado: r.estado,
       resueltoTexto: r.resueltoEn ? formatearFechaYHora(r.resueltoEn) : null,
       nota: r.nota,
       sancion: r.sancion ? (NOMBRE_DE_SANCION[r.sancion.tipo] ?? r.sancion.tipo) : null,
+      dias: r.sancion?.dias ?? null,
     })),
   }));
   return { filtro, total: grupos.length, casos, pendientes };
@@ -127,7 +131,6 @@ export default async function PantallaDeReportes({
 
       <FiltrosEnLaUrl
         // El acomodo en dos filas es del panel del SuperUsuario (2026-11-29); el supervisor con cuenta sigue con el de antes.
-        acomodo={zona === "supervisar" ? "dos-filas" : "fila"}
         tituloPanelMovil={`Filtros de ${plural}`}
         busqueda={{ etiqueta: `Buscar ${plural}`, placeholder: "Buscar por campaña, persona o motivo" }}
         listas={[
@@ -179,7 +182,7 @@ export default async function PantallaDeReportes({
         creó la campaña o un revisor (va contra quien lo envió). La persona reportada no se entera ni sabe quién
         la reportó: si das el aviso, recibe solo el aviso, que queda en el registro de sanciones. Escala de
         avisos: 1.º mensaje, 2.º suspensión de 2 días, 3.º de 7 días, 4.º baneo y correo a la lista negra.
-        Se muestran los últimos 300 casos resueltos.{propia ? ` ${esAmonestacion ? "Las" : "Los"} ${plural} contra ti no aparecen aquí: ${esAmonestacion ? "las" : "los"} resuelve otro supervisor.` : ""}
+        El historial conserva los reportes agrupados por caso.{propia ? ` ${esAmonestacion ? "Las" : "Los"} ${plural} contra ti no aparecen aquí: los atiende el SuperUsuario.` : ""}
       </Aviso>}
     </div>
   );

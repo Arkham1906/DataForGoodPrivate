@@ -124,7 +124,7 @@ export default function EditarAportePage() {
         )}
         {error && <p role="alert" className="rounded-lg border border-error-200 bg-error-50 p-3 text-sm text-error-700">{error}</p>}
         <div className="flex flex-wrap gap-3 border-t border-system-200 pt-5">
-          <Button type="submit" disabled={guardando}>{guardando ? "Guardando…" : rechazado ? "Reenviar a revisión" : "Guardar cambios"}</Button>
+          <Button type="submit" variant="primary" loading={guardando} loadingText="Guardando…">{rechazado ? "Reenviar a revisión" : "Guardar cambios"}</Button>
           <Link href={`/mis-aportes/${campanaId}/${aporteId}`} className={buttonClasses("secondary")}>Cancelar</Link>
         </div>
       </form>

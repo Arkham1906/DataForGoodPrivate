@@ -1,5 +1,7 @@
 "use client";
 
+import CantidadPorPagina from "@/components/ui/CantidadPorPagina";
+
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
 import { useRouter } from "next/navigation";
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
@@ -41,8 +43,10 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
         <>
           <SelectorDeVistaCampanas
             vistaInicial="lista"
-            toolbar={<span className="text-12 text-system-500">Vista</span>}
-            orden={soloAbandonadas && (
+            toolbar={null}
+            orden={<>
+              <CantidadPorPagina servidor nombre="Campañas" />
+              {soloAbandonadas && (
               <div className="flex w-36 min-w-0 sm:w-40">
                 <SelectorDeOrden
                   valor={filtros.orden}
@@ -50,10 +54,10 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
                   onCambiar={(orden) => router.push(rutaDelHistorialDeSupervision(1, enCampanas, filtrosDelHistorial({ ...filtros, orden }), soloAbandonadas))}
                 />
               </div>
-            )}
+              )}
+            </>}
             afterToolbar={(
               <FiltrosEnLaUrl
-                acomodo="fila"
                 tituloPanelMovil={soloAbandonadas ? "Filtros de campañas abandonadas" : "Filtros del historial de supervisión"}
                 busqueda={{ etiqueta: soloAbandonadas ? "Buscar campaña abandonada" : "Buscar campaña en el historial", placeholder: "Buscar por nombre o ID" }}
                 listas={[

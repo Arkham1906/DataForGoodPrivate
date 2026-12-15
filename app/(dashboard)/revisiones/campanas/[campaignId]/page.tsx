@@ -1,12 +1,15 @@
 "use client";
 
+import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
+
+
 // Pantalla /revisiones/campanas/[campaignId]: aportes por revisar de una campaña.
 // Componente cliente. Datos: GET /api/campanas/[id] y GET /api/aportes?campaignId=&reviewer=true (solo revisor aceptado).
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore } from "react";
-import Button from "@/components/ui/Button";
+import SelectorDeVista from "@/components/ui/SelectorDeVista";
 import Tag from "@/components/ui/Tag";
 import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
 import TarjetaDeAporte from "@/components/aportes/TarjetaDeAporte";
@@ -18,7 +21,7 @@ import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
-import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import BotonRenunciarComoRevisor from "@/components/revisiones/BotonRenunciarComoRevisor";
 import DetallesDeCampana from "@/components/revisiones/DetallesDeCampana";
 
@@ -61,6 +64,7 @@ export default function ReviewerCampaignPage() {
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState(FILTROS_DE_APORTES_INICIALES);
   const [pagina, setPagina] = useState(1);
+  const porPagina = useCantidadPorPagina();
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -91,8 +95,8 @@ export default function ReviewerCampaignPage() {
   const accepted = contributions.filter((item) => item.status === "aceptado");
   const tipos = [...new Set(pending.map((item) => item.fileType))].sort();
   const pendientesFiltrados = filtrarAportes(pending, filtros, (item) => item.submittedAt);
-  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(pendientesFiltrados.length / ELEMENTOS_POR_PAGINA)));
-  const pendientesPaginados = pendientesFiltrados.slice((paginaActual - 1) * ELEMENTOS_POR_PAGINA, paginaActual * ELEMENTOS_POR_PAGINA);
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(pendientesFiltrados.length / porPagina)));
+  const pendientesPaginados = pendientesFiltrados.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
 
   return (
     <div className="mx-auto max-w-6xl">
@@ -127,44 +131,11 @@ export default function ReviewerCampaignPage() {
       <section className="rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-extrabold text-system-900">Aportes por evaluar</h2>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             <Tag tone={campaign.status === "finalizada" || pending.length === 0 ? "default" : "danger"}>{pending.length}</Tag>
-            <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
-            <div role="group" aria-label="Cambiar vista de aportes" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
-              <span
-                aria-hidden="true"
-                className={`pointer-events-none absolute left-[5px] top-[5px] z-0 h-10 w-10 rounded-md bg-brand-600 shadow-inner transition-transform duration-200 ease-out motion-reduce:transition-none ${vistaCuadricula ? "translate-x-full" : "translate-x-0"}`}
-              />
-              <Button
-                type="button"
-                size="sm"
-                className={`!relative !z-10 !size-10 !rounded-md !border-transparent !bg-transparent !p-0 hover:!bg-transparent ${!vistaCuadricula ? "!text-white" : "!text-system-600"}`}
-                onClick={() => guardarVistaAportesPendientes(false)}
-                aria-label="Vista de lista"
-                aria-pressed={!vistaCuadricula}
-                title="Vista de lista"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
-                </svg>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                className={`!relative !z-10 !size-10 !rounded-md !border-transparent !bg-transparent !p-0 hover:!bg-transparent ${vistaCuadricula ? "!text-white" : "!text-system-600"}`}
-                onClick={() => guardarVistaAportesPendientes(true)}
-                aria-label="Vista cuadriculada"
-                aria-pressed={vistaCuadricula}
-                title="Vista cuadriculada"
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-                  <rect x="4" y="4" width="6" height="6" rx="1" />
-                  <rect x="14" y="4" width="6" height="6" rx="1" />
-                  <rect x="4" y="14" width="6" height="6" rx="1" />
-                  <rect x="14" y="14" width="6" height="6" rx="1" />
-                </svg>
-              </Button>
-            </div>
+            <CantidadPorPagina nombre="Aportes" onCambiar={() => setPagina(1)} />
+          <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
+            <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaAportesPendientes} etiqueta="Cambiar vista de aportes" />
           </div>
         </div>
         <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />
@@ -198,7 +169,7 @@ export default function ReviewerCampaignPage() {
               />;
             })}
           </div>
-          <PaginacionDeCampanas pagina={paginaActual} total={pendientesFiltrados.length} alCambiar={setPagina} nombre="aportes por evaluar" />
+          <PaginacionDeCampanas porPagina={porPagina} pagina={paginaActual} total={pendientesFiltrados.length} alCambiar={setPagina} nombre="aportes por evaluar" />
           </>
         )}
       </section>

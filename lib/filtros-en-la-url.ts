@@ -27,6 +27,17 @@ export function paginaDeLaUrl(valor: unknown): number {
   return Number.isSafeInteger(pagina) && pagina > 0 ? pagina : 1;
 }
 
+/** Cambia solo los filtros indicados y vuelve a la primera página sin perder el resto de la vista. */
+export function consultaConFiltros(consulta: string, cambios: Readonly<Record<string, string | undefined>>): string {
+  const parametros = new URLSearchParams(consulta);
+  for (const [clave, valor] of Object.entries(cambios)) {
+    if (valor) parametros.set(clave, valor);
+    else parametros.delete(clave);
+  }
+  parametros.delete("pagina");
+  return parametros.toString();
+}
+
 /** ¿Están todas las palabras de `busqueda` (ya normalizada) en alguno de los campos? Sin búsqueda, sí. */
 export function coincideConLaBusqueda(
   busqueda: string,

@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useSyncExternalStore } from "react";
-import Button from "@/components/ui/Button";
+import SelectorDeVista from "@/components/ui/SelectorDeVista";
 import Tag from "@/components/ui/Tag";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
@@ -58,22 +58,14 @@ export function useVistaDeAportes(clave = CLAVE_VISTA_MIS_APORTES, vistaInicial:
 export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES, vistaInicial = "cuadricula" }: { persistKey?: string; vistaInicial?: "lista" | "cuadricula" }) {
   const vistaCuadricula = useVistaDeAportes(persistKey, vistaInicial);
   return (
-    <div role="group" aria-label="Cambiar vista de aportes" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
-      <span aria-hidden="true" className={`pointer-events-none absolute left-[3px] top-[3px] z-0 h-8 w-8 rounded-md bg-brand-600 shadow-inner transition-transform duration-200 ease-out motion-reduce:transition-none ${vistaCuadricula ? "translate-x-full" : "translate-x-0"}`} />
-      <Button type="button" size="sm" className={`!relative !z-10 !size-8 !rounded-md !border-transparent !bg-transparent !p-0 ${!vistaCuadricula ? "!text-white" : "!text-system-600 hover:!bg-white"}`} onClick={() => guardarVistaDeMisAportes(persistKey, false)} aria-label="Vista de lista" aria-pressed={!vistaCuadricula} title="Vista de lista">
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </Button>
-      <Button type="button" size="sm" className={`!relative !z-10 !size-8 !rounded-md !border-transparent !bg-transparent !p-0 ${vistaCuadricula ? "!text-white" : "!text-system-600 hover:!bg-white"}`} onClick={() => guardarVistaDeMisAportes(persistKey, true)} aria-label="Vista cuadriculada" aria-pressed={vistaCuadricula} title="Vista cuadriculada">
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor"><rect x="4" y="4" width="6" height="6" rx="1" /><rect x="14" y="4" width="6" height="6" rx="1" /><rect x="4" y="14" width="6" height="6" rx="1" /><rect x="14" y="14" width="6" height="6" rx="1" /></svg>
-      </Button>
-    </div>
+    <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={(vista) => guardarVistaDeMisAportes(persistKey, vista)} etiqueta="Cambiar vista de aportes" />
   );
 
 }
 
 export type AporteEnListado = Pick<Contribution, "id" | "campaignId" | "campaignName" | "campaignTematica" | "fileType" | "fileMimeType" | "sinArchivo" | "archivoBorrado" | "status" | "calificacion" | "expOtorgada" | "submittedAt"> & Partial<Pick<Contribution, "participantName" | "description">>;
 
-export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevisor, persistKey = CLAVE_VISTA_MIS_APORTES, formato, marcarPorRevisar = false, vistaInicial = "cuadricula" }: {
+export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevisor, persistKey = CLAVE_VISTA_MIS_APORTES, formato, marcarPorRevisar = false, vistaInicial = "cuadricula", volverA }: {
   items: AporteEnListado[];
   vistaDelCreador?: boolean;
   vistaDelRevisor?: BandejaDeRevision;
@@ -81,6 +73,7 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
   vistaInicial?: "lista" | "cuadricula";
   formato?: "lista" | "cuadricula";
   marcarPorRevisar?: boolean;
+  volverA?: string;
 }) {
   const vistaGuardada = useVistaDeAportes(persistKey, vistaInicial);
   const vistaCuadricula = formato ? formato === "cuadricula" : vistaGuardada;
@@ -97,7 +90,7 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
     const claseDeMiniatura = vistaCuadricula ? estilos.miniaturaCuadricula : estilos.miniaturaLista;
     return <TarjetaDeAporte
       key={item.id}
-      href={href}
+      href={volverA && !vistaDelCreador && !vistaDelRevisor ? `${href}?volver=${encodeURIComponent(volverA)}` : href}
       cuadricula={vistaCuadricula}
       titulo={titulo}
       descripcion={subtitulo}

@@ -1,3 +1,4 @@
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 // Bandeja de aportes del SuperUsuario (/aportes, SCR-WEB-14) y pestañas de la sección Aportes.
 // Exige sesión raíz. Registro y metadatos para miniaturas; sin rutas privadas, correo ni descripción completa.
 
@@ -67,6 +68,7 @@ export type FiltrosDeAportes = {
   etapa?: FiltroDeEtapa;
   campanaId?: string;
   pagina?: number;
+  porPagina?: number;
   /** Tipo de dato del aporte (2026-12-06): foto, video, audio, documento o texto. */
   tipo?: string;
   /** Temática de la campaña (2026-12-06), tal como está en campanas.tematica. */
@@ -238,6 +240,7 @@ export async function buscarAportesPorParticipante(
   if (f.etapa) condiciones.push(CONDICION_DE_ETAPA[f.etapa]);
   const where = donde(condiciones);
   const pagina = Math.max(1, f.pagina ?? 1);
+  const porPagina = cantidadDeAportes(String(f.porPagina ?? 4));
 
   try {
     const [grupos, total] = await Promise.all([
@@ -247,7 +250,7 @@ export async function buscarAportesPorParticipante(
          ${where}
          GROUP BY 1
          ORDER BY ultimo DESC, clave
-         LIMIT ${POR_PAGINA} OFFSET ${(pagina - 1) * POR_PAGINA}`,
+         LIMIT ${porPagina} OFFSET ${(pagina - 1) * porPagina}`,
         valores,
       ),
       pool.query<{ n: string }>(
@@ -447,6 +450,7 @@ export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ el
   await exigirRoot();
   const { condiciones, valores } = filtrosDeEliminados(f);
   const pagina = Math.max(1, f.pagina ?? 1);
+  const porPagina = cantidadDeAportes(String(f.porPagina ?? 4));
   try {
     const [filas, total] = await Promise.all([
       pool.query<{
@@ -474,7 +478,7 @@ export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ el
                 to_char(e.eliminado_en AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS eliminado_en
          ${DESDE_ELIMINADOS} ${donde(condiciones)}
          ORDER BY e.eliminado_en DESC, e.id DESC
-         LIMIT ${POR_PAGINA} OFFSET ${(pagina - 1) * POR_PAGINA}`,
+         LIMIT ${porPagina} OFFSET ${(pagina - 1) * porPagina}`,
         valores,
       ),
       pool.query<{ n: string }>(`SELECT COUNT(*) AS n ${DESDE_ELIMINADOS} ${donde(condiciones)}`, valores),

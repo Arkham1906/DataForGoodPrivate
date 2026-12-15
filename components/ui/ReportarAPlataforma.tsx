@@ -45,7 +45,8 @@ export default function ReportarAPlataforma({
   onReportado?: (aviso: string) => void;
   className?: string;
 }) {
-  const [reportado, setReportado] = useState(yaReportado);
+  const [enviado, setReportado] = useState(false);
+  const reportado = yaReportado || enviado;
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [descripcion, setDescripcion] = useState("");
@@ -105,13 +106,16 @@ export default function ReportarAPlataforma({
       <IconoReportar />
     </BotonDeIcono>
   ) : (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       onClick={() => setAbierto(true)}
-      className={`self-center text-12 font-semibold text-system-600 underline-offset-2 hover:text-error-700 hover:underline ${className}`}
+      aria-haspopup="dialog"
+      className={`self-center hover:text-error-700 ${className}`}
     >
       {titulo}
-    </button>
+    </Button>
   );
 
   const campos = (
@@ -187,8 +191,8 @@ export default function ReportarAPlataforma({
         <Button type="button" variant="ghost" size="sm" onClick={cerrar} disabled={enviando}>
           Cancelar
         </Button>
-        <Button type="submit" variant="danger" size="sm" disabled={!puedeEnviar}>
-          {enviando ? "Enviando…" : "Enviar reporte"}
+        <Button type="submit" variant="danger" size="sm" disabled={!puedeEnviar} loading={enviando} loadingText="Enviando…">
+          Enviar reporte
         </Button>
       </div>
     </form>

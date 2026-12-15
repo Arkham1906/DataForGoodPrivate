@@ -15,11 +15,10 @@
 // aportes caía aquí y el menú marcaba Revisión de aportes): esa ruta reutiliza esta pantalla con el menú y el
 // regreso de Mis aportes, y si quien aportó abre /revisiones/[aporteId] se le lleva allá.
 
-import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
-import { buttonClasses } from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import { Field, Textarea } from "@/components/ui/Input";
 import Tag from "@/components/ui/Tag";
 import type { Contribution } from "@/types";
@@ -52,6 +51,8 @@ export default function RevisionAportePage() {
   const router = useRouter();
   const desdeMisAportes = usePathname().startsWith("/mis-aportes");
   const bandeja = useSearchParams().get("bandeja");
+  const volver = useSearchParams().get("volver");
+  const regresoMisAportes = volver === "/mis-aportes" || volver?.startsWith("/mis-aportes?") ? volver : "/mis-aportes";
   const desdeAmonestaciones = !desdeMisAportes && bandeja === "amonestaciones";
   const volverABandeja = !desdeMisAportes && esBandejaDeRevision(bandeja) ? rutaDeBandejaDeRevision(bandeja) : null;
   const [item, setItem] = useState<Contribution | null>(null);
@@ -181,21 +182,21 @@ export default function RevisionAportePage() {
   return (
     <div className="mx-auto w-full max-w-6xl" data-pantalla-de-concentracion="">
       {desdeMisAportes ? (
-        <Link href="/mis-aportes" className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <ButtonLink href={regresoMisAportes} variant="ghost" size="sm" className="mb-5">
           ← Volver a mis aportes
-        </Link>
+        </ButtonLink>
       ) : desdeAmonestaciones ? (
-        <Link href={RUTA_DE_AMONESTACIONES} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <ButtonLink href={RUTA_DE_AMONESTACIONES} variant="ghost" size="sm" className="mb-5">
           ← Volver a Amonestaciones
-        </Link>
+        </ButtonLink>
       ) : volverABandeja ? (
-        <Link href={volverABandeja} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <ButtonLink href={volverABandeja} variant="ghost" size="sm" className="mb-5">
           ← Volver a la bandeja
-        </Link>
+        </ButtonLink>
       ) : (
-        <button type="button" onClick={() => router.back()} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <Button type="button" variant="ghost" size="sm" onClick={() => router.back()} className="mb-5">
           ← Volver a revisiones
-        </button>
+        </Button>
       )}
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -218,13 +219,13 @@ export default function RevisionAportePage() {
 
       {!item.canReview && (
         <div className="mb-6 flex flex-wrap gap-2">
-          <Link href={`/mis-aportes/${item.campaignId}`} className={buttonClasses("secondary", "sm")}>
+          <ButtonLink href={`/mis-aportes/${item.campaignId}`} size="sm">
             Historial de aportes de la campaña
-          </Link>
+          </ButtonLink>
           {item.puedeEditar && (
-            <Link href={`/mis-aportes/${item.campaignId}/${item.id}/editar`} className={buttonClasses("primary", "sm")}>
+            <ButtonLink href={`/mis-aportes/${item.campaignId}/${item.id}/editar`} variant="primary" size="sm">
               {item.status === "rechazado" ? "Corregir y reenviar" : "Editar aporte"}
-            </Link>
+            </ButtonLink>
           )}
           {item.puedeEliminar && (
             <Button variant="danger" size="sm" onClick={() => setConfirmarEliminacion(true)} disabled={eliminando}>
@@ -341,11 +342,11 @@ export default function RevisionAportePage() {
               ? "Obligatorio al rechazar. Es un aporte anónimo: queda registrado, pero nadie lo recibe."
               : "Obligatorio al rechazar. El participante lo recibirá en una notificación y lo verá en Mis aportes."}
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setRechazando(false)} disabled={submitting}>
               Cancelar
             </Button>
-            <Button variant="danger" type="submit" disabled={!puedeRechazar || submitting}>
+            <Button variant="danger" type="submit" disabled={!puedeRechazar} loading={submitting} loadingText="Guardando…">
               Confirmar rechazo
             </Button>
           </div>
@@ -363,20 +364,20 @@ export default function RevisionAportePage() {
       {item.canReview && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-system-200 pt-5">
           {yaDecidido && <p className="max-w-xl text-12 text-system-600">Este aporte ya tiene una decisión.</p>}
-          <div className="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
-            <div className="order-2 flex flex-wrap justify-end gap-2 sm:order-1">
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             {item.userId === null && !item.inapropiado && !yaDecidido && (
-              <Button variant="danger" disabled={submitting} onClick={() => void marcarInapropiado()}>
-                Marcar como inapropiado
-              </Button>
+              <div className="order-2 sm:order-1">
+                <Button type="button" variant="danger" disabled={submitting || rechazando || calificando} onClick={() => void marcarInapropiado()}>
+                  Marcar como inapropiado
+                </Button>
+              </div>
             )}
-            </div>
             {!yaDecidido && (
-              <div className="order-1 flex w-full justify-end gap-2 sm:order-2 sm:w-auto">
-                <Button size="sm" disabled={submitting || rechazando} onClick={() => setRechazando(true)}>
+              <div className="order-1 flex flex-wrap justify-end gap-2 sm:order-2 sm:ml-auto">
+                <Button type="button" variant="danger" disabled={submitting || rechazando || calificando} onClick={() => setRechazando(true)}>
                   Rechazar
                 </Button>
-                <Button size="sm" variant="primary" disabled={submitting || rechazando} onClick={() => { setError(null); setCalificacion(0); setCalificando(true); }}>
+                <Button type="button" variant="primary" disabled={submitting || rechazando || calificando} onClick={() => { setError(null); setCalificacion(0); setCalificando(true); }}>
                   Aceptar aporte
                 </Button>
               </div>

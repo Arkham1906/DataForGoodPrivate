@@ -18,7 +18,7 @@
 import { pool } from "@/lib/db";
 import { condicionDeRol } from "@/lib/usuarios/tabla-roles";
 import { SQL_SANCION_BLOQUEANTE } from "@/lib/sanciones";
-import { sqlSinResponsableDeReportes } from "@/lib/reportes/alcance";
+import { sqlTieneSupervisorActivo } from "@/lib/reportes/alcance";
 import { notificar, type NuevaNotificacion } from "./notificaciones";
 import { supervisoresParaLaTematica } from "@/lib/supervision/alcance-tematico";
 
@@ -51,7 +51,7 @@ async function enviar(
     ? ""
     : `AND EXISTS (
          SELECT 1 FROM campanas c
-         WHERE c.id = $2 AND (c.supervisor_id = u.id OR ${sqlSinResponsableDeReportes("c")})
+         WHERE c.id = $2 AND c.supervisor_id = u.id AND ${sqlTieneSupervisorActivo("c")}
        )`;
   const parametros = responsablesDe === undefined
     ? [excluir.filter((id) => Number.isFinite(id))]
@@ -96,7 +96,7 @@ type ReporteAvisado = {
 );
 
 export function avisarReporteASupervisores(reporte: ReporteAvisado): void {
-  const responsablesDe = reporte.tipo === "aporte" ? reporte.campanaId : undefined;
+  const responsablesDe = reporte.campanaId;
   avisarASupervisores([reporte.reportadoId, reporte.reportadoPor, ...(reporte.excluir ?? [])], async () => {
     const nombre = (await nombreDeCampana(reporte.campanaId)) ?? "una campaña";
     const motivo = reporte.motivo && reporte.motivo.length > 120 ? `${reporte.motivo.slice(0, 117)}…` : reporte.motivo;

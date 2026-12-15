@@ -1,5 +1,7 @@
 "use client";
 
+import ListaPaginada from "@/components/ui/ListaPaginada";
+
 // Pantalla /mis-aportes/[campanaId]: tus aportes en una campaña.
 // Componente cliente. Datos: GET /api/campanas?id= y GET /api/aportes?campaignId=&mine=true.
 // Acción: borrar un aporte antes de que termine la campaña, previa confirmación.
@@ -9,6 +11,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import ContributionCard from "@/components/cards/ContributionCard";
 import Button from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import ProgressBar from "@/components/ui/ProgressBar";
 import type { Campaign, Contribution } from "@/types";
@@ -127,8 +130,8 @@ export default function CampaignContributionsPage() {
           <p className="mt-1 text-13 text-system-500">{campaign.tag} · campaña {ETIQUETA_DE_CAMPANA[campaign.status].texto.toLowerCase()}</p>
         </div>
         <div className="flex gap-2">
-          <Link href={`/campanas/${campaign.id}`}><Button size="sm">Ver campaña</Button></Link>
-          {canAdd && <Link href={`/campanas/${campaign.id}/aportar`}><Button variant="primary" size="sm">Añadir aporte</Button></Link>}
+          <ButtonLink href={`/campanas/${campaign.id}`} size="sm">Ver campaña</ButtonLink>
+          {canAdd && <ButtonLink href={`/campanas/${campaign.id}/aportar`} variant="primary" size="sm">Añadir aporte</ButtonLink>}
         </div>
       </div>
 
@@ -161,7 +164,7 @@ export default function CampaignContributionsPage() {
       {filteredItems.length === 0 ? (
         <p className="text-sm text-system-600">Aún no has enviado aportes a esta campaña.</p>
       ) : (
-        <div className="flex flex-col gap-3">
+        <ListaPaginada className="flex flex-col gap-3">
           {filteredItems.map((item) => (
             <div key={item.id}>
               <ContributionCard contribution={item} />
@@ -174,7 +177,7 @@ export default function CampaignContributionsPage() {
               )}
             </div>
           ))}
-        </div>
+        </ListaPaginada>
       )}
       <VentanaDeConfirmacion
         abierto={porEliminar !== null}

@@ -20,7 +20,7 @@ export default function BotonDeIcono({
       type="button"
       aria-label={etiqueta}
       title={etiqueta}
-      className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-system-200 bg-white text-system-600 transition-colors hover:bg-system-100 hover:text-system-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-white ${className}`}
+      className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-system-300 bg-white text-system-600 transition-colors hover:bg-system-100 hover:text-system-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-white max-md:size-11 ${className}`}
       {...resto}
     >
       {children}

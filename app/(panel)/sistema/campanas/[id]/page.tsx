@@ -91,7 +91,14 @@ export default async function SupervisarCampanaPage({
   const abandonadas = consulta.origen === "abandonadas";
   const porSupervisar = consulta.origen === "por-supervisar";
   const rutaDeRegistro = abandonadas ? RUTA_CAMPANAS_ABANDONADAS_ROOT : consulta.origen === "historial" ? RUTA_HISTORIAL_ROOT : null;
-  const historial = consultaDeHistorialRoot({ ...consulta, movimiento: abandonadas ? undefined : consulta.movimiento });
+  const historial = consultaDeHistorialRoot({
+    q: consulta.q,
+    movimiento: abandonadas ? undefined : consulta.movimiento,
+    tematica: abandonadas ? consulta.tematica : undefined,
+    orden: abandonadas ? consulta.orden : undefined,
+    cantidad: consulta.cantidad,
+    pagina: consulta.pagina,
+  });
   // Sin origen (Listado, tableros, Pendientes, otra sección), Volver regresa a la pantalla anterior (components/sistema/Volver).
   const regreso = rutaDeRegistro
     ? rutaDeRegistro + (historial.size ? `?${historial}` : "")

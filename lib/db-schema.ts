@@ -1311,6 +1311,7 @@ export async function ensureReportesTable(): Promise<void> {
       por_superusuario BOOLEAN NOT NULL DEFAULT false,
       -- usuario: lo hizo alguien con "Reportar"; rechazo: lo dejó la supervisión al rechazar la campaña con sanción (2026-10-16);
       -- supervision: "Reportar a supervisión" de un aporte (2026-10-30; antes en aportes.reporte_*).
+      -- supervisor: reporte de una campaña a su cargo, dirigido exclusivamente al SuperUsuario.
       origen VARCHAR(20) NOT NULL DEFAULT 'usuario',
       aporte_estado_anterior JSONB,
       CHECK (motivo IS NOT NULL OR descripcion IS NOT NULL),

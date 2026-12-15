@@ -32,6 +32,8 @@ export function pestanaDeListaRoot(valor: string | null): PestanaDeListaDeSuperv
 
 export function parametrosDeListaRoot(pestana: PestanaDeListaDeSupervision, pagina = 1, filtros?: Pick<URLSearchParams, "get">): string {
   const params = new URLSearchParams();
+  const cantidad = filtros?.get("cantidad");
+  if (cantidad) params.set("cantidad", cantidad);
   if (pestana !== "todas") params.set("pestana", pestana === "pending" ? PESTANA_POR_SUPERVISAR : VALOR_DE_PESTANA[pestana]);
   for (const clave of FILTROS_DE_LISTA_DE_SUPERVISION) {
     const valor = filtros?.get(clave);
@@ -43,6 +45,8 @@ export function parametrosDeListaRoot(pestana: PestanaDeListaDeSupervision, pagi
 
 export function parametrosDeListaDeSupervision(estado: string | null, pagina: number, filtros?: Pick<URLSearchParams, "get">): string {
   const parametros = new URLSearchParams();
+  const cantidad = filtros?.get("cantidad");
+  if (cantidad) parametros.set("cantidad", cantidad);
   const pestana = pestanaDeListaDeSupervision(estado);
   const valor = pestana === PESTANA_TODAS_DE_SUPERVISION ? "" : pestana === "pending" ? PESTANA_POR_SUPERVISAR : VALOR_DE_PESTANA[pestana];
   if (valor) parametros.set("estado", valor);

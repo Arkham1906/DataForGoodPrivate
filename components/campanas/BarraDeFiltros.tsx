@@ -7,21 +7,18 @@
 // Solo dibuja y avisa de los cambios; quien la usa decide qué hacer con ellos:
 // /sistema/campanas los escribe en la URL y /supervision, /supervisar y /campanas filtran en el navegador.
 // Constantes de lib/campanas/sistema-opciones.ts (sin imports de servidor).
-// `dosFilas` (2026-11-29, a pedido del usuario, solo en el panel del SuperUsuario: /sistema/campanas y /supervisar):
-// desde md la búsqueda va a todo el ancho y debajo los controles en columnas iguales (2 en md, 4 en lg), como el
-// directorio /usuarios y components/sistema/FiltrosEnLaUrl. En el teléfono y en la zona de usuario no cambia nada.
+// La presentación es compartida con las barras del panel mediante BarraDeFiltrosDeLista.
 
 import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
-import PanelDeFiltrosMovil from "@/components/ui/PanelDeFiltrosMovil";
+import BarraDeFiltrosDeLista, { CLASE_CONTROL_DE_FILTRO } from "@/components/ui/BarraDeFiltrosDeLista";
 import SelectorDeTipos from "@/components/campanas/SelectorDeTipos";
 import { ORDENES_DE_CAMPANA, VIGENCIAS } from "@/lib/campanas/sistema-opciones";
 import type { ListaDeFiltro } from "@/components/sistema/FiltrosEnLaUrl";
 
-const CLASE_SELECT =
-  "min-h-[38px] w-full rounded border border-system-300 bg-white px-3.5 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
+const CLASE_SELECT = CLASE_CONTROL_DE_FILTRO;
 
 export type ValoresDeFiltros = {
   q: string;
@@ -56,7 +53,6 @@ export default function BarraDeFiltros({
   vistas,
   ordenRedondeado = false,
   ordenFuera = false,
-  dosFilas = false,
 }: {
   valores: ValoresDeFiltros;
   tematicas: string[];
@@ -83,8 +79,6 @@ export default function BarraDeFiltros({
   ordenRedondeado?: boolean;
   /** El orden se muestra junto al selector de vista fuera de esta barra. */
   ordenFuera?: boolean;
-  /** Desde md: búsqueda a todo el ancho y los controles debajo en columnas iguales (panel del SuperUsuario). */
-  dosFilas?: boolean;
 }) {
   const [texto, setTexto] = useState(valores.q);
   const [panelAbierto, setPanelAbierto] = useState(false);
@@ -106,18 +100,27 @@ export default function BarraDeFiltros({
   const idVig = useId();
   const idOrden = useId();
 
-  // La búsqueda se aplica sola tras una pausa al teclear.
-  useEffect(() => {
-    if (texto === valores.q) return;
-    const t = setTimeout(() => onCambiar("q", texto), 350);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [texto]);
+  const espera = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => { if (espera.current) clearTimeout(espera.current); }, []);
+
+  function cancelarEspera() {
+    if (espera.current) clearTimeout(espera.current);
+    espera.current = null;
+  }
+
+  function escribir(valor: string) {
+    setTexto(valor);
+    cancelarEspera();
+    espera.current = setTimeout(() => {
+      espera.current = null;
+      onCambiar("q", valor);
+    }, 350);
+  }
 
   function campoBusqueda(sufijo: string) {
     const id = `${idQ}-${sufijo}`;
     return (
-      <div className={`flex-1 ${listasAdicionales ? "min-w-0 md:min-w-[220px]" : "min-w-[220px]"} ${dosFilas ? "md:col-span-full" : ""}`}>
+      <>
         <label className="sr-only" htmlFor={id}>
           Buscar campaña
         </label>
@@ -125,11 +128,11 @@ export default function BarraDeFiltros({
           id={id}
           type="search"
           value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          onChange={(e) => escribir(e.target.value)}
           placeholder="Buscar por nombre, temática, creador o ID"
-          className={`w-full rounded border border-system-300 bg-white px-3.5 py-2 text-sm text-system-900 outline-none transition-colors focus:border-brand-600 ${dosFilas ? "min-h-[38px]" : ""}`}
+          className={`${CLASE_SELECT} py-2`}
         />
-      </div>
+      </>
     );
   }
 
@@ -293,6 +296,7 @@ export default function BarraDeFiltros({
 
   function aplicarPanel() {
     if (onAplicarPanel) {
+      cancelarEspera();
       onAplicarPanel({ ...filtrosBorrador, orden: ordenFuera ? valores.orden : filtrosBorrador.orden, q: texto });
       setPanelAbierto(false);
       return;
@@ -307,28 +311,36 @@ export default function BarraDeFiltros({
     setPanelAbierto(false);
   }
 
-  return (
-    <>
-      {colapsableEnMovil && (
-        <div className="relative mb-5 md:hidden">
-          <div className="flex items-center gap-2.5">
-            {campoBusqueda("mobile")}
-            <PanelDeFiltrosMovil titulo="Filtros de campañas" abierto={panelAbierto} alternar={alternarPanel} aplicar={aplicarPanel}>
-              {controles("mobile", true)}
-            </PanelDeFiltrosMovil>
-          </div>
-        </div>
-      )}
+  const vistaInicial = vistas?.[0]?.valor ?? "";
+  const hayFiltros = Boolean(texto || valores.q || valores.tematica || valores.etiqueta || valores.tipo ||
+    valores.vigencia || valores.ubicacion || valores.clasificacion ||
+    (vistas && valores.vista !== vistaInicial));
 
-      <div
-        className={`mb-5 flex-wrap items-center gap-2.5 ${colapsableEnMovil ? "hidden" : "flex"} ${
-          // Sin el orden (ordenFuera, de Gerard en /supervisar), tres columnas para no dejar un hueco.
-          dosFilas ? `md:grid md:grid-cols-2 md:items-stretch ${ordenFuera ? "lg:grid-cols-3" : "lg:grid-cols-4"}` : "md:flex"
-        } ${listasAdicionales ? "md:[&>div:not(:first-child)]:min-w-[132px]" : ""}`}
-      >
-        {campoBusqueda("desktop")}
-        {controles("desktop", false)}
-      </div>
-    </>
-  );
+  function limpiarFiltros() {
+    cancelarEspera();
+    setTexto("");
+    setPanelAbierto(false);
+    const vacios: ValoresDeFiltros = {
+      q: "", vista: vistaInicial, tematica: "", etiqueta: "", tipo: "",
+      vigencia: "", ubicacion: "", clasificacion: "", orden: valores.orden,
+    };
+    if (onAplicarPanel) onAplicarPanel(vacios);
+    else {
+      for (const clave of Object.keys(vacios) as (keyof ValoresDeFiltros)[]) {
+        if (clave !== "orden") onCambiar(clave, vacios[clave] ?? "");
+      }
+    }
+  }
+
+  return <BarraDeFiltrosDeLista
+    titulo="Filtros de campañas"
+    busqueda={campoBusqueda("lista")}
+    controles={controles("desktop", false)}
+    controlesMoviles={controles("mobile", true)}
+    colapsableEnMovil={colapsableEnMovil}
+    abierto={panelAbierto}
+    alternar={alternarPanel}
+    aplicar={aplicarPanel}
+    limpiar={hayFiltros ? limpiarFiltros : undefined}
+  />;
 }

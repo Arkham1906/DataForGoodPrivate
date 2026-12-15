@@ -1,5 +1,8 @@
 "use client";
 
+import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
+
+
 // Pestaña "Campañas" del supervisor (/supervision/campanas; hasta el 2026-11-13 era /supervision, page.tsx):
 // campañas en revisión que puedes tomar y las que ya supervisas. /supervision es ahora el dashboard.
 // Componente cliente. Datos: GET /api/campanas, GET /api/campanas?supervised=true y GET /api/auth/sesion.
@@ -12,7 +15,7 @@ import TarjetaDeCampanaDeSupervision, { VISTA_DE_CAMPANAS_DE_SUPERVISION, type D
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
 import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
-import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import { BASE_PATH } from "@/lib/base-path";
 import { FILTROS_VACIOS, avisoSinResultados, etiquetasPorTematica, filtrarCampanas } from "@/lib/campanas/filtro-local";
 import { opcionDeLaUrl, paginaDeLaUrl } from "@/lib/filtros-en-la-url";
@@ -206,16 +209,20 @@ export default function ListaDeSupervision({ pestanas }: {
     (!filtros.ubicacion || ubicacionesDeCampana(c).some(({ valor }) => valor === filtros.ubicacion))
   );
   const visibles = filtrarCampanas(seleccion, filtros, tematicaDe);
-  const pagina = Math.min(paginaDeLaUrl(searchParams.get("pagina")), Math.max(1, Math.ceil(visibles.length / CAMPANAS_POR_PAGINA)));
-  const inicio = (pagina - 1) * CAMPANAS_POR_PAGINA;
-  const campanasPaginadas = visibles.slice(inicio, inicio + CAMPANAS_POR_PAGINA);
+  const porPagina = useCantidadPorPagina();
+  const pagina = Math.min(paginaDeLaUrl(searchParams.get("pagina")), Math.max(1, Math.ceil(visibles.length / porPagina)));
+  const inicio = (pagina - 1) * porPagina;
+  const campanasPaginadas = visibles.slice(inicio, inicio + porPagina);
   const consulta = parametrosDeListaDeSupervision(estado, pagina, searchParams);
 
   const renderCampaignList = () => (
     <SelectorDeVistaCampanas
       vistaInicial="lista"
-      toolbar={<span className="text-12 text-system-500">Vista</span>}
-      orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
+      toolbar={null}
+      orden={<>
+        <CantidadPorPagina nombre="Campañas" />
+        <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
+      </>}
       persistKey={VISTA_DE_CAMPANAS_DE_SUPERVISION}
       uniformListRows
       afterToolbar={(
@@ -305,7 +312,7 @@ export default function ListaDeSupervision({ pestanas }: {
             {alcancePorSupervisar?.fuente === "ninguna" && <AvisoDeAlcance alcance={alcancePorSupervisar} className="mb-4" />}
             <p className="sr-only" role="status">{visibles.length} {resumen}</p>
             {renderCampaignList()}
-            <PaginacionDeCampanas pagina={pagina} total={visibles.length} alCambiar={guardarPagina} nombre="campañas de supervisión" />
+            <PaginacionDeCampanas porPagina={porPagina} pagina={pagina} total={visibles.length} alCambiar={guardarPagina} nombre="campañas de supervisión" />
           </>
         )}
       </div>

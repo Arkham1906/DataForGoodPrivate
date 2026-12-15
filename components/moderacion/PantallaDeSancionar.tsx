@@ -44,7 +44,7 @@ export default async function PantallaDeSancionar({
   if (clave && !(await supervisorPuedeVerClaveDeReportes(clave, moderador.tipo === "usuario" ? moderador.usuarioId : null))) {
     notFound();
   }
-  const reportes = clave ? await reportesPendientesContra(clave, Number(u.id)) : null;
+  const reportes = clave ? await reportesPendientesContra(clave, Number(u.id), moderador.tipo === "usuario" ? moderador.usuarioId : null) : null;
 
   return (
     <div>

@@ -1,3 +1,4 @@
+import ListaPaginada from "@/components/ui/ListaPaginada";
 // Pantalla /supervision/[campaignId]/usuarios/[userId]/aportes: aportes de un participante.
 // Server Component con SQL directo; solo si supervisas la campaña.
 
@@ -50,7 +51,7 @@ export default async function UserContributionsPage({ params }: { params: Promis
         <p className="mt-1 text-13 text-system-500">{campaignResult.rows[0].name} ·{participant.participant_email || "Sin correo"}</p>
       </div>
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">Vista de solo lectura. El archivo de cada aporte no puede verse ni descargarse desde supervisión.</div>
-      <div className={estilos.filas}>
+      <ListaPaginada className={estilos.filas}>
         {result.rows.map((contribution) => (
           <TarjetaDeAporte
             key={contribution.id}
@@ -66,7 +67,7 @@ export default async function UserContributionsPage({ params }: { params: Promis
             accion="Ver datos"
           />
         ))}
-      </div>
+      </ListaPaginada>
     </div>
   );
 }

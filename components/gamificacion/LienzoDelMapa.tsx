@@ -106,9 +106,9 @@ export default function LienzoDelMapa({ children, ancho, alto }: { children: Rea
       {children}
     </div>
     <div data-controles-del-mapa className="absolute right-3 top-3 z-20 flex cursor-default items-center gap-1 rounded-lg border border-system-200 bg-white/95 p-1 shadow-sm">
-      <Button type="button" size="sm" className="!size-8 !p-0" aria-label="Reducir grafo" title="Reducir" disabled={vista.escala <= ZOOM_MINIMO} onClick={() => zoom(1 / 1.2)}>−</Button>
+      <Button type="button" size="sm" className="!size-9 max-md:!size-11 !p-0" aria-label="Reducir grafo" title="Reducir" disabled={vista.escala <= ZOOM_MINIMO} onClick={() => zoom(1 / 1.2)}>−</Button>
       <span className="w-10 text-center text-12 text-system-600" aria-live="polite">{listo ? `${Math.round(vista.escala * 100)}%` : "—"}</span>
-      <Button type="button" size="sm" className="!size-8 !p-0" aria-label="Ampliar grafo" title="Ampliar" disabled={vista.escala >= ZOOM_MAXIMO} onClick={() => zoom(1.2)}>+</Button>
+      <Button type="button" size="sm" className="!size-9 max-md:!size-11 !p-0" aria-label="Ampliar grafo" title="Ampliar" disabled={vista.escala >= ZOOM_MAXIMO} onClick={() => zoom(1.2)}>+</Button>
       <Button type="button" size="sm" className="!px-2" aria-label="Ajustar el grafo al espacio disponible" onClick={centrar}>Centrar</Button>
     </div>
     <p id={idAyuda} className="pointer-events-none absolute bottom-3 left-3 rounded bg-white/95 px-2 py-1 text-11 text-system-600">

@@ -1,5 +1,8 @@
 "use client";
 
+import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
+
 // Pantalla /mis-campanas/[id]/aportes: bandeja de aportes del creador.
 // Componente cliente. Datos: GET /api/campanas/[id] y GET /api/aportes?campaignId= (solo el creador).
 // Incluye la sección de participantes baneados (baneados.tsx). Filtros, orden y vista de tarjetas
@@ -35,6 +38,8 @@ export default function BandejaAportesPage() {
   const [inbox, setInbox] = useState<Contribution[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<Filtro>("todos");
+  const [pagina, setPagina] = useState(1);
+  const porPagina = useCantidadPorPagina();
   const [filtrosDeAportes, setFiltrosDeAportes] = useState(FILTROS_DE_APORTES_INICIALES);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
@@ -73,6 +78,7 @@ export default function BandejaAportesPage() {
   const tipos = [...new Set(inbox.map((item) => item.fileType))].sort((a, b) => a.localeCompare(b, "es"));
   const filtrados = filtrarAportes(inbox, filtrosDeAportes, (item) => item.submittedAt);
   const visibles = filtrados.filter((item) => EN_FILTRO[filtro](item.status));
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl lg:mx-0 lg:max-w-none">
@@ -124,7 +130,7 @@ export default function BandejaAportesPage() {
         etiqueta="Estado de los aportes recibidos"
         idPanel="panel-aportes-recibidos"
         elegida={filtro}
-        onElegir={(clave) => setFiltro(clave as Filtro)}
+        onElegir={(clave) => { setFiltro(clave as Filtro); setPagina(1); }}
         pestanas={opcionesDeEstado.map((opcion) => ({
           clave: opcion.id,
           titulo: opcion.etiqueta,
@@ -132,17 +138,18 @@ export default function BandejaAportesPage() {
           avisoPendiente: opcion.id === "pendientes",
         }))}
       />
-      <div className="mb-3 flex items-center justify-end gap-2">
+      <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
+        <CantidadPorPagina onCambiar={() => setPagina(1)} />
         <OrdenDeAportes
           valor={filtrosDeAportes.orden}
-          onCambiar={(orden) => setFiltrosDeAportes((actual) => ({ ...actual, orden }))}
+          onCambiar={(orden) => { setFiltrosDeAportes((actual) => ({ ...actual, orden })); setPagina(1); }}
         />
         <SelectorDeVistaAportes persistKey={CLAVE_VISTA} />
       </div>
       <FiltrosDeAportes
         filtros={filtrosDeAportes}
         tipos={tipos}
-        alCambiar={(cambio) => setFiltrosDeAportes((actual) => ({ ...actual, ...cambio }))}
+        alCambiar={(cambio) => { setFiltrosDeAportes((actual) => ({ ...actual, ...cambio })); setPagina(1); }}
       />
 
       <div role="tabpanel" id="panel-aportes-recibidos" aria-labelledby={idDePestana(filtro)}>
@@ -151,7 +158,7 @@ export default function BandejaAportesPage() {
             {inbox.length === 0 ? "Aún no llegan aportes a esta campaña." : "No hay aportes que coincidan con los filtros."}
           </p>
         ) : (
-          <ListadoDeAportes items={visibles} vistaDelCreador marcarPorRevisar={campaign.status !== "finalizada"} persistKey={CLAVE_VISTA} />
+          <><ListadoDeAportes items={visibles.slice((paginaActual - 1) * porPagina, paginaActual * porPagina)} vistaDelCreador marcarPorRevisar={campaign.status !== "finalizada"} persistKey={CLAVE_VISTA} /><PaginacionDeCampanas pagina={paginaActual} total={visibles.length} porPagina={porPagina} nombre="aportes recibidos" alCambiar={setPagina} /></>
         )}
       </div>
 

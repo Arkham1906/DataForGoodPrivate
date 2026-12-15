@@ -1,5 +1,8 @@
 "use client";
 
+import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
+
+
 // «Tu mapa de aportes» de /mis-aportes (2026-11-13; SRS v1.3: RF-GAM-15, 87, 88; diseño V10 y acercamiento por temática
 // aprobado el 2026-11-13, lienzo «Mapa de aportes: acercamiento por temática»).
 // - Vista general: «Tú» al centro, tus temáticas, tus campañas y un punto por aporte.
@@ -29,7 +32,7 @@ import { useRouter } from "next/navigation";
 import { ListadoDeAportes } from "@/components/aportes/ListadoDeAportes";
 import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { seleccionarCampana, seleccionAnterior, SELECCION_VACIA, type SeleccionDelMapa } from "@/lib/gamificacion/mapa-de-aportes-navegacion";
-import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import ButtonLink from "@/components/ui/ButtonLink";
 import CalificacionConNombre from "./CalificacionConNombre";
@@ -628,11 +631,12 @@ function DetalleDelPunto({ aporte: a, campana: c }: { aporte: AporteEnElMapa; ca
 
 function ResultadosDelMapa({ campanas, nombre }: { campanas: readonly CampanaEnElMapa[]; nombre?: string }) {
   const [pagina, setPagina] = useState(1);
+  const porPagina = useCantidadPorPagina();
   const etiqueta = nombre;
   const aportes = aportesDeLasCampanas(campanas);
-  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportes.length / ELEMENTOS_POR_PAGINA)));
-  const inicio = (paginaActual - 1) * ELEMENTOS_POR_PAGINA;
-  const items = aportes.slice(inicio, inicio + ELEMENTOS_POR_PAGINA).map(({ aporte, campana }) => ({
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportes.length / porPagina)));
+  const inicio = (paginaActual - 1) * porPagina;
+  const items = aportes.slice(inicio, inicio + porPagina).map(({ aporte, campana }) => ({
     id: String(aporte.id),
     campaignId: String(campana.id),
     campaignName: campana.nombre,
@@ -656,8 +660,9 @@ function ResultadosDelMapa({ campanas, nombre }: { campanas: readonly CampanaEnE
       <p className="mb-3 mt-0.5 text-13 text-system-600">{etiqueta && `${etiqueta} · `}{T.resultadosCuenta(aportes.length)}</p>
       {aportes.length > 0 ? (
         <>
+          <div className="mb-3 flex justify-end"><CantidadPorPagina nombre="Aportes" onCambiar={() => setPagina(1)} /></div>
           <ListadoDeAportes items={items} formato="lista" />
-          <PaginacionDeCampanas pagina={paginaActual} total={aportes.length} alCambiar={setPagina} nombre="aportes del mapa" />
+          <PaginacionDeCampanas porPagina={porPagina} pagina={paginaActual} total={aportes.length} alCambiar={setPagina} nombre="aportes del mapa" />
         </>
       ) : <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">{T.filtroSinCoincidencias}</p>}
     </section>

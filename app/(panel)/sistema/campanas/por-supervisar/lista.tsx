@@ -1,5 +1,8 @@
 "use client";
 
+import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
+
+
 // Lista de /sistema/campanas/por-supervisar (2026-12-14; antes pestanas.tsx de /supervisar, con las pestañas por
 // estado del Modo supervisor). Solo «por supervisar»: las demás vistas son filtros del Listado. Filtros en la URL
 // (window.history, sin volver al servidor): búsqueda, temática, subtemática, tipo, ubicación, «Quién supervisa» y orden.
@@ -8,7 +11,7 @@
 import { useSearchParams } from "next/navigation";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
 import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
-import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
 import TarjetaDeCampanaDeSupervision from "@/components/supervision/TarjetaDeCampanaDeSupervision";
 import Tag from "@/components/ui/Tag";
@@ -30,6 +33,8 @@ const tematicaDe = (campana: CampanaSupervisable) => campana.tag;
 /** Los filtros y la página, para la URL de esta lista y para volver a ella desde la ficha. */
 function consultaDeLaLista(pagina: number, filtros: Pick<URLSearchParams, "get">): string {
   const params = new URLSearchParams();
+  const cantidad = filtros.get("cantidad");
+  if (cantidad) params.set("cantidad", cantidad);
   for (const clave of FILTROS_DE_LISTA_DE_SUPERVISION) {
     const valor = filtros.get(clave);
     if (valor) params.set(clave, valor);
@@ -75,9 +80,10 @@ export default function ListaPorSupervisar({ campanas }: { campanas: CampanaSupe
     (!filtros.ubicacion || ubicacionesDeCampana(campana).some(({ valor }) => valor === filtros.ubicacion))
   );
   const visibles = filtrarCampanas(seleccion, filtros, tematicaDe, MODO_DE_TIPOS);
-  const pagina = Math.min(paginaDeLaUrl(consulta.get("pagina")), Math.max(1, Math.ceil(visibles.length / CAMPANAS_POR_PAGINA)));
-  const inicio = (pagina - 1) * CAMPANAS_POR_PAGINA;
-  const paginaDeCampanas = visibles.slice(inicio, inicio + CAMPANAS_POR_PAGINA);
+  const porPagina = useCantidadPorPagina();
+  const pagina = Math.min(paginaDeLaUrl(consulta.get("pagina")), Math.max(1, Math.ceil(visibles.length / porPagina)));
+  const inicio = (pagina - 1) * porPagina;
+  const paginaDeCampanas = visibles.slice(inicio, inicio + porPagina);
   // La ficha sabe volver aquí con los mismos filtros y la misma página.
   const regreso = new URLSearchParams(consultaDeLaLista(pagina, consulta));
   regreso.set("origen", "por-supervisar");
@@ -90,7 +96,7 @@ export default function ListaPorSupervisar({ campanas }: { campanas: CampanaSupe
       </p>
       <SelectorDeVistaCampanas
         vistaInicial="lista"
-        toolbar={<span className="text-12 text-system-500">Vista</span>}
+        toolbar={<CantidadPorPagina nombre="Campañas" />}
         orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
         persistKey="dfg:root:campanas:por-supervisar:vista"
         uniformListRows
@@ -136,7 +142,7 @@ export default function ListaPorSupervisar({ campanas }: { campanas: CampanaSupe
           );
         })}
       />
-      <PaginacionDeCampanas
+      <PaginacionDeCampanas porPagina={porPagina}
         pagina={pagina}
         total={visibles.length}
         nombre="campañas por supervisar"

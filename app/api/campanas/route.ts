@@ -13,7 +13,7 @@ import { getSessionUser } from "@/lib/session";
 import { sinDatosInternos } from "@/lib/campanas/sin-datos-internos";
 import { leerFormulario, respuestaDeFormularioInvalido } from "@/lib/formulario";
 import { idsDeCampanasConBaneo, motivoDeBaneo } from "@/lib/campanas/baneos";
-import { yaReporto } from "@/lib/reportes/reportes";
+import { estadoDeReportePropio } from "@/lib/reportes/reportes";
 import { inscripcionDe } from "@/lib/campanas/inscripciones";
 import { errorDeOrganizacion } from "@/lib/campanas/organizacion";
 import { resolverOrganizacionDeCampana } from "@/lib/usuarios/organizaciones";
@@ -326,6 +326,7 @@ export async function GET(request: Request) {
         ? await avisoDeTopeAnonimoLleno(Number(campaign.id), Number(campaign.goalContributions), campaign.porcentajeAnonimos ?? null)
         : null;
       const aporteSinCuenta = sinCuentaPosible && !topeAnonimoLleno;
+      const reportePropio = user ? await estadoDeReportePropio({ tipo: "campana", id: Number(campaign.id) }, Number(user.id)) : null;
       return NextResponse.json({
         data: soloConsultaSimilar ? { ...campaign, hasBanner: false } : {
           ...campaign,
@@ -357,7 +358,8 @@ export async function GET(request: Request) {
           // El SuperUsuario le quitó el rol de aportador (2026-11-22): la pantalla avisa en vez de ofrecer aportar.
           sinRolDeAportador: user ? !puedeAportar(user.role) : false,
           // Ya reportó la campaña: /campanas/[id] no le ofrece reportarla otra vez.
-          yaReportada: user ? await yaReporto({ tipo: "campana", id: Number(campaign.id) }, Number(user.id)) : false,
+          yaReportada: reportePropio !== null,
+          reportePropio,
           // Ya aceptó los acuerdos para aportar (lib/campanas/inscripciones.ts).
           inscrito: user ? (await inscripcionDe(campaign.id, user.id)) !== null : false,
         },

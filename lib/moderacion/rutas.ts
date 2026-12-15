@@ -28,9 +28,11 @@ export const rutaDeCampanaRoot = (campanaId: string) => `/sistema/campanas/${cam
 /** La bandeja de reportes del SuperUsuario: Reportes de conducta (2026-12-14). */
 export const RUTA_REPORTES_ROOT = "/reportes-y-apelaciones";
 
-export function consultaDeHistorialRoot(consulta: { q?: unknown; movimiento?: unknown; pagina?: unknown }): URLSearchParams {
+export function consultaDeHistorialRoot(consulta: {
+  q?: unknown; movimiento?: unknown; tematica?: unknown; orden?: unknown; pagina?: unknown; cantidad?: unknown;
+}): URLSearchParams {
   const params = new URLSearchParams();
-  for (const clave of ["q", "movimiento", "pagina"] as const) {
+  for (const clave of ["q", "movimiento", "tematica", "orden", "pagina", "cantidad"] as const) {
     const valor = consulta[clave];
     if (typeof valor === "string" && valor) params.set(clave, valor);
   }

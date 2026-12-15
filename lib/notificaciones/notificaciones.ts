@@ -9,7 +9,7 @@ import type { PoolClient } from "pg";
 import { DIAS_PARA_NOTIFICACION_VIEJA, enlaceDeInvitacionDeRevisor, type Notificacion, type PaginaDeNotificaciones, type TipoDeNotificacion } from "./tipos";
 import { enviarPush } from "./push";
 import { publicarAviso } from "@/lib/en-vivo";
-import { sqlSinResponsableDeReportes } from "@/lib/reportes/alcance";
+import { sqlTieneSupervisorActivo } from "@/lib/reportes/alcance";
 import { grupoDeAviso, leerAvisosDeProgreso } from "@/lib/usuarios/preferencias-opciones";
 
 /** Avisos que se apagan con la preferencia "Aportes" (usuario_preferencias.avisos_aportes). */
@@ -23,8 +23,8 @@ const TIPOS_DE_APORTES: ReadonlySet<TipoDeNotificacion> = new Set([
 
 // Un reporte_nuevo de aporte solo sigue visible para el supervisor asignado a la campaña, o para todos si la
 // campaña se quedó sin supervisor activo (lib/reportes/alcance.ts).
-const CONDICION_DE_REPORTE_DE_APORTE_VISIBLE = `(n.tipo <> 'reporte_nuevo' OR n.metadata->>'reporte' IS DISTINCT FROM 'aporte'
-  OR c.supervisor_id = n.usuario_id OR ${sqlSinResponsableDeReportes("c")})`;
+const CONDICION_DE_REPORTE_DE_APORTE_VISIBLE = `(n.tipo <> 'reporte_nuevo'
+  OR (c.supervisor_id = n.usuario_id AND ${sqlTieneSupervisorActivo("c")}))`;
 
 /**
  * Las que llegan aunque la persona apague "Notificaciones" (usuario_preferencias.notificaciones_activas, 2026-10-19):

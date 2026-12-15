@@ -1,3 +1,4 @@
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 import { pool } from "@/lib/db";
 import { columnaDeTipos, condicionDeTipos } from "@/lib/campanas/tipos-de-campana";
 import { activateScheduledCampaigns, finalizeExpiredCampaigns, normalizeCampaignDate } from "@/lib/campaign-date";
@@ -6,7 +7,6 @@ import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
 import {
   NOMBRE_DE_TIPO,
   ORDEN_DE_ESTADOS,
-  POR_PAGINA,
   esEstado,
   esTipo,
   hoyLocal,
@@ -106,6 +106,7 @@ export type FiltrosDeCampanas = {
   supervision?: FiltroDeSupervision | "";
   orden?: string;
   pagina?: number;
+  porPagina?: number;
 };
 
 const CONDICION_DE_SUPERVISION: Record<FiltroDeSupervision, string> = {
@@ -169,13 +170,14 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
   const where = `WHERE ${condiciones.join(" AND ")}`;
   const orden = f.orden && Object.hasOwn(ORDEN_SQL, f.orden) ? ORDEN_SQL[f.orden] : "created_at DESC, id DESC";
   const pagina = Math.max(1, f.pagina ?? 1);
+  const porPagina = cantidadDeAportes(String(f.porPagina ?? 4));
 
   const result = await pool.query(
     `SELECT *, COUNT(*) OVER() AS total
      FROM (${CAMPANAS_CON_CONTEOS}) base
      ${where}
      ORDER BY ${orden}
-     LIMIT ${POR_PAGINA} OFFSET ${(pagina - 1) * POR_PAGINA}`,
+     LIMIT ${porPagina} OFFSET ${(pagina - 1) * porPagina}`,
     valores,
   );
 

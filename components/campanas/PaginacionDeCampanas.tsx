@@ -1,6 +1,9 @@
 "use client";
 
-import { ELEMENTOS_POR_PAGINA } from "@/lib/campanas/paginacion";
+import { ELEMENTOS_POR_PAGINA, paginasVisibles } from "@/lib/campanas/paginacion";
+import Button from "@/components/ui/Button";
+import BotonDeIcono from "@/components/ui/BotonDeIcono";
+import SelectorDePagina from "@/components/ui/SelectorDePagina";
 
 export { CAMPANAS_POR_PAGINA, ELEMENTOS_POR_PAGINA } from "@/lib/campanas/paginacion";
 
@@ -10,26 +13,32 @@ export default function PaginacionDeCampanas({
   alCambiar,
   nombre,
   porPagina = ELEMENTOS_POR_PAGINA,
+  totalPaginas,
 }: {
   pagina: number;
   total: number;
   alCambiar: (pagina: number) => void;
   nombre: string;
   porPagina?: number;
+  totalPaginas?: number;
 }) {
-  const paginas = Math.ceil(total / porPagina);
+  const paginas = totalPaginas ?? Math.ceil(total / porPagina);
   if (paginas <= 1) return null;
-  const inicio = Math.max(1, Math.min(pagina - 1, paginas - 2));
-  const visibles = Array.from({ length: Math.min(3, paginas) }, (_, i) => inicio + i);
+  const visibles = paginasVisibles(pagina, paginas);
   return (
     <nav aria-label={`Páginas de ${nombre}`} className="mt-5 flex flex-wrap items-center justify-center gap-2">
-      <button type="button" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-13 disabled:opacity-40">Anterior</button>
-      {visibles.map((numero) => (
-        <button key={numero} type="button" aria-label={`Página ${numero} de ${nombre}`} aria-current={numero === pagina ? "page" : undefined} onClick={() => alCambiar(numero)} className={`min-w-9 rounded-lg border px-3 py-2 text-13 font-semibold ${numero === pagina ? "border-brand-600 bg-brand-600 text-white" : "border-system-300 bg-white text-system-700 hover:border-brand-600"}`}>
-          {numero}
-        </button>
-      ))}
-      <button type="button" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)} className="rounded-lg border border-system-300 bg-white px-3 py-2 text-13 disabled:opacity-40">Siguiente</button>
+      <Button type="button" size="sm" className="order-2 sm:order-1" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)}>Anterior</Button>
+      <div className="order-1 max-w-full overflow-x-auto p-1 sm:order-2">
+        <div className="flex w-max gap-2">
+          {visibles.map((numero) => (
+            <BotonDeIcono key={numero} etiqueta={`Página ${numero} de ${nombre}`} aria-current={numero === pagina ? "page" : undefined} onClick={() => alCambiar(numero)} className={`text-12 font-bold ${numero === pagina ? "!border-brand-600 !bg-brand-600 !text-white" : ""}`}>
+              {numero}
+            </BotonDeIcono>
+          ))}
+        </div>
+      </div>
+      <Button type="button" size="sm" className="order-3" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)}>Siguiente</Button>
+      <div className="order-4 flex w-full justify-center"><SelectorDePagina pagina={pagina} paginas={paginas} onCambiar={alCambiar} /></div>
     </nav>
   );
 }

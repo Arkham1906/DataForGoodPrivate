@@ -1,3 +1,5 @@
+import CantidadPorPagina from "@/components/ui/CantidadPorPagina";
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 // Pantalla /aportes (SCR-WEB-14): bandeja de aportes de toda la plataforma vista por el SuperUsuario.
 // Acceso: sesión raíz (layout de (panel) + exigirSesionRoot()). Server Component.
 // Datos: lib/aportes/bandeja.ts. Filtros en la URL (?q=, ?campana=, ?etapa=, ?pagina=).
@@ -20,7 +22,6 @@ import Subtabs from "@/components/sistema/subtabs";
 import { Aviso, Encabezado, Paginacion, Volver, formatearNumero } from "@/components/sistema/ui";
 import {
   PESTANAS_APORTES,
-  POR_PAGINA,
   buscarAportesPorParticipante,
   contarAportesEliminados,
   listarAportesEliminados,
@@ -46,6 +47,7 @@ type Busqueda = {
   campana?: string;
   etapa?: string;
   pagina?: string;
+  cantidad?: string;
   tipo?: string;
   tematica?: string;
   origen?: string;
@@ -58,6 +60,7 @@ const BASE = "/aportes";
 export default async function BandejaDeAportesPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   await exigirSesionRoot();
   const sp = await searchParams;
+  const porPagina = cantidadDeAportes(sp.cantidad);
   const etapa = esFiltroDeEtapa(sp.etapa);
   const verEliminados = sp.etapa === "eliminados";
   const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
@@ -74,12 +77,12 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
 
   const [{ grupos, totalDeGrupos }, campanas, tematicas, cuantos, cuantosEliminados, { eliminados, total: totalEliminados }] =
     await Promise.all([
-      verEliminados ? Promise.resolve({ grupos: [], totalDeGrupos: 0 }) : buscarAportesPorParticipante({ ...sinEtapa, etapa, pagina }),
+      verEliminados ? Promise.resolve({ grupos: [], totalDeGrupos: 0 }) : buscarAportesPorParticipante({ ...sinEtapa, etapa, pagina, porPagina }),
       listarCampanasConAportes(),
       listarTematicasConAportes(),
       contarPorEtapa(sinEtapa),
       contarAportesEliminados(sinEtapa),
-      verEliminados ? listarAportesEliminados({ ...sinEtapa, pagina }) : Promise.resolve({ eliminados: [], total: 0 }),
+      verEliminados ? listarAportesEliminados({ ...sinEtapa, pagina, porPagina }) : Promise.resolve({ eliminados: [], total: 0 }),
     ]);
   const total = verEliminados ? totalEliminados : totalDeGrupos;
   const pestanas = [
@@ -97,9 +100,9 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
   const campana = campanas.find((c) => c.id === sp.campana);
   const conRevisor = campana ? await campanaTieneRevisor(campana.id) : null;
 
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  const desde = (pagina - 1) * POR_PAGINA + 1;
-  const hasta = Math.min(pagina * POR_PAGINA, total);
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
+  const desde = (pagina - 1) * porPagina + 1;
+  const hasta = Math.min(pagina * porPagina, total);
 
   function enlaceDePagina(numero: number) {
     const params = new URLSearchParams();
@@ -127,6 +130,7 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
         subtitulo={campana ? campana.nombre : "Todas las campañas"}
       />
 
+      <div className="mb-3 flex justify-end"><CantidadPorPagina servidor nombre={verEliminados ? "Aportes" : "Participantes"} /></div>
       <FiltrosEnLaUrl
         tituloPanelMovil="Filtros de aportes"
         busqueda={{ etiqueta: "Buscar aportes", placeholder: "Buscar por participante o campaña" }}

@@ -47,6 +47,7 @@ export default function BotonDescartar({ zona, clave, caso }: { zona: ZonaDeMode
                 <p>
                   Se resuelven {zona === "supervision" ? "todas las" : "todos los"} {plural} pendientes de este caso sin sancionar a nadie y no cuentan para la escala
                   de avisos. No se puede deshacer.
+                  {clave.startsWith("aporte-") && " Si el reporte cambió el aporte, se restaurarán su estado y calificación anteriores cuando corresponda. Si estaba aceptado, también se recuperarán las recompensas descontadas por ese reporte."}
                 </p>
               ),
               textoConfirmar: "Sí, descartar",

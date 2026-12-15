@@ -8,6 +8,8 @@ import { useEffect, useRef, useTransition } from "react";
 
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
 import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
+import CantidadPorPagina from "@/components/ui/CantidadPorPagina";
+import { consultaConFiltros } from "@/lib/filtros-en-la-url";
 import { ESTADOS_DEL_LISTADO, ETIQUETA_DE_CAMPANA, FILTROS_DE_SUPERVISION } from "@/lib/campanas/sistema-opciones";
 
 // «Supervisión» (?supervision=, 2026-12-14): va en la lista adicional «clasificacion» de la barra.
@@ -63,13 +65,9 @@ export default function FiltrosDeCampanas({
   function aplicar(cambios: Partial<ValoresDeFiltros>) {
     const params = new URLSearchParams(consultaActual.current);
     const estadoAnterior = params.get("estado") ?? "";
-    for (const [clave, valor] of Object.entries(cambios)) {
-      const parametro = PARAMETRO[clave] ?? clave;
-      if (valor) params.set(parametro, valor);
-      else params.delete(parametro);
-    }
-    params.delete("pagina");
-    const qs = params.toString();
+    const qs = consultaConFiltros(consultaActual.current, Object.fromEntries(
+      Object.entries(cambios).map(([clave, valor]) => [PARAMETRO[clave] ?? clave, valor]),
+    ));
     if (qs === consultaActual.current) return;
     consultaActual.current = qs;
     const href = qs ? `${pathname}?${qs}` : pathname;
@@ -81,7 +79,8 @@ export default function FiltrosDeCampanas({
 
   return (
     <>
-      <div className="mb-3 flex justify-end">
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+        <CantidadPorPagina servidor nombre="Campañas" />
         <OrdenDeCampanas valor={orden} onCambiar={(valor) => aplicar({ orden: valor })} />
       </div>
       <BarraDeFiltros
