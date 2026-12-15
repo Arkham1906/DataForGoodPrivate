@@ -2,10 +2,15 @@
 // /sistema/organizaciones. Formulario de alta, búsqueda (?q=, la hace la página), lista con origen,
 // personas (y campañas, si aplica) y "Más" para editar o borrar las que no son base. Con `soloOrigenes` (2026-12-13,
 // especialidades) muestra solo los de esos orígenes: cada pestaña de Especialidades es una de esas listas.
+// Con `filtros` (2026-12-14, organizaciones) agrega listas a la barra de búsqueda (?origen=, ?uso=); las aplica la
+// página, que pasa `filtrando` para que las cifras digan «encontradas» y el aviso de lista vacía hable de filtros. Con
+// `ordenes`, el «Ordenar por» de siempre (ui/SelectorDeOrden, por sistema/OrdenEnLaUrl: ?orden=) al final de la fila de
+// las listas, con su ancho de 176 px (acomodo del 2026-12-14, a pedido del usuario); también lo aplica la página.
 // Server Component: recibe las filas ya leídas y las server actions para los componentes cliente.
 
 import type { ReactNode } from "react";
-import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
+import FiltrosEnLaUrl, { type ListaDeFiltro } from "@/components/sistema/FiltrosEnLaUrl";
+import OrdenEnLaUrl from "@/components/sistema/OrdenEnLaUrl";
 import { Encabezado, formatearNumero } from "@/components/sistema/ui";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import type { ElementoDelPanel, OrigenDelCatalogo } from "@/lib/catalogos/catalogo-de-perfil";
@@ -18,7 +23,8 @@ import type { TematicaParaAsignar } from "@/lib/usuarios/especialidad-tematicas"
 
 const fecha = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeZone: ZONA_DE_CAMPANAS });
 
-const ORIGEN = { base: "Base", usuario: "De un usuario", panel: "Creada aquí" } as const;
+// «Sistema» desde el 2026-12-14 (a pedido del usuario; antes «Base»), como la pestaña de Temáticas. El valor sigue siendo base.
+const ORIGEN = { base: "Sistema", usuario: "De un usuario", panel: "Creada aquí" } as const;
 
 export default function PantallaDeCatalogo({
   cabecera,
@@ -33,6 +39,10 @@ export default function PantallaDeCatalogo({
   acciones,
   soloOrigenes,
   conAlta = true,
+  filtros,
+  filtrando,
+  ordenes,
+  anchoDeOrden,
 }: {
   /** Arriba del título, p. ej. las pestañas de Usuarios en /sistema/especialidades (2026-11-28). */
   cabecera?: ReactNode;
@@ -65,6 +75,14 @@ export default function PantallaDeCatalogo({
   soloOrigenes?: OrigenDelCatalogo[];
   /** Formulario «Nueva …» arriba (por defecto sí; la pestaña de propuestas no lo lleva: lo creado aquí es del sistema). */
   conAlta?: boolean;
+  /** Listas de la barra, junto a la búsqueda (organizaciones, 2026-12-14). Las aplica la página. */
+  filtros?: ListaDeFiltro[];
+  /** Hay alguna lista elegida además de la búsqueda (la página lo sabe porque es quien filtra). */
+  filtrando?: boolean;
+  /** Opciones del «Ordenar por» (?orden=); la de valor "" es la de por defecto. Las aplica la página. */
+  ordenes?: { value: string; label: string }[];
+  /** Ancho del «Ordenar por» (OrdenEnLaUrl, «w-44» por defecto); especialidades lo ensancha para «Más supervisores». */
+  anchoDeOrden?: string;
 }) {
   const lista = soloOrigenes ? elementos.filter((e) => soloOrigenes.includes(e.origen)) : elementos;
   const muestra = (o: OrigenDelCatalogo) => !soloOrigenes || (soloOrigenes.length > 1 && soloOrigenes.includes(o));
@@ -72,9 +90,10 @@ export default function PantallaDeCatalogo({
   const deUsuarios = lista.filter((e) => e.origen === "usuario").length;
   const delPanel = lista.filter((e) => e.origen === "panel").length;
   const sinTematicas = tematicas ? lista.filter((e) => !(tematicas.porElemento[e.id]?.length)).length : 0;
+  const buscando = Boolean(q) || Boolean(filtrando);
   const cifras = [
     // En singular con 1 (2026-12-13, a pedido del usuario: decía «1 creadas aquí»).
-    `${formatearNumero(lista.length)} ${q ? (lista.length === 1 ? "encontrada" : "encontradas") : "en total"}`,
+    `${formatearNumero(lista.length)} ${buscando ? (lista.length === 1 ? "encontrada" : "encontradas") : "en total"}`,
     muestra("usuario") ? `${formatearNumero(deUsuarios)} de usuarios` : null,
     muestra("panel") ? `${formatearNumero(delPanel)} ${delPanel === 1 ? "creada" : "creadas"} aquí` : null,
     tematicas ? `${formatearNumero(sinTematicas)} sin temáticas` : null,
@@ -91,13 +110,27 @@ export default function PantallaDeCatalogo({
 
       {/* Búsqueda como en el resto del panel (2026-11-29, a pedido del usuario): a todo el ancho y se aplica sola al
           dejar de escribir (antes un formulario con Enter, de 320 px); las cifras van debajo. */}
-      <FiltrosEnLaUrl busqueda={{ etiqueta: textos.buscar, placeholder: textos.buscar }} className="mb-2" />
+      <FiltrosEnLaUrl
+        busqueda={{ etiqueta: textos.buscar, placeholder: textos.buscar }}
+        listas={filtros}
+        extra={ordenes ? <OrdenEnLaUrl opciones={ordenes} className={anchoDeOrden} /> : undefined}
+        tituloPanelMovil={filtros ? `Filtros de ${titulo.toLowerCase()}` : undefined}
+        className="mb-2"
+      />
       <div className="mb-4">
         <p className="font-mono text-12 text-system-500">{cifras.join(" · ")}</p>
       </div>
 
       {lista.length === 0 ? (
-        <p className="py-7 text-13 text-system-600">{q ? `Ninguna coincide con «${q}».` : textos.ninguna}</p>
+        <p className="py-7 text-13 text-system-600">
+          {q && filtrando
+            ? `Ninguna coincide con «${q}» y los filtros elegidos.`
+            : q
+              ? `Ninguna coincide con «${q}».`
+              : filtrando
+                ? "Ninguna coincide con los filtros elegidos."
+                : textos.ninguna}
+        </p>
       ) : (
         // Renglones como la vista de lista de Mis aportes (2026-11-26, a pedido del usuario; antes una lista dividida).
         <ListaDeRenglones etiqueta={titulo}>

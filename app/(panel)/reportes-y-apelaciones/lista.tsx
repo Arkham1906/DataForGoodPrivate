@@ -372,7 +372,7 @@ export default function ListaDeReportesYApelaciones({ casos }: { casos: CasoPara
     });
 
   return (
-    <ListaDeRenglones etiqueta="Reportes de supervisores y apelaciones">
+    <ListaDeRenglones etiqueta="Reportes de conducta">
       {casos.map((c) =>
         c.clase === "reporte" ? (
           <RenglonDesplegable

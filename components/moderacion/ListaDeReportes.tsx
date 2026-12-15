@@ -162,7 +162,7 @@ function Reportado({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion }) {
 }
 
 /** Reportes pendientes del caso que se deciden aquí: los que esperan un reporte de supervisor (`enTicket`) no, porque se
- * resuelven en «Reportes y apelaciones» y ya cuentan ahí (2026-12-06); así la marca cuadra con la pestaña Reportes. */
+ * resuelven en «Reportes de conducta» y ya cuentan ahí (2026-12-06); así la marca cuadra con la pestaña Reportes. */
 function porAtender(g: GrupoParaLista): number {
   return g.enTicket ? 0 : g.reportes.filter((r) => r.estado === "pendiente").length;
 }

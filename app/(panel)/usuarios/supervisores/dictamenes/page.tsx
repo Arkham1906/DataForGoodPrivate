@@ -5,12 +5,16 @@
 // supervision.dictaminar de cuentas con el rol; lo que dictamina el SuperUsuario desde /supervisar no sale).
 // Filtros en la URL: ?periodo= (ui/SelectorDePeriodo, "Este mes" por defecto), ?q=, ?supervisor=, ?decision= y ?pagina=.
 // "Revertir" lleva a la pantalla de siempre, /usuarios/supervisores/[id]/revertir/[accionId].
+// Desde el 2026-12-14 (a pedido del usuario: «lo mismo en dictámenes», tras los filtros de Supervisores): ?especialidad=
+// (la del perfil del supervisor), ?estado= (revertidos, se pueden revertir, ya no se pueden) y ?orden= con el «Ordenar
+// por» de siempre (sistema/OrdenEnLaUrl) en una columna angosta: más recientes, más antiguos, campaña o supervisor A-Z.
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
+import OrdenEnLaUrl from "@/components/sistema/OrdenEnLaUrl";
 import MetricCard from "@/components/sistema/MetricCard";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import Subtabs from "@/components/sistema/subtabs";
@@ -23,7 +27,10 @@ import { exigirSesionRoot } from "@/lib/supervision/root";
 import { PESTANAS_SUPERVISORES } from "@/lib/usuarios/dashboard";
 import {
   DICTAMENES_POR_PAGINA,
+  ESTADOS_DE_DICTAMEN,
   ETIQUETA_DE_ACCION,
+  ORDENES_DE_DICTAMENES,
+  SIN_ESPECIALIDAD,
   TIPOS_DE_DICTAMEN,
   formatearFechaHoraSup,
   formatearFechaSup,
@@ -39,9 +46,23 @@ type Parametros = {
   hasta?: string;
   q?: string;
   supervisor?: string;
+  especialidad?: string;
   decision?: string;
+  estado?: string;
+  orden?: string;
   pagina?: string;
 };
+
+const OPCIONES_DE_ORDEN = [
+  { value: "", label: "Más recientes" },
+  { value: "antiguos", label: "Más antiguos" },
+  { value: "campana", label: "Campaña (A-Z)" },
+  { value: "supervisor", label: "Supervisor (A-Z)" },
+];
+
+// La clave de la especialidad se valida contra las opciones que devuelve listarDictamenes (las de los supervisores):
+// basta con que sea texto corto; si no coincide con ninguna, no deja ningún dictamen y se ve como filtro sin resultados.
+const especialidadDeLaUrl = (v: unknown) => (typeof v === "string" && v.length <= 150 ? v : "");
 
 const contar = (n: number, uno: string, varios: string) => `${formatearNumero(n)} ${n === 1 ? uno : varios}`;
 
@@ -58,22 +79,29 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
   const q = busquedaDeLaUrl(sp.q);
   const supervisorId = typeof sp.supervisor === "string" && /^\d+$/.test(sp.supervisor) ? sp.supervisor : "";
   const tipo = opcionDeLaUrl(sp.decision, TIPOS_DE_DICTAMEN);
+  const estado = opcionDeLaUrl(sp.estado, ESTADOS_DE_DICTAMEN);
+  const orden = opcionDeLaUrl(sp.orden, ORDENES_DE_DICTAMENES);
+  const especialidadPedida = especialidadDeLaUrl(sp.especialidad);
   const paginaPedida = Number.parseInt(sp.pagina ?? "1", 10);
 
   const d = await listarDictamenes({
     periodo,
     supervisorId,
+    especialidad: especialidadPedida,
     tipo,
+    estado,
+    orden,
     q,
     pagina: Number.isFinite(paginaPedida) ? paginaPedida : 1,
   });
   const enElPeriodo = textoDelPeriodo(periodo);
   const elegido = d.supervisores.find((s) => s.id === supervisorId);
-  const conFiltros = Boolean(q || supervisorId || tipo);
+  const especialidadElegida = d.especialidades.find((e) => e.valor === especialidadPedida);
+  const conFiltros = Boolean(q || supervisorId || especialidadPedida || tipo || estado);
 
   function enlaceDePagina(p: number) {
     const params = new URLSearchParams();
-    for (const clave of ["periodo", "desde", "hasta", "q", "supervisor", "decision"] as const) {
+    for (const clave of ["periodo", "desde", "hasta", "q", "supervisor", "especialidad", "decision", "estado", "orden"] as const) {
       const valor = sp[clave];
       if (typeof valor === "string" && valor) params.set(clave, valor);
     }
@@ -89,7 +117,13 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
       <Encabezado
         titulo="Dictámenes"
         descripcion="Lo que decidieron los supervisores sobre las campañas que revisaron: quién aceptó o rechazó cada una, cuándo y por qué. Desde aquí puedes revertir un dictamen. Los que das tú desde Supervisar no salen aquí."
-        subtitulo={`${contar(d.resumen.total, "dictamen", "dictámenes")} ${enElPeriodo}${elegido ? ` de ${elegido.nombre}` : ""}`}
+        subtitulo={`${contar(d.resumen.total, "dictamen", "dictámenes")} ${enElPeriodo}${elegido ? ` de ${elegido.nombre}` : ""}${
+          especialidadElegida
+            ? especialidadElegida.valor === SIN_ESPECIALIDAD
+              ? " de supervisores sin especialidad"
+              : ` de supervisores de ${especialidadElegida.etiqueta}`
+            : ""
+        }`}
         acciones={
           <Suspense fallback={null}>
             <SelectorDePeriodo periodo={periodo} defecto="mes" variante="botones" />
@@ -128,12 +162,29 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
             opciones: d.supervisores.map((s) => ({ valor: s.id, etiqueta: `${s.nombre} (${formatearNumero(s.total)})` })),
           },
           {
+            clave: "especialidad",
+            etiqueta: "Filtrar por especialidad del supervisor",
+            todas: "Especialidad: todas",
+            opciones: d.especialidades,
+          },
+          {
             clave: "decision",
             etiqueta: "Filtrar por decisión",
             todas: "Decisión: todas",
             opciones: TIPOS_DE_DICTAMEN.map((t) => ({ valor: t, etiqueta: ETIQUETA_DE_ACCION[t].texto })),
           },
+          {
+            clave: "estado",
+            etiqueta: "Filtrar por estado",
+            todas: "Estado: todos",
+            opciones: [
+              { valor: "revertidos", etiqueta: "Revertidos" },
+              { valor: "reversibles", etiqueta: "Se pueden revertir" },
+              { valor: "no-reversibles", etiqueta: "Ya no se pueden revertir" },
+            ],
+          },
         ]}
+        extra={<OrdenEnLaUrl opciones={OPCIONES_DE_ORDEN} />}
         tituloPanelMovil="Filtrar dictámenes"
       />
 

@@ -6,12 +6,17 @@
 
 import type { Metadata } from "next";
 
-import PantallaDeEspecialidades from "@/components/sistema/catalogo/PantallaDeEspecialidades";
+import PantallaDeEspecialidades, {
+  type ParametrosDeEspecialidades,
+} from "@/components/sistema/catalogo/PantallaDeEspecialidades";
 
 export const metadata: Metadata = { title: "Especialidades propuestas" };
 export const dynamic = "force-dynamic";
 
-export default async function EspecialidadesPropuestasPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q = "" } = await searchParams;
-  return <PantallaDeEspecialidades vista="propuestas" q={q} />;
+export default async function EspecialidadesPropuestasPage({
+  searchParams,
+}: {
+  searchParams: Promise<ParametrosDeEspecialidades>;
+}) {
+  return <PantallaDeEspecialidades vista="propuestas" parametros={await searchParams} />;
 }

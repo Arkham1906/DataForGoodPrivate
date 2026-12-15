@@ -4,20 +4,27 @@
 // de lib/usuarios/dashboard-de-organizaciones-detalle.ts. Periodo en ui/SelectorDePeriodo (?periodo=, ?desde=&hasta=;
 // "Este mes" por defecto).
 // Desde el 2026-11-30 (a pedido del usuario) va de lo general a lo específico y cada sección dice si es del periodo o
-// de hoy: 1. cifras, 2. catálogo y su revisión, 3. campañas, 4. miembros, 5. participación y 6. las más activas.
+// de hoy (el orden de las secciones cambió el 2026-12-14, ver abajo).
 // Piezas de components/sistema/SeccionesDeTablero. Solo lectura: el catálogo se administra en /sistema/organizaciones.
+// Ajuste del 2026-12-14 (a pedido del usuario: dos columnas, textos y datos corregidos, más gráficas y menos relleno; y
+// luego «de lo más general a lo más específico, que no muestre información que ya muestra el listado»): 1. cifras,
+// 2. alcance en la plataforma (donas de campañas y personas con y sin organización), 3. aportes a campañas con
+// organización (gráfica, dona de cómo están y cifras del periodo), 4. temáticas y revisión del catálogo, 5. las
+// organizaciones con más actividad (solo las que recibieron aportes; sin miembros ni campañas totales, que están en el
+// listado). Tarjetas de dos en dos desde xl. Se quitaron, por repetir el listado o las cifras: la dona por origen del
+// catálogo con «Revisar N propuestas» y la etiqueta de aprobadas sin uso, y «Con más miembros».
 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import GraficaCircular from "@/components/revisiones/graficas/GraficaCircular";
 import GraficaDeTiempo from "@/components/ui/GraficaDeTiempo";
 import SelectorDePeriodo from "@/components/ui/SelectorDePeriodo";
 import MetricCard from "@/components/sistema/MetricCard";
 import { ListaDeRenglones, Renglon } from "@/components/sistema/Renglones";
 import PestanasDeOrganizaciones from "@/components/sistema/PestanasDeOrganizaciones";
 import { Bloque, CLASE_ENLACE, Seccion, Vacio, porcentaje } from "@/components/sistema/SeccionesDeTablero";
-import Tag from "@/components/sistema/Tag";
 import { Encabezado, EnlaceBoton, ListaClaveValor, Reparto, formatearNumero } from "@/components/sistema/ui";
 import { RUTA_POR_REVISAR, obtenerDashboardDeOrganizaciones } from "@/lib/usuarios/dashboard-de-organizaciones";
 import { obtenerDetallesDeOrganizaciones } from "@/lib/usuarios/dashboard-de-organizaciones-detalle";
@@ -33,6 +40,9 @@ export const dynamic = "force-dynamic";
 const contar = (n: number, uno: string, varios: string) => `${formatearNumero(n)} ${n === 1 ? uno : varios}`;
 const conPorcentaje = (parte: number, total: number) => `${formatearNumero(parte)} · ${porcentaje(parte, total)}%`;
 
+/** Dos tarjetas por renglón desde xl, como «Por área» del inicio (más angosto, la leyenda de la dona se encima). */
+const DOS_COLUMNAS = "grid grid-cols-1 gap-4 xl:grid-cols-2";
+
 export default async function DashboardDeOrganizacionesPage({
   searchParams,
 }: {
@@ -46,6 +56,7 @@ export default async function DashboardDeOrganizacionesPage({
   const c = x.campanas;
   const m = x.miembros;
   const p = x.participacion;
+  const sinRevision = x.revision.propuestasNuevas === 0 && x.revision.aprobadas === 0 && x.revision.rechazadas === 0;
 
   return (
     <div>
@@ -53,7 +64,7 @@ export default async function DashboardDeOrganizacionesPage({
 
       <Encabezado
         titulo="Organizaciones"
-        descripcion="De lo general a lo específico: cuántas organizaciones hay y cómo va su revisión, qué campañas organizan, quiénes pertenecen a ellas y cuántos aportes reciben en el periodo elegido."
+        descripcion="De lo general a lo específico: cuántas organizaciones hay, qué parte de las campañas y de las personas de la plataforma tiene una, cuántos aportes reciben en el periodo elegido, en qué temáticas trabajan, cómo va su revisión y cuáles tienen más actividad. Los datos de cada organización están en el listado."
         subtitulo={formatearCorte(d.cortadoEn)}
         subtituloMono
         acciones={
@@ -88,118 +99,60 @@ export default async function DashboardDeOrganizacionesPage({
         {fueraDelCatalogo > 0 ? `, ${contar(fueraDelCatalogo, "fuera del catálogo", "fuera del catálogo")}` : ""}.
       </p>
 
-      {/* 2. Catálogo */}
-      <Seccion titulo="Catálogo" cuando="hoy">
-        <Bloque
-          titulo="Por origen"
-          nota="«En revisión»: la escribió una persona y espera tu decisión; no se sugiere a nadie hasta que la apruebes. «Fuera del catálogo»: el nombre solo aparece en perfiles o campañas (escrito antes de la revisión), así que no se sugiere; se agrega con «Nueva organización» en el catálogo."
-        >
-          {d.porOrigen.length === 0 ? (
-            <Vacio>Todavía no hay organizaciones.</Vacio>
-          ) : (
-            <Reparto anchoEtiqueta={160} anchoValor={40} filas={d.porOrigen} />
-          )}
-          {(d.porRevisar > 0 || d.sinActividad > 0) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              {d.porRevisar > 0 && (
-                <EnlaceBoton href={RUTA_POR_REVISAR}>
-                  Revisar {contar(d.porRevisar, "organización propuesta", "organizaciones propuestas")}
-                </EnlaceBoton>
-              )}
-              {d.sinActividad > 0 && (
-                <Tag tone="warn">{contar(d.sinActividad, "aprobada sin miembros ni campañas", "aprobadas sin miembros ni campañas")}</Tag>
-              )}
-            </div>
-          )}
-        </Bloque>
-      </Seccion>
-
-      <Seccion titulo="Revisión del catálogo" cuando={enElPeriodo}>
-        <Bloque
-          titulo="Propuestas y decisiones"
-          nota="Propuestas nuevas: las que escribieron las personas en el periodo y siguen en el catálogo (las que rechazaste ya no están)."
-        >
-          <ListaClaveValor
-            filas={[
-              { clave: "Propuestas nuevas", valor: formatearNumero(x.revision.propuestasNuevas) },
-              { clave: "Aprobadas por ti", valor: formatearNumero(x.revision.aprobadas) },
-              { clave: "Rechazadas por ti", valor: formatearNumero(x.revision.rechazadas) },
-            ]}
-          />
-        </Bloque>
-        {x.revision.laQueMasEspera && (
-          <Bloque titulo="La que más espera (hoy)">
-            <p className="text-13 text-system-700">
-              La propuesta que más espera (hoy) es «{x.revision.laQueMasEspera.nombre}»:{" "}
-              {duracion(x.revision.laQueMasEspera.esperaEnSegundos)}.{" "}
-              <Link href={RUTA_POR_REVISAR} className={CLASE_ENLACE}>
-                Ir a «Por revisar»
-              </Link>
-            </p>
-          </Bloque>
-        )}
-      </Seccion>
-
-      {/* 3. Campañas */}
-      <Seccion titulo="Campañas" cuando="hoy">
-        <Bloque titulo="Campañas con organización" nota="Sin contar borradores.">
-          <ListaClaveValor
-            filas={[
-              { clave: "Con organización", valor: conPorcentaje(c.conOrganizacion, c.total) },
-              { clave: "Sin organización", valor: conPorcentaje(c.total - c.conOrganizacion, c.total) },
-              { clave: "Activas con organización", valor: formatearNumero(c.activasConOrganizacion) },
-              {
-                clave: "Su creador pertenece a esa misma organización",
-                valor: conPorcentaje(c.coincidenConSuCreador, c.conOrganizacion),
-              },
-              {
-                clave: "Organizaciones con bases de datos publicadas",
-                valor: formatearNumero(d.conBasesPublicadas),
-              },
-            ]}
-          />
-        </Bloque>
-
-        <Bloque titulo="Temáticas en las que más trabajan" nota="Las cinco temáticas con más campañas con organización.">
-          {c.tematicas.length === 0 ? (
-            <Vacio>Ninguna campaña tiene organización.</Vacio>
-          ) : (
-            <Reparto anchoEtiqueta={180} anchoValor={30} filas={c.tematicas} />
-          )}
-        </Bloque>
-      </Seccion>
-
-      {/* 4. Miembros */}
-      <Seccion titulo="Miembros" cuando="hoy">
-        <Bloque
-          titulo="Personas con organización"
-          nota="Las que eligieron una en «¿Perteneces a alguna organización?» (sin cuentas dadas de baja)."
-        >
-          <ListaClaveValor
-            filas={[
-              { clave: "Con organización", valor: conPorcentaje(d.personasConOrganizacion, d.cuentas) },
-              { clave: "Sin organización", valor: formatearNumero(d.cuentas - d.personasConOrganizacion) },
-              { clave: "De ellas, crearon alguna campaña", valor: conPorcentaje(m.crearonCampana, m.total) },
-              { clave: "De ellas, aportaron alguna vez", valor: conPorcentaje(m.aportaron, m.total) },
-              { clave: "De ellas, tienen el rol de supervisor", valor: formatearNumero(m.supervisores) },
-            ]}
-          />
-        </Bloque>
-
-        <Bloque titulo="Organizaciones con más miembros">
-          {d.porMiembros.length === 0 ? (
-            <Vacio>Nadie ha dicho a qué organización pertenece.</Vacio>
-          ) : (
-            <Reparto
-              anchoEtiqueta={190}
-              anchoValor={40}
-              filas={d.porMiembros.map((o) => ({ etiqueta: o.nombre, valor: o.miembros, display: formatearNumero(o.miembros) }))}
+      {/* 2. Alcance: qué parte de la plataforma tiene organización */}
+      <Seccion titulo="Alcance en la plataforma" cuando="hoy">
+        <div className={DOS_COLUMNAS}>
+          <Bloque titulo="Campañas con y sin organización" nota="Sin contar borradores.">
+            <GraficaCircular
+              datos={[
+                { etiqueta: "Con organización", valor: c.conOrganizacion, color: "brand" },
+                { etiqueta: "Sin organización", valor: c.total - c.conOrganizacion, color: "system-light" },
+              ]}
+              vacio="Todavía no hay campañas."
+              descripcion="Campañas con y sin organización"
             />
-          )}
-        </Bloque>
+            <div className="mt-3 border-t border-system-100">
+              <ListaClaveValor
+                filas={[
+                  { clave: "Activas con organización", valor: formatearNumero(c.activasConOrganizacion) },
+                  {
+                    clave: "Su creador pertenece a esa organización",
+                    valor: conPorcentaje(c.coincidenConSuCreador, c.conOrganizacion),
+                  },
+                  { clave: "Organizaciones con bases publicadas", valor: formatearNumero(d.conBasesPublicadas) },
+                ]}
+              />
+            </div>
+          </Bloque>
+
+          <Bloque
+            titulo="Personas con y sin organización"
+            nota="Las que eligieron una en «¿Perteneces a alguna organización?» (sin cuentas dadas de baja)."
+          >
+            <GraficaCircular
+              datos={[
+                { etiqueta: "Con organización", valor: d.personasConOrganizacion, color: "brand" },
+                { etiqueta: "Sin organización", valor: d.cuentas - d.personasConOrganizacion, color: "system-light" },
+              ]}
+              vacio="Todavía no hay cuentas."
+              descripcion="Cuentas con y sin organización"
+            />
+            {m.total > 0 && (
+              <div className="mt-3 border-t border-system-100">
+                <ListaClaveValor
+                  filas={[
+                    { clave: "De ellas, crearon alguna campaña", valor: conPorcentaje(m.crearonCampana, m.total) },
+                    { clave: "De ellas, aportaron alguna vez", valor: conPorcentaje(m.aportaron, m.total) },
+                    { clave: "De ellas, son supervisoras", valor: formatearNumero(m.supervisores) },
+                  ]}
+                />
+              </div>
+            )}
+          </Bloque>
+        </div>
       </Seccion>
 
-      {/* 5. Participación */}
+      {/* 3. Aportes a campañas con organización, todas juntas */}
       <Seccion
         titulo={`Aportes a campañas con organización ${d.aportes ? NOMBRE_DE_UNIDAD[d.aportes.unidad] : ""}`}
         cuando={enElPeriodo}
@@ -215,48 +168,102 @@ export default async function DashboardDeOrganizacionesPage({
           ) : (
             <Vacio>Sin datos para la gráfica.</Vacio>
           )}
-          <p className="mt-3 text-12 text-system-600">
-            {formatearNumero(d.aportesConOrganizacion)} de {contar(d.aportesTotales, "aporte", "aportes")} del periodo (
-            {porcentaje(d.aportesConOrganizacion, d.aportesTotales)}%) fueron a campañas con organización, de{" "}
-            {contar(p.participantes, "participante distinto", "participantes distintos")}.
-          </p>
         </Bloque>
 
         {d.aportesConOrganizacion > 0 && (
-          <Bloque titulo="Cómo están hoy">
-            <Reparto
-              maximo={d.aportesConOrganizacion}
-              anchoEtiqueta={96}
-              anchoValor={88}
-              filas={[
-                { etiqueta: "En revisión", valor: p.enRevision },
-                { etiqueta: "Aprobados", valor: p.aprobados },
-                { etiqueta: "Rechazados", valor: p.rechazados },
-              ].map((f) => ({ ...f, display: conPorcentaje(f.valor, d.aportesConOrganizacion) }))}
-            />
-          </Bloque>
+          <div className={DOS_COLUMNAS}>
+            <Bloque titulo="Cómo están hoy">
+              <GraficaCircular
+                datos={[
+                  { etiqueta: "Aprobados", valor: p.aprobados, color: "brand" },
+                  { etiqueta: "Rechazados", valor: p.rechazados, color: "error" },
+                  { etiqueta: "En revisión", valor: p.enRevision, color: "warning" },
+                ]}
+                vacio="Sin aportes en el periodo."
+                descripcion="Aportes del periodo a campañas con organización: aprobados, rechazados y en revisión"
+              />
+            </Bloque>
+            <Bloque titulo="En el periodo">
+              <ListaClaveValor
+                filas={[
+                  {
+                    clave: `De los ${formatearNumero(d.aportesTotales)} aportes de la plataforma`,
+                    valor: conPorcentaje(d.aportesConOrganizacion, d.aportesTotales),
+                  },
+                  { clave: "Participantes distintos", valor: formatearNumero(p.participantes) },
+                  { clave: "Organizaciones que recibieron aportes", valor: formatearNumero(d.conAportes) },
+                ]}
+              />
+            </Bloque>
+          </div>
         )}
       </Seccion>
 
-      {/* 6. Lo más específico */}
-      <Seccion titulo="Organizaciones más activas" cuando={enElPeriodo}>
+      {/* 4. Temáticas y revisión del catálogo: lo que no está en el listado, por tema y por decisión */}
+      <Seccion titulo="Temáticas y revisión del catálogo">
+        <div className={DOS_COLUMNAS}>
+          <Bloque titulo="Temáticas en las que más trabajan · hoy" nota="Las cinco temáticas con más campañas con organización.">
+            {c.tematicas.length === 0 ? (
+              <Vacio>Ninguna campaña tiene organización.</Vacio>
+            ) : (
+              <Reparto anchoEtiqueta={150} anchoValor={30} filas={c.tematicas} />
+            )}
+          </Bloque>
+
+          <Bloque
+            titulo={`Revisión del catálogo · ${enElPeriodo}`}
+            nota={
+              sinRevision
+                ? undefined
+                : "Propuestas nuevas: las que escribieron las personas en el periodo y siguen en el catálogo (las que rechazaste ya no están)."
+            }
+          >
+            {sinRevision ? (
+              <Vacio>{`Nadie propuso organizaciones y no decidiste ninguna ${enElPeriodo}.`}</Vacio>
+            ) : (
+              <ListaClaveValor
+                filas={[
+                  { clave: "Propuestas nuevas", valor: formatearNumero(x.revision.propuestasNuevas) },
+                  { clave: "Aprobadas por ti", valor: formatearNumero(x.revision.aprobadas) },
+                  { clave: "Rechazadas por ti", valor: formatearNumero(x.revision.rechazadas) },
+                ]}
+              />
+            )}
+            {x.revision.laQueMasEspera && (
+              <p className="mt-3 border-t border-system-100 pt-3 text-13 text-system-700">
+                La que más espera hoy: «{x.revision.laQueMasEspera.nombre}», desde hace{" "}
+                {duracion(x.revision.laQueMasEspera.esperaEnSegundos)}.{" "}
+                <Link href={RUTA_POR_REVISAR} className={CLASE_ENLACE}>
+                  Ir a «Por revisar»
+                </Link>
+              </p>
+            )}
+          </Bloque>
+        </div>
+      </Seccion>
+
+      {/* 5. Lo más específico: cada organización, solo con lo que el listado no muestra */}
+      <Seccion titulo="Organizaciones con más actividad" cuando={enElPeriodo}>
         {d.masActivas.length === 0 ? (
           <Bloque>
-            <Vacio>Ninguna organización tiene campañas todavía.</Vacio>
+            <Vacio>{`Ninguna organización recibió aportes ${enElPeriodo}.`}</Vacio>
           </Bloque>
         ) : (
           <Bloque
-            nota={`Las ${d.masActivas.length} con más aportes aprobados ${enElPeriodo}. Miembros, campañas y bases publicadas son los de hoy; participantes y aportes, los del periodo.`}
+            nota={`${
+              d.conAportes > d.masActivas.length
+                ? `Las ${d.masActivas.length} con más aportes aprobados (y después recibidos) de las ${formatearNumero(d.conAportes)} que recibieron aportes ${enElPeriodo}.`
+                : `${d.masActivas.length === 1 ? "La única que recibió" : `Las ${d.masActivas.length} que recibieron`} aportes ${enElPeriodo}, primero las de más aprobados y después las de más recibidos.`
+            } Campañas activas y bases publicadas son las de hoy; participantes y aportes, los del periodo. Sus miembros y campañas están en el listado.`}
           >
-            <ListaDeRenglones etiqueta="Organizaciones más activas">
+            <ListaDeRenglones etiqueta="Organizaciones con más actividad">
               {d.masActivas.map((o) => (
                 <Renglon
                   key={o.nombre}
                   titulo={o.nombre}
                   rotulo={o.enRevision ? "En revisión" : o.origen ? null : "Fuera del catálogo"}
                   detalles={[
-                    contar(o.miembros, "miembro", "miembros"),
-                    `${contar(o.activas, "activa", "activas")} de ${contar(o.campanas, "campaña", "campañas")}`,
+                    contar(o.activas, "campaña activa", "campañas activas"),
                     o.publicadas > 0 ? contar(o.publicadas, "base publicada", "bases publicadas") : null,
                     contar(o.participantes, "participante", "participantes"),
                   ]}

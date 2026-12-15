@@ -87,7 +87,7 @@ type Tarea = TareasDelPanel[number];
  * y «Modo supervisor» contaba solo los reportes, no las campañas por supervisar.
  */
 const PENDIENTES_DEL_MENU: Record<string, { cuenta: (t: Tarea) => boolean; texto: string }> = {
-  // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes y apelaciones» (2026-11-28).
+  // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes de conducta» (2026-11-28; ese nombre, desde el 2026-12-14).
   "/usuarios/dashboard": {
     cuenta: (t) => t.seccion === "tickets" || t.clave.startsWith("apelacion-"),
     texto: "reportes de supervisores y apelaciones por resolver",

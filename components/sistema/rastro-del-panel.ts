@@ -178,7 +178,7 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/sistema\/organizaciones\/por-revisar$/, "a organizaciones por revisar"],
   [/^\/aportes$/, "al listado de aportes"],
   [/^\/aportes\/dashboard$/, "al tablero de aportes"],
-  [/^\/reportes-y-apelaciones$/, "a reportes y apelaciones"],
+  [/^\/reportes-y-apelaciones$/, "a reportes de conducta"],
   [/^\/usuarios$/, "al listado de usuarios"],
   [/^\/usuarios\/dashboard$/, "al tablero de usuarios"],
   [/^\/usuarios\/supervisores$/, "a supervisores"],

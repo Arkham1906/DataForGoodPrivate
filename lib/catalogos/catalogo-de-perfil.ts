@@ -202,7 +202,7 @@ export function crearCatalogo(c: ConfiguracionDeCatalogo) {
       const actual = fila.rows[0];
       if (!actual || actual.origen === "base") {
         await cliente.query("ROLLBACK");
-        return { ok: false, error: actual ? `${c.articulo} base no se edita.` : `${c.articulo} no existe.` };
+        return { ok: false, error: actual ? `${c.articulo} es del sistema y no se edita.` : `${c.articulo} no existe.` };
       }
       if (actual.nombre === nombre) {
         await cliente.query("ROLLBACK");
@@ -239,7 +239,7 @@ export function crearCatalogo(c: ConfiguracionDeCatalogo) {
       const nombre = fila.rows[0]?.nombre;
       if (!nombre) {
         await cliente.query("ROLLBACK");
-        return { ok: false, error: `${c.articulo} no existe o es base (las base no se borran).` };
+        return { ok: false, error: `${c.articulo} no existe o es del sistema (las del sistema no se borran).` };
       }
       const perfiles = await cliente.query(
         `UPDATE usuarios SET ${col} = NULL, updated_at = NOW() WHERE ${col} = $1`,

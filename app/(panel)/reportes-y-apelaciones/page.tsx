@@ -7,6 +7,8 @@
 // tipo (?tipo=sancion|datos_abiertos|apelacion). /tickets y /apelaciones redirigen aquí.
 // Server Component. Acceso: sesión raíz. Datos: listarTickets() (lib/tickets/consultas.ts) y
 // listarApelacionesDelPanel() (lib/apelaciones/apelaciones.ts). Es una pestaña de Usuarios (PestanasDeUsuarios).
+// En pantalla se llama «Reportes de conducta» desde el 2026-12-14 (a pedido del usuario; antes «Reportes y apelaciones»).
+// Solo cambió el texto visible: la ruta, los archivos y las tablas siguen igual.
 
 import type { Metadata } from "next";
 
@@ -21,7 +23,7 @@ import { listarTickets } from "@/lib/tickets/consultas";
 import { formatearFecha } from "@/lib/usuarios/directorio";
 import ListaDeReportesYApelaciones, { type CasoParaPanel } from "./lista";
 
-export const metadata: Metadata = { title: "Reportes y apelaciones" };
+export const metadata: Metadata = { title: "Reportes de conducta" };
 export const dynamic = "force-dynamic";
 
 const TIPOS = ["sancion", "datos_abiertos", "apelacion"] as const;
@@ -89,7 +91,7 @@ export default async function ReportesYApelacionesPage({
     <div>
       <PestanasDeUsuarios />
       <Encabezado
-        titulo="Reportes y apelaciones"
+        titulo="Reportes de conducta"
         descripcion={`Lo que espera tu decisión final, como conversación. Reportes de supervisores: las suspensiones, los baneos, los avisos que suspenden o banean y las decisiones de datos abiertos que pide un supervisor; no se aplican hasta que los apruebas. Apelaciones: las personas apelan una sanción de su cuenta o un baneo en una campaña, una sola vez y dentro de los ${DIAS_PARA_APELAR} días siguientes. Respondes ahí mismo y tu respuesta es final.`}
         subtitulo={
           porResolver === 0
@@ -99,8 +101,8 @@ export default async function ReportesYApelacionesPage({
       />
 
       <FiltrosEnLaUrl
-        tituloPanelMovil="Filtros de reportes y apelaciones"
-        busqueda={{ etiqueta: "Buscar reportes y apelaciones", placeholder: "Buscar por supervisor, persona, campaña o motivo" }}
+        tituloPanelMovil="Filtros de reportes de conducta"
+        busqueda={{ etiqueta: "Buscar reportes de conducta", placeholder: "Buscar por supervisor, persona, campaña o motivo" }}
         listas={[
           {
             clave: "vista",
@@ -111,7 +113,7 @@ export default async function ReportesYApelacionesPage({
           {
             clave: "tipo",
             etiqueta: "Filtrar por tipo",
-            todas: "Reportes y apelaciones",
+            todas: "Tipo: todos",
             opciones: [
               { valor: "sancion", etiqueta: "Reportes: sanciones" },
               { valor: "datos_abiertos", etiqueta: "Reportes: datos abiertos" },

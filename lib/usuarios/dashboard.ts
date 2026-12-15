@@ -22,7 +22,7 @@ export const PESTANAS_USUARIOS: Pestana[] = [
   // Supervisores y Especialidades salieron de aquí el 2026-12-05 (a pedido del usuario): son opciones del menú lateral.
   // Tickets, Apelaciones y Sanciones, en ese orden (2026-11-28, a pedido del usuario).
   // Reportes de supervisores y Apelaciones juntos, como conversación (2026-12-05, a pedido del usuario).
-  { href: "/reportes-y-apelaciones", etiqueta: "Reportes y apelaciones" },
+  { href: "/reportes-y-apelaciones", etiqueta: "Reportes de conducta" }, // «Reportes y apelaciones» hasta el 2026-12-14
   { href: "/sanciones", etiqueta: "Sanciones" },
 ];
 

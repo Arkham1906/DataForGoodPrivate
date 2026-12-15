@@ -57,8 +57,6 @@ export type DashboardDeOrganizaciones = {
   conCampanasActivas: number;
   /** Esperan la revisión del SuperUsuario. */
   porRevisar: number;
-  /** Aprobadas, sin miembros ni campañas: candidatas a limpiar. */
-  sinActividad: number;
   /** Aprobadas en el catálogo (2026-11-30). */
   aprobadas: number;
   /** Organizaciones con al menos una campaña con su base de datos publicada (2026-11-30). */
@@ -68,24 +66,15 @@ export type DashboardDeOrganizaciones = {
   /** En el periodo: aportes a campañas con organización y a todas las campañas. */
   aportesConOrganizacion: number;
   aportesTotales: number;
-  porOrigen: { etiqueta: string; valor: number }[];
-  /** Ordenadas por aprobados y recibidos en el periodo, luego activas y miembros. */
+  /** Las que recibieron aportes en el periodo (2026-12-14: antes también las que no recibieron ninguno), las de más
+   *  aprobados primero; hasta ORGANIZACIONES_EN_LISTA. */
   masActivas: OrganizacionDelTablero[];
-  /** Las que tienen al menos un miembro, de más a menos. */
-  porMiembros: OrganizacionDelTablero[];
+  /** Cuántas recibieron al menos un aporte en el periodo. */
+  conAportes: number;
   aportes: SerieDeTiempo | null;
 };
 
-const ETIQUETA_DE_ORIGEN: Record<OrigenDelCatalogo, string> = {
-  usuario: "Escritas por usuarios",
-  panel: "Creadas en el panel",
-  base: "Base",
-};
-
-const EN_REVISION = "En revisión";
-
-/** Orden de "Por origen": las aprobadas (escritas por usuarios, del panel, base), las que esperan revisión y las que no están en el catálogo. */
-const ORDEN_DE_ORIGENES = [ETIQUETA_DE_ORIGEN.usuario, ETIQUETA_DE_ORIGEN.panel, ETIQUETA_DE_ORIGEN.base, EN_REVISION, "Fuera del catálogo"];
+// 2026-12-14: sin «Por origen» ni «Con más miembros» (el tablero ya no los muestra: repetían el listado).
 
 /** Campañas que cuentan para una organización: todas menos los borradores (aún no se envían a revisión). */
 const CAMPANA_CON_ORGANIZACION = `c.status <> 'borrador' AND COALESCE(TRIM(c.organizer), '') <> ''`;
@@ -211,36 +200,23 @@ export async function obtenerDashboardDeOrganizaciones(periodo: Periodo): Promis
   }));
   const porNombre = (a: OrganizacionDelTablero, b: OrganizacionDelTablero) => a.nombre.localeCompare(b.nombre, "es");
 
-  const conteoDeOrigen = new Map<string, number>();
-  for (const o of lista) {
-    const etiqueta = o.enRevision ? EN_REVISION : o.origen ? ETIQUETA_DE_ORIGEN[o.origen] : "Fuera del catálogo";
-    conteoDeOrigen.set(etiqueta, (conteoDeOrigen.get(etiqueta) ?? 0) + 1);
-  }
-
   return {
     cortadoEn: new Date(),
     total: lista.length,
     enCatalogo: lista.filter((o) => o.origen !== null).length,
     conCampanasActivas: lista.filter((o) => o.activas > 0).length,
     porRevisar: lista.filter((o) => o.enRevision).length,
-    sinActividad: lista.filter((o) => o.origen !== null && !o.enRevision && o.miembros === 0 && o.campanas === 0).length,
     aprobadas: lista.filter((o) => o.origen !== null && !o.enRevision).length,
     conBasesPublicadas: lista.filter((o) => o.publicadas > 0).length,
     personasConOrganizacion: lista.reduce((suma, o) => suma + o.miembros, 0),
     cuentas: cuentas.rows[0]?.n ?? 0,
     aportesConOrganizacion: totales.rows[0]?.con ?? 0,
     aportesTotales: totales.rows[0]?.todos ?? 0,
-    porOrigen: ORDEN_DE_ORIGENES
-      .map((etiqueta) => ({ etiqueta, valor: conteoDeOrigen.get(etiqueta) ?? 0 }))
-      .filter((f) => f.valor > 0),
     masActivas: lista
-      .filter((o) => o.campanas > 0)
+      .filter((o) => o.recibidos > 0)
       .sort((a, b) => b.aprobados - a.aprobados || b.recibidos - a.recibidos || b.activas - a.activas || b.miembros - a.miembros || porNombre(a, b))
       .slice(0, ORGANIZACIONES_EN_LISTA),
-    porMiembros: lista
-      .filter((o) => o.miembros > 0)
-      .sort((a, b) => b.miembros - a.miembros || porNombre(a, b))
-      .slice(0, ORGANIZACIONES_EN_LISTA),
+    conAportes: lista.filter((o) => o.recibidos > 0).length,
     aportes: serie,
   };
 }

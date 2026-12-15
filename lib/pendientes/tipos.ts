@@ -45,7 +45,7 @@ export const SECCIONES_DEL_USUARIO: Seccion[] = [
 export const SECCIONES_DEL_PANEL: Seccion[] = [
   { clave: "tickets", titulo: "Reportes de supervisores", descripcion: "Sanciones y decisiones de datos abiertos que pidieron los supervisores: no se aplican hasta que las apruebas." },
   { clave: "supervision", titulo: "Supervisión", descripcion: "Campañas sin supervisor o a tu cargo y decisiones de datos abiertos." },
-  { clave: "moderacion", titulo: "Moderación", descripcion: "Reportes y apelaciones que esperan una decisión." },
+  { clave: "moderacion", titulo: "Moderación", descripcion: "Reportes de conducta que esperan una decisión." },
   { clave: "catalogo", titulo: "Temáticas, subtemáticas y organizaciones", descripcion: "Propuestas que solo tú apruebas o rechazas." },
 ];
 

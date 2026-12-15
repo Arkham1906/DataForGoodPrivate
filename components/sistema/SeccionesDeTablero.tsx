@@ -6,12 +6,16 @@ import type { ReactNode } from "react";
 
 import { TituloDeSeccion } from "@/components/sistema/ui";
 
-/** Una sección principal: su título dice si es del periodo o de hoy. */
-export function Seccion({ titulo, cuando, children }: { titulo: string; cuando: string; children: ReactNode }) {
+/**
+ * Una sección principal: su título dice si es del periodo o de hoy. Sin `cuando` (2026-12-14, tablero de organizaciones),
+ * cuando sus bloques son de momentos distintos y cada uno lo dice en su título.
+ */
+export function Seccion({ titulo, cuando, children }: { titulo: string; cuando?: string; children: ReactNode }) {
   return (
     <section className="mb-10">
       <TituloDeSeccion>
-        {titulo} <span className="font-normal text-system-500">· {cuando}</span>
+        {titulo}
+        {cuando ? <span className="font-normal text-system-500"> · {cuando}</span> : null}
       </TituloDeSeccion>
       <div className="flex flex-col gap-4">{children}</div>
     </section>

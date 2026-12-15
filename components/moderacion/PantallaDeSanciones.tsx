@@ -89,7 +89,7 @@ export default async function PantallaDeSanciones({
         descripcion={
           zona === "supervision"
             ? "Usuarios sancionados por amonestaciones o rechazos de tus campañas, y las amonestaciones que resolviste."
-            : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Aquí tienes la decisión final: sancionas o restauras el acceso; lo que piden los supervisores y lo que apelan las personas está en Reportes y apelaciones."
+            : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Aquí tienes la decisión final: sancionas o restauras el acceso; lo que piden los supervisores y lo que apelan las personas está en Reportes de conducta."
         }
         subtitulo={`${sanciones.length} ${sanciones.length === 1 ? "sanción" : "sanciones"} · ${vigentes} ${vigentes === 1 ? "vigente" : "vigentes"}`}
       />

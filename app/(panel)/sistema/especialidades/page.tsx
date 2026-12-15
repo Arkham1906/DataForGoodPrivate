@@ -13,12 +13,17 @@
 
 import type { Metadata } from "next";
 
-import PantallaDeEspecialidades from "@/components/sistema/catalogo/PantallaDeEspecialidades";
+import PantallaDeEspecialidades, {
+  type ParametrosDeEspecialidades,
+} from "@/components/sistema/catalogo/PantallaDeEspecialidades";
 
 export const metadata: Metadata = { title: "Especialidades del sistema" };
 export const dynamic = "force-dynamic";
 
-export default async function EspecialidadesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
-  const { q = "" } = await searchParams;
-  return <PantallaDeEspecialidades vista="sistema" q={q} />;
+export default async function EspecialidadesPage({
+  searchParams,
+}: {
+  searchParams: Promise<ParametrosDeEspecialidades>;
+}) {
+  return <PantallaDeEspecialidades vista="sistema" parametros={await searchParams} />;
 }

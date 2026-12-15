@@ -58,7 +58,7 @@ export const VISTAS_DE_TEMATICAS: Record<
     etiqueta: "Temáticas del sistema",
     pestana: "Sistema",
     origen: "base",
-    subtitulo: `Las temáticas base de DataForGood: intereses de los perfiles y temáticas de las campañas. No se editan ni se borran, solo se ocultan. ${COMUN}`,
+    subtitulo: `Las temáticas que trae DataForGood: intereses de los perfiles y temáticas de las campañas. No se editan ni se borran, solo se ocultan. ${COMUN}`,
     ninguna: "No hay temáticas del sistema.",
   },
   propuestas: {
