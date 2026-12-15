@@ -1,5 +1,5 @@
-// Anillo de las fichas del encabezado del Resumen (2026-11-29): el mismo dibujo del anillo del potenciador, pero sobre
-// fondo oscuro y con cualquier cosa al centro. El avance usa la paleta «azul a verde» para fondos oscuros. Decorativo:
+// Anillo de las fichas del encabezado del Resumen (2026-11-29): el mismo dibujo del anillo del potenciador, pero con
+// cualquier cosa al centro. Desde el 2026-12-15 va sobre fondo blanco y usa la paleta «azul a verde» para fondos claros. Decorativo:
 // la ficha dice su texto al lado.
 
 import type { ReactNode } from "react";
@@ -22,7 +22,7 @@ export default function AnilloDeFicha({
   return (
     <span className="relative block shrink-0" style={{ width: lado, height: lado }} aria-hidden="true">
       <svg viewBox="0 0 48 48" width={lado} height={lado} focusable="false" className="absolute inset-0 -rotate-90">
-        <circle cx="24" cy="24" r={RADIO} fill="none" strokeWidth="3.5" className="stroke-white/20" />
+        <circle cx="24" cy="24" r={RADIO} fill="none" strokeWidth="3.5" className="stroke-system-200" />
         {f > 0 && (
           <circle
             cx="24"
@@ -31,7 +31,7 @@ export default function AnilloDeFicha({
             fill="none"
             strokeWidth="3.5"
             strokeLinecap="round"
-            stroke={colorDeAvance(f, "oscuro")}
+            stroke={colorDeAvance(f, "claro")}
             strokeDasharray={`${CIRCUNFERENCIA * f} ${CIRCUNFERENCIA}`}
           />
         )}

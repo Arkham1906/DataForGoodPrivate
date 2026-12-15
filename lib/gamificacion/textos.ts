@@ -1226,9 +1226,14 @@ export const TEXTOS = {
       },
       rango: { titulo: (numero: number) => `Rango ${n(numero)}`, yaLlevas: (cumplidos: number, total: number) => `ya llevas ${n(cumplidos)} de ${n(total)}` },
       aportar: "Aportar",
-      elegirCampana: "Elige una campaña para aportar",
-      /** «Calidad del agua · 18 aportaron hoy»; sin la cifra (menos del umbral) va solo el nombre. */
-      campana: (nombre: string, aportaronHoy: number | null) => (aportaronHoy === null ? nombre : `${nombre} · ${n(aportaronHoy)} aportaron hoy`),
+      /** Ficha de la campaña elegida para el aporte (2026-12-15): el nombre arriba y, abajo, cuántas personas aportaron hoy
+       *  (solo con el umbral cumplido; sin la cifra dice «campaña elegida»). Sin campaña, pide elegir una. */
+      campana: {
+        elegida: "campaña elegida",
+        aportaronHoy: (aportaronHoy: number) => `${n(aportaronHoy)} aportaron hoy`,
+        elegir: "Elige una campaña",
+        paraAportar: "para aportar",
+      },
       /** ⓘ junto a la campaña sugerida: de 1 a 3 razones (lienzo aprobado el 28 nov). */
       porQue: {
         etiqueta: "Por qué te sugerimos esta campaña",

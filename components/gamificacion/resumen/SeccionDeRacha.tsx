@@ -1,10 +1,11 @@
 // Sección Racha del Resumen (2026-11-29; decisiones del 28 y 30 nov): la racha, los últimos 7 días, cuándo se apaga si hoy
 // no hay aporte, los protectores, la máxima y el calendario.
-// Color (2026-12-15, pedido del Dr.: menos colores en el Resumen): sin naranja. La tarjeta es siempre neutra y el azul de
-// marca es lo único con color. Falta activarla hoy: se dice con el texto «se apaga…» en negrita, no con color.
+// Color (2026-12-15, pedido del Dr.): sin color. La tarjeta y las barras son neutras (grises) hasta que el Dr. decida en
+// la reunión; el único color es el del enlace «Ver calendario». Falta activarla hoy: se dice con el texto «se apaga…» en
+// negrita, no con color.
 // Cada día se distingue también por su forma y su texto para lectores de pantalla, no solo por el color: con actividad,
-// barra azul llena; con protector, barra azul clara con borde y su escudo (el protector es azul en todo el progreso);
-// sin actividad, borde punteado; suspendido, gris.
+// barra gris oscura llena; con protector, barra gris clara con borde y su escudo; sin actividad, borde punteado;
+// suspendido, gris claro. Antes el protector era azul como en el resto del progreso (decisión por revisar con el Dr.).
 // Server Component; el calendario (CalendarioDeRacha) es cliente y se abre con su botón.
 
 import { TEXTOS } from "@/lib/gamificacion/textos";
@@ -24,9 +25,9 @@ const T = TEXTOS.resumen.racha;
 function claseDelDia(estado: EstadoDeDiaDeRacha): string {
   switch (estado) {
     case "confirmado":
-      return "bg-brand-700";
+      return "bg-system-700";
     case "protegido":
-      return "flex items-center justify-center border border-brand-300 bg-brand-100 text-brand-700";
+      return "flex items-center justify-center border border-system-400 bg-system-100 text-system-700";
     case "sin_actividad":
       return "border border-dashed border-system-300 bg-white";
     default:
@@ -85,7 +86,7 @@ export default function SeccionDeRacha({ racha, minutosParaMedianoche }: { racha
       <div className={`flex min-w-0 flex-col gap-1 text-12 lg:items-end ${textoSecundario}`}>
         {PROTECTORES_ACTIVOS && (
           <p className="flex items-center gap-1.5">
-            <GlifoDeObjeto objeto="protector" className="h-4 w-4 text-brand-700" />
+            <GlifoDeObjeto objeto="protector" className="h-4 w-4 text-system-700" />
             <span>{T.protectores(racha.protectores)}</span>
             <span className="sr-only">de {MAXIMO_DE_PROTECTORES}</span>
           </p>

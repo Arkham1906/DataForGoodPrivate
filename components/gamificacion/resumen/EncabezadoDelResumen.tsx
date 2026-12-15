@@ -1,9 +1,13 @@
-// Encabezado oscuro del Resumen de Mi progreso (2026-11-29; decisiones del 28 nov, lienzo «Resumen con mejoras»): el «uno
-// más». Una frase que rota cada día, tres fichas (racha, misión lista y, solo si un aporte la completa, el rango) y el
-// botón Aportar con la campaña sugerida y cuántas personas aportaron hoy.
+// Encabezado del Resumen de Mi progreso (2026-11-29; decisiones del 28 nov, lienzo «Resumen con mejoras»): el «uno más».
+// 2026-12-15 (pedido del Dr.): ya no es una tarjeta oscura; es blanca, como la franja de Rangos y la de EXP, y sin color:
+// ni la llama ni el texto de la racha son naranjas. Los textos y las fichas son los mismos. La campaña sugerida lleva el
+// icono de campañas del menú, para que se entienda que el botón es para aportar a esa campaña: va como una ficha más
+// («campaña elegida»), con el nombre, cuántos aportaron hoy y el ⓘ de por qué se sugiere.
+// Una frase que rota cada día, las fichas (racha, misión lista, el rango solo si un aporte lo completa, y la campaña) y el
+// botón Aportar; la campaña sugerida y cuántas personas aportaron hoy van en su propia ficha.
 //
-// - Racha: la llama es naranja. Sin aporte hoy dice a cuánto llegarías («Hoy llegas a 5 días, antes de medianoche») y su
-//   texto va en naranja; con aporte, que hoy ya cuenta, y su texto vuelve al color normal (decisión del 30 nov).
+// - Racha: sin aporte hoy dice a cuánto llegarías («Hoy llegas a 5 días, antes de medianoche»); con aporte, que hoy ya
+//   cuenta. Antes (decisión del 30 nov) cambiaba de color; desde el 2026-12-15 solo cambia el texto.
 //   Para no leer dos cifras distintas, la de la sección Racha es la de hoy y esta es a la que llegas.
 // - Misión lista: una misión que se completa con un solo aporte (aportesParaCompletarMision), con su recompensa. Sin una
 //   así, no sale la ficha.
@@ -31,18 +35,22 @@ import {
   type RequisitoDelAporte,
 } from "@/lib/gamificacion/uno-mas";
 import VentanaDeAyuda from "@/components/ui/VentanaDeAyuda";
+import { IconoCampanas } from "@/components/sistema/icons";
 import { TRAZO_DE_LLAMA } from "../ObjetoDeInventario";
 import AnilloDeFicha from "./AnilloDeFicha";
 import { misionesPorCercania } from "./misionesPorCercania";
 
 const T = TEXTOS.resumen.hero;
 
-function Ficha({ anillo, titulo, texto, colorDelTexto = "text-brand-200" }: { anillo: ReactNode; titulo: string; texto: string; colorDelTexto?: string }) {
+function Ficha({ anillo, titulo, texto, extra, className = "" }: { anillo: ReactNode; titulo: string; texto: string; extra?: ReactNode; className?: string }) {
   return (
-    <li className="flex min-w-[92px] flex-col items-center gap-1.5 text-center">
+    <li className={`flex min-w-[92px] flex-col items-center gap-1.5 text-center ${className}`}>
       {anillo}
-      <span className="text-13 font-extrabold leading-tight text-white">{titulo}</span>
-      <span className={`text-12 leading-tight ${colorDelTexto}`}>{texto}</span>
+      <span className="line-clamp-2 break-words text-13 font-extrabold leading-tight text-system-900">{titulo}</span>
+      <span className="flex items-center gap-1 text-12 leading-tight text-system-600">
+        {texto}
+        {extra}
+      </span>
     </li>
   );
 }
@@ -53,7 +61,7 @@ function Llama() {
       viewBox="8.4 7.5 7.2 9.6"
       aria-hidden="true"
       focusable="false"
-      className="h-6 w-6 fill-white stroke-white"
+      className="h-6 w-6 fill-system-700 stroke-system-700"
       strokeWidth="0.6"
       strokeLinejoin="round"
     >
@@ -68,7 +76,7 @@ function Palomita() {
       viewBox="0 0 24 24"
       aria-hidden="true"
       focusable="false"
-      className="h-7 w-7 text-success-300"
+      className="h-7 w-7 text-brand-700"
       fill="none"
       stroke="currentColor"
       strokeWidth="2.4"
@@ -163,25 +171,24 @@ export default function EncabezadoDelResumen({
   return (
     <section
       aria-labelledby="resumen-encabezado"
-      className="grid gap-6 rounded-lg bg-brand-950 px-5 py-6 text-white md:px-8 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,auto)] lg:items-center lg:gap-8"
+      className="grid gap-6 rounded-lg border border-system-200 bg-white p-5 shadow-sm lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,auto)] lg:items-center lg:gap-8"
     >
       <div className="min-w-0">
-        <h2 id="resumen-encabezado" className="text-28 font-extrabold leading-tight max-md:text-2xl">
+        <h2 id="resumen-encabezado" className="text-2xl font-extrabold leading-tight text-system-900">
           {frase.titulo}
         </h2>
-        <p className="mt-1 text-14 text-brand-100">{frase.texto}</p>
+        <p className="mt-1 text-14 text-system-600">{frase.texto}</p>
       </div>
 
       <ul aria-label="Tu avance de hoy" className="flex flex-wrap items-start justify-center gap-x-6 gap-y-4">
         <Ficha
           anillo={
-            <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-brand-900">
+            <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-system-100">
               <Llama />
             </span>
           }
           titulo={fichaDeRacha.titulo}
           texto={fichaDeRacha.texto}
-          colorDelTexto={hoyYaCuenta ? "text-brand-200" : "text-white"}
         />
         {lista && (
           <Ficha
@@ -198,40 +205,43 @@ export default function EncabezadoDelResumen({
           <Ficha
             anillo={
               <AnilloDeFicha fraccion={siguiente.cumplidos / Math.max(1, siguiente.activos)}>
-                <span className="text-16 font-extrabold text-white">{siguiente.numero}</span>
+                <span className="text-16 font-extrabold text-system-900">{siguiente.numero}</span>
               </AnilloDeFicha>
             }
             titulo={T.rango.titulo(siguiente.numero)}
             texto={T.rango.yaLlevas(siguiente.cumplidos, siguiente.activos)}
           />
         )}
+        <Ficha
+          className="max-w-[160px]"
+          anillo={
+            <span aria-hidden="true" className="grid h-14 w-14 place-items-center rounded-full bg-system-100 text-system-700">
+              <IconoCampanas className="size-6" />
+            </span>
+          }
+          titulo={campana ? campana.nombre : T.campana.elegir}
+          texto={campana ? (campana.aportaronHoy !== null ? T.campana.aportaronHoy(campana.aportaronHoy) : T.campana.elegida) : T.campana.paraAportar}
+          extra={
+            campana && razones.length > 0 ? (
+              <VentanaDeAyuda titulo={T.porQue.etiqueta} soloIcono>
+                <ul className="list-disc space-y-1.5 pl-5">
+                  {razones.map((r) => (
+                    <li key={r}>{r}</li>
+                  ))}
+                </ul>
+              </VentanaDeAyuda>
+            ) : undefined
+          }
+        />
       </ul>
 
-      <div className="flex min-w-0 flex-col gap-2 lg:items-end">
+      <div className="flex min-w-0 flex-col lg:items-end">
         <Link
           href={destino}
-          className="inline-flex items-center justify-center rounded-pill border border-white bg-white px-7 py-3 text-base font-extrabold text-brand-950 transition-[background-color,scale,filter] hover:bg-brand-100 active:scale-[0.97] active:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white max-lg:w-full"
+          className="inline-flex items-center justify-center rounded-pill bg-brand-700 px-7 py-3 text-base font-extrabold text-white transition-[background-color,scale] hover:bg-brand-800 active:scale-[0.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700 max-lg:w-full"
         >
           {T.aportar}
         </Link>
-        <p className="flex min-w-0 items-center gap-1.5 text-12 text-brand-100">
-          {campana ? (
-            <>
-              <span className="min-w-0 truncate">{T.campana(campana.nombre, campana.aportaronHoy)}</span>
-              {razones.length > 0 && (
-                <VentanaDeAyuda titulo={T.porQue.etiqueta} soloIcono tono="claro">
-                  <ul className="list-disc space-y-1.5 pl-5">
-                    {razones.map((r) => (
-                      <li key={r}>{r}</li>
-                    ))}
-                  </ul>
-                </VentanaDeAyuda>
-              )}
-            </>
-          ) : (
-            <span>{T.elegirCampana}</span>
-          )}
-        </p>
       </div>
     </section>
   );
