@@ -336,7 +336,7 @@ export default async function PanelDelSistemaPage() {
           <Area
             titulo="Moderación"
             descripcion={`Reportes y sanciones ${enElPeriodo}`}
-            dashboard={{ href: "/supervisar/reportes", texto: "Ir a reportes" }}
+            dashboard={{ href: "/reportes-y-apelaciones?tipo=contenido", texto: "Ir a reportes" }}
             cifras={[
               {
                 etiqueta: "Reportes recibidos",

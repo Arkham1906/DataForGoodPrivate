@@ -1,6 +1,7 @@
-// Contenido de la bandeja de reportes (2026-10-12) de la moderación: /supervisar/reportes (SuperUsuario en
-// modo supervisor) y /supervision/reportes (usuario con rol de supervisor), desde el 2026-10-13; antes era
-// /reportes del panel. Reportes de campañas (contra su creador) y de aportes (contra quien los envió).
+// Contenido de la bandeja de reportes (2026-10-12) de la moderación: /supervision/reportes (usuario con rol de
+// supervisor, «Amonestaciones»). El SuperUsuario la tuvo en /supervisar/reportes (modo supervisor) hasta el
+// 2026-12-14; desde entonces sus reportes salen en Usuarios › Reportes de conducta (/reportes-y-apelaciones), que usa
+// casosDeReportes() y ListaDeReportes de aquí. Reportes de campañas (contra su creador) y de aportes (contra quien los envió).
 // Server Component; la página de cada zona comprueba antes la sesión (exigirModerador).
 // Datos: listarReportes() y contarReportesPendientes() (lib/reportes/reportes.ts), sin los reportes contra el
 // supervisor que modera; los reportes de aportes solo se muestran a quien supervisa esa campaña.
@@ -14,7 +15,6 @@ import { cuentaDelModerador, type Moderador } from "@/lib/moderacion/moderador";
 import { nombreDeReporte, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import { formatearFechaYHora } from "@/lib/usuarios/directorio";
 import ListaDeReportes, { type GrupoParaLista } from "./ListaDeReportes";
-import PestanasDeModeracion from "./PestanasDeModeracion";
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { busquedaDeLaUrl, coincideConLaBusqueda, cuantosDeCuantos, opcionDeLaUrl } from "@/lib/filtros-en-la-url";
@@ -31,21 +31,17 @@ const SIN_MOTIVO_DE_LISTA = "sin-motivo";
 
 export type FiltrosDeLaBandeja = { q?: string; tipo?: string; motivo?: string };
 
-export default async function PantallaDeReportes({
-  zona,
-  moderador,
-  estado,
-  filtros = {},
-}: {
-  zona: ZonaDeModeracion;
-  moderador: Moderador;
-  /** ?estado= de la URL: "resueltos" o nada (pendientes). */
-  estado?: string;
-  filtros?: FiltrosDeLaBandeja;
-}) {
+/**
+ * Los casos de reportes (campañas y aportes) de una zona, ya filtrados y listos para ListaDeReportes, y cuántos hay
+ * pendientes. `total` son los casos antes de los filtros.
+ */
+export async function casosDeReportes(
+  zona: ZonaDeModeracion,
+  moderador: Moderador,
+  estado: string | undefined,
+  filtros: FiltrosDeLaBandeja = {},
+): Promise<{ filtro: FiltroDeReportes; total: number; casos: GrupoParaLista[]; pendientes: { reportes: number; casos: number } }> {
   const filtro: FiltroDeReportes = estado === "resueltos" ? "resueltos" : "pendientes";
-  const singular = nombreDeReporte(zona, 1);
-  const plural = nombreDeReporte(zona, 2);
   const esAmonestacion = zona === "supervision";
   const propia = cuentaDelModerador(moderador);
   const supervisorId = zona === "supervision" && moderador.tipo === "usuario" ? moderador.usuarioId : null;
@@ -74,7 +70,7 @@ export default async function PantallaDeReportes({
       ),
   );
 
-  const paraLista: GrupoParaLista[] = filtrados.map((g) => ({
+  const casos: GrupoParaLista[] = filtrados.map((g) => ({
     clave: g.clave,
     tipo: g.tipo,
     campana: g.campana,
@@ -93,10 +89,31 @@ export default async function PantallaDeReportes({
       sancion: r.sancion ? (NOMBRE_DE_SANCION[r.sancion.tipo] ?? r.sancion.tipo) : null,
     })),
   }));
+  return { filtro, total: grupos.length, casos, pendientes };
+}
+
+export default async function PantallaDeReportes({
+  zona,
+  moderador,
+  estado,
+  filtros = {},
+}: {
+  zona: ZonaDeModeracion;
+  moderador: Moderador;
+  /** ?estado= de la URL: "resueltos" o nada (pendientes). */
+  estado?: string;
+  filtros?: FiltrosDeLaBandeja;
+}) {
+  const singular = nombreDeReporte(zona, 1);
+  const plural = nombreDeReporte(zona, 2);
+  const esAmonestacion = zona === "supervision";
+  const propia = cuentaDelModerador(moderador);
+  const { filtro, total, casos: paraLista, pendientes } = await casosDeReportes(zona, moderador, estado, filtros);
 
   return (
     <div>
-      {esAmonestacion ? <PestanasDeSupervision /> : <PestanasDeModeracion zona={zona} />}
+      {/* Las pestañas del Modo supervisor (PestanasDeModeracion) se quitaron con él el 2026-12-14. */}
+      {esAmonestacion && <PestanasDeSupervision />}
 
       <Encabezado
         titulo={zona === "supervision" ? "Amonestaciones" : "Reportes"}
@@ -142,7 +159,7 @@ export default async function PantallaDeReportes({
         className="mb-4"
       />
 
-      {grupos.length === 0 ? (
+      {total === 0 ? (
         <p className="py-7 text-13 text-system-600">
           {filtro === "pendientes" ? `No hay ${plural} por revisar.` : `Todavía no se ha resuelto ${esAmonestacion ? "ninguna" : "ningún"} ${singular}.`}
         </p>
@@ -150,8 +167,8 @@ export default async function PantallaDeReportes({
         <p className="py-7 text-13 text-system-600">{esAmonestacion ? "Ninguna" : "Ningún"} {singular} coincide con los filtros.</p>
       ) : (
         <>
-          {paraLista.length < grupos.length && (
-            <p className="mb-3 text-12 text-system-500">{cuantosDeCuantos(paraLista.length, grupos.length)} casos</p>
+          {paraLista.length < total && (
+            <p className="mb-3 text-12 text-system-500">{cuantosDeCuantos(paraLista.length, total)} casos</p>
           )}
           <ListaDeReportes zona={zona} grupos={paraLista} />
         </>

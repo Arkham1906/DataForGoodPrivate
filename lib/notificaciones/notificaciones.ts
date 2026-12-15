@@ -53,6 +53,8 @@ export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Se
   "revisor_quitado",
   // Rechazar una organización la quita del perfil o de la campaña (2026-11-29): la persona debe saberlo y por qué.
   "organizacion_rechazada",
+  // El SuperUsuario borró su aporte (2026-12-14): ya no lo va a encontrar y debe saber por qué.
+  "aporte_eliminado",
 ]);
 
 export type NuevaNotificacion = {

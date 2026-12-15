@@ -1,5 +1,5 @@
 // Esqueleto mientras el servidor arma la página (Next lo muestra solo; ver ui/Esqueletos).
-// Detalle de una campaña en el panel.
+// Campaña en el modo supervisor del SuperUsuario.
 
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 

@@ -15,7 +15,7 @@ export async function resolverTicketDelPanel(ticketId: string, aprobar: boolean,
     revalidatePath("/reportes-y-apelaciones");
     revalidatePath("/sanciones", "layout");
     revalidatePath("/sistema", "layout");
-    revalidatePath("/supervisar", "layout");
+    revalidatePath("/sistema/campanas", "layout");
     revalidatePath("/supervision", "layout");
     revalidatePath("/usuarios", "layout");
   }

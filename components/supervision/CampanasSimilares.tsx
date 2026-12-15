@@ -1,6 +1,7 @@
 // "Campañas similares" (2026-11-04): las que se parecen a la campaña en revisión, para decidir si se acepta
 // o se rechaza. Los porcentajes de los siete criterios van en una línea, seguidos por una tarjeta enlazada a
-// la campaña. Compartido por /supervision/[campaignId] y /supervisar/[campaignId] (`rutaBase`).
+// la campaña. Compartido por /supervision/[campaignId] y la ficha del panel, /sistema/campanas/[id] (`rutaBase`; antes
+// /supervisar/[campaignId], 2026-12-14).
 // `similarDe` autoriza la consulta de una programada ajena o de otra en revisión fuera de su alcance.
 // Desde el 2026-12-08 también salen las otras en revisión, con su aviso: no se pueden nombrar al aceptar ni
 // al rechazar (el creador vería el nombre de una campaña que aún no es pública).
@@ -41,7 +42,7 @@ export default function CampanasSimilares({
   origenId,
 }: {
   similares: Similares;
-  rutaBase: "/supervision" | "/supervisar";
+  rutaBase: "/supervision" | "/sistema/campanas";
   origenId: string;
 }) {
   const { total, campanas } = similares;

@@ -1401,6 +1401,7 @@ export async function ensureAuditLogTable(): Promise<void> {
  * que mostraba la bandeja. Desde el 14 dic 2026 los aceptados conservan su contenido y archivo
  * para el historial privado del SuperUsuario. Los demás conservan solo el resumen.
  * Al eliminar la cuenta sin autoría se retiran los datos identificativos del contenido archivado.
+ * Desde el 2026-12-14 también los que borra el SuperUsuario (por_superusuario, con su motivo).
  */
 export async function ensureAportesEliminadosTable(): Promise<void> {
   await pool.query(`
@@ -1425,6 +1426,9 @@ export async function ensureAportesEliminadosTable(): Promise<void> {
     -- Historial privado completo de los aceptados retirados por su autor.
     ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS contenido JSONB;
     ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS archivo_id INTEGER REFERENCES archivos(id) ON DELETE RESTRICT;
+    -- Lo borró el SuperUsuario, con motivo (2026-12-14, lib/aportes/borrar-como-root.ts); false = quien lo envió.
+    ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS por_superusuario BOOLEAN NOT NULL DEFAULT false;
+    ALTER TABLE aportes_eliminados ADD COLUMN IF NOT EXISTS motivo TEXT;
   `);
 }
 

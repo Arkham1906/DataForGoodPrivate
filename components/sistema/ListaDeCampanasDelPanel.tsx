@@ -3,7 +3,8 @@
 // de Gerard): por campaña, una tarjeta que abre su ficha (/sistema/campanas/[id]) con banner de 48 px, nombre, estado y
 // temática; supervisa, creador y ubicación; meta, aprobados, participantes y cierre; tipos de dato.
 // Solo lista (el mismo día, a pedido del usuario): sin "Vista" ni el selector lista/cuadrícula de /supervisar.
-// /supervisar sigue con su propia copia (Gerard la cambia seguido); si se cambia el diseño, cambiarlo en las dos.
+// «Por supervisar» (/sistema/campanas/por-supervisar, antes /supervisar) sigue con su propia copia (Gerard la cambia
+// seguido); si se cambia el diseño, cambiarlo en las dos. La marca de pendientes usa la ruta de la ficha (2026-12-14).
 // Solo escritorio: en el teléfono /sistema/campanas conserva sus tarjetas (md:hidden; el responsivo es de Gerard).
 // Sin estado ni efectos: sirve en el Server Component de la página.
 
@@ -28,7 +29,7 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
   return (
     <li className="grid min-w-0">
       <Link href={`/sistema/campanas/${c.id}`} className={CLASE_TARJETA}>
-        <MarcaDelUsuario ruta={`/supervisar/${c.id}`} enEsquina />
+        <MarcaDelUsuario ruta={`/sistema/campanas/${c.id}`} enEsquina />
         <div className="flex min-w-0 items-center justify-start gap-3 md:pr-8 xl:pr-14">
           {c.hasBanner ? (
             <div data-campana-banner className="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-system-100 md:flex">

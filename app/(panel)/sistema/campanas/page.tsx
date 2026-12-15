@@ -1,10 +1,13 @@
 // Pantalla /sistema/campanas: listado de todas las campañas con filtros, orden y paginación (en SQL).
 // Server Component. Datos: lib/campanas/sistema.ts (exige sesión raíz). Filtros en filtros.tsx.
+// Desde el 2026-12-14 (sin «Modo supervisor») tiene el filtro «Supervisión» (?supervision=: la supervisas tú, otro o
+// nadie, con reportes sin resolver, datos abiertos por decidir), que reemplaza las pestañas Supervisadas, Reportadas o
+// rechazadas y Finalizadas de /supervisar; cada campaña abre su ficha con todas las acciones (/sistema/campanas/[id]).
 
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import Subtabs from "@/components/sistema/subtabs";
+import PestanasDeCampanas from "@/components/sistema/PestanasDeCampanas";
 import Tag from "@/components/sistema/Tag";
 import ListaDeCampanasDelPanel from "@/components/sistema/ListaDeCampanasDelPanel";
 import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
@@ -13,12 +16,12 @@ import {
   ETIQUETA_DE_CAMPANA,
   NOMBRE_DE_TIPO,
   ESTADOS_DEL_LISTADO,
-  PESTANAS_CAMPANAS,
   POR_PAGINA,
   buscarCampanas,
   contarPorEstado,
   diasRestantes,
   esEstado,
+  filtroDeSupervisionValido,
   formatearFechaCampana,
   listarEtiquetasPorTematica,
   listarTematicas,
@@ -37,6 +40,7 @@ type Busqueda = {
   etiqueta?: string;
   tipo?: string;
   vigencia?: string;
+  supervision?: string;
   orden?: string;
   pagina?: string;
 };
@@ -49,6 +53,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
   // Un ?estado=borrador escrito a mano se ignora: el listado no muestra borradores.
   const estado = ESTADOS_DEL_LISTADO.find((e) => e === esEstado(sp.estado));
   const orden = ordenDeCampanasValido(sp.orden);
+  const supervision = filtroDeSupervisionValido(sp.supervision);
   const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
 
   const [conteos, { filas, total }, tematicas, etiquetasPorTematica] = await Promise.all([
@@ -60,6 +65,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
       etiqueta: sp.etiqueta,
       tipos: tiposDesde(sp.tipo),
       vigencia: sp.vigencia,
+      supervision,
       orden,
       pagina,
     }),
@@ -70,7 +76,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
   // Sin resultados con un tipo de dato elegido: si sin ese filtro sí hay, el aviso dice que es por el tipo (2026-11-24).
   const porElTipo =
     total === 0 && tiposDesde(sp.tipo).length > 0
-      ? (await buscarCampanas({ q: sp.q, estado, tematica: sp.tematica, etiqueta: sp.etiqueta, vigencia: sp.vigencia, orden, pagina: 1 })).total > 0
+      ? (await buscarCampanas({ q: sp.q, estado, tematica: sp.tematica, etiqueta: sp.etiqueta, vigencia: sp.vigencia, supervision, orden, pagina: 1 })).total > 0
       : false;
 
   const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
@@ -92,15 +98,11 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
 
   return (
     <div>
-      <Subtabs
-        pestanas={PESTANAS_CAMPANAS}
-        etiquetaAria="Secciones de campañas"
-        apariencia="carpeta"
-      />
+      <PestanasDeCampanas />
 
       <Encabezado
         titulo="Campañas"
-        descripcion="Todas las campañas de la plataforma, en cualquier estado. Filtra, ordena y abre una para ver su ficha."
+        descripcion="Todas las campañas de la plataforma, en cualquier estado. Filtra, ordena y abre una para ver su ficha: ahí la aceptas o rechazas, cambias su supervisor, la pausas o finalizas y decides sus datos abiertos."
         subtitulo={subtitulo}
         acciones={<EnlaceBoton href={`${BASE}/dashboard`}>Ver tablero</EnlaceBoton>}
       />
@@ -113,6 +115,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
           etiqueta={sp.etiqueta ?? ""}
           tipo={sp.tipo ?? ""}
           vigencia={sp.vigencia ?? ""}
+          supervision={supervision}
           orden={orden}
           tematicas={tematicas}
           etiquetasPorTematica={etiquetasPorTematica}
@@ -134,7 +137,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
               return (
                 <article key={c.id} className="relative flex min-w-0 flex-col rounded-lg border border-system-200 bg-white p-4 shadow-sm">
                   <div className="flex items-start justify-between gap-3 has-[>.aviso-pendiente]:pr-4">
-                    <MarcaDelUsuario ruta={`/supervisar/${c.id}`} enEsquina />
+                    <MarcaDelUsuario ruta={`/sistema/campanas/${c.id}`} enEsquina />
                     <div className="min-w-0">
                       <p className="break-words text-14 font-bold leading-snug text-system-900">
                         {c.nombre}

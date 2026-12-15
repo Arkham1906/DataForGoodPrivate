@@ -227,7 +227,7 @@ export default async function RolesPage({
                 </p>
                 <p className="mt-1 text-12 text-system-600">
                   Ve y dictamina solo las campañas de las temáticas de su especialidad. Para darle una campaña, ábrela en{" "}
-                  <Link href="/supervisar" className="text-brand-700 underline">Supervisión</Link> e invítale o asígnasela.
+                  <Link href="/sistema/campanas/por-supervisar" className="text-brand-700 underline">Campañas › Por supervisar</Link> e invítale o asígnasela.
                 </p>
               </Tarjeta>
             </>

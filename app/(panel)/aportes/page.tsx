@@ -10,6 +10,8 @@
 // Agrupada por persona (2026-10-08): la lista desplegable está en lista.tsx (cliente).
 // «Eliminados» (2026-12-06, a pedido del usuario): ?etapa=eliminados lista los aportes que borró quien los envió
 // (eliminados.tsx, tabla aportes_eliminados), con los mismos filtros. No cuentan en «Todos»: ya no son aportes.
+// «Borrar» (2026-12-14, a pedido del usuario): cada aporte del listado lleva el botón, con motivo y aviso a la persona
+// (components/aportes/BotonBorrarAporte).
 // "Volver a la campaña" (2026-11-23) solo si se llegó desde la ficha de una campaña (components/sistema/Volver).
 
 import type { Metadata } from "next";
@@ -86,7 +88,7 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
     { clave: "pendientes", titulo: "En revisión", cantidad: cuantos.pendientes, avisoPendiente: true },
     { clave: "aceptado", titulo: "Aprobados", cantidad: cuantos.aceptado, punto: "bg-success-500" },
     { clave: "rechazado", titulo: "Rechazados", cantidad: cuantos.rechazado, punto: "bg-error-500" },
-    // Los que borró quien los envió (2026-12-06): solo los ve el SuperUsuario.
+    // Los que borró quien los envió (2026-12-06) o el SuperUsuario (2026-12-14): solo los ve el SuperUsuario.
     { clave: "eliminados", titulo: "Eliminados", cantidad: cuantosEliminados, punto: "bg-system-400" },
   ];
   const elegida = verEliminados ? "eliminados" : etapa ?? "todos";
@@ -175,9 +177,9 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
           ) : (
             <>
               <p className="mb-3 text-12 text-system-600">
-                {formatearNumero(total)} {total === 1 ? "aporte eliminado" : "aportes eliminados"} por quien{" "}
-                {total === 1 ? "lo envió" : "los envió"}, del más reciente al más viejo. Solo tú ves este registro; los
-                archivos ya se borraron.
+                {formatearNumero(total)} {total === 1 ? "aporte eliminado" : "aportes eliminados"}, por quien{" "}
+                {total === 1 ? "lo envió" : "los envió"} o por ti, del más reciente al más viejo. Solo tú ves este
+                registro. Los archivos se borran, salvo los de aportes aprobados.
               </p>
               <AportesEliminados eliminados={eliminados} />
               <Paginacion desde={desde} hasta={hasta} total={total} pagina={pagina} paginas={paginas} href={enlaceDePagina} />
@@ -203,7 +205,8 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
       </PestanasDeEtapa>
 
       <Aviso className="mt-5">
-        El SuperUsuario ve el registro y las miniaturas de fotos y videos. Los documentos se identifican por su formato.
+        El SuperUsuario ve el registro y las miniaturas de fotos y videos, y puede borrar cualquier aporte con un motivo.
+        Los documentos se identifican por su formato.
       </Aviso>
     </div>
   );

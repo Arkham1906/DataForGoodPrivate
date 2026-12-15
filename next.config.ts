@@ -69,8 +69,23 @@ const nextConfig: NextConfig = {
     // La tabla de líderes pasó a ser una pestaña de Mi progreso (2026-11-09): los enlaces viejos siguen sirviendo.
     // Los parámetros (?categoria=, ?tematica=, ?pagina=) pasan solos.
     const lideres = { source: "/leaderboard", destination: "/progreso/leaderboard", permanent: false };
-    if (!basePath) return [lideres];
-    return [{ source: "/", destination: basePath, basePath: false, permanent: false }, lideres];
+    // El «Modo supervisor» del SuperUsuario (/supervisar) se quitó el 2026-12-14: sus pantallas pasaron a Campañas
+    // (/sistema/campanas/...) y sus reportes a Reportes de conducta (/reportes-y-apelaciones). Los enlaces viejos
+    // (marcadores, notificaciones y bitácora guardadas en la base) siguen sirviendo; los parámetros pasan solos.
+    const supervisar = [
+      ["/supervisar", "/sistema/campanas/por-supervisar"],
+      ["/supervisar/campanas", "/sistema/campanas/por-supervisar"],
+      ["/supervisar/dashboard", "/sistema/campanas/dashboard"],
+      ["/supervisar/historial", "/sistema/campanas/historial"],
+      ["/supervisar/abandonadas", "/sistema/campanas/abandonadas"],
+      ["/supervisar/reportes", "/reportes-y-apelaciones?tipo=contenido"],
+      ["/supervisar/reportes/aportes/:aporteId", "/reportes-y-apelaciones/aportes/:aporteId"],
+      ["/supervisar/sanciones/:resto*", "/sanciones/:resto*"],
+      ["/supervisar/:id(\\d+)/usuarios/:resto*", "/sistema/campanas/:id/participantes/:resto*"],
+      ["/supervisar/:id(\\d+)/:resto*", "/sistema/campanas/:id/:resto*"],
+    ].map(([source, destination]) => ({ source, destination, permanent: false }));
+    if (!basePath) return [lideres, ...supervisar];
+    return [{ source: "/", destination: basePath, basePath: false, permanent: false }, lideres, ...supervisar];
   },
   env: {
     // Lo lee lib/base-path.ts para prefijar fetch, <img>, <a> y redirects.

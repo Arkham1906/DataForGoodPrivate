@@ -186,16 +186,16 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/usuarios\/supervisores\/\d+$/, "a la actividad del supervisor"],
   [/^\/usuarios\/\d+$/, "a la ficha del usuario"],
   [/^\/usuarios\/\d+\/roles$/, "a los roles del usuario"],
-  [/^\/supervisar$/, "a supervisar"],
-  [/^\/supervisar\/dashboard$/, "al tablero de supervisión"],
-  [/^\/supervisar\/reportes$/, "a reportes"],
   [/^\/sanciones$/, "a sanciones"],
   [/^\/sanciones\/\d+$/, "a la sanción del usuario"],
-  [/^\/supervisar\/\d+$/, "a la campaña"],
-  [/^\/supervisar\/\d+\/panel$/, "al panel de la campaña"],
-  [/^\/supervisar\/\d+\/usuarios$/, "a participantes"],
-  [/^\/supervisar\/\d+\/usuarios\/[^/]+\/aportes$/, "a los aportes del participante"],
-  [/^\/supervisar\/\d+\/usuarios\/[^/]+\/aportes\/\d+$/, "al aporte"],
+  // Lo que era del Modo supervisor (/supervisar), en Campañas desde el 2026-12-14.
+  [/^\/sistema\/campanas\/por-supervisar$/, "a por supervisar"],
+  [/^\/sistema\/campanas\/abandonadas$/, "a campañas abandonadas"],
+  [/^\/sistema\/campanas\/historial$/, "al historial de supervisión"],
+  [/^\/sistema\/campanas\/\d+\/panel$/, "al panel de la campaña"],
+  [/^\/sistema\/campanas\/\d+\/participantes$/, "a participantes"],
+  [/^\/sistema\/campanas\/\d+\/participantes\/[^/]+\/aportes$/, "a los aportes del participante"],
+  [/^\/sistema\/campanas\/\d+\/participantes\/[^/]+\/aportes\/\d+$/, "al aporte"],
 ];
 
 export function nombreDePantalla(ruta: string): string {

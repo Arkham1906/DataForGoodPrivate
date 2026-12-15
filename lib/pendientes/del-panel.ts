@@ -100,7 +100,7 @@ async function deSupervision(): Promise<Pendiente[]> {
             : dias >= DIAS_PARA_PRONTO
               ? `Resolver la revisión de ${nombre(r.name)}`
               : `Supervisar ${nombre(r.name)}`,
-        href: `/supervisar/${r.id}`,
+        href: `/sistema/campanas/${r.id}`,
         urgencia: sinSupervisorElegible || vencida ? "urgente" : alMenosPronto(urgenciaPorEspera(dias)),
         detalle: sinSupervisorElegible
           ? `En revisión desde ${haceCuanto(dias)}; ningún supervisor activo puede tomarla. Requiere intervención del SuperUsuario.`
@@ -116,7 +116,7 @@ async function deSupervision(): Promise<Pendiente[]> {
         tipo: "supervisar",
         seccion: "supervision",
         texto: `Reasignar la supervisión de ${nombre(r.name)}`,
-        href: `/supervisar/${r.id}`,
+        href: `/sistema/campanas/${r.id}`,
         urgencia: alMenosPronto(urgenciaPorEspera(dias)),
         detalle: "La persona que la supervisaba se retiró. El SuperUsuario tiene la supervisión temporal.",
         desde: iso(r.desde),
@@ -127,7 +127,7 @@ async function deSupervision(): Promise<Pendiente[]> {
       tipo: "datos",
       seccion: "supervision",
       texto: `Decidir los datos abiertos de ${nombre(r.name)}`,
-      href: `/supervisar/${r.id}`,
+      href: `/sistema/campanas/${r.id}`,
       urgencia: urgenciaPorEspera(dias),
       detalle: `Finalizada ${haceCuanto(dias)}`,
       desde: iso(r.desde),
@@ -159,7 +159,8 @@ async function deModeracion(): Promise<Pendiente[]> {
       casos: reportes.casos,
       seccion: "moderacion",
       texto: `Resolver ${plural(reportes.reportes, "reporte", "reportes")} en ${plural(reportes.casos, "caso", "casos")}`,
-      href: "/supervisar/reportes",
+      // En Reportes de conducta desde el 2026-12-14 (antes /supervisar/reportes, del Modo supervisor).
+      href: "/reportes-y-apelaciones?tipo=contenido",
       urgencia: alMenosPronto(urgenciaPorEspera(dias)),
       detalle: `El más antiguo llegó ${haceCuanto(dias)}`,
       desde: iso(reportes.masViejo),

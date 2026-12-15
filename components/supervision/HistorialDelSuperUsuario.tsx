@@ -1,11 +1,15 @@
+// Historial de supervisión y campañas abandonadas del SuperUsuario. Desde el 2026-12-14 son pestañas de Campañas
+// (/sistema/campanas/historial y /sistema/campanas/abandonadas, con PestanasDeCampanas); antes, del Modo supervisor.
+
 import Link from "next/link";
-import PestanasDeModeracion from "@/components/moderacion/PestanasDeModeracion";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
+import PestanasDeCampanas from "@/components/sistema/PestanasDeCampanas";
+import { Encabezado } from "@/components/sistema/ui";
 import Tag from "@/components/ui/Tag";
 import { CAMPANAS_POR_PAGINA } from "@/lib/campanas/paginacion";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
-import { consultaDeHistorialRoot, RUTA_CAMPANAS_ABANDONADAS_ROOT, RUTA_HISTORIAL_ROOT } from "@/lib/moderacion/rutas";
+import { consultaDeHistorialRoot, RUTA_CAMPANAS_ABANDONADAS_ROOT, RUTA_HISTORIAL_ROOT, rutaDeCampanaRoot } from "@/lib/moderacion/rutas";
 import { ETIQUETAS_DE_MOVIMIENTO, GRUPOS_DEL_HISTORIAL_ROOT, listarHistorialRoot } from "@/lib/supervision/historial-root";
 import { exigirSesionRoot } from "@/lib/supervision/root";
 
@@ -37,14 +41,16 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
   consultaDeDetalle.set("origen", soloAbandonadas ? "abandonadas" : "historial");
 
   return (
-    <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
-      <PestanasDeModeracion zona="supervisar" vista={soloAbandonadas ? "abandonadas" : undefined} />
-      <h1 className="text-2xl font-extrabold text-system-900">{soloAbandonadas ? "Campañas abandonadas" : "Historial de supervisión"}</h1>
-      <p className="mb-5 mt-1 text-13 text-system-600">
-        {soloAbandonadas
-          ? "Consulta la salida voluntaria más reciente de cada campaña y quién la supervisa actualmente. Incluye campañas que ya fueron reasignadas."
-          : "Consulta quién supervisó cada campaña, cuándo cambió la asignación y quién quedó a cargo."}
-      </p>
+    <div>
+      <PestanasDeCampanas />
+      <Encabezado
+        titulo={soloAbandonadas ? "Campañas abandonadas" : "Historial de supervisión"}
+        descripcion={
+          soloAbandonadas
+            ? "La salida voluntaria más reciente de cada campaña y quién la supervisa ahora. Incluye las que ya se reasignaron."
+            : "Quién supervisó cada campaña, cuándo cambió la asignación y quién quedó a cargo."
+        }
+      />
       <FiltrosEnLaUrl
         acomodo="fila"
         tituloPanelMovil={soloAbandonadas ? undefined : "Filtros del historial"}
@@ -83,7 +89,7 @@ export default async function HistorialDelSuperUsuario({ filtros, soloAbandonada
                   <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-2">
                     <h2 className="min-w-0 break-words text-14 font-extrabold text-system-900">
                       {registro.existe ? (
-                        <Link className="text-brand-700 hover:underline" href={`/supervisar/${registro.campana_id}?${consultaDeDetalle}`}>{registro.nombre}</Link>
+                        <Link className="text-brand-700 hover:underline" href={`${rutaDeCampanaRoot(registro.campana_id)}?${consultaDeDetalle}`}>{registro.nombre}</Link>
                       ) : registro.nombre}
                     </h2>
                     <Tag tone={etiqueta.tono}>{etiqueta.texto}</Tag>

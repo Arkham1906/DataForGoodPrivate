@@ -183,7 +183,7 @@ function ConversacionDeReporte({ t }: { t: ReporteParaPanel }) {
           </Link>
         ) : null}
         {t.campana ? (
-          <Link href={`/supervisar/${t.campana.id}`} className={CLASE_ENLACE}>
+          <Link href={`/sistema/campanas/${t.campana.id}`} className={CLASE_ENLACE}>
             Ver la campaña «{t.campana.nombre}»
           </Link>
         ) : null}

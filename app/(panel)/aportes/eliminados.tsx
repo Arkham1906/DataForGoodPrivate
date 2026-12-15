@@ -1,3 +1,5 @@
+// Desde el 2026-12-14 también salen los que borra el SuperUsuario («Borrar», lib/aportes/borrar-como-root.ts): cada
+// renglón dice quién lo borró y, si fue el SuperUsuario, el motivo.
 // Pestaña «Eliminados» de /aportes (2026-12-06, a pedido del usuario: "debe haber un registro de que borró el aporte,
 // que solo vea el SuperUsuario en el apartado de aportes"). Un renglón por aporte que borró quien lo envió (regla de
 // bb9c391: cualquier estado mientras la campaña no termine), del más reciente al más viejo: quién, de qué campaña,
@@ -24,7 +26,7 @@ function formatear(instante: string): string {
 
 export default function AportesEliminados({ eliminados }: { eliminados: AporteEliminado[] }) {
   return (
-    <ul aria-label="Aportes eliminados por quien los envió" className={estilos.filas}>
+    <ul aria-label="Aportes eliminados" className={estilos.filas}>
       {eliminados.map((e) => (
         <li key={e.id}>
           <TarjetaDeAporte
@@ -36,11 +38,13 @@ export default function AportesEliminados({ eliminados }: { eliminados: AporteEl
               <span>{e.tipo}</span>
               <span>Enviado: {formatear(e.enviadoEn)}</span>
               <span>Eliminado: {formatear(e.eliminadoEn)}</span>
+              <span>{e.porSuperUsuario ? "Lo borraste tú" : "Lo borró quien lo envió"}</span>
               {e.conArchivo && <span>{e.archivoConservado ? "Archivo conservado en el historial" : "Archivo no disponible"}</span>}
               <span>Estado anterior: {e.etapa.texto.toLocaleLowerCase("es-MX")}</span>
             </>}
             accion={e.usuarioId ? <Link href={`/usuarios/${e.usuarioId}`} className="hover:underline">Ver ficha<span className="sr-only"> de {e.participante}</span></Link> : undefined}
           />
+          {e.motivo && <p className="mt-1.5 break-words px-1 text-12 text-system-600"><span className="font-semibold">Motivo:</span> {e.motivo}</p>}
           {e.contenido && <details className="mt-2 rounded-lg border border-system-200 bg-white p-4 text-13 text-system-600">
             <summary className="cursor-pointer font-semibold text-brand-700">Ver aporte archivado</summary>
             <div className="mt-2 space-y-2">

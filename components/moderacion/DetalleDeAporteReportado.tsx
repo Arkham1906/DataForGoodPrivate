@@ -4,6 +4,8 @@ import { pool } from "@/lib/db";
 import { columnasDeArchivo } from "@/lib/aportes/tabla-archivos";
 import { columnaDeRespuestas } from "@/lib/campanas/tabla-checklists";
 import { formatearTamano } from "@/lib/aportes/archivo";
+import BotonBorrarAporte from "@/components/aportes/BotonBorrarAporte";
+import { estaTerminada } from "@/lib/campanas/terminada";
 import ArchivoDelAporte from "@/components/ui/ArchivoDelAporte";
 import Tag from "@/components/ui/Tag";
 import BotonDescartar from "@/components/moderacion/BotonDescartar";
@@ -24,13 +26,13 @@ export default async function DetalleDeAporteReportado({ zona, aporteId }: { zon
     id: number; user_id: number | null; participant_name: string; description: string;
     file_type: string; file_path: string; file_mime_type: string | null; file_size_bytes: number | null;
     archivo_borrado_en: string | null; caracteristicas: string[] | null; status: string;
-    submitted_at: string; campaign_id: number; campaign_name: string;
+    submitted_at: string; campaign_id: number; campaign_name: string; campaign_status: string;
     reportado_id: number | null; reporte_estado: string; ticket_id: number | null;
     reporte_motivo: string | null; reporte_descripcion: string | null;
   }>(
     `SELECT a.id, a.user_id, a.participant_name, a.description, a.file_type,
             ${columnasDeArchivo("a")}, ${columnaDeRespuestas("a")}, a.status, a.submitted_at,
-            c.id AS campaign_id, c.name AS campaign_name, r.reportado_id,
+            c.id AS campaign_id, c.name AS campaign_name, c.status AS campaign_status, r.reportado_id,
             r.estado AS reporte_estado, r.ticket_id, r.motivo AS reporte_motivo,
             r.descripcion AS reporte_descripcion
        FROM aportes a JOIN campanas c ON c.id = a.campaign_id
@@ -77,6 +79,11 @@ export default async function DetalleDeAporteReportado({ zona, aporteId }: { zon
           {pendiente && !aporte.ticket_id && <div className="mt-5 flex flex-wrap gap-3 border-t border-system-200 pt-5">
             {aporte.reportado_id && <Link href={rutas.sancionar(String(aporte.reportado_id), clave)} className="rounded-full bg-error-700 px-4 py-2 text-sm font-bold text-white">Elegir sanción</Link>}
             <BotonDescartar zona={zona} clave={clave} caso={`aporte #${id}`} />
+          </div>}
+          {/* Solo el SuperUsuario borra aportes (2026-12-14); con un ticket pendiente, primero se resuelve. */}
+          {zona === "supervisar" && !(pendiente && aporte.ticket_id) && <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-system-200 pt-5">
+            <p className="text-sm text-system-600">Quitar el aporte de la campaña.</p>
+            <BotonBorrarAporte aporteId={String(id)} campana={aporte.campaign_name} conCuenta={aporte.user_id != null} aprobado={aporte.status === "aceptado"} finalizada={estaTerminada(aporte.campaign_status)} reportado={pendiente} destino="reportes" />
           </div>}
           {aporte.ticket_id && <p className="mt-5 text-sm text-system-600">Este caso espera la resolución de un ticket.</p>}
         </section>

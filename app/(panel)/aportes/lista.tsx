@@ -13,6 +13,7 @@ import { useSyncExternalStore } from "react";
 
 import Tag from "@/components/sistema/Tag";
 import TagDeAporte from "@/components/ui/Tag";
+import BotonBorrarAporte from "@/components/aportes/BotonBorrarAporte";
 import TarjetaDeAporteResumen from "@/components/aportes/TarjetaDeAporte";
 import { ESTILOS_DE_APORTE as estilos } from "@/components/aportes/estilos-de-aportes";
 import { MiniaturaDeAporte } from "@/components/ui/ArchivoDelAporte";
@@ -207,7 +208,9 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
  * Reutiliza las miniaturas de la vista de lista del usuario. */
 function TarjetaDeAporte({ a }: { a: FilaDeAporte }) {
 
-  return <TarjetaDeAporteResumen
+  // El botón va fuera de la tarjeta: toda ella es un enlace a la campaña.
+  return <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
+   <div className="min-w-0 flex-1"><TarjetaDeAporteResumen
     href={`/sistema/campanas/${a.campanaId}`}
     titulo={a.campana}
     descripcion={a.resumen || (a.anonimo ? SIN_REGISTRO : "Sin descripción")}
@@ -216,5 +219,9 @@ function TarjetaDeAporte({ a }: { a: FilaDeAporte }) {
     ) : <MiniaturaDeAporte aporteId={a.id} tipo={a.tipoArchivo} mimeType={a.mimeArchivo} sinArchivo={a.sinArchivo} alt={`Vista previa de ${a.tipo.toLowerCase()} en ${a.campana}`} className={estilos.miniaturaLista} />}
     estado={<TagDeAporte tone={a.etapa.tono} className={estilos.etiqueta}>{a.etapa.texto}</TagDeAporte>}
     detalles={<><span>{a.tipo}</span><span>{formatearEnvio(a.enviadoEn)}</span><span>Aporte #{a.id}</span></>}
-  />;
+   /></div>
+   <div className="flex shrink-0 justify-end">
+    <BotonBorrarAporte aporteId={a.id} campana={a.campana} conCuenta={a.conCuenta} aprobado={a.aprobado} finalizada={a.campanaTerminada} reportado={a.reportado} />
+   </div>
+  </div>;
 }

@@ -20,7 +20,8 @@ export default function PestanasDeUsuarios({
 }) {
   const pestanas = PESTANAS_USUARIOS.map((p) =>
     p.href === "/reportes-y-apelaciones"
-      ? { ...p, pendientes: { seccion: ["tickets", "moderacion"], excluirClaves: ["reportes"] } }
+      ? // Desde el 2026-12-14 también cuenta «reportes» (los de campañas y aportes, que antes estaban en /supervisar).
+        { ...p, pendientes: { seccion: ["tickets", "moderacion"] } }
       : p,
   );
 

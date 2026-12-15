@@ -108,6 +108,8 @@ export type AccionAuditada =
   | "aporte.reportar"
   | "aporte.archivo_borrar"
   | "aporte.eliminar_aceptado"
+  // El SuperUsuario borró el aporte de otra persona, con motivo (lib/aportes/borrar-como-root.ts, 2026-12-14).
+  | "aporte.eliminar"
   | "campana.anonimos_cambiar"
   // El creador elige cuántos aportes sin cuenta acepta su campaña (2026-11-13).
   | "campana.anonimos_limite"

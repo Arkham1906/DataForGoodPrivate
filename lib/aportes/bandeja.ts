@@ -4,6 +4,7 @@
 import type { Pestana } from "@/components/sistema/subtabs";
 import { pool } from "@/lib/db";
 import { NOMBRE_DE_TIPO, esTipo } from "@/lib/campanas/sistema-opciones";
+import { estaTerminada } from "@/lib/campanas/terminada";
 import { hasRootSession } from "@/lib/rootSession";
 
 /** Pestañas de la sección Aportes. Las comparten el dashboard y la bandeja. */
@@ -54,6 +55,11 @@ export type FilaDeAporte = {
   sinArchivo: boolean;
   archivoBorrado: boolean;
   etapa: { texto: string; tono: "default" | "ok" | "warn" | "danger" };
+  /** Para el botón «Borrar» (2026-12-14). */
+  conCuenta: boolean;
+  aprobado: boolean;
+  campanaTerminada: boolean;
+  reportado: boolean;
 };
 
 export type FiltrosDeAportes = {
@@ -149,6 +155,9 @@ const donde = (condiciones: string[]) => (condiciones.length ? `WHERE ${condicio
 /** Un aporte tal como lo ve el SuperUsuario: sin descripción de anónimos ni datos de contacto. */
 function filaDeAporte(r: {
   id: number;
+  user_id: number | null;
+  campana_status: string;
+  reportado: boolean;
   participant_name: string;
   anonimo: boolean;
   enviado_en: string;
@@ -178,6 +187,10 @@ function filaDeAporte(r: {
     sinArchivo: r.sin_archivo,
     archivoBorrado: r.archivo_borrado,
     etapa,
+    conCuenta: r.user_id != null,
+    aprobado: r.status === "aceptado",
+    campanaTerminada: estaTerminada(r.campana_status),
+    reportado: r.reportado,
   };
 }
 
@@ -264,6 +277,8 @@ export async function buscarAportesPorParticipante(
       sin_archivo: boolean;
       archivo_borrado: boolean;
       status: string;
+      campana_status: string;
+      reportado: boolean;
     }>(
       `SELECT * FROM (
          SELECT ${CLAVE_DE_GRUPO} AS clave,
@@ -271,7 +286,8 @@ export async function buscarAportesPorParticipante(
                 ROW_NUMBER() OVER (PARTITION BY ${CLAVE_DE_GRUPO} ORDER BY a.submitted_at DESC, a.id DESC) AS n,
                 a.id, a.user_id, a.participant_name, (a.user_id IS NULL AND a.anonimo_id IS NOT NULL) AS anonimo,
                 to_char(a.submitted_at AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS enviado_en,
-                a.submitted_at, a.campaign_id, c.name AS campana,
+                a.submitted_at, a.campaign_id, c.name AS campana, c.status AS campana_status,
+                EXISTS (SELECT 1 FROM reportes r WHERE r.tipo = 'aporte' AND r.aporte_id = a.id AND r.estado = 'pendiente') AS reportado,
                 LEFT(a.description, ${LARGO_DEL_RESUMEN}) AS resumen, char_length(a.description) AS largo,
                 a.file_type, a.status, ar.mime AS file_mime_type,
                 (ar.ruta IS NULL OR ar.ruta = '') AS sin_archivo,
@@ -354,7 +370,7 @@ export async function contarPorEtapa(f: FiltrosDeAportes): Promise<Record<Filtro
 
 /* ── Aportes eliminados (2026-12-06) ─────────────────────────────────────── */
 
-/** Un aporte que borró quien lo envió, tal como quedó en aportes_eliminados (lib/db-schema.ts). */
+/** Un aporte que borró quien lo envió o, desde el 2026-12-14, el SuperUsuario, tal como quedó en aportes_eliminados (lib/db-schema.ts). */
 export type AporteEliminado = {
   id: string;
   /** El id que tenía el aporte. */
@@ -368,6 +384,9 @@ export type AporteEliminado = {
   /** Estado que tenía al borrarlo. */
   etapa: { texto: string; tono: "default" | "ok" | "warn" | "danger" };
   resumen: string | null;
+  /** Lo borró el SuperUsuario (con su motivo) y no quien lo envió. */
+  porSuperUsuario: boolean;
+  motivo: string | null;
   conArchivo: boolean;
   archivoConservado: boolean;
   contenido: { description?: string; calificacion?: number; first_pass_by?: string; reviewed_at?: string } | null;
@@ -378,8 +397,8 @@ export type AporteEliminado = {
 
 /**
  * Los mismos filtros de la bandeja sobre aportes_eliminados (`e`, con la campaña en `c` por LEFT JOIN): búsqueda por
- * participante o campaña, campaña, tipo, temática y día de envío. Solo borra quien tiene cuenta: «sin cuenta» no
- * encuentra ninguno.
+ * participante o campaña, campaña, tipo, temática, con o sin cuenta y día de envío. Los enviados sin cuenta solo los
+ * borra el SuperUsuario.
  */
 function filtrosDeEliminados(f: FiltrosDeAportes): { condiciones: string[]; valores: unknown[] } {
   const condiciones: string[] = [];
@@ -404,7 +423,8 @@ function filtrosDeEliminados(f: FiltrosDeAportes): { condiciones: string[]; valo
     valores.push(tematica.slice(0, 120));
     condiciones.push(`c.tematica = $${valores.length}`);
   }
-  if (f.origen === "anonimo") condiciones.push(`false`);
+  if (f.origen === "anonimo") condiciones.push(`e.usuario_id IS NULL`);
+  if (f.origen === "cuenta") condiciones.push(`e.usuario_id IS NOT NULL`);
   let desde = fechaDelFiltro(f.desde);
   let hasta = fechaDelFiltro(f.hasta);
   if (desde && hasta && desde > hasta) [desde, hasta] = [hasta, desde];
@@ -422,7 +442,7 @@ function filtrosDeEliminados(f: FiltrosDeAportes): { condiciones: string[]; valo
 
 const DESDE_ELIMINADOS = `FROM aportes_eliminados e LEFT JOIN campanas c ON c.id = e.campana_id`;
 
-/** Los aportes borrados por quien los envió, del más reciente al más viejo, de POR_PAGINA en POR_PAGINA. */
+/** Los aportes borrados (por quien los envió o por el SuperUsuario), del más reciente al más viejo, de POR_PAGINA en POR_PAGINA. */
 export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ eliminados: AporteEliminado[]; total: number }> {
   await exigirRoot();
   const { condiciones, valores } = filtrosDeEliminados(f);
@@ -441,12 +461,14 @@ export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ el
         resumen: string | null;
         con_archivo: boolean;
         archivo_conservado: boolean;
+        por_superusuario: boolean;
+        motivo: string | null;
         contenido: AporteEliminado["contenido"];
         enviado_en: string;
         eliminado_en: string;
       }>(
         `SELECT e.id, e.aporte_id, e.participante, e.usuario_id, e.campana_id, e.campana_nombre, e.tipo, e.estado,
-                e.resumen, e.con_archivo, e.contenido,
+                e.resumen, e.con_archivo, e.contenido, e.por_superusuario, e.motivo,
                 EXISTS (SELECT 1 FROM archivos ar WHERE ar.id = e.archivo_id AND ar.borrado_en IS NULL) AS archivo_conservado,
                 to_char(e.enviado_en AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS enviado_en,
                 to_char(e.eliminado_en AT TIME ZONE 'America/Mazatlan', 'YYYY-MM-DD"T"HH24:MI') AS eliminado_en
@@ -471,6 +493,8 @@ export async function listarAportesEliminados(f: FiltrosDeAportes): Promise<{ el
           tipo: tipo ? NOMBRE_DE_TIPO[tipo] : r.tipo,
           etapa: ETIQUETA_DE_ETAPA[r.estado as Etapa] ?? { texto: r.estado, tono: "default" as const },
           resumen: r.resumen?.trim() || null,
+          porSuperUsuario: r.por_superusuario,
+          motivo: r.motivo,
           conArchivo: r.con_archivo,
           archivoConservado: r.archivo_conservado,
           contenido: r.contenido,

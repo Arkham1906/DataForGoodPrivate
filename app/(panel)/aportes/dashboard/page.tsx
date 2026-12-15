@@ -354,7 +354,7 @@ export default async function DashboardDeAportesPage({
                 clave: "Aportes con reportes pendientes",
                 valor:
                   x.moderacion.conReportesPendientes > 0 ? (
-                    <Link href="/supervisar/reportes?tipo=aporte" className={CLASE_ENLACE}>
+                    <Link href="/reportes-y-apelaciones?tipo=contenido" className={CLASE_ENLACE}>
                       {formatearNumero(x.moderacion.conReportesPendientes)}
                       <span className="sr-only">: ver los reportes</span>
                     </Link>

@@ -5,6 +5,11 @@
 // Desde el 2026-11-28 (a pedido del usuario: "reorganizar el sistema de sanciones") las sanciones del SuperUsuario
 // ya no están en el modo supervisor: viven en Usuarios › Sanciones (/sanciones; Tickets y Apelaciones son pestañas de
 // Usuarios al lado). La zona "supervisar" sigue diciendo qué sesión modera (la raíz).
+// Desde el 2026-12-14 (a pedido del usuario: «quitar toda la sección de supervisor y que las funciones pasen
+// directamente al SuperUsuario») ya no hay «Modo supervisor»: la zona "supervisar" apunta a la sección Campañas del
+// panel (/sistema/campanas: Tablero, Listado, Por supervisar, Abandonadas, Historial y la ficha de cada campaña, con
+// todas sus acciones) y los reportes de campañas y aportes van en Usuarios › Reportes de conducta
+// (/reportes-y-apelaciones). Las rutas viejas /supervisar/... redirigen (next.config.ts).
 
 import { CLAVES_DE_FILTROS_DEL_HISTORIAL, type FiltrosDelHistorial } from "@/lib/supervision/filtros-de-historial";
 
@@ -14,8 +19,14 @@ export const ZONAS_DE_MODERACION = new Set<string>(["supervisar", "supervision"]
 export const RUTA_DEL_HISTORIAL_DE_SUPERVISION = "/cuenta/historial-supervision";
 export const PESTANA_HISTORIAL_DE_SUPERVISION = "historial";
 export const PESTANA_ABANDONADAS_DE_SUPERVISION = "abandonadas";
-export const RUTA_HISTORIAL_ROOT = "/supervisar/historial";
-export const RUTA_CAMPANAS_ABANDONADAS_ROOT = "/supervisar/abandonadas";
+export const RUTA_HISTORIAL_ROOT = "/sistema/campanas/historial";
+export const RUTA_CAMPANAS_ABANDONADAS_ROOT = "/sistema/campanas/abandonadas";
+/** Las campañas en revisión que espera el SuperUsuario (libres o tomadas por él), antes la pestaña «Por supervisar». */
+export const RUTA_POR_SUPERVISAR_ROOT = "/sistema/campanas/por-supervisar";
+/** La ficha de una campaña en el panel: datos, dictamen, supervisor, estado y datos abiertos (2026-12-14). */
+export const rutaDeCampanaRoot = (campanaId: string) => `/sistema/campanas/${campanaId}`;
+/** La bandeja de reportes del SuperUsuario: Reportes de conducta (2026-12-14). */
+export const RUTA_REPORTES_ROOT = "/reportes-y-apelaciones";
 
 export function consultaDeHistorialRoot(consulta: { q?: unknown; movimiento?: unknown; pagina?: unknown }): URLSearchParams {
   const params = new URLSearchParams();
@@ -55,24 +66,27 @@ export function rutasDeModeracion(zona: ZonaDeModeracion) {
   const base = `/${zona}`;
   return {
     /**
-     * La primera pestaña, el dashboard: /supervision (2026-11-13) y /supervisar/dashboard (2026-11-26, a pedido del
-     * usuario: "lo mismo que se ve en el supervisor de usuario común"; /supervisar sigue siendo la lista de campañas).
+     * La primera pestaña, el dashboard: /supervision (2026-11-13). El SuperUsuario, desde el 2026-12-14, en el Tablero de
+     * Campañas (antes /supervisar/dashboard).
      */
-    dashboard: zona === "supervision" ? base : `${base}/dashboard`,
-    /** Las listas de campañas (por supervisar, supervisadas...): en /supervision su propia pestaña desde el 2026-11-13. */
-    campanas: zona === "supervision" ? `${base}/campanas` : base,
-    reportes: `${base}/reportes`,
-    reportesResueltos: `${base}/reportes?estado=resueltos`,
+    dashboard: zona === "supervision" ? base : "/sistema/campanas/dashboard",
+    /** Las listas de campañas: en /supervision su propia pestaña; el SuperUsuario, «Por supervisar» de Campañas. */
+    campanas: zona === "supervision" ? `${base}/campanas` : RUTA_POR_SUPERVISAR_ROOT,
+    reportes: zona === "supervision" ? `${base}/reportes` : `${RUTA_REPORTES_ROOT}?tipo=contenido`,
+    reportesResueltos: zona === "supervision" ? `${base}/reportes?estado=resueltos` : `${RUTA_REPORTES_ROOT}?tipo=contenido&vista=resueltos`,
     /** El SuperUsuario en /sanciones (2026-11-28; antes /supervisar/sanciones); el supervisor en /supervision/sanciones. */
     sanciones: zona === "supervisar" ? "/sanciones" : `${base}/sanciones`,
     /** Dar un aviso o banear; con `reportes` confirma los reportes de esa clave. */
     sancionar: (usuarioId: string, reportes?: string) =>
       `${zona === "supervisar" ? "" : base}/sanciones/${usuarioId}${reportes ? `?reportes=${encodeURIComponent(reportes)}` : ""}`,
+    /** Un aporte reportado (solo lectura, con «Elegir sanción» y «Descartar»): el del SuperUsuario, en Reportes de conducta. */
+    aporteReportado: (aporteId: string) =>
+      zona === "supervisar" ? `${RUTA_REPORTES_ROOT}/aportes/${aporteId}` : `${base}/reportes/aportes/${aporteId}`,
     /** Ficha de una campaña: la del panel para el SuperUsuario, la pública de la app para un supervisor. */
     campana: (campanaId: string) => (zona === "supervisar" ? `/sistema/campanas/${campanaId}` : `/campanas/${campanaId}`),
     /** Ficha de supervisión de una campaña reportada, conservando el caso para sancionarlo desde ahí. */
     campanaReportada: (campanaId: string, reportes?: string) =>
-      `/${zona}/${campanaId}${reportes ? `?reportes=${encodeURIComponent(reportes)}` : ""}`,
+      `${zona === "supervisar" ? rutaDeCampanaRoot(campanaId) : `/${zona}/${campanaId}`}${reportes ? `?reportes=${encodeURIComponent(reportes)}` : ""}`,
   };
 }
 

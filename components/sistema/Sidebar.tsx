@@ -16,7 +16,6 @@ import {
   IconoBirrete,
   IconoCampanas,
   IconoEdificio,
-  IconoEscudo,
   IconoEtiqueta,
   IconoInicio,
   IconoRevisar,
@@ -68,15 +67,9 @@ const MENU: Entrada[] = [
     seccion: ["/sistema/campanas"],
   },
   { href: "/aportes/dashboard", etiqueta: "Aportes", Icono: IconoAportes, seccion: ["/aportes"] },
-  {
-    // Reportes y sanciones están dentro (2026-10-13): lleva el número de reportes pendientes.
-    // Abre el Dashboard (2026-11-26), como /supervision del supervisor con cuenta; la lista sigue en /supervisar.
-    href: "/supervisar/dashboard",
-    etiqueta: "Modo supervisor",
-    Icono: IconoEscudo,
-    seccion: ["/supervisar"],
-    apartado: true,
-  },
+  // «Modo supervisor» (/supervisar) se quitó el 2026-12-14 (a pedido del usuario: «quitar toda la sección de supervisor
+  // y que las funciones pasen directamente al SuperUsuario»): sus campañas están en Campañas y sus reportes en
+  // Usuarios › Reportes de conducta.
 ];
 
 type Tarea = TareasDelPanel[number];
@@ -87,16 +80,17 @@ type Tarea = TareasDelPanel[number];
  * y «Modo supervisor» contaba solo los reportes, no las campañas por supervisar.
  */
 const PENDIENTES_DEL_MENU: Record<string, { cuenta: (t: Tarea) => boolean; texto: string }> = {
-  // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes de conducta» (2026-11-28; ese nombre, desde el 2026-12-14).
+  // Reportes de supervisores y apelaciones, en Usuarios, donde está «Reportes de conducta» (2026-11-28; ese nombre, desde el
+  // 2026-12-14). Desde el 2026-12-14 también los reportes de campañas y aportes (la tarea «reportes» cuenta cada uno).
   "/usuarios/dashboard": {
-    cuenta: (t) => t.seccion === "tickets" || t.clave.startsWith("apelacion-"),
-    texto: "reportes de supervisores y apelaciones por resolver",
+    cuenta: (t) => t.seccion === "tickets" || t.clave.startsWith("apelacion-") || t.clave === "reportes",
+    texto: "reportes y apelaciones por resolver",
   },
   "/usuarios/supervisores": { cuenta: (t) => t.clave === "sin-supervisores", texto: "falta asignar un supervisor" },
-  // Campañas por supervisar, datos abiertos por decidir y reportes (la tarea «reportes» cuenta cada reporte).
-  "/supervisar/dashboard": {
-    cuenta: (t) => (t.seccion === "supervision" && t.clave !== "sin-supervisores") || t.clave === "reportes",
-    texto: "campañas, datos abiertos o reportes por atender",
+  // Campañas por supervisar o por reasignar y datos abiertos por decidir (antes en «Modo supervisor», 2026-12-14).
+  "/sistema/campanas/dashboard": {
+    cuenta: (t) => t.seccion === "supervision" && t.clave !== "sin-supervisores",
+    texto: "campañas o datos abiertos por atender",
   },
   // Temáticas y etiquetas (subtemáticas, 2026-10-27) por revisar: se revisan en la misma pantalla.
   // Desde el 2026-12-13 cada una lleva a su pestaña (Del sistema, Propuestas, Creadas aquí): se cuentan por su clave.

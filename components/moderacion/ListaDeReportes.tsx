@@ -1,7 +1,8 @@
 "use client";
 
-// Lista de la bandeja de reportes (2026-10-12; desde el 2026-10-13 en /supervisar/reportes y
-// /supervision/reportes, antes /reportes), con el mismo patrón que /aportes y la lista de sanciones:
+// Lista de la bandeja de reportes (2026-10-12): /supervision/reportes del supervisor (antes /reportes) y, desde el
+// 2026-12-14, la sección de reportes de campañas y aportes de Reportes de conducta del SuperUsuario
+// (/reportes-y-apelaciones; antes /supervisar/reportes), con el mismo patrón que /aportes y la lista de sanciones:
 // cada caso (una campaña reportada o un aporte reportado) ocupa un renglón resumen (a quién se reporta,
 // cuántos reportes, por qué motivos) aunque tenga uno solo, y al hacer clic se despliegan sus reportes.
 // Con reportes pendientes, al pie va "Elegir sanción para <persona>" (.../sanciones/[usuarioId]?reportes=<clave>)
@@ -226,7 +227,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
                     {g.tipo === "campana" ? "Abrir campaña para supervisar" : "Ver la campaña"}
                   </Link>
                   {g.tipo === "aporte" && g.aporteId && (
-                    <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="block text-12 font-semibold text-brand-600 hover:underline">
+                    <Link href={rutas.aporteReportado(g.aporteId)} className="block text-12 font-semibold text-brand-600 hover:underline">
                       Revisar contenido del aporte
                     </Link>
                   )}
@@ -285,7 +286,7 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
                 {rolDelReportado(g)}: <Reportado g={g} zona={zona} />
               </p>
               {g.tipo === "aporte" && g.aporteId && (
-                <Link href={`/${zona}/reportes/aportes/${g.aporteId}`} className="mb-3 inline-block text-12 font-semibold text-brand-600 hover:underline">
+                <Link href={rutas.aporteReportado(g.aporteId)} className="mb-3 inline-block text-12 font-semibold text-brand-600 hover:underline">
                   Revisar contenido del aporte
                 </Link>
               )}
