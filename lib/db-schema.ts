@@ -22,6 +22,7 @@ import { TIPOS_DE_SANCION } from "@/lib/sanciones";
 import { DESTINOS_DE_APORTES } from "@/lib/usuarios/baja-opciones";
 import { etapaVisual } from "@/lib/gamificacion/avatar-capas";
 import { BARBAS, BIGOTES, COLORES_DE_PELO, CUERPOS } from "@/lib/gamificacion/avatar-figura";
+import { LISTA_DE_COLORES_DE_TUNICA } from "@/lib/gamificacion/avatar-tunica";
 import { erroresDeObjetosDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { OBJETOS_DEL_AVATAR, erroresDeLosArchivosDeObjetos } from "@/lib/gamificacion/objetos-avatar-servidor";
 import { GRUPO_DE_LA_SORPRESA, MISIONES_SORPRESA, erroresDeMisionesSorpresa } from "@/lib/gamificacion/misiones-sorpresa";
@@ -2332,6 +2333,7 @@ export async function ensureObjetosTables(): Promise<void> {
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_pelo VARCHAR(20) NOT NULL DEFAULT 'castano-oscuro';
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS bigote VARCHAR(10);
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS barba VARCHAR(10);
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_tunica VARCHAR(20);
     ALTER TABLE usuario_avatar DROP CONSTRAINT IF EXISTS usuario_avatar_cuerpo_check;
     UPDATE usuario_avatar SET cuerpo = 'otro' WHERE cuerpo = 'hombre';
     ALTER TABLE usuario_avatar ALTER COLUMN cuerpo SET DEFAULT 'otro';
@@ -3013,6 +3015,8 @@ function restricciones(): ReadonlyArray<[tabla: string, nombre: string, condicio
     ["usuario_avatar", "usuario_avatar_color_pelo_check", `color_pelo IN (${lista(COLORES_DE_PELO)})`],
     ["usuario_avatar", "usuario_avatar_bigote_check", `bigote IS NULL OR bigote IN (${lista(BIGOTES)})`],
     ["usuario_avatar", "usuario_avatar_barba_check", `barba IS NULL OR barba IN (${lista(BARBAS)})`],
+    // Color de túnica: el que eligió con un rol (lib/gamificacion/avatar-tunica.ts); null, el color de su etapa.
+    ["usuario_avatar", "usuario_avatar_color_tunica_check", `color_tunica IS NULL OR color_tunica IN (${lista(LISTA_DE_COLORES_DE_TUNICA)})`],
     // racha_recuperada (2026-11-09): un aporte reavivó la racha después de perderla (medalla Fénix, lib/gamificacion/racha.ts).
     // Sin los eventos de la ventana de 72 horas desde el 2026-11-16 (ensureRachaTables los borra).
     ["racha_eventos", "racha_eventos_tipo_check", `tipo IN ('protector_consumido', 'racha_interrumpida', 'racha_recuperada')`],

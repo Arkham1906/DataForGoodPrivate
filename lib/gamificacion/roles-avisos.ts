@@ -11,13 +11,15 @@
 //   - La primera vez que se evalúa una cuenta se guarda su estado de partida ya visto: nadie recibe «ahora eres…» por un
 //     rol que ya tenía antes de que existieran estos avisos.
 //   - Ganar y perder el mismo rol antes de ver la ventana no muestra nada: se cancelan las dos filas.
-//   - Perder un rol solo avisa si la persona llevaba puesto un objeto de ese rol; si no, no cambia nada en su avatar.
+//   - Perder un rol solo avisa si la persona llevaba puesto un objeto o un color de túnica de ese rol; si no, no cambia
+//     nada en su avatar.
 //   - Si algo falla, no se registra ninguna pérdida y la cola de celebraciones sigue sin estos avisos.
 
 import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { rolesDelAvatar } from "./avatar-roles";
-import { objetosPuestosDeLaCuenta } from "./avatar";
+import { colorDeTunicaGuardado, objetosPuestosDeLaCuenta } from "./avatar";
+import { rolDelColorDeTunica } from "./avatar-tunica";
 import { ROLES_DEL_AVATAR, objetosDelRol, type RolDelAvatar } from "./objetos-avatar";
 import type { CelebracionDeRol } from "./celebraciones-tipos";
 
@@ -38,7 +40,7 @@ async function marcarVisto(cliente: PoolClient, id: number): Promise<void> {
 
 /** Registra los cambios de rol de la cuenta desde la última vez. Lanza si no puede leer los roles. */
 export async function sincronizarRolesDeLaCuenta(usuarioId: number | string): Promise<void> {
-  const [roles, puestos] = await Promise.all([rolesDelAvatar(usuarioId), objetosPuestosDeLaCuenta(usuarioId)]);
+  const [roles, puestos, color] = await Promise.all([rolesDelAvatar(usuarioId), objetosPuestosDeLaCuenta(usuarioId), colorDeTunicaGuardado(usuarioId)]);
   const cliente = await pool.connect();
   try {
     await cliente.query("BEGIN");
@@ -64,7 +66,7 @@ export async function sincronizarRolesDeLaCuenta(usuarioId: number | string): Pr
           await marcarVisto(cliente, u.id);
           await guardar(cliente, usuarioId, rol, "perdido", true);
         } else {
-          const llevaba = objetosDelRol(rol).some((o) => puestos.has(o.clave));
+          const llevaba = objetosDelRol(rol).some((o) => puestos.has(o.clave)) || (color !== null && rolDelColorDeTunica(color) === rol);
           await guardar(cliente, usuarioId, rol, "perdido", !llevaba);
         }
       }
@@ -112,7 +114,7 @@ export async function rolesPorCelebrar(usuarioId: number | string): Promise<{ ga
       [usuarioId],
     );
     if (rows.length === 0) return nada;
-    const puestos = await objetosPuestosDeLaCuenta(usuarioId);
+    const [puestos, color] = await Promise.all([objetosPuestosDeLaCuenta(usuarioId), colorDeTunicaGuardado(usuarioId)]);
     const armar = async (tipo: "ganado" | "perdido"): Promise<CelebracionDeRol | null> => {
       const filas = rows.filter((r) => r.tipo === tipo);
       if (filas.length === 0) return null;
@@ -124,6 +126,7 @@ export async function rolesPorCelebrar(usuarioId: number | string): Promise<{ ga
           rol,
           campana: tipo === "ganado" ? await campanaDelRol(usuarioId, rol) : null,
           objetos: (tipo === "ganado" ? delRol : delRol.filter((o) => puestos.has(o.clave))).map((o) => o.nombre),
+          tunica: tipo === "ganado" || (color !== null && rolDelColorDeTunica(color) === rol),
         });
       }
       return { ids: filas.map((f) => f.id), tipo, roles };

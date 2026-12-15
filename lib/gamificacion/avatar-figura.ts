@@ -3,6 +3,8 @@
 // (avatar-capas.ts lo reexporta) y los componentes cliente que dibujan la figura (components/gamificacion/FiguraDelAvatar).
 // Las imágenes y el manifiesto sí son de servidor y están en avatar-capas.ts.
 
+import type { ColorDeTunica } from "./avatar-tunica";
+
 // «otro» es el antiguo «hombre» (cambio del 6 dic 2026); el orden es el de la pantalla «Cómo te ves».
 export const CUERPOS = ["masculino", "mujer", "otro"] as const;
 export type Cuerpo = (typeof CUERPOS)[number];
@@ -54,6 +56,8 @@ export type Apariencia = {
   espalda?: string | null;
   mano?: { objeto: string; pose: Pose } | null;
   compania?: string | null;
+  /** Color de túnica que se dibuja (el de un rol que la persona tiene hoy). Sin él, el color de su etapa. */
+  colorTunica?: ColorDeTunica | null;
 };
 
 /** Mientras no exista «Cómo te ves» (datos pendientes), todas las cuentas usan esta apariencia. */

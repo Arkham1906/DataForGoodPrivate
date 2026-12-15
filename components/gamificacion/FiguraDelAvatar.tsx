@@ -22,8 +22,8 @@ import {
 
 export type VistaDeLaFigura = "frente" | "espalda";
 
-const urlDeCapa = (relativa: string, huella: string, color?: string) =>
-  `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}${color ? `&c=${encodeURIComponent(color)}` : ""}`;
+const urlDeCapa = (relativa: string, huella: string, color?: string, tunica?: string) =>
+  `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}${color ? `&c=${encodeURIComponent(color)}` : ""}${tunica ? `&t=${encodeURIComponent(tunica)}` : ""}`;
 
 /** Tamaño y lugar de la compañía (tabla compartida con la figura que arma el servidor para el perfil de otra persona). */
 function estiloDeLaCompania(clave: string | null | undefined) {
@@ -40,7 +40,9 @@ function capasDe(apariencia: Apariencia, etapa: number, vista: VistaDeLaFigura, 
     const relativa = capas[clave]?.[vista];
     // Pelo y vello (peinado, pelobajo, bigote, barba) vienen en gris y el servidor los tiñe con este color.
     const color = TIPOS_DE_CAPA_CON_PELO.has(clave.split("/")[0]) ? (apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO) : undefined;
-    if (relativa) figura.push({ clave, url: urlDeCapa(relativa, huella, color) });
+    // La capa de etapa lleva el color de túnica (lo tiñe el servidor con la máscara de la túnica).
+    const tunica = clave.startsWith("etapa/") ? (apariencia.colorTunica ?? undefined) : undefined;
+    if (relativa) figura.push({ clave, url: urlDeCapa(relativa, huella, color, tunica) });
   }
   const deLaMascota = apariencia.compania ? capas[`mascota/${apariencia.compania}`] : undefined;
   const mascota = (contenta && deLaMascota?.contenta) || deLaMascota?.reposo;

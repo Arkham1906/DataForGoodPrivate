@@ -37,7 +37,8 @@ import {
   type Pose,
   type Ranura,
 } from "@/lib/gamificacion/avatar-figura";
-import { OBJETOS_DE_RANGO, type ObjetoDelAvatar } from "@/lib/gamificacion/objetos-avatar";
+import { COLORES_DE_TUNICA, coloresDeTunicaDelRol, colorDeTunicaEfectivo, rolDelColorDeTunica, type ColorDeTunica } from "@/lib/gamificacion/avatar-tunica";
+import { OBJETOS_DE_RANGO, type ObjetoDelAvatar, type RolDelAvatar } from "@/lib/gamificacion/objetos-avatar";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import FiguraDelAvatar from "./FiguraDelAvatar";
 import { SiluetaDeLaFigura } from "./EsqueletoDelAvatar";
@@ -61,6 +62,10 @@ export type DatosDelEditor = {
   sorpresasPorDescubrir: Record<Ranura, number>;
   /** Nombres de los objetos de rol que dejó puestos y hoy no puede llevar por haber perdido el rol (siguen guardados). */
   sinRol: string[];
+  /** Roles que la persona tiene hoy: cada uno da tres colores de túnica. */
+  rolesVigentes: RolDelAvatar[];
+  /** Color de túnica que eligió, aunque hoy no tenga el rol que lo da (se conserva para cuando lo recupere). */
+  colorTunicaGuardado: ColorDeTunica | null;
   huella: string;
   capas: CapasDelManifiesto;
 };
@@ -72,28 +77,32 @@ type Borrador = {
   colorPelo: ColorDePelo;
   bigote: Bigote | null;
   barba: Barba | null;
+  /** El color elegido, aunque hoy no se vea (su rol se perdió); null, el color de la etapa. */
+  colorTunica: ColorDeTunica | null;
   equipo: Record<Ranura, string | null>;
   pose: Pose;
 };
 
-const aBorrador = (a: Apariencia): Borrador => ({
+const aBorrador = (a: Apariencia, colorTunica: ColorDeTunica | null): Borrador => ({
   cuerpo: a.cuerpo,
   piel: a.piel,
   peinado: a.peinado,
   colorPelo: a.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO,
   bigote: a.bigote ?? null,
   barba: a.barba ?? null,
+  colorTunica,
   equipo: { cabeza: a.cabeza ?? null, cuello: a.cuello ?? null, espalda: a.espalda ?? null, mano: a.mano?.objeto ?? null, compania: a.compania ?? null },
   pose: a.mano?.pose ?? "colgado",
 });
 
-const aApariencia = (b: Borrador): Apariencia => ({
+const aApariencia = (b: Borrador, roles: ReadonlySet<RolDelAvatar>): Apariencia => ({
   cuerpo: b.cuerpo,
   piel: b.piel,
   peinado: b.peinado,
   colorPelo: b.colorPelo,
   bigote: b.bigote,
   barba: b.barba,
+  colorTunica: colorDeTunicaEfectivo(b.colorTunica, roles),
   cabeza: b.equipo.cabeza,
   cuello: b.equipo.cuello,
   espalda: b.equipo.espalda,
@@ -101,9 +110,9 @@ const aApariencia = (b: Borrador): Apariencia => ({
   compania: b.equipo.compania,
 });
 
-/** ¿Cambió «Cómo te ves»? (cuerpo, piel, peinado, color de pelo, bigote o barba) */
+/** ¿Cambió «Cómo te ves»? (cuerpo, piel, peinado, color de pelo, color de túnica, bigote o barba) */
 const cambioElAspecto = (a: Borrador, b: Borrador) =>
-  a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado || a.colorPelo !== b.colorPelo || a.bigote !== b.bigote || a.barba !== b.barba;
+  a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado || a.colorPelo !== b.colorPelo || a.bigote !== b.bigote || a.barba !== b.barba || a.colorTunica !== b.colorTunica;
 const cambioLaRanura = (a: Borrador, b: Borrador, r: Ranura) => a.equipo[r] !== b.equipo[r] || (r === "mano" && !!b.equipo.mano && a.pose !== b.pose);
 
 /** Color del tono de piel, tomado de la propia figura (promedio de la capa de piel de frente). */
@@ -212,10 +221,11 @@ const POSES = ["colgado", "mano"] as const satisfies readonly Pose[];
 export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const router = useRouter();
   const { apariencia: inicial, huella, capas, etapa } = datos;
+  const roles = useMemo(() => new Set<RolDelAvatar>(datos.rolesVigentes), [datos.rolesVigentes]);
   const poseidos = useMemo(() => new Set(datos.poseidos), [datos.poseidos]);
 
-  const [guardado, setGuardado] = useState<Borrador>(() => aBorrador(inicial));
-  const [borrador, setBorrador] = useState<Borrador>(() => aBorrador(inicial));
+  const [guardado, setGuardado] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado));
+  const [borrador, setBorrador] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado));
   const [pestana, setPestana] = useState<"objetos" | "aspecto">("objetos");
   const [indice, setIndice] = useState(INDICE_DE_FRENTE);
   /** Objeto de espalda cuya ficha está abierta (frente y espalda lado a lado). */
@@ -232,6 +242,8 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
 
   const hayCambios = cambioElAspecto(guardado, borrador) || RANURAS.some((r) => cambioLaRanura(guardado, borrador, r));
   const sinObjetos = poseidos.size === 0;
+  /** El color de túnica que se ve ahora (el elegido solo cuenta si tiene el rol que lo da). */
+  const efectivoDeLaTunica = colorDeTunicaEfectivo(borrador.colorTunica, roles);
 
   // Avisa si se intenta salir con cambios sin guardar.
   useEffect(() => {
@@ -243,7 +255,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
 
   const alListaLaFigura = useCallback(() => setLista(true), []);
 
-  const aparienciaDeLaFigura = useMemo(() => ({ ...aApariencia(borrador), rostro: festejando ? ("feliz" as const) : undefined }), [borrador, festejando]);
+  const aparienciaDeLaFigura = useMemo(() => ({ ...aApariencia(borrador, roles), rostro: festejando ? ("feliz" as const) : undefined }), [borrador, roles, festejando]);
 
   // El rostro feliz y la compañía contenta se piden de antemano: al guardar cambian sin esperar a la red.
   useEffect(() => {
@@ -334,6 +346,8 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         bigote: borrador.bigote,
         barba: borrador.barba,
       });
+    // El color de túnica va aparte y solo si cambió: así no se manda un color guardado de un rol que hoy no se tiene.
+    if (guardado.colorTunica !== borrador.colorTunica) cambios.colorTunica = borrador.colorTunica;
     const equipar = RANURAS.filter((r) => cambioLaRanura(guardado, borrador, r)).map((ranura) => ({
       ranura,
       objeto: borrador.equipo[ranura],
@@ -702,6 +716,49 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         </ul>
         <p className="max-w-sm text-[12.5px] text-system-600">{T.colorDePeloNota}</p>
       </section>
+      <section aria-labelledby="aspecto-color-tunica" className="space-y-3">
+        <h3 id="aspecto-color-tunica" className="text-[15px] font-extrabold text-system-900">
+          {T.colorDeTunica}
+        </h3>
+        {borrador.colorTunica && !roles.has(rolDelColorDeTunica(borrador.colorTunica)) && (
+          <p role="status" className="max-w-sm rounded-lg bg-system-100 px-3 py-2 text-[12.5px] text-system-700">
+            {T.tunicaAviso(T.coloresDeTunica[borrador.colorTunica], T.tunicaDelRol[rolDelColorDeTunica(borrador.colorTunica)])}
+          </p>
+        )}
+        <ul className="grid max-w-sm grid-cols-3 gap-2">
+          <li>
+            <Casilla marcada={efectivoDeLaTunica === null} etiqueta={T.tunicaBase} alPulsar={() => editar((b) => ({ ...b, colorTunica: null }))}>
+              <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300" style={{ background: "linear-gradient(135deg, #4f8cc6 50%, #1f4a8c 50%)" }} />
+              <span>{T.tunicaBase}</span>
+            </Casilla>
+          </li>
+        </ul>
+        {(["creador", "revisor", "supervisor"] as const).map((rol) => (
+          <div key={rol} className="space-y-1.5">
+            <h4 className="text-[13px] font-bold text-system-700">{T.gruposDeTunica[rol]}</h4>
+            <ul className="grid max-w-sm grid-cols-3 gap-2">
+              {coloresDeTunicaDelRol(rol).map((color) =>
+                roles.has(rol) ? (
+                  <li key={color}>
+                    <Casilla marcada={efectivoDeLaTunica === color} etiqueta={T.coloresDeTunica[color]} alPulsar={() => editar((b) => ({ ...b, colorTunica: color }))}>
+                      <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300" style={{ backgroundColor: COLORES_DE_TUNICA[color].hex }} />
+                      <span>{T.coloresDeTunica[color]}</span>
+                    </Casilla>
+                  </li>
+                ) : (
+                  <li key={color}>
+                    <Casilla bloqueada etiqueta={`${T.coloresDeTunica[color]}. ${T.tunicaSinRol(T.tunicaDelRol[rol])}`}>
+                      <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300 opacity-50" style={{ backgroundColor: COLORES_DE_TUNICA[color].hex }} />
+                      <span>{T.tunicaSinRol(T.tunicaDelRol[rol])}</span>
+                    </Casilla>
+                  </li>
+                ),
+              )}
+            </ul>
+          </div>
+        ))}
+        <p className="max-w-sm text-[12.5px] text-system-600">{T.tunicaNota}</p>
+      </section>
       {vello("bigote", T.bigote, T.bigotes, BIGOTES, "ninguno", borrador.bigote, (tipo) => editar((b) => ({ ...b, bigote: tipo })))}
       {vello("barba", T.barba, T.barbas, BARBAS, "ninguna", borrador.barba, (tipo) => editar((b) => ({ ...b, barba: tipo })))}
     </div>
@@ -759,7 +816,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
       {objetoDeLaFicha && (
         <FichaDeEspalda
           objeto={objetoDeLaFicha}
-          apariencia={aApariencia(borrador)}
+          apariencia={aApariencia(borrador, roles)}
           puesto={borrador.equipo.espalda === objetoDeLaFicha.clave}
           etapa={etapa}
           capas={capas}

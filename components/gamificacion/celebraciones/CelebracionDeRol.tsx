@@ -31,6 +31,9 @@ export default function CelebracionDeRol({
   const textos = ganado ? T.ganado : T.perdido;
   const unico = datos.roles.length === 1 ? datos.roles[0] : null;
   const objetos = datos.roles.flatMap((r) => r.objetos);
+  const chips = ganado ? [...objetos, T.ganado.chipDeLaTunica] : objetos;
+  const sinObjetos = (r: (typeof datos.roles)[number]) => r.objetos.length === 0;
+  const conTunica = datos.roles.some((r) => r.tunica);
 
   return (
     <div className="cel-ventana relative overflow-hidden">
@@ -58,14 +61,15 @@ export default function CelebracionDeRol({
         <div className="flex flex-col gap-2 text-[14px] text-system-700">
           {datos.roles.map((r) => (
             <p key={r.rol}>
-              {ganado ? T.ganado.motivo[r.rol](r.campana) : `${T.perdido.guardados[r.rol]} ${T.perdido.vuelven[r.rol]}`}
+              {ganado ? T.ganado.motivo[r.rol](r.campana) : sinObjetos(r) ? T.perdido.soloTunica[r.rol] : `${T.perdido.guardados[r.rol]} ${T.perdido.vuelven[r.rol]}`}
             </p>
           ))}
+          {!ganado && conTunica && <p>{T.perdido.tunica}</p>}
           {!ganado && <p>{T.perdido.medallas}</p>}
         </div>
-        {objetos.length > 0 && (
+        {chips.length > 0 && (
           <ul className="flex flex-wrap gap-1.5">
-            {objetos.map((nombre) => (
+            {chips.map((nombre) => (
               <li key={nombre} className="rounded-pill bg-brand-50 px-2.5 py-1 text-[12.5px] font-bold text-brand-800">
                 {nombre}
               </li>

@@ -71,7 +71,7 @@ export type CelebracionDeMedalla = {
 
 /**
  * Cambio de rol del avatar por celebrar. Una ventana junta todos los roles ganados y otra todos los perdidos. Se marca
- * vista con las filas de rol_avisos (`ids`). Al perder un rol solo se avisa si la persona llevaba puesto un objeto de él.
+ * vista con las filas de rol_avisos (`ids`). Al perder un rol solo se avisa si la persona llevaba puesto un objeto o un color de túnica de él.
  */
 export type CelebracionDeRol = {
   ids: number[];
@@ -82,6 +82,8 @@ export type CelebracionDeRol = {
     campana: string | null;
     /** Objetos del rol: al ganarlo, los que da; al perderlo, los que llevaba puestos y se quedan guardados. */
     objetos: string[];
+    /** Al ganarlo siempre es true (el rol da colores de túnica); al perderlo, si llevaba un color de ese rol. */
+    tunica: boolean;
   }[];
 };
 

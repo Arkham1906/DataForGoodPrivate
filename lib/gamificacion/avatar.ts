@@ -27,8 +27,10 @@ import {
   type Bigote,
   type ColorDePelo,
   type Cuerpo,
+  type Manifiesto,
 } from "./avatar-capas";
-import { capaConPelo, capaTintada } from "./avatar-tinte";
+import { capaConPelo, capaTintada, etapaDeLaClave, etapaTintada } from "./avatar-tinte";
+import { colorDeTunicaEfectivo, esColorDeTunica, rolDelColorDeTunica, type ColorDeTunica } from "./avatar-tunica";
 import type { AvatarDeProgreso } from "./progreso-tipos";
 import { OBJETOS_DE_ROL, POSES_DE_MANO, RANURAS_DE_OBJETO, type OrigenDeObjeto, type PoseDeMano, type RanuraDeObjeto } from "./objetos-avatar";
 import { rolesDelAvatar } from "./avatar-roles";
@@ -100,11 +102,12 @@ type FilaDeAvatar = {
   espalda: string | null;
   mano: string | null;
   compania: string | null;
+  color_tunica: string | null;
 };
 
 async function filaDeAvatar(usuarioId: number | string): Promise<FilaDeAvatar | null> {
   const { rows } = await pool.query<FilaDeAvatar>(
-    `SELECT a.cuerpo, a.piel, a.peinado, a.color_pelo, a.bigote, a.barba, a.mano_pose,
+    `SELECT a.cuerpo, a.piel, a.peinado, a.color_pelo, a.bigote, a.barba, a.mano_pose, a.color_tunica,
             c.clave AS cabeza, cu.clave AS cuello, e.clave AS espalda, m.clave AS mano, co.clave AS compania
        FROM usuario_avatar a
        LEFT JOIN objetos c ON c.id = a.cabeza_id
@@ -123,7 +126,7 @@ async function filaDeAvatar(usuarioId: number | string): Promise<FilaDeAvatar | 
  * ya no tiene (o se desactivó en el catálogo) no se dibuja.
  */
 export async function aparienciaDeLaCuenta(usuarioId: number | string): Promise<Apariencia> {
-  const [fila, objetos] = await Promise.all([filaDeAvatar(usuarioId), objetosDeLaCuenta(usuarioId)]);
+  const [fila, objetos, roles] = await Promise.all([filaDeAvatar(usuarioId), objetosDeLaCuenta(usuarioId), rolesDelAvatar(usuarioId)]);
   if (!fila) return APARIENCIA_POR_DEFECTO;
   const tiene = new Set(objetos.map((o) => o.clave));
   const si = (clave: string | null) => (clave && tiene.has(clave) ? clave : null);
@@ -142,7 +145,17 @@ export async function aparienciaDeLaCuenta(usuarioId: number | string): Promise<
     espalda: si(fila.espalda),
     mano: mano ? { objeto: mano, pose: fila.mano_pose } : null,
     compania: si(fila.compania),
+    colorTunica: colorDeTunicaEfectivo(fila.color_tunica, roles),
   };
+}
+
+/**
+ * El color de túnica que la persona eligió, aunque hoy no tenga el rol que lo da (aparienciaDeLaCuenta solo da el que se
+ * dibuja). Se conserva para cuando recupere el rol.
+ */
+export async function colorDeTunicaGuardado(usuarioId: number | string): Promise<ColorDeTunica | null> {
+  const fila = await filaDeAvatar(usuarioId);
+  return esColorDeTunica(fila?.color_tunica) ? fila.color_tunica : null;
 }
 
 /** Cambios de «Cómo te ves» y de lo equipado. Todo es opcional; lo que no viene se queda igual. */
@@ -156,6 +169,8 @@ export type CambiosDelAvatar = {
   bigote?: unknown;
   /** Una barba de BARBAS, o null para ninguna. */
   barba?: unknown;
+  /** Un color de COLORES_DE_TUNICA de un rol que la persona tiene hoy, o null para el color de su etapa. */
+  colorTunica?: unknown;
   /**
    * Una ranura, o varias en una lista (2026-12-03): el objeto (su clave) o null para quitarlo; en «mano», también la
    * pose. Todo se valida antes de guardar y se guarda de una vez: o queda todo o no queda nada.
@@ -220,6 +235,18 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
     const clave = guardada?.[r];
     if (clave && !equipo[r] && OBJETOS_DE_ROL.some((o) => o.clave === clave && o.ranura === r)) deRolGuardados[r] = clave;
   }
+  // El color de túnica elegido se conserva aunque el rol se pierda; solo se cambia si ella lo toca, y solo a un color de un
+  // rol que tiene hoy.
+  let colorTunica: ColorDeTunica | null = esColorDeTunica(guardada?.color_tunica) ? guardada.color_tunica : null;
+  if (cambios.colorTunica !== undefined) {
+    if (cambios.colorTunica !== null && !esColorDeTunica(cambios.colorTunica)) return { error: T.colorTunica };
+    if (cambios.colorTunica !== null && cambios.colorTunica !== colorTunica) {
+      const roles = await rolesDelAvatar(usuarioId);
+      if (!roles.has(rolDelColorDeTunica(cambios.colorTunica))) return { error: T.colorTunicaSinRol };
+    }
+    colorTunica = cambios.colorTunica;
+  }
+
   const tocadas = new Set<RanuraDeObjeto>();
   let pose: PoseDeMano = actual.mano?.pose ?? guardada?.mano_pose ?? "colgado";
   if (cambios.equipar !== undefined) {
@@ -253,18 +280,18 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
 
   await pool.query(
     `INSERT INTO usuario_avatar (usuario_id, cuerpo, piel, peinado, color_pelo, bigote, barba, cabeza_id, cuello_id,
-                                 espalda_id, mano_id, mano_pose, compania_id, actualizado_en)
+                                 espalda_id, mano_id, mano_pose, compania_id, color_tunica, actualizado_en)
      VALUES ($1, $2, $3, $4, $11, $12, $13,
              (SELECT id FROM objetos WHERE clave = $5), (SELECT id FROM objetos WHERE clave = $6),
              (SELECT id FROM objetos WHERE clave = $7), (SELECT id FROM objetos WHERE clave = $8), $9,
-             (SELECT id FROM objetos WHERE clave = $10), NOW())
+             (SELECT id FROM objetos WHERE clave = $10), $14, NOW())
      ON CONFLICT (usuario_id) DO UPDATE SET
        cuerpo = EXCLUDED.cuerpo, piel = EXCLUDED.piel, peinado = EXCLUDED.peinado,
        color_pelo = EXCLUDED.color_pelo, bigote = EXCLUDED.bigote, barba = EXCLUDED.barba,
        cabeza_id = EXCLUDED.cabeza_id, cuello_id = EXCLUDED.cuello_id, espalda_id = EXCLUDED.espalda_id,
        mano_id = EXCLUDED.mano_id, mano_pose = EXCLUDED.mano_pose, compania_id = EXCLUDED.compania_id,
-       actualizado_en = NOW()`,
-    [usuarioId, cuerpo, piel, peinado, equipo.cabeza, equipo.cuello, equipo.espalda, equipo.mano, pose, equipo.compania, colorPelo, bigote, barba],
+       color_tunica = EXCLUDED.color_tunica, actualizado_en = NOW()`,
+    [usuarioId, cuerpo, piel, peinado, equipo.cabeza, equipo.cuello, equipo.espalda, equipo.mano, pose, equipo.compania, colorPelo, bigote, barba, colorTunica],
   );
   return null;
 }
@@ -274,7 +301,7 @@ export function versionDelAvatar(huella: string, etapa: number, apariencia: Apar
   const partes = [huella, etapa, apariencia.cuerpo, apariencia.piel, apariencia.peinado, apariencia.colorPelo ?? "",
     apariencia.bigote ?? "", apariencia.barba ?? "", apariencia.rostro ?? "",
     apariencia.cabeza ?? "", apariencia.cuello ?? "", apariencia.espalda ?? "",
-    apariencia.mano ? `${apariencia.mano.objeto}:${apariencia.mano.pose}` : ""];
+    apariencia.mano ? `${apariencia.mano.objeto}:${apariencia.mano.pose}` : "", apariencia.colorTunica ?? ""];
   return partes.join(".").replace(/[^a-z0-9.:]/gi, "");
 }
 
@@ -290,6 +317,26 @@ export async function avatarDeProgreso(usuarioId: number | string, rango: number
 }
 
 /** Caché del servidor de retratos ya armados, por versión. Acotada: se expulsa la entrada más antigua. */
+/**
+ * Una capa de la figura lista para apilar en el servidor: el pelo y el vello teñidos con el color de pelo, la etapa con
+ * el color de túnica (si lo hay y existe su máscara), o la imagen tal cual.
+ */
+async function recorteDeLaCapa(
+  manifiesto: Manifiesto,
+  clave: string,
+  ruta: string,
+  apariencia: Apariencia,
+  cuadro: { left: number; top: number; width: number; height: number },
+): Promise<Buffer> {
+  if (capaConPelo(clave)) return capaTintada(ruta, apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO, cuadro);
+  if (apariencia.colorTunica && clave.startsWith("etapa/")) {
+    const relativa = manifiesto.capas[clave.replace(/^etapa\//, "tunica/")]?.frente;
+    const mascara = relativa ? rutaDeArchivo(manifiesto, relativa) : null;
+    if (mascara) return etapaTintada(ruta, mascara.ruta, apariencia.colorTunica, etapaDeLaClave(clave), cuadro);
+  }
+  return sharp(await readFile(ruta)).extract(cuadro).png().toBuffer();
+}
+
 const RETRATOS_EN_MEMORIA = 200;
 const retratos = new Map<string, Buffer>();
 
@@ -310,11 +357,8 @@ export async function componerRetrato(etapa: number, apariencia: Apariencia): Pr
     const archivo = rutaDeArchivo(manifiesto, relativa);
     if (!archivo) continue;
     const cuadro = { left: indice * CUADRO.ancho + RETRATO.x, top: RETRATO.y, width: RETRATO.ancho, height: RETRATO.alto };
-    // El pelo y el vello salen del render en gris: se tiñen con el color elegido (avatar-tinte.ts).
-    const recorte = capaConPelo(clave)
-      ? await capaTintada(archivo.ruta, apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO, cuadro)
-      : await sharp(await readFile(archivo.ruta)).extract(cuadro).png().toBuffer();
-    recortes.push({ input: recorte });
+    // El pelo y el vello salen del render en gris y la túnica lleva su máscara: se tiñen con los colores elegidos (avatar-tinte.ts).
+    recortes.push({ input: await recorteDeLaCapa(manifiesto, clave, archivo.ruta, apariencia, cuadro) });
   }
   if (recortes.length === 0) return null;
   const lienzo = sharp({
@@ -371,11 +415,7 @@ export async function componerFiguraDeParticipante(etapa: number, apariencia: Ap
     const archivo = rutaDeArchivo(datos.manifiesto, relativa);
     if (!archivo) continue;
     const cuadro = { left: indice * CUADRO.ancho, top: 0, width: CUADRO.ancho, height: CUADRO.alto };
-    capas.push({
-      input: capaConPelo(clave)
-        ? await capaTintada(archivo.ruta, apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO, cuadro)
-        : await sharp(await readFile(archivo.ruta)).extract(cuadro).png().toBuffer(),
-    });
+    capas.push({ input: await recorteDeLaCapa(datos.manifiesto, clave, archivo.ruta, apariencia, cuadro) });
   }
   if (capas.length === 0) return null;
   if (apariencia.compania) {
