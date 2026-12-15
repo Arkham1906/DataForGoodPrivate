@@ -15,6 +15,7 @@ const TRAZO_DEL_ROL: Record<RolDelAvatar, string> = {
   creador: TRAZOS.megafono,
   revisor: TRAZOS.palomita,
   supervisor: TRAZOS.ojo,
+  semanal: TRAZOS.regalo,
 };
 
 export default function CelebracionDeRol({
@@ -31,7 +32,7 @@ export default function CelebracionDeRol({
   const textos = ganado ? T.ganado : T.perdido;
   const unico = datos.roles.length === 1 ? datos.roles[0] : null;
   const objetos = datos.roles.flatMap((r) => r.objetos);
-  const chips = ganado ? [...objetos, T.ganado.chipDeLaTunica] : objetos;
+  const chips = ganado && datos.roles.some((r) => r.tunica) ? [...objetos, T.ganado.chipDeLaTunica] : objetos;
   const sinObjetos = (r: (typeof datos.roles)[number]) => r.objetos.length === 0;
   const conTunica = datos.roles.some((r) => r.tunica);
 
@@ -51,7 +52,7 @@ export default function CelebracionDeRol({
           ))}
         </span>
         <p className="cel-linea text-sm font-bold text-brand-300" style={retraso(520)}>
-          {ganado ? (unico ? T.ganado.eyebrow : T.ganado.eyebrowVarios) : T.perdido.eyebrow}
+          {ganado ? (unico ? (unico.rol === "semanal" ? T.ganado.eyebrowSemanal : T.ganado.eyebrow) : T.ganado.eyebrowVarios) : T.perdido.eyebrow}
         </p>
         <h2 id="celebracion-titulo" className="cel-linea text-[26px] font-extrabold leading-[1.15] tracking-[-0.015em]" style={retraso(570)}>
           {unico ? textos.titulo[unico.rol] : textos.tituloVarios}

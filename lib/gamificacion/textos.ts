@@ -336,9 +336,12 @@ export const TEXTOS = {
       porDescubrir: (cuantos: number) => `${n(cuantos)} por descubrir`,
       bloqueadoPorRango: (nombre: string, numero: number) => `${nombre}, se gana en el rango ${n(numero)}`,
       /** Etiqueta corta del rol que da un objeto (esquina de la casilla y pie de la casilla bloqueada). */
-      roles: { creador: "Creador", revisor: "Revisor", supervisor: "Supervisor" } as Record<string, string>,
-      rolDe: { creador: "Rol creador", revisor: "Rol revisor", supervisor: "Rol supervisor" } as Record<string, string>,
-      bloqueadoPorRol: (nombre: string, rol: string) => `${nombre}, se lleva con el rol de ${rol === "creador" ? "creador de campañas" : rol === "revisor" ? "revisor de aportes" : "supervisor"}`,
+      roles: { creador: "Creador", revisor: "Revisor", supervisor: "Supervisor", semanal: "Semanal" } as Record<string, string>,
+      rolDe: { creador: "Rol creador", revisor: "Rol revisor", supervisor: "Rol supervisor", semanal: "Reto semanal" } as Record<string, string>,
+      bloqueadoPorRol: (nombre: string, rol: string) =>
+        rol === "semanal"
+          ? `${nombre}, se lleva la semana en que completas el reto semanal`
+          : `${nombre}, se lleva con el rol de ${rol === "creador" ? "creador de campañas" : rol === "revisor" ? "revisor de aportes" : "supervisor"}`,
       sinRolTitulo: (nombres: readonly string[]) => `Ya no llevas puesto: ${nombres.join(", ")}.`,
       sinRolTexto: "Se guarda en tu inventario y vuelve en cuanto recuperes el rol.",
       bloqueadoPorSorpresa: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "objeto", "objetos")} por descubrir en una misión sorpresa`,
@@ -1014,7 +1017,19 @@ export const TEXTOS = {
         : `Completar tu rango ${n(rango)} pide ${n(meta)}: ${faltan === 1 ? "te falta 1" : `te faltan ${n(faltan)}`}.`,
     error: "Todavía no podemos mostrar tus misiones. Intenta de nuevo en unos minutos.",
     diarias: "Diarias",
-    semanales: "Semanales",
+    /** Desde el 2026-12-15 («reto semanal»: al completar las 3, el ajolote para el avatar esa semana). */
+    semanales: "Reto semanal",
+    /** Ventana ⓘ del reto semanal (2026-12-15): cuándo cambian las misiones y qué da completarlas. */
+    ayudaDelRetoSemanal: {
+      titulo: "Reto semanal",
+      cuando: "Las misiones semanales cambian cada lunes a medianoche.",
+      premioTitulo: "Qué ganas al completar las 3",
+      premio: "Tu avatar puede llevar al ajolote durante esa semana, hasta el domingo.",
+      ejemplo: "Ejemplo",
+      alt: "Ajolote, la mascota del reto semanal",
+      pie: "El ajolote se queda guardado en tu avatar. El lunes deja de poder llevarse y vuelve cuando completes las 3 misiones de una semana.",
+      exp: "Cada misión sigue dando su EXP, completes o no las 3.",
+    },
     /** Fechas en que vale el grupo de misiones. */
     vigencia: (fechas: string) => `Válidas: ${fechas}`,
     comoCuentanTitulo: "Cómo cuentan",
@@ -1037,6 +1052,7 @@ export const TEXTOS = {
     comoCuentan: [
       "«Cuenta al enviar»: avanza en cuanto envías el aporte.",
       "«Cuenta cuando lo aceptan»: avanza cuando lo aceptan, aunque sea días después, y cuenta para el día en que lo enviaste.",
+      "Reto semanal: si completas las 3 misiones de la semana, tu avatar puede llevar al ajolote hasta el domingo. El lunes se guarda y vuelve cuando completes las de la nueva semana. Sigues recibiendo la EXP de cada misión.",
       "Algunas semanas sale una misión sorpresa: en lugar de EXP, te da un objeto para tu avatar. La tarjeta no dice cuál; lo descubres al completarla.",
     ] as readonly string[],
     /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
@@ -1369,12 +1385,14 @@ export const TEXTOS = {
       ganado: {
         eyebrow: "Nuevo rol",
         eyebrowVarios: "Nuevos roles",
-        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor" } as Record<string, string>,
+        eyebrowSemanal: "Reto semanal",
+        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor", semanal: "Completaste el reto semanal" } as Record<string, string>,
         tituloVarios: "Tienes nuevos roles",
         motivo: {
           creador: (campana: string | null) => (campana ? `El supervisor aceptó «${campana}». Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica.` : "Tu campaña fue aceptada. Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica."),
           revisor: (campana: string | null) => (campana ? `Aceptaste revisar «${campana}». Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica.` : "Aceptaste revisar una campaña. Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica."),
           supervisor: () => "Te asignaron como supervisor. Mientras lo seas, tu avatar puede llevar objetos de supervisor y cambiar el color de su túnica.",
+          semanal: () => "Completaste las misiones de la semana. Hasta el domingo, tu avatar puede llevar al ajolote.",
         } as Record<string, (campana: string | null) => string>,
         chipDeLaTunica: "Color de túnica",
         ver: "Ver mis objetos",
@@ -1382,22 +1400,25 @@ export const TEXTOS = {
       },
       perdido: {
         eyebrow: "Tu avatar",
-        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor" } as Record<string, string>,
+        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor", semanal: "Terminó la semana del reto semanal" } as Record<string, string>,
         tituloVarios: "Cambiaron tus roles",
         guardados: {
           creador: "Tus objetos de creador se quedan guardados, pero ya no los llevas puestos.",
           revisor: "Tus objetos de revisor se quedan guardados, pero ya no los llevas puestos.",
           supervisor: "Tus objetos de supervisor se quedan guardados, pero ya no los llevas puestos.",
+          semanal: "Tu ajolote se queda guardado, pero ya no lo llevas puesto.",
         } as Record<string, string>,
         vuelven: {
           creador: "Vuelven cuando el supervisor acepte otra campaña tuya.",
           revisor: "Vuelven cuando aceptes revisar otra campaña.",
           supervisor: "Vuelven cuando seas supervisor otra vez.",
+          semanal: "Vuelve cuando completes las misiones de una semana.",
         } as Record<string, string>,
         soloTunica: {
           creador: "Tu color de túnica de creador se queda guardado y vuelve cuando el supervisor acepte otra campaña tuya.",
           revisor: "Tu color de túnica de revisor se queda guardado y vuelve cuando aceptes revisar otra campaña.",
           supervisor: "Tu color de túnica de supervisor se queda guardado y vuelve cuando seas supervisor otra vez.",
+          semanal: "Tu ajolote se queda guardado y vuelve cuando completes las misiones de una semana.",
         } as Record<string, string>,
         tunica: "Tu túnica vuelve al color de tu etapa.",
         medallas: "Tus medallas se quedan contigo.",

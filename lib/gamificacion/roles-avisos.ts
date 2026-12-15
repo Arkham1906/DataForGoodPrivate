@@ -19,7 +19,7 @@ import type { PoolClient } from "pg";
 import { pool } from "@/lib/db";
 import { rolesDelAvatar } from "./avatar-roles";
 import { colorDeTunicaGuardado, objetosPuestosDeLaCuenta } from "./avatar";
-import { rolDelColorDeTunica } from "./avatar-tunica";
+import { coloresDeTunicaDelRol, rolDelColorDeTunica } from "./avatar-tunica";
 import { ROLES_DEL_AVATAR, objetosDelRol, type RolDelAvatar } from "./objetos-avatar";
 import type { CelebracionDeRol } from "./celebraciones-tipos";
 
@@ -126,7 +126,7 @@ export async function rolesPorCelebrar(usuarioId: number | string): Promise<{ ga
           rol,
           campana: tipo === "ganado" ? await campanaDelRol(usuarioId, rol) : null,
           objetos: (tipo === "ganado" ? delRol : delRol.filter((o) => puestos.has(o.clave))).map((o) => o.nombre),
-          tunica: tipo === "ganado" || (color !== null && rolDelColorDeTunica(color) === rol),
+          tunica: tipo === "ganado" ? coloresDeTunicaDelRol(rol).length > 0 : color !== null && rolDelColorDeTunica(color) === rol,
         });
       }
       return { ids: filas.map((f) => f.id), tipo, roles };

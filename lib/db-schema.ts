@@ -2674,13 +2674,17 @@ export async function ensureRolAvisosTable(): Promise<void> {
     CREATE TABLE IF NOT EXISTS rol_avisos (
       id SERIAL PRIMARY KEY,
       usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-      rol VARCHAR(20) NOT NULL CHECK (rol IN ('creador', 'revisor', 'supervisor')),
+      rol VARCHAR(20) NOT NULL,
       tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ganado', 'perdido')),
       creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       celebracion_vista_en TIMESTAMPTZ
     );
     CREATE INDEX IF NOT EXISTS rol_avisos_usuario_rol_idx ON rol_avisos (usuario_id, rol, id DESC);
     CREATE INDEX IF NOT EXISTS rol_avisos_pendientes_idx ON rol_avisos (usuario_id) WHERE celebracion_vista_en IS NULL;
+    -- 2026-12-15: el rol «semanal» (reto semanal completado) se suma a los tres anteriores.
+    ALTER TABLE rol_avisos DROP CONSTRAINT IF EXISTS rol_avisos_rol_check;
+    ALTER TABLE rol_avisos ADD CONSTRAINT rol_avisos_rol_check
+      CHECK (rol IN ('creador', 'revisor', 'supervisor', 'semanal'));
   `);
 }
 

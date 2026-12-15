@@ -20,8 +20,8 @@ type Filtro = "todas" | Periodicidad | "sorpresa";
 
 const FILTROS: { valor: Filtro; etiqueta: string }[] = [
   { valor: "todas", etiqueta: "Todas" },
-  { valor: "diaria", etiqueta: "Diarias" },
-  { valor: "semanal", etiqueta: "Semanales" },
+  { valor: "diaria", etiqueta: "Reto del día" },
+  { valor: "semanal", etiqueta: "Reto semanal" },
 ];
 /** Solo si hay alguna completada: la mayoría de las cuentas ya pasó su primera semana (2026-11-18). */
 const FILTRO_DE_INICIO: { valor: Filtro; etiqueta: string } = { valor: "inicio", etiqueta: TEXTOS.misionesDeInicio.filtro };
@@ -30,8 +30,8 @@ const FILTRO_DE_INICIO: { valor: Filtro; etiqueta: string } = { valor: "inicio",
 const FILTRO_DE_SORPRESA: { valor: Filtro; etiqueta: string } = { valor: "sorpresa", etiqueta: TEXTOS.misiones.sorpresa.filtro };
 
 const NOMBRE_DE_PERIODO: Record<Periodicidad, string> = {
-  diaria: "Diaria",
-  semanal: "Semanal",
+  diaria: "Reto del día",
+  semanal: "Reto semanal",
   inicio: TEXTOS.misionesDeInicio.nombreDelPeriodo,
 };
 

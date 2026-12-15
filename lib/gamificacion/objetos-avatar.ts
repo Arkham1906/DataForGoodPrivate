@@ -11,8 +11,11 @@ export const RANURAS_DE_OBJETO = ["cabeza", "cuello", "espalda", "mano", "compan
 export type RanuraDeObjeto = (typeof RANURAS_DE_OBJETO)[number];
 export const ORIGENES_DE_OBJETO = ["rango", "sorpresa", "rol"] as const;
 export type OrigenDeObjeto = (typeof ORIGENES_DE_OBJETO)[number];
-/** Roles que dan objetos al avatar (2026-12-11). Son los de la plataforma que se ganan haciendo algo, no por rango. */
-export const ROLES_DEL_AVATAR = ["creador", "revisor", "supervisor"] as const;
+/**
+ * Roles que dan objetos al avatar (2026-12-11). Son los de la plataforma que se ganan haciendo algo, no por rango.
+ * «semanal» (2026-12-15): el reto semanal completo; vale solo la semana en que se completa (avatar-roles.ts).
+ */
+export const ROLES_DEL_AVATAR = ["creador", "revisor", "supervisor", "semanal"] as const;
 export type RolDelAvatar = (typeof ROLES_DEL_AVATAR)[number];
 export const POSES_DE_MANO = ["colgado", "mano"] as const;
 export type PoseDeMano = (typeof POSES_DE_MANO)[number];

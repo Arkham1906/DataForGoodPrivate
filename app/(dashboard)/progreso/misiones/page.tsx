@@ -12,7 +12,7 @@ import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
 import TarjetaDeSeccion from "@/components/ui/TarjetaDeSeccion";
 import TituloDeSeccion from "@/components/ui/TituloDeSeccion";
-import Ayuda from "@/components/gamificacion/Ayuda";
+import AyudaDelRetoSemanal from "@/components/gamificacion/AyudaDelRetoSemanal";
 import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import GrupoDeMisiones from "@/components/gamificacion/GrupoDeMisiones";
 import HistorialDeMisiones from "@/components/gamificacion/HistorialDeMisiones";
@@ -88,7 +88,8 @@ export default async function MisionesPage() {
           id="misiones-semanales"
           titulo={T.semanales}
           grupo={datos.semanales}
-          ayuda={<Ayuda concepto="cambioDeMisiones" />}
+          ayuda={<AyudaDelRetoSemanal />}
+          retoSemanal
         />
       </div>
 

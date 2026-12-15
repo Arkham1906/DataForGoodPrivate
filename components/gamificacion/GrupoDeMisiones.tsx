@@ -199,12 +199,37 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
   );
 }
 
+/** Avance del reto semanal (los círculos de la tarjeta del Reto del día) y lo que da completarlo. */
+function FranjaDelRetoSemanal({ hechas, total }: { hechas: number; total: number }) {
+  return (
+    <div className="mt-1.5 rounded-lg bg-system-50 px-3 py-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex items-center gap-2">
+          {Array.from({ length: total }, (_, i) => (
+            <span
+              key={i}
+              aria-hidden="true"
+              className={`grid h-[22px] w-[22px] place-items-center rounded-full text-11 font-extrabold ${i < hechas ? "bg-success-700 text-white" : "bg-system-200 text-system-600"}`}
+            >
+              {i + 1}
+            </span>
+          ))}
+        </div>
+        <p className="text-12 text-system-700">
+          <strong className="text-base text-system-900">{hechas}</strong> de {total} completadas esta semana
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export default function GrupoDeMisiones({
   id,
   titulo,
   grupo,
   etiquetaDelPlazo = "Se renuevan en",
   ayuda,
+  retoSemanal = false,
 }: {
   id: string;
   titulo: string;
@@ -213,7 +238,11 @@ export default function GrupoDeMisiones({
   etiquetaDelPlazo?: string;
   /** Íconos de información junto al título. */
   ayuda?: ReactNode;
+  /** Reto semanal (2026-12-15): franja de avance y de recompensa bajo el título. */
+  retoSemanal?: boolean;
 }) {
+  const normales = grupo.misiones.filter((m) => !m.sorpresa);
+  const hechas = normales.filter((m) => m.completada).length;
   return (
     <TarjetaDeSeccion aria-labelledby={id} className="flex flex-col gap-1.5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -227,6 +256,7 @@ export default function GrupoDeMisiones({
           </Tag>
         )}
       </div>
+      {retoSemanal && normales.length > 0 && <FranjaDelRetoSemanal hechas={hechas} total={normales.length} />}
       {grupo.misiones.length === 0 ? (
         <p className="py-3 text-13 text-system-600">Por ahora no tienes misiones aquí.</p>
       ) : (
