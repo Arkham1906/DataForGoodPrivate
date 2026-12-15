@@ -40,6 +40,9 @@ export type TipoDeNotificacion =
   // Ya no se envía (2026-11-04: sin tope de activas); se conserva por los avisos de antes.
   | "campana_en_espera"
   | "campana_finalizada"
+  // Al creador, un día antes de que termine su última campaña en curso, solo si lleva puesto un objeto de creador
+  // (lib/notificaciones/periodicas.ts): al terminar, esos objetos quedan guardados.
+  | "campana_por_terminar"
   // Quien la organizaba borró una campaña con tus aportes (lib/campanas/eliminar.ts, 2026-10-31).
   | "campana_eliminada"
   // La supervisión la pausó o la reanudó (lib/supervision/estado-por-supervision.ts).

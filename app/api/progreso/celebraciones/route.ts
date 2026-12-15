@@ -29,7 +29,7 @@ const retoVisto = (valor: unknown): RetoVisto[] =>
         .slice(0, 10)
     : [];
 
-// POST { bienvenida: true, rangos: [ids de rango_ascensos], medallas: [ids de medalla_ascensos], objetos: [ids de mision_instancias],
+// POST { bienvenida: true, roles: [ids de rol_avisos], rangos: [ids de rango_ascensos], medallas: [ids de medalla_ascensos], objetos: [ids de mision_instancias],
 // apariciones: [ids de mision_instancias sorpresa], reto: [{ fecha, momento }] }: las marca vistas.
 // POST { objeto: { instancia, accion: "cambiar" | "rechazar" } }: la respuesta a «ya tienes el máximo» (2026-11-19).
 export async function POST(request: Request) {
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
       if (!resultado) return NextResponse.json({ error: "Ya no hay nada que decidir" }, { status: 409 });
       return NextResponse.json({ resultado });
     }
-    await marcarCelebracionesVistas(user.id, { bienvenida: cuerpo.bienvenida === true, rangos: ids(cuerpo.rangos), medallas: ids(cuerpo.medallas), objetos: idsDeTexto(cuerpo.objetos), apariciones: idsDeTexto(cuerpo.apariciones), reto: retoVisto(cuerpo.reto) });
+    await marcarCelebracionesVistas(user.id, { bienvenida: cuerpo.bienvenida === true, roles: ids(cuerpo.roles), rangos: ids(cuerpo.rangos), medallas: ids(cuerpo.medallas), objetos: idsDeTexto(cuerpo.objetos), apariciones: idsDeTexto(cuerpo.apariciones), reto: retoVisto(cuerpo.reto) });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Error marcando celebraciones vistas", error);

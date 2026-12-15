@@ -2655,6 +2655,27 @@ export async function ensureMedallaNivelesTables(): Promise<void> {
 }
 
 /**
+ * Cambios de rol del avatar y si ya se mostró su ventana (lib/gamificacion/roles-avisos.ts). Cada fila es un cambio:
+ * `ganado` (la cuenta tiene el rol vigente) o `perdido` (ya no lo tiene). La última fila de cada rol dice en qué estado
+ * quedó. La primera vez que se evalúa una cuenta se guarda su estado de partida ya visto, para no celebrar de golpe lo
+ * que ya tenía. Sin llave foránea al rol: los roles son los de lib/gamificacion/objetos-avatar.ts.
+ */
+export async function ensureRolAvisosTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS rol_avisos (
+      id SERIAL PRIMARY KEY,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      rol VARCHAR(20) NOT NULL CHECK (rol IN ('creador', 'revisor', 'supervisor')),
+      tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ganado', 'perdido')),
+      creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      celebracion_vista_en TIMESTAMPTZ
+    );
+    CREATE INDEX IF NOT EXISTS rol_avisos_usuario_rol_idx ON rol_avisos (usuario_id, rol, id DESC);
+    CREATE INDEX IF NOT EXISTS rol_avisos_pendientes_idx ON rol_avisos (usuario_id) WHERE celebracion_vista_en IS NULL;
+  `);
+}
+
+/**
  * Copia lib/datos/medallas.json a `medallas` y `medalla_niveles` (2026-11-09). El JSON manda en nombre, descripción,
  * grupo, orden, medida, activa y niveles. Lo ganado no se toca (RF-GAM-47):
  *   - una medalla que sale del JSON se desactiva, no se borra: puede tener ganadores;
@@ -2955,6 +2976,7 @@ export async function ensureGamificacion(): Promise<void> {
   await ensureMisionesTables(); // antes de exp_movimientos
   await ensureExpMovimientosTable();
   await ensureMedallaNivelesTables();
+  await ensureRolAvisosTable();
   await ensureCampanaCuotaBonosTable(); // después de exp_movimientos
   await ensureLideresPosicionesTable();
   await ensureRetoDelDiaTables();

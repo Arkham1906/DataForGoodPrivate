@@ -1337,7 +1337,44 @@ export const TEXTOS = {
     continuar: "Continuar",
     listo: "Listo",
     /** Botón que pasa al siguiente paso de la cola. */
-    siguiente: { bienvenida: "Siguiente: tu primera semana", avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} medallas`) },
+    siguiente: { rolGanado: (cuantos: number) => (cuantos === 1 ? "Siguiente: tu nuevo rol" : "Siguiente: tus nuevos roles"), rolPerdido: "Siguiente: un aviso sobre tu avatar", bienvenida: "Siguiente: tu primera semana", avatar: "Siguiente: tu avatar", racha: "Siguiente: tu racha", rango: "Siguiente: tu nuevo rango", objeto: "Siguiente: tu recompensa", reto: "Siguiente: el reto del día", medallas: (cuantas: number, primera: string) => (cuantas === 1 ? `Siguiente: ${primera}` : `Siguiente: ${n(cuantas)} medallas`) },
+
+    /**
+     * Ventanas de cambio de rol del avatar. Al ganar un rol celebra; al perderlo con objetos puestos avisa sin presionar:
+     * los objetos se quedan guardados, vuelven con el rol y las medallas no se pierden.
+     */
+    rol: {
+      ganado: {
+        eyebrow: "Nuevo rol",
+        eyebrowVarios: "Nuevos roles",
+        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor" } as Record<string, string>,
+        tituloVarios: "Tienes nuevos roles",
+        motivo: {
+          creador: (campana: string | null) => (campana ? `El supervisor aceptó «${campana}». Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador.` : "Tu campaña fue aceptada. Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador."),
+          revisor: (campana: string | null) => (campana ? `Aceptaste revisar «${campana}». Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor.` : "Aceptaste revisar una campaña. Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor."),
+          supervisor: () => "Te asignaron como supervisor. Mientras lo seas, tu avatar puede llevar objetos de supervisor.",
+        } as Record<string, (campana: string | null) => string>,
+        ver: "Ver mis objetos",
+        masTarde: "Más tarde",
+      },
+      perdido: {
+        eyebrow: "Tu avatar",
+        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor" } as Record<string, string>,
+        tituloVarios: "Cambiaron tus roles",
+        guardados: {
+          creador: "Tus objetos de creador se quedan guardados, pero ya no los llevas puestos.",
+          revisor: "Tus objetos de revisor se quedan guardados, pero ya no los llevas puestos.",
+          supervisor: "Tus objetos de supervisor se quedan guardados, pero ya no los llevas puestos.",
+        } as Record<string, string>,
+        vuelven: {
+          creador: "Vuelven cuando el supervisor acepte otra campaña tuya.",
+          revisor: "Vuelven cuando aceptes revisar otra campaña.",
+          supervisor: "Vuelven cuando seas supervisor otra vez.",
+        } as Record<string, string>,
+        medallas: "Tus medallas se quedan contigo.",
+        entendido: "Entendido",
+      },
+    },
 
     rangoEyebrow: (numero: number, total: number) => `Nuevo rango · ${n(numero)} de ${n(total)}`,
     rangosEyebrow: (cuantos: number, numero: number, total: number) => `Subiste ${n(cuantos)} rangos · ${n(numero)} de ${n(total)}`,

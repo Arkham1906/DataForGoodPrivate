@@ -81,6 +81,12 @@ export async function objetosDeRolSinRol(usuarioId: number | string): Promise<st
   return OBJETOS_DE_ROL.filter((o) => puestos.has(o.clave) && !(o.rol && roles.has(o.rol))).map((o) => o.nombre);
 }
 
+/** Claves de lo que la cuenta tiene puesto ahora, en las cinco ranuras. */
+export async function objetosPuestosDeLaCuenta(usuarioId: number | string): Promise<Set<string>> {
+  const fila = await filaDeAvatar(usuarioId);
+  return new Set(fila ? [fila.cabeza, fila.cuello, fila.espalda, fila.mano, fila.compania].filter((c): c is string => !!c) : []);
+}
+
 type FilaDeAvatar = {
   cuerpo: Cuerpo;
   piel: number;

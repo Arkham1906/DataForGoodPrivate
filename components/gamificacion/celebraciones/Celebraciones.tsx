@@ -45,6 +45,7 @@ import {
   type CelebracionDeBienvenida as DatosDeBienvenida,
   type CelebracionDeMedalla,
   type CelebracionDeRango as DatosDeRango,
+  type CelebracionDeRol as DatosDeRol,
   type CelebracionesPendientes,
   type ObjetoGanado,
   type ObjetoPorDecidir,
@@ -65,6 +66,7 @@ import {
 import CelebracionDeBienvenida from "./CelebracionDeBienvenida";
 import CelebracionDeRacha from "./CelebracionDeRacha";
 import CelebracionDeRango from "./CelebracionDeRango";
+import CelebracionDeRol from "./CelebracionDeRol";
 import CelebracionDeAvatar, { type DatosDeAvatar } from "./CelebracionDeAvatar";
 import CelebracionDeMedallas from "./CelebracionDeMedallas";
 import CelebracionDeObjetoGanado from "./CelebracionDeObjetoGanado";
@@ -81,6 +83,7 @@ type Paso =
   | { clave: string; tipo: "racha"; racha: CambioDeRacha }
   | { clave: string; tipo: "rango"; rango: DatosDeRango }
   | { clave: string; tipo: "avatar"; avatar: DatosDeAvatar }
+  | { clave: string; tipo: "rol"; rol: DatosDeRol }
   | { clave: string; tipo: "medallas"; medallas: CelebracionDeMedalla[] }
   | { clave: string; tipo: "ganado"; ganado: ObjetoGanado }
   | { clave: string; tipo: "sorpresa"; sorpresa: SorpresaGanada }
@@ -93,14 +96,15 @@ const RUTA = `${BASE_PATH}/api/progreso/celebraciones`;
 function marcarVistas(pasos: Paso[]) {
   // El paso del avatar lleva las filas del ascenso que lo trajo: se marcan vistas cuando él termina (2026-12-03).
   const rangos = pasos.flatMap((p) => (p.tipo === "rango" ? p.rango.ids : p.tipo === "avatar" ? p.avatar.ids : []));
+  const roles = pasos.flatMap((p) => (p.tipo === "rol" ? p.rol.ids : []));
   const medallas = pasos.flatMap((p) => (p.tipo === "medallas" ? p.medallas.flatMap((m) => m.ids) : []));
   const objetos = pasos.flatMap((p) => (p.tipo === "ganado" ? [p.ganado.instanciaId] : p.tipo === "sorpresa" ? [p.sorpresa.instanciaId] : []));
   const apariciones = pasos.flatMap((p) => (p.tipo === "sorpresaNueva" ? [p.nueva.instanciaId] : []));
   const reto = pasos.flatMap((p) => (p.tipo === "reto" ? [{ fecha: p.reto.fecha, momento: p.reto.momento }] : []));
   const bienvenida = pasos.some((p) => p.tipo === "bienvenida");
-  if (!bienvenida && rangos.length === 0 && medallas.length === 0 && objetos.length === 0 && apariciones.length === 0 && reto.length === 0) return;
+  if (!bienvenida && roles.length === 0 && rangos.length === 0 && medallas.length === 0 && objetos.length === 0 && apariciones.length === 0 && reto.length === 0) return;
   // keepalive: el enlace «Ver tu trayectoria» navega en seguida.
-  void fetch(RUTA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bienvenida, rangos, medallas, objetos, apariciones, reto }), keepalive: true }).catch(() => {});
+  void fetch(RUTA, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ bienvenida, roles, rangos, medallas, objetos, apariciones, reto }), keepalive: true }).catch(() => {});
 }
 
 function textoDeSiguiente(paso: Paso | undefined): string | null {
@@ -110,6 +114,7 @@ function textoDeSiguiente(paso: Paso | undefined): string | null {
   if (paso.tipo === "reto") return T.siguiente.reto;
   if (paso.tipo === "objeto" || paso.tipo === "ganado" || paso.tipo === "sorpresa" || paso.tipo === "sorpresaNueva") return T.siguiente.objeto;
   if (paso.tipo === "avatar") return T.siguiente.avatar;
+  if (paso.tipo === "rol") return paso.rol.tipo === "ganado" ? T.siguiente.rolGanado(paso.rol.roles.length) : T.siguiente.rolPerdido;
   return paso.tipo === "rango" ? T.siguiente.rango : T.siguiente.medallas(paso.medallas.length, paso.medallas[0]?.nombre ?? "");
 }
 
@@ -120,6 +125,7 @@ const CLASE_DE_VENTANA: Record<Paso["tipo"], string> = {
   avatar: `${MARCO} fixed inset-0 h-dvh w-full bg-brand-950 text-white`,
   racha: `${MARCO} fixed inset-0 h-dvh w-full bg-[var(--fuego-50)] text-system-900`,
   // Teléfono: hoja pegada abajo. Desde sm: ventana centrada.
+  rol: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:rounded-2xl`,
   medallas: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[520px] sm:rounded-2xl`,
   ganado: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:rounded-2xl`,
   sorpresa: `${MARCO} mt-auto w-full max-h-[92dvh] rounded-t-3xl bg-white text-system-900 shadow-2xl backdrop:bg-system-900/55 sm:m-auto sm:w-[calc(100%-2rem)] sm:max-w-[480px] sm:rounded-2xl`,
@@ -167,6 +173,7 @@ const NOMBRE_EN_EL_CHIP: Record<Paso["tipo"], string | null> = {
   racha: "racha",
   rango: "rango",
   avatar: null,
+  rol: "roles",
   medallas: "medallas",
   ganado: "objetos",
   sorpresa: "sorpresas",
@@ -260,6 +267,12 @@ export default function Celebraciones({ enfoque = null, usuarioId }: { enfoque?:
           nuevos.push({ clave: `avatar-${rango.ids.join("-")}`, tipo: "avatar", avatar });
         }
       }
+      // Los roles ganados van después del rango y antes de las medallas: la medalla de rol es consecuencia del rol.
+      const ganados = pendientes.rolesGanados;
+      if (ganados && libres("rl", ganados.ids)) {
+        reservar("rl", ganados.ids);
+        nuevos.push({ clave: `rol-ganado-${ganados.ids.join("-")}`, tipo: "rol", rol: ganados });
+      }
       const medallas = pendientes.medallas.filter((m) => libres("m", m.ids));
       if (medallas.length > 0) {
         medallas.forEach((m) => reservar("m", m.ids));
@@ -294,6 +307,12 @@ export default function Celebraciones({ enfoque = null, usuarioId }: { enfoque?:
         if (enCola.current.has(`o${objeto.instanciaId}`)) continue;
         enCola.current.add(`o${objeto.instanciaId}`);
         nuevos.push({ clave: `objeto-${objeto.instanciaId}`, tipo: "objeto", objeto });
+      }
+      // Un rol perdido con objetos puestos avisa al final, antes de la ventana que abre el día.
+      const perdidos = pendientes.rolesPerdidos;
+      if (perdidos && libres("rl", perdidos.ids)) {
+        reservar("rl", perdidos.ids);
+        nuevos.push({ clave: `rol-perdido-${perdidos.ids.join("-")}`, tipo: "rol", rol: perdidos });
       }
       retos.filter((r) => r.momento === "ventana").forEach(agregarReto);
       agregar(nuevos);
@@ -392,6 +411,7 @@ export default function Celebraciones({ enfoque = null, usuarioId }: { enfoque?:
         {actual.tipo === "racha" && <CelebracionDeRacha racha={actual.racha} {...comunes} />}
         {actual.tipo === "rango" && <CelebracionDeRango rango={actual.rango} {...comunes} />}
         {actual.tipo === "avatar" && <CelebracionDeAvatar datos={actual.avatar} {...comunes} />}
+        {actual.tipo === "rol" && <CelebracionDeRol datos={actual.rol} paso={paso} alSiguiente={alSiguiente} />}
         {actual.tipo === "medallas" && <CelebracionDeMedallas medallas={actual.medallas} {...comunes} />}
         {actual.tipo === "ganado" && <CelebracionDeObjetoGanado datos={actual.ganado} {...comunes} />}
         {actual.tipo === "sorpresa" && <CelebracionDeSorpresa datos={actual.sorpresa} paso={paso} alSiguiente={alSiguiente} />}
