@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict nVSJbJw9DwA5u4lWV999l2doAlpq9yhQAoykSJy0sXdAdk8I7WR3XUZ1WnadwdR
+\restrict knaC1pGjAP5DBosHMeCbw5aPWCKuWGwbz85klxhNdu6pz0GUUstfAPH1ybur1LE
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -336,6 +336,8 @@ CREATE TABLE public.aportes_eliminados (
     eliminado_en timestamp with time zone DEFAULT now() NOT NULL,
     contenido jsonb,
     archivo_id integer,
+    por_superusuario boolean DEFAULT false NOT NULL,
+    motivo text,
     CONSTRAINT aportes_eliminados_estado_check CHECK (((estado)::text = ANY ((ARRAY['pendiente'::character varying, 'espera_final'::character varying, 'aceptado'::character varying, 'rechazado'::character varying])::text[])))
 );
 
@@ -5695,5 +5697,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict nVSJbJw9DwA5u4lWV999l2doAlpq9yhQAoykSJy0sXdAdk8I7WR3XUZ1WnadwdR
+\unrestrict knaC1pGjAP5DBosHMeCbw5aPWCKuWGwbz85klxhNdu6pz0GUUstfAPH1ybur1LE
 

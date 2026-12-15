@@ -87,7 +87,7 @@ Los roles están en la tabla `usuario_roles` (una fila por rol, desde el 2026-10
 | `revisor` | Por campaña: el creador invita (`POST /api/campanas/[id]/revisores`) y la persona acepta desde sus notificaciones. Se guarda en `campana_revisores`, y también da el rol `revisor` en `usuario_roles`; `getSessionUser()` lo agrega al vuelo | `/revisiones` para las campañas donde aceptó |
 | `supervisor` | **Solo el SuperUsuario** lo asigna (`asignarRol`). Al revocarlo, sus campañas `en_revision` quedan libres | `/supervision`: tomar y dictaminar campañas `en_revision` que no sean suyas |
 | `admin` | Existe en el código, sin uso definido | — |
-| SuperUsuario | Credencial raíz (no es un rol de la tabla) | Panel `/sistema`, `/usuarios`, `/supervisar` |
+| SuperUsuario | Credencial raíz (no es un rol de la tabla) | Panel `/sistema`, `/usuarios`, `/sanciones`, `/reportes-y-apelaciones` (`/supervisar` hasta el 2026-12-14: sus funciones pasaron a Campañas y a Reportes de conducta) |
 
 - Los roles se combinan (un supervisor puede ser revisor y crear campañas).
 - Hasta el 2026-11-22 crear campañas y aportar no requerían rol; desde entonces sí, pero toda cuenta los tiene.
@@ -128,7 +128,7 @@ Puede participar si le comparten una campaña (enlace o QR `/c/[token]`) o, desd
 - **Sanciones** (`lib/aportes/sanciones-anonimas.ts`):
   - Creador y revisor marcan un aporte anónimo como "Contenido inapropiado" (al rechazarlo o con un botón que no cambia el estado). Banear y bloquear, solo el creador. Un aporte ya decidido no se marca ni se borra su archivo; banear desde él sí se puede.
   - Solo el creador bloquea el dispositivo en su campaña (se quita en "Participantes baneados"), borra el archivo y apaga los aportes sin cuenta.
-  - 3 aportes inapropiados del mismo dispositivo en 30 días lo bloquean 30 días en toda la plataforma. Lo quita antes quien modera: el SuperUsuario en modo supervisor o un supervisor (`.../sanciones` de `/supervisar` o `/supervision`).
+  - 3 aportes inapropiados del mismo dispositivo en 30 días lo bloquean 30 días en toda la plataforma. Lo quita antes quien modera: el SuperUsuario (`/sanciones`) o un supervisor (`/supervision/sanciones`).
 
 ## 7. Sanciones y baneos
 
@@ -139,7 +139,7 @@ Hay dos cosas distintas con nombres parecidos:
 - Tabla `campana_baneados`. Endpoint `GET`/`POST`/`DELETE /api/campanas/[id]/baneos`. Consultas en `lib/campanas/baneos.ts`.
 - El participante ve la etiqueta "Baneado" en las listas (`isBanned`) y un aviso antes de aportar (`viewer.baneado`).
 
-**Sanciones de cuenta** (desde el 2026-10-13 las aplica quien modera: un usuario con rol `supervisor` en `/supervision/sanciones/[usuarioId]` o el SuperUsuario en modo supervisor en `/supervisar/sanciones/[usuarioId]`, a mano o confirmando reportes de `.../reportes`; a cualquier usuario menos a sí mismo. En el panel normal el SuperUsuario solo las consulta, en `/usuarios/sanciones`): afectan toda la cuenta. Desde el 2026-10-12 solo hay dos opciones: **aviso** o **baneo inmediato**.
+**Sanciones de cuenta** (desde el 2026-10-13 las aplica quien modera: un usuario con rol `supervisor` en `/supervision/sanciones/[usuarioId]` o el SuperUsuario en `/sanciones/[usuarioId]` (antes `/supervisar/sanciones/[usuarioId]`), a mano o confirmando reportes de `.../reportes`; a cualquier usuario menos a sí mismo. En el panel normal el SuperUsuario solo las consulta, en `/usuarios/sanciones`): afectan toda la cuenta. Desde el 2026-10-12 solo hay dos opciones: **aviso** o **baneo inmediato**.
 
 | Tipo | Efecto |
 | --- | --- |
