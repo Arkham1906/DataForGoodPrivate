@@ -10,7 +10,7 @@
 
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { BASE_PATH } from "@/lib/base-path";
-import { lugarDeLaCompania } from "@/lib/gamificacion/avatar-compania";
+import { CORRIMIENTO_DE_LA_VISTA_AMPLIA, ESCALA_DE_LA_VISTA_AMPLIA, lugarDeLaCompania, lugarEnLaVistaAmplia } from "@/lib/gamificacion/avatar-compania";
 import {
   ANGULOS,
   COLOR_DE_PELO_POR_DEFECTO,
@@ -26,8 +26,8 @@ const urlDeCapa = (relativa: string, huella: string, color?: string, tunica?: st
   `${BASE_PATH}/api/avatar/capas/${relativa}?v=${encodeURIComponent(huella)}${color ? `&c=${encodeURIComponent(color)}` : ""}${tunica ? `&t=${encodeURIComponent(tunica)}` : ""}`;
 
 /** Tamaño y lugar de la compañía (tabla compartida con la figura que arma el servidor para el perfil de otra persona). */
-function estiloDeLaCompania(clave: string | null | undefined) {
-  const { ancho, izquierda, abajo } = lugarDeLaCompania(clave);
+function estiloDeLaCompania(clave: string | null | undefined, amplia = false) {
+  const { ancho, izquierda, abajo } = amplia ? lugarEnLaVistaAmplia(clave) : lugarDeLaCompania(clave);
   return { width: `${ancho}%`, left: `${izquierda}%`, bottom: `${abajo}%` };
 }
 
@@ -81,6 +81,7 @@ export default function FiguraDelAvatar({
   etiqueta,
   alListaLaFigura,
   textoAlRedibujar,
+  amplia = false,
   className = "",
 }: {
   apariencia: Apariencia;
@@ -102,6 +103,8 @@ export default function FiguraDelAvatar({
    * atenúa y aparece este texto con un indicador. Sin él (miniaturas, celebraciones) solo se ve la figura anterior.
    */
   textoAlRedibujar?: string;
+  /** Vista amplia (pantalla «Avatar»): la figura se aleja y se corre a la derecha y la compañía va en el hueco de la izquierda. */
+  amplia?: boolean;
   className?: string;
 }) {
   const [estado, despachar] = useReducer(reducir, { listas: new Set<string>(), completa: false });
@@ -180,7 +183,10 @@ export default function FiguraDelAvatar({
 
   return (
     <span {...accesibilidad} data-listo={estado.completa ? "" : undefined} aria-busy={redibujando || undefined} className={`relative block ${className}`}>
-      <span className={`relative mx-auto block aspect-[3/4] h-full max-w-full transition-opacity duration-150 motion-reduce:transition-none ${avisoVisible ? "opacity-50" : "opacity-100"}`}>
+      <span
+        style={amplia ? { transform: `translateX(${CORRIMIENTO_DE_LA_VISTA_AMPLIA}%) scale(${ESCALA_DE_LA_VISTA_AMPLIA})`, transformOrigin: "50% 100%" } : undefined}
+        className={`relative mx-auto block aspect-[3/4] h-full max-w-full transition-opacity duration-150 motion-reduce:transition-none ${avisoVisible ? "opacity-50" : "opacity-100"}`}
+      >
         {visibles.map((c) => (
           <span key={c.clave} className="absolute inset-0 bg-no-repeat" style={estilo(c)} />
         ))}
@@ -195,7 +201,7 @@ export default function FiguraDelAvatar({
       </span>
       {conCompania && companiaVista && estado.completa && (
         // eslint-disable-next-line @next/next/no-img-element -- imagen privada del servidor, ya optimizada (WebP 400x400)
-        <img src={companiaVista} alt="" draggable={false} style={estiloDeLaCompania(apariencia.compania)} className="pointer-events-none absolute select-none" />
+        <img src={companiaVista} alt="" draggable={false} style={estiloDeLaCompania(apariencia.compania, amplia)} className="pointer-events-none absolute select-none" />
       )}
       {textoAlRedibujar && (
         // Siempre montado para que el lector de pantalla anuncie el cambio; solo se ve mientras se redibuja.

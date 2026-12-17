@@ -431,6 +431,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
             companiaContenta={festejando}
             alListaLaFigura={alListaLaFigura}
             textoAlRedibujar={T.redibujando}
+            amplia
             className="h-full w-full"
           />
         </span>
