@@ -418,6 +418,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
             angulo={ORDEN_DE_ANGULOS[indice]}
             companiaContenta={festejando}
             alListaLaFigura={alListaLaFigura}
+            textoAlRedibujar={T.redibujando}
             className="h-full w-full"
           />
         </span>

@@ -80,6 +80,7 @@ export default function FiguraDelAvatar({
   companiaContenta = false,
   etiqueta,
   alListaLaFigura,
+  textoAlRedibujar,
   className = "",
 }: {
   apariencia: Apariencia;
@@ -96,6 +97,11 @@ export default function FiguraDelAvatar({
   etiqueta?: string;
   /** Avisa una vez, cuando ya llegaron todas las capas de la figura (para activar el giro). */
   alListaLaFigura?: () => void;
+  /**
+   * Con él, mientras llegan las capas de una figura nueva (otro color de pelo, otra túnica, otro objeto), la anterior se
+   * atenúa y aparece este texto con un indicador. Sin él (miniaturas, celebraciones) solo se ve la figura anterior.
+   */
+  textoAlRedibujar?: string;
   className?: string;
 }) {
   const [estado, despachar] = useReducer(reducir, { listas: new Set<string>(), completa: false });
@@ -149,6 +155,18 @@ export default function FiguraDelAvatar({
     }
   }, [estado.completa, alListaLaFigura]);
 
+  // Redibujando: ya hubo una figura completa y la nueva aún no llega. El aviso espera 200 ms para no parpadear cuando las
+  // capas ya están en caché.
+  const redibujando = !!textoAlRedibujar && !terminada && mostrada.length > 0;
+  const [esperaCumplida, setEsperaCumplida] = useState(false);
+  if (!redibujando && esperaCumplida) setEsperaCumplida(false);
+  useEffect(() => {
+    if (!redibujando) return;
+    const espera = window.setTimeout(() => setEsperaCumplida(true), 200);
+    return () => window.clearTimeout(espera);
+  }, [redibujando]);
+  const avisoVisible = redibujando && esperaCumplida;
+
   const indice = Math.max(0, ANGULOS.findIndex((a) => a === angulo));
   const accesibilidad = etiqueta ? { role: "img" as const, "aria-label": etiqueta } : { "aria-hidden": true as const };
   // Antes de la primera figura completa no se dibuja nada; después, siempre una figura completa (la nueva o la anterior).
@@ -161,8 +179,8 @@ export default function FiguraDelAvatar({
   });
 
   return (
-    <span {...accesibilidad} data-listo={estado.completa ? "" : undefined} className={`relative block ${className}`}>
-      <span className="relative mx-auto block aspect-[3/4] h-full max-w-full">
+    <span {...accesibilidad} data-listo={estado.completa ? "" : undefined} aria-busy={redibujando || undefined} className={`relative block ${className}`}>
+      <span className={`relative mx-auto block aspect-[3/4] h-full max-w-full transition-opacity duration-150 motion-reduce:transition-none ${avisoVisible ? "opacity-50" : "opacity-100"}`}>
         {visibles.map((c) => (
           <span key={c.clave} className="absolute inset-0 bg-no-repeat" style={estilo(c)} />
         ))}
@@ -178,6 +196,17 @@ export default function FiguraDelAvatar({
       {conCompania && companiaVista && estado.completa && (
         // eslint-disable-next-line @next/next/no-img-element -- imagen privada del servidor, ya optimizada (WebP 400x400)
         <img src={companiaVista} alt="" draggable={false} style={estiloDeLaCompania(apariencia.compania)} className="pointer-events-none absolute select-none" />
+      )}
+      {textoAlRedibujar && (
+        // Siempre montado para que el lector de pantalla anuncie el cambio; solo se ve mientras se redibuja.
+        <span role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center">
+          {avisoVisible && (
+            <span className="inline-flex items-center gap-2 rounded-pill bg-white/90 px-3 py-1.5 text-13 font-semibold text-system-700 shadow-sm">
+              <span aria-hidden="true" className="h-4 w-4 animate-spin rounded-full border-2 border-system-300 border-t-brand-600 motion-reduce:animate-none" />
+              {textoAlRedibujar}
+            </span>
+          )}
+        </span>
       )}
     </span>
   );

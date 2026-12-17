@@ -327,6 +327,7 @@ export const TEXTOS = {
       },
       introObjetos: "Un objeto por lugar. Los ganas al subir de rango, en una misión sorpresa o con un rol.",
       introComoTeVes: "Elige cómo se ve tu figura. Puedes cambiarlo cuando quieras.",
+      redibujando: "Dibujando tu avatar…",
       ranuras: { cabeza: "Cabeza", cuello: "Cuello", espalda: "Espalda", mano: "Mano", compania: "Compañía" },
       nada: "Nada",
       nadaEn: (ranura: string) => `Nada en ${ranura}`,
