@@ -1,5 +1,8 @@
 "use client";
 
+import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
+
+
 // Pantalla /mis-campanas: campañas que creaste. Desde el 2026-11-28 (a pedido del usuario, "lo mismo que en Mis
 // aportes") van separadas por estado en pestañas (ui/PestanasDeEstado; PESTANAS_DE_CAMPANA), también vacías.
 // La elegida va en ?estado= y, sin ella, abre «Todas». Las pestañas reemplazan los estados del select
@@ -20,6 +23,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
+import SelectorDeVista from "@/components/ui/SelectorDeVista";
 import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import PestanasDeEstado, { guardarPestanaEnLaUrl, idDePestana } from "@/components/ui/PestanasDeEstado";
@@ -40,6 +44,7 @@ import { fechaDDMMAAAA, hoyEnTepic, inicioEnElFuturo, ZONA_DE_CAMPANAS } from "@
 import { ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
 import { textoDeDatosAbiertos } from "@/lib/campanas/datos-abiertos";
 import { MAX_CAMPANAS_EN_REVISION } from "@/lib/campanas/cola-de-revision";
+import { campanasGestionablesPorCreador } from "@/lib/campanas/custodia-reglas";
 import BotonCrearCampana from "@/components/campanas/BotonCrearCampana";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
 import { avisoSinResultados, conFiltro, etiquetasPorTematica, FILTROS_VACIOS, filtrarCampanas } from "@/lib/campanas/filtro-local";
@@ -48,7 +53,6 @@ const fechaDeRechazo = new Intl.DateTimeFormat("es-MX", { day: "2-digit", month:
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 
 const CLAVE_VISTA_MIS_CAMPANAS = "dfg:mis-campanas:vista";
-const CAMPANAS_POR_PAGINA = 6;
 const EVENTO_VISTA_MIS_CAMPANAS = "dfg:mis-campanas:vista-cambio";
 let vistaMisCampanasEnMemoria = true;
 
@@ -205,6 +209,7 @@ function mapCampaign(row: Record<string, unknown>): CampanaDeMisCampanas {
     hasReviewerAssigned: Boolean(row.hasReviewerAssigned),
     especial: (row.especial as Campaign["especial"]) ?? null,
     pausa: (row.pausa as Campaign["pausa"]) ?? null,
+    custodiaRoot: (row.custodiaRoot as Campaign["custodiaRoot"]) ?? null,
     datosAbiertos: (row.datosAbiertos as Campaign["datosAbiertos"]) ?? null,
     rechazo: (row.rechazo as Campaign["rechazo"]) ?? null,
     canDelete: row.canDelete === true,
@@ -232,6 +237,7 @@ export default function MisCampanasPage() {
   const [cargando, setCargando] = useState(true);
   const [filtros, setFiltros] = useState<ValoresDeFiltros>({ ...FILTROS_VACIOS, vista: "todas" });
   const [pagina, setPagina] = useState(1);
+  const porPagina = useCantidadPorPagina();
   const parametros = useSearchParams();
   const [pestanaElegida, setPestanaElegida] = useState<string | null>(() => parametros.get("estado"));
 
@@ -242,11 +248,10 @@ export default function MisCampanasPage() {
       .then(async (response) => {
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error ?? "No se pudieron cargar las campañas");
-        setCampaigns(
-          (Array.isArray(payload.data) ? payload.data : []).map((item: unknown) =>
-            mapCampaign(item as Record<string, unknown>)
-          )
+        const campanas = (Array.isArray(payload.data) ? payload.data : []).map((item: unknown) =>
+          mapCampaign(item as Record<string, unknown>)
         );
+        setCampaigns(campanasGestionablesPorCreador(campanas));
       })
       .catch((cause) => setError(cause instanceof Error ? cause.message : "No se pudieron cargar las campañas"))
       .finally(() => setCargando(false));
@@ -268,8 +273,8 @@ export default function MisCampanasPage() {
     // Las campañas sin barra de avance van al final, manteniendo el orden de cada grupo.
     visibles.sort((a, b) => Number(sinAportesTodavia(a.status)) - Number(sinAportesTodavia(b.status)));
   }
-  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / CAMPANAS_POR_PAGINA)));
-  const visiblesPaginadas = visibles.slice((paginaActual - 1) * CAMPANAS_POR_PAGINA, paginaActual * CAMPANAS_POR_PAGINA);
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibles.length / porPagina)));
+  const visiblesPaginadas = visibles.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
 
   function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
     setFiltros((actual) => conFiltro(actual, clave, valor));
@@ -384,43 +389,6 @@ export default function MisCampanasPage() {
     }
   }
 
-  const botonCambiarVista = (className: string) => (
-    <div role="group" aria-label="Cambiar vista de campañas" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
-      <span
-        aria-hidden="true"
-        className={`pointer-events-none absolute left-[3px] top-[3px] z-0 h-8 w-8 rounded-md bg-brand-600 shadow-inner transition-transform duration-200 ease-out motion-reduce:transition-none ${vistaCuadricula ? "translate-x-full" : "translate-x-0"}`}
-      />
-      <Button
-        type="button"
-        size="sm"
-        className={`!relative !z-10 !size-8 !rounded-md !border-transparent !bg-transparent !p-0 ${className} ${!vistaCuadricula ? "!text-white" : "!text-system-600 hover:!bg-white"}`}
-        onClick={() => guardarVistaDeMisCampanas(false)}
-        aria-label="Vista de lista"
-        aria-pressed={!vistaCuadricula}
-        title="Vista de lista"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
-        </svg>
-      </Button>
-      <Button
-        type="button"
-        size="sm"
-        className={`!relative !z-10 !size-8 !rounded-md !border-transparent !bg-transparent !p-0 ${className} ${vistaCuadricula ? "!text-white" : "!text-system-600 hover:!bg-white"}`}
-        onClick={() => guardarVistaDeMisCampanas(true)}
-        aria-label="Vista cuadriculada"
-        aria-pressed={vistaCuadricula}
-        title="Vista cuadriculada"
-      >
-        <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3 w-3" fill="currentColor">
-          <rect x="4" y="4" width="6" height="6" rx="1" />
-          <rect x="14" y="4" width="6" height="6" rx="1" />
-          <rect x="4" y="14" width="6" height="6" rx="1" />
-          <rect x="14" y="14" width="6" height="6" rx="1" />
-        </svg>
-      </Button>
-    </div>
-  );
 
   return (
     <div className="mx-auto max-w-5xl lg:mx-0 lg:max-w-none">
@@ -458,9 +426,10 @@ export default function MisCampanasPage() {
               };
             })}
           />
-          <div className="mb-2 flex items-center justify-end gap-2">
-            <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
-            {botonCambiarVista("")}
+          <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+            <CantidadPorPagina nombre="Campañas" presentacion="barra" onCambiar={() => setPagina(1)} />
+            <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} compacto />
+            <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaDeMisCampanas} etiqueta="Cambiar vista de campañas" enBarra />
           </div>
           <BarraDeFiltros
             valores={filtros}
@@ -485,7 +454,7 @@ export default function MisCampanasPage() {
           <EsqueletoDeTarjetas cantidad={6} columnas={3} />
         </div>
       ) : campaigns.length === 0 ? (
-        <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">Todavía no has creado campañas.</p>
+        <p className="rounded-lg bg-system-100 p-4 text-sm text-system-600">No tienes campañas que gestionar.</p>
       ) : (
         <div role="tabpanel" id="panel-de-mis-campanas" aria-labelledby={idDePestana(actual.clave)}>
         <p className="mb-3 text-12 text-system-600">{actual.descripcion}</p>
@@ -514,7 +483,7 @@ export default function MisCampanasPage() {
                 className={
                   vistaCuadricula
                     ? "relative flex h-full min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-3 transition-colors hover:border-brand-600 max-md:p-2.5"
-                    : "relative flex h-104 min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-4 transition-colors hover:border-brand-600 max-md:p-3 md:grid md:h-44 md:grid-cols-[96px_minmax(0,1fr)_auto] md:grid-rows-[32px_minmax(0,1fr)] md:items-stretch md:gap-x-4 md:has-[>.aviso-pendiente]:pr-8"
+                    : "relative flex h-104 min-w-0 cursor-pointer flex-col rounded-lg border border-system-200 bg-white p-4 transition-colors hover:border-brand-600 max-md:p-3 md:grid md:h-44 md:grid-cols-[144px_minmax(0,1fr)_auto] md:grid-rows-[32px_minmax(0,1fr)] md:items-stretch md:gap-x-4 md:has-[>.aviso-pendiente]:pr-8"
                 }
               >
                 <Link
@@ -529,7 +498,7 @@ export default function MisCampanasPage() {
                 <div
                   className={vistaCuadricula
                     ? "mb-3 aspect-[16/10] overflow-hidden rounded-md bg-system-100"
-                    : "mb-3 h-32 shrink-0 overflow-hidden rounded-md bg-system-100 md:col-start-1 md:row-span-2 md:row-start-1 md:mb-0 md:h-14 md:w-20 md:self-center"
+                    : "mb-3 h-32 shrink-0 overflow-hidden rounded-md bg-system-100 md:col-start-1 md:row-span-2 md:row-start-1 md:mb-0 md:h-full md:w-36 md:self-stretch md:rounded-l-lg md:rounded-r-none"
                   }
                 >
                   {campaign.hasBanner ? (
@@ -552,7 +521,7 @@ export default function MisCampanasPage() {
                 </div>
                 <div className={vistaCuadricula ? "mb-1 flex items-start justify-between gap-2 max-md:h-12 max-md:shrink-0 max-md:overflow-hidden" : "relative mb-1 flex min-w-0 items-center justify-between gap-2 max-md:min-h-8 max-md:shrink-0 md:col-start-2 md:row-start-1 md:mb-0 md:min-w-0 md:content-center md:overflow-hidden xl:grid xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center xl:gap-x-3"}>
                   <div className={vistaCuadricula ? "contents" : "flex min-w-0 flex-1 items-center gap-2"}>
-                    <p className={`line-clamp-2 min-w-0 break-words font-medium leading-4 text-system-900 ${vistaCuadricula ? "text-12 max-md:text-11" : "text-13 max-md:flex-1 max-md:truncate max-md:whitespace-nowrap max-md:text-13 md:w-auto md:shrink xl:w-[140px] xl:shrink-0"}`} title={campaign.name}>
+                    <p className={`line-clamp-2 min-w-0 break-words ${vistaCuadricula ? "font-medium leading-4 text-12 max-md:text-11" : "font-bold leading-5 text-14 max-md:flex-1 max-md:truncate max-md:whitespace-nowrap md:w-auto md:shrink xl:w-[140px] xl:shrink-0"} text-system-900`} title={campaign.name}>
                       {campaign.name}
                     </p>
                     {campaign.especial && campaign.especial.etapa !== "terminada" && <Tag tone="warn">Especial ×{campaign.especial.multiplicador}</Tag>}
@@ -606,7 +575,12 @@ export default function MisCampanasPage() {
                     )}
                   </>
                 )}
-                {campaign.status === "pausada" && campaign.pausa?.por === "supervision" ? (
+                {campaign.custodiaRoot ? (
+                  <div className="mb-2.5 rounded-lg border border-brand-200 bg-brand-50 p-2.5 text-11 text-system-800">
+                    <p className="font-semibold">En custodia del SuperUsuario</p>
+                    <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-system-600">Motivo: {campaign.custodiaRoot.motivo}</p>
+                  </div>
+                ) : campaign.status === "pausada" && campaign.pausa?.por === "supervision" ? (
                   <div className="mb-2.5 rounded-lg border border-warning-200 bg-warning-50 p-2.5 text-11 text-system-900 max-md:max-h-[76px] max-md:overflow-hidden">
                     <p className="font-semibold">La supervisión pausó esta campaña</p>
                     <p className="mt-0.5 line-clamp-2 whitespace-pre-line break-words text-system-600">Motivo: {campaign.pausa.motivo || "sin motivo registrado"}</p>
@@ -630,29 +604,29 @@ export default function MisCampanasPage() {
                     <Button variant="primary" size="sm" className={vistaCuadricula ? "min-w-0 whitespace-nowrap max-md:px-0.5 max-md:py-1 max-md:text-[8px] max-lg:w-full lg:w-auto" : "max-md:w-full max-md:justify-center"} onClick={() => setPorActivar(campaign)} disabled={cambiando}>
                       Activar campaña
                     </Button>
-                  ) : puedeVerAportes ? (
+                  ) : puedeVerAportes && !campaign.custodiaRoot ? (
                     <ButtonLink href={`/mis-campanas/${campaign.id}/aportes`} variant="primary" size="sm" aria-label={`Aportes de ${campaign.name}`} className={vistaCuadricula ? "min-w-0 whitespace-nowrap max-md:px-0.5 max-md:py-1 max-md:text-[8px] max-lg:w-full lg:w-auto" : "md:w-[190px] md:whitespace-nowrap md:justify-center max-md:w-full max-md:justify-center"}>
                       Aportes
                     </ButtonLink>
                   ) : null}
                   </div>
-                  <div className={`hidden w-fit items-center gap-1 rounded-lg border border-system-200 bg-system-50 p-1 md:flex ${vistaCuadricula ? "ml-auto md:w-full md:justify-end lg:w-fit lg:justify-start md:order-2" : "md:order-1"}`}>
+                  {!campaign.custodiaRoot && <div className={`hidden w-fit items-center gap-1 rounded-lg border border-system-200 bg-system-50 p-1 md:flex ${vistaCuadricula ? "ml-auto md:w-full md:justify-end lg:w-fit lg:justify-start md:order-2" : "md:order-1"}`}>
                   {campaign.status === "activa" && (
-                    <Button type="button" variant="secondary" size="sm" className="!size-9 !rounded-md !p-0" aria-label={`Compartir ${campaign.name}`} title="Compartir" onClick={() => setPorCompartir(campaign)}>
+                    <Button type="button" variant="secondary" size="sm" className="!size-9 max-md:!size-11 !rounded-md !p-0" aria-label={`Compartir ${campaign.name}`} title="Compartir" onClick={() => setPorCompartir(campaign)}>
                       <IconoDeAccion tipo="compartir" />
                     </Button>
                   )}
                   {campaign.status === "activa" ? (
-                    <Button type="button" variant="secondary" size="sm" className="!size-9 !rounded-md !p-0" aria-label={`Editar ${campaign.name}`} title="Editar y enviar a revisión" onClick={() => setPorEditar(campaign)} disabled={cambiando}>
+                    <Button type="button" variant="secondary" size="sm" className="!size-9 max-md:!size-11 !rounded-md !p-0" aria-label={`Editar ${campaign.name}`} title="Editar y enviar a revisión" onClick={() => setPorEditar(campaign)} disabled={cambiando}>
                       <IconoDeAccion tipo="editar" />
                     </Button>
                   ) : (
-                    <ButtonLink href={`/mis-campanas/nueva?edit=${campaign.id}`} variant="secondary" size="sm" className="!size-9 !rounded-md !p-0" aria-label={`Editar ${campaign.name}`} title={"Editar"}>
+                    <ButtonLink href={`/mis-campanas/nueva?edit=${campaign.id}`} variant="secondary" size="sm" className="!size-9 max-md:!size-11 !rounded-md !p-0" aria-label={`Editar ${campaign.name}`} title={"Editar"}>
                       <IconoDeAccion tipo="editar" />
                     </ButtonLink>
                   )}
                   {campaign.status === "activa" && (
-                    <Button type="button" variant="secondary" size="sm" className="!size-9 !rounded-md !p-0" aria-label={`Pausar ${campaign.name}`} title="Pausar campaña" onClick={() => setPorPausar(campaign)} disabled={cambiando}>
+                    <Button type="button" variant="secondary" size="sm" className="!size-9 max-md:!size-11 !rounded-md !p-0" aria-label={`Pausar ${campaign.name}`} title="Pausar campaña" onClick={() => setPorPausar(campaign)} disabled={cambiando}>
                       <IconoDeAccion tipo="pausar" />
                     </Button>
                   )}
@@ -661,7 +635,7 @@ export default function MisCampanasPage() {
                       type="button"
                       variant="secondary"
                       size="sm"
-                      className="!size-9 !rounded-md !p-0"
+                      className="!size-9 max-md:!size-11 !rounded-md !p-0"
                       aria-label={inicioEnElFuturo(campaign.startDate, campaign.startTime) ? `Activar ${campaign.name}` : `Reanudar ${campaign.name}`}
                       title={inicioEnElFuturo(campaign.startDate, campaign.startTime) ? "Activar campaña" : "Reanudar campaña"}
                       // Con el inicio movido al futuro (2026-11-01): "Activar campaña" abre la misma ventana que la aceptada.
@@ -672,7 +646,7 @@ export default function MisCampanasPage() {
                     </Button>
                   )}
                   {puedeFinalizar && (
-                    <Button type="button" variant="danger" size="sm" className="!size-9 !rounded-md !p-0" aria-label={`Finalizar ${campaign.name}`} title="Finalizar campaña" onClick={() => setPorFinalizar(campaign)} disabled={cambiando}>
+                    <Button type="button" variant="danger" size="sm" className="!size-9 max-md:!size-11 !rounded-md !p-0" aria-label={`Finalizar ${campaign.name}`} title="Finalizar campaña" onClick={() => setPorFinalizar(campaign)} disabled={cambiando}>
                       <IconoDeAccion tipo="finalizar" />
                     </Button>
                   )}
@@ -681,7 +655,7 @@ export default function MisCampanasPage() {
                       type="button"
                       variant="danger"
                       size="sm"
-                      className="!size-9 !rounded-md !p-0"
+                      className="!size-9 max-md:!size-11 !rounded-md !p-0"
                       aria-label={`Eliminar campaña ${campaign.name}`}
                       title="Eliminar campaña"
                       onClick={() => {
@@ -693,8 +667,8 @@ export default function MisCampanasPage() {
                       <IconoDeAccion tipo="eliminar" />
                     </Button>
                   )}
-                  </div>
-                  <div className="flex w-full shrink-0 justify-start md:hidden">
+                  </div>}
+                  {!campaign.custodiaRoot && <div className="flex w-full shrink-0 justify-start md:hidden">
                     <MenuDeAcciones
                       className={`w-full [&>button]:w-full ${vistaCuadricula ? "" : "[&>button]:!px-3.5 [&>button]:!py-2 [&>button]:!text-12 [&>button]:!justify-center"}`}
                       compacto={vistaCuadricula}
@@ -737,7 +711,7 @@ export default function MisCampanasPage() {
                           : []),
                       ]}
                     />
-                  </div>
+                  </div>}
                   {/* <MenuDeAcciones className="hidden"
                     etiqueta={`Más acciones de ${campaign.name}`}
                     opciones={[
@@ -780,7 +754,7 @@ export default function MisCampanasPage() {
             );
           })}
         </div>
-        <PaginacionDeCampanas pagina={paginaActual} total={visibles.length} porPagina={CAMPANAS_POR_PAGINA} alCambiar={setPagina} nombre="mis campañas" />
+        <PaginacionDeCampanas porPagina={porPagina} pagina={paginaActual} total={visibles.length} alCambiar={setPagina} nombre="mis campañas" />
         </>
         )}
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
-// Lista de la bandeja /aportes agrupada por persona (2026-10-08), como la lista de sanciones: cada
+// Pestaña «Por usuario» de /aportes (2026-12-15; antes era la única forma de ver la bandeja; los aportes uno por uno
+// están en tarjetas.tsx). Lista agrupada por persona (2026-10-08), como la lista de sanciones: cada
 // participante (con cuenta, o anónimo desde un mismo dispositivo) ocupa un renglón resumen
 // (cuántos aportes, a qué campañas, en qué etapa) y al hacer clic se despliegan sus aportes.
 // En escritorio, renglones como la vista de lista de Mis aportes (components/sistema/Renglones, 2026-11-25): uno por
@@ -41,7 +42,7 @@ function Chevron({ abierto }: { abierto: boolean }) {
 
 const cuantos = (n: number) => `${n} ${n === 1 ? "aporte" : "aportes"}`;
 
-/** Etiquetas de etapa con su cantidad: "2 Aceptado", "1 Sin revisar". */
+/** Etiquetas de etapa con su cantidad: "2 Aceptado", "1 En revisión". */
 function Etapas({ g }: { g: GrupoDeAportes }) {
   return (
     <span className="flex flex-wrap gap-1.5">
@@ -58,7 +59,7 @@ function Etapas({ g }: { g: GrupoDeAportes }) {
 function Faltan({ g }: { g: GrupoDeAportes }) {
   if (g.total <= g.aportes.length) return null;
   return (
-    <>Se muestran los {g.aportes.length} más recientes de {g.total}. Filtra por campaña o por etapa para ver otros.</>
+    <>Se muestran los {g.aportes.length} más recientes de {g.total}. Filtra por campaña o por fecha para ver otros.</>
   );
 }
 
@@ -208,10 +209,10 @@ export default function ListaDeAportes({ grupos }: { grupos: GrupoDeAportes[] })
  * Reutiliza las miniaturas de la vista de lista del usuario. */
 function TarjetaDeAporte({ a }: { a: FilaDeAporte }) {
 
-  // El botón va fuera de la tarjeta: toda ella es un enlace a la campaña.
+  // El botón va fuera de la tarjeta: toda ella es un enlace.
   return <div className="flex flex-col gap-2 md:flex-row md:items-center md:gap-3">
    <div className="min-w-0 flex-1"><TarjetaDeAporteResumen
-    href={`/sistema/campanas/${a.campanaId}`}
+    href={a.href}
     titulo={a.campana}
     descripcion={a.resumen || (a.anonimo ? SIN_REGISTRO : "Sin descripción")}
     miniatura={a.archivoBorrado ? (

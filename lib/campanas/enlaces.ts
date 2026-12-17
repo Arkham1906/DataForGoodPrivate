@@ -42,7 +42,7 @@ export type EnlaceDeCampana = {
   aportesRecibidos: number;
 };
 
-export type CampanaDelCreador = { id: number; nombre: string; status: string };
+export type CampanaDelCreador = { id: number; nombre: string; status: string; custodiaRootEn: string | null };
 export type CampanaParaCompartir = CampanaDelCreador & {
   creadorId: number;
   permiteAnonimos: boolean;
@@ -86,7 +86,8 @@ const SELECT_ENLACE = `
 export async function obtenerCampanaParaCompartir(campanaId: string): Promise<CampanaParaCompartir | null> {
   if (!/^\d+$/.test(campanaId)) return null;
   const { rows } = await pool.query(
-    `SELECT id, name, status, creator_id, permite_anonimos, goal_contributions, porcentaje_anonimos FROM campanas WHERE id = $1 LIMIT 1`,
+    `SELECT id, name, status, creator_id, permite_anonimos, goal_contributions, porcentaje_anonimos,
+            custodia_root_en FROM campanas WHERE id = $1 LIMIT 1`,
     [campanaId]
   );
   if (rows.length === 0) return null;
@@ -95,6 +96,7 @@ export async function obtenerCampanaParaCompartir(campanaId: string): Promise<Ca
     nombre: String(rows[0].name),
     status: String(rows[0].status),
     creadorId: Number(rows[0].creator_id),
+    custodiaRootEn: rows[0].custodia_root_en ? new Date(String(rows[0].custodia_root_en)).toISOString() : null,
     permiteAnonimos: rows[0].permite_anonimos === true,
     meta: Number(rows[0].goal_contributions ?? 0),
     porcentajeAnonimos: rows[0].porcentaje_anonimos == null ? null : Number(rows[0].porcentaje_anonimos),
@@ -118,11 +120,16 @@ export async function cambiarPermiteAnonimos(campanaId: number, permitir: boolea
 export async function obtenerCampanaDelCreador(campanaId: string, usuarioId: string | number): Promise<CampanaDelCreador | null> {
   if (!/^\d+$/.test(campanaId)) return null;
   const { rows } = await pool.query(
-    `SELECT id, name, status FROM campanas WHERE id = $1 AND creator_id = $2 LIMIT 1`,
+    `SELECT id, name, status, custodia_root_en FROM campanas WHERE id = $1 AND creator_id = $2 LIMIT 1`,
     [campanaId, usuarioId]
   );
   if (rows.length === 0) return null;
-  return { id: Number(rows[0].id), nombre: String(rows[0].name), status: String(rows[0].status) };
+  return {
+    id: Number(rows[0].id),
+    nombre: String(rows[0].name),
+    status: String(rows[0].status),
+    custodiaRootEn: rows[0].custodia_root_en ? new Date(String(rows[0].custodia_root_en)).toISOString() : null,
+  };
 }
 
 /** El último enlace no revocado de la campaña (vigente o caducado), o null si nunca se generó. */

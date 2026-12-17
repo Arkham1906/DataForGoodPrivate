@@ -1,5 +1,6 @@
-// Pantalla /supervision/sanciones/[usuarioId] (2026-10-13): dar un aviso o banear a una persona; con ?reportes=<clave>
-// confirma los reportes de esa campaña o aporte. Acceso: usuario con rol de supervisor (exigirModerador).
+// Pantalla /supervision/sanciones/[usuarioId] (2026-10-13): aplicar una sanción; con ?reportes=<clave>
+// resuelve los reportes, con ?campanaCreadorId=<id> valida al creador de una campaña asignada.
+// Acceso: usuario con rol de supervisor (exigirModerador).
 // Contenido y acción en components/moderacion/PantallaDeSancionar.tsx (compartido con la otra zona).
 
 import type { Metadata } from "next";
@@ -19,10 +20,24 @@ export default async function SancionarPage({
   searchParams,
 }: {
   params: Promise<{ usuarioId: string }>;
-  searchParams: Promise<{ reportes?: string }>;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const moderador = await exigirModerador("supervision");
   const { usuarioId } = await params;
-  const { reportes } = await searchParams;
-  return <PantallaDeSancionar zona="supervision" moderador={moderador} usuarioId={usuarioId} reportes={reportes} />;
+  const consulta = await searchParams;
+  const reportes = typeof consulta.reportes === "string" ? consulta.reportes : undefined;
+  const campanaId = typeof consulta.campanaId === "string" ? consulta.campanaId : undefined;
+  const campanaCreadorId = typeof consulta.campanaCreadorId === "string" ? consulta.campanaCreadorId : undefined;
+  const aporteId = typeof consulta.aporteId === "string" ? consulta.aporteId : undefined;
+  return (
+    <PantallaDeSancionar
+      zona="supervision"
+      moderador={moderador}
+      usuarioId={usuarioId}
+      reportes={reportes}
+      campanaId={campanaId}
+      campanaCreadorId={campanaCreadorId}
+      aporteId={aporteId}
+    />
+  );
 }

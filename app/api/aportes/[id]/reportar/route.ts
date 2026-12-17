@@ -9,7 +9,8 @@ import { getSessionUser } from "@/lib/session";
 import { reportarASupervision } from "@/lib/aportes/reporte";
 
 // POST { motivo?, descripcion? }: revisor aceptado o creador de la campaña, aporte con cuenta. Motivo de
-// MOTIVOS_DE_REPORTE_DE_APORTE y/o descripción. Uno por aporte, lo haya reportado quien sea (409).
+// MOTIVOS_DE_REPORTE_DE_APORTE y/o descripción; "Otro" exige descripción. Uno por aporte, lo haya reportado
+// quien sea (409).
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const user = await getSessionUser();

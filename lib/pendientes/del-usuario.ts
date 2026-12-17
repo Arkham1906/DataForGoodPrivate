@@ -5,7 +5,7 @@
 //   - Supervisión (rol supervisor): campañas por dictaminar, reportes por resolver, datos abiertos por decidir y
 //     pausadas por la supervisión que el creador ya ajustó (las reglas del dashboard de /supervision).
 //   - Revisión: invitaciones de revisor sin responder (con el nombre de la campaña) y aportes por revisar, por campaña.
-//   - Invitación a supervisar sin responder (2026-12-09), en la misma sección "invitaciones" que las de revisor.
+//   - Invitaciones a supervisar o recibir una campaña en custodia, en la misma sección que las de revisor.
 //   - Tus campañas: aportes por revisar, rechazadas por corregir, pausadas por la supervisión por ajustar, borradores
 //     y, nuevo, las activas que cierran en 7 días sin llegar a su meta (para compartirlas).
 //   - Tus apelaciones: las que se respondieron en los últimos 7 días (nuevo).
@@ -142,6 +142,29 @@ async function invitacionASupervisar(usuarioId: number): Promise<Pendiente[]> {
       seccion: "invitaciones",
       texto: "Responder la invitación para ser supervisor",
       href: "/notificaciones?invitacion=supervisor",
+      urgencia: alMenosPronto(urgenciaPorEspera(dias)),
+      detalle: `Te invitaron ${haceCuanto(dias)}`,
+      desde: iso(r.desde),
+    };
+  });
+}
+
+async function invitacionesDeCustodia(usuarioId: number): Promise<Pendiente[]> {
+  const { rows } = await pool.query<{ id: number; campana_id: number; nombre: string; desde: Date }>(
+    `SELECT i.id, i.campana_id, c.name AS nombre, i.invitado_en AS desde
+       FROM invitaciones_campana_custodia i
+       JOIN campanas c ON c.id = i.campana_id AND c.custodia_root_en IS NOT NULL
+      WHERE i.usuario_id = $1 AND i.estado = 'invitado'
+      ORDER BY i.invitado_en`,
+    [usuarioId],
+  );
+  return rows.map((r): Pendiente => {
+    const dias = diasDesde(r.desde);
+    return {
+      clave: `invitacion-custodia-${r.id}`,
+      seccion: "invitaciones",
+      texto: `Responder la invitación para recibir ${nombre(r.nombre)}`,
+      href: `/notificaciones?invitacion=custodia-${r.campana_id}`,
       urgencia: alMenosPronto(urgenciaPorEspera(dias)),
       detalle: `Te invitaron ${haceCuanto(dias)}`,
       desde: iso(r.desde),
@@ -363,13 +386,16 @@ export async function pendientesDelUsuario(
   const roles = usuario.role ?? [];
   const id = Number(usuario.id);
   const aporta = puedeAportar(roles);
-  const grupos = await Promise.all([
-    roles.includes("supervisor") ? deSupervisor(id) : invitacionASupervisar(id),
+  const [supervision, invitacionSupervisor, invitacionesCustodia, revision, creador, apelaciones, perfil] = await Promise.all([
+    roles.includes("supervisor") ? deSupervisor(id) : Promise.resolve([]),
+    roles.includes("supervisor") ? Promise.resolve([]) : invitacionASupervisar(id),
+    invitacionesDeCustodia(id),
     deRevisor(id, terminados),
     deCreador(id, terminados, puedeCrearCampanas(roles), hoy),
     deApelaciones(id),
     dePerfil(usuario),
   ]);
+  const grupos = [supervision, invitacionSupervisor, invitacionesCustodia, revision, creador, apelaciones, perfil];
   const pendientes = ordenarPendientes(grupos.flat());
   const sugerencia = aporta && opciones.incluirSugerencia !== false
     ? await sugerenciaDeCampana(usuario, hoy)

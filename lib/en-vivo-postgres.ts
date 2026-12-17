@@ -29,6 +29,7 @@ const TABLAS_CON_AVISO = [
   "campana_revisores",
   "campana_supervisores",
   "invitaciones_supervision_campana",
+  "invitaciones_campana_custodia",
   "campana_inscripciones",
   "campana_baneados",
   "campana_enlaces",

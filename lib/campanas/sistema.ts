@@ -1,3 +1,4 @@
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 import { pool } from "@/lib/db";
 import { columnaDeTipos, condicionDeTipos } from "@/lib/campanas/tipos-de-campana";
 import { activateScheduledCampaigns, finalizeExpiredCampaigns, normalizeCampaignDate } from "@/lib/campaign-date";
@@ -6,7 +7,6 @@ import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
 import {
   NOMBRE_DE_TIPO,
   ORDEN_DE_ESTADOS,
-  POR_PAGINA,
   esEstado,
   esTipo,
   hoyLocal,
@@ -49,7 +49,7 @@ const CAMPANAS_CON_CONTEOS = `
   SELECT c.id, c.name, COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica, c.creator_name,
          ${columnaDeTipos("c")}, c.status, c.goal_contributions, c.start_date, c.end_date, c.created_at,
          c.banner_path, c.updated_at, c.banner_scale, c.banner_position_x, c.banner_position_y,
-         c.todo_el_pais, c.location_city, c.location_state, c.supervisado_por_root, c.supervisor_id,
+         c.todo_el_pais, c.location_city, c.location_state, c.supervisado_por_root, c.supervisor_id, c.custodia_root_en,
          sup.supervisor_nombre,
          COALESCE(a.aportes, 0)::int AS aportes,
          COALESCE(a.aprobados, 0)::int AS aprobados,
@@ -106,6 +106,7 @@ export type FiltrosDeCampanas = {
   supervision?: FiltroDeSupervision | "";
   orden?: string;
   pagina?: number;
+  porPagina?: number;
 };
 
 const CONDICION_DE_SUPERVISION: Record<FiltroDeSupervision, string> = {
@@ -131,7 +132,7 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
   await prepararLectura();
 
   // El listado no muestra borradores (ver ESTADOS_DEL_LISTADO).
-  const condiciones: string[] = ["status <> 'borrador'"];
+  const condiciones: string[] = ["status <> 'borrador'", "base.custodia_root_en IS NULL"];
   const valores: (string | number | string[])[] = [];
   const param = (v: string | number | string[]) => {
     valores.push(v);
@@ -169,13 +170,14 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
   const where = `WHERE ${condiciones.join(" AND ")}`;
   const orden = f.orden && Object.hasOwn(ORDEN_SQL, f.orden) ? ORDEN_SQL[f.orden] : "created_at DESC, id DESC";
   const pagina = Math.max(1, f.pagina ?? 1);
+  const porPagina = cantidadDeAportes(String(f.porPagina ?? 4));
 
   const result = await pool.query(
     `SELECT *, COUNT(*) OVER() AS total
      FROM (${CAMPANAS_CON_CONTEOS}) base
      ${where}
      ORDER BY ${orden}
-     LIMIT ${POR_PAGINA} OFFSET ${(pagina - 1) * POR_PAGINA}`,
+     LIMIT ${porPagina} OFFSET ${(pagina - 1) * porPagina}`,
     valores,
   );
 
@@ -188,7 +190,7 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
 export async function contarPorEstado(): Promise<Record<EstadoDeCampana | "todas", number>> {
   await prepararLectura();
   const result = await pool.query<{ status: string; n: string }>(
-    `SELECT status, COUNT(*) AS n FROM campanas GROUP BY status`,
+    `SELECT status, COUNT(*) AS n FROM campanas WHERE custodia_root_en IS NULL GROUP BY status`,
   );
   const conteos = Object.fromEntries(ORDEN_DE_ESTADOS.map((e) => [e, 0])) as Record<EstadoDeCampana, number>;
   let todas = 0;
@@ -209,7 +211,7 @@ export async function listarEtiquetasPorTematica(): Promise<Record<string, strin
      FROM campanas c
      JOIN campana_etiquetas ce ON ce.campana_id = c.id
      JOIN etiquetas e ON e.id = ce.etiqueta_id AND e.aprobada
-     WHERE c.status <> 'borrador'
+     WHERE c.status <> 'borrador' AND c.custodia_root_en IS NULL
      ORDER BY c.tematica, e.nombre`,
   );
   const porTema: Record<string, string[]> = {};
@@ -222,7 +224,7 @@ export async function listarTematicas(): Promise<string[]> {
   await prepararLectura();
   const result = await pool.query<{ tematica: string }>(
     `SELECT DISTINCT COALESCE(NULLIF(tematica, ''), tag) AS tematica FROM campanas
-     WHERE COALESCE(NULLIF(tematica, ''), tag) IS NOT NULL
+     WHERE custodia_root_en IS NULL AND COALESCE(NULLIF(tematica, ''), tag) IS NOT NULL
      ORDER BY 1`,
   );
   return result.rows.map((r) => r.tematica);

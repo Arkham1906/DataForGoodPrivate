@@ -36,7 +36,7 @@ export const SECCIONES_DEL_USUARIO: Seccion[] = [
   { clave: "apelaciones", titulo: "Tus apelaciones", descripcion: "Respuestas a tus apelaciones de los últimos días." },
   { clave: "perfil", titulo: "Tu perfil", descripcion: "Datos que ayudan a mostrarte campañas que te interesan." },
   // Desde el 2026-12-09 también la invitación a supervisar: antes "Invitaciones para revisar".
-  { clave: "invitaciones", titulo: "Invitaciones", descripcion: "Invitaciones para revisar aportes o para supervisar que esperan tu respuesta." },
+  { clave: "invitaciones", titulo: "Invitaciones", descripcion: "Invitaciones para revisar aportes, supervisar o recibir campañas que esperan tu respuesta." },
   { clave: "revision", titulo: "Revisión de aportes", descripcion: "Campañas donde eres revisor de aportes." },
   { clave: "supervision", titulo: "Supervisión", descripcion: "Campañas y reportes que esperan tu decisión como supervisor." },
 ];

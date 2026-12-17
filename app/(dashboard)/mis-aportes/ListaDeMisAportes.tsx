@@ -2,25 +2,27 @@
 
 // Listado global de los aportes del usuario, sin agruparlos por campaña.
 // Los aportes van separados por estado en pestañas: se ve una
-// a la vez, con su número; la elegida queda en la URL (?estado=) y, sin ella, abre «Todos mis aportes». Las
+// a la vez, con su número; la elegida queda en la URL (?estado=) y, sin estado, abre «Mapa de aportes». Las
 // pestañas reemplazan el filtro "Estado"; los demás filtros y el orden se aplican dentro de cada una.
 
-import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
+import SelectorDeCantidadDeAportes from "@/components/aportes/SelectorDeCantidadDeAportes";
+import MapaDeAportes from "@/components/gamificacion/MapaDeAportes";
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
+import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { ListadoDeAportes, SelectorDeVistaAportes, useVistaDeAportes } from "@/components/aportes/ListadoDeAportes";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import Button from "@/components/ui/Button";
 import PestanasDeEstado, { idDePestana } from "@/components/ui/PestanasDeEstado";
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
-import PaginacionDeCampanas, { ELEMENTOS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import { EsqueletoDeFiltros, EsqueletoDeFilas, EsqueletoDeTarjetas } from "@/components/ui/Esqueletos";
 import { BASE_PATH } from "@/lib/base-path";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
-import { coincideConLaBusqueda, normalizarParaBuscar, opcionDeLaUrl } from "@/lib/filtros-en-la-url";
-import FiltroDeCalificacionDeAportes from "@/components/aportes/FiltroDeCalificacionDeAportes";
-import { CLAVES_DE_CALIFICACION, coincideLaCalificacion, SIN_TEMATICA_DE_APORTE, type FiltroDeCalificacion } from "@/lib/aportes/filtros-de-mis-aportes";
+import { coincideConLaBusqueda, normalizarParaBuscar, opcionDeLaUrl, paginaDeLaUrl } from "@/lib/filtros-en-la-url";
+import { CLAVES_DE_CALIFICACION, coincideLaCalificacion, SIN_TEMATICA_DE_APORTE, FILTROS_DE_CALIFICACION } from "@/lib/aportes/filtros-de-mis-aportes";
 import { compararAportes, ORDENES_DE_MIS_APORTES } from "@/lib/aportes/orden";
 import type { Contribution, DataType } from "@/types";
+import type { DatosDelMapaDeAportes } from "@/lib/gamificacion/mapa-de-aportes-tipos";
 import { ENLACE_A_CALIFICACIONES, PESTANAS_DE_ESTADO, type EstadoDePestana } from "./PestanasDeMisAportes";
 
 const TIPOS: { value: DataType; label: string }[] = [
@@ -32,7 +34,7 @@ function pestanaDe(status: Contribution["status"]): EstadoDePestana {
   return status === "aceptado" ? "aceptado" : status === "rechazado" ? "rechazado" : "pendiente";
 }
 
-function guardarFiltrosEnLaUrl(cambios: Partial<Record<"campana" | "tematica" | "calificacion" | "estado", string>>) {
+function guardarFiltrosEnLaUrl(cambios: Partial<Record<"campana" | "tematica" | "calificacion" | "estado" | "pagina" | "cantidad" | "busqueda" | "tipo" | "orden", string>>) {
   const url = new URL(window.location.href);
   for (const [clave, valor] of Object.entries(cambios)) {
     if (valor) url.searchParams.set(clave, valor);
@@ -41,47 +43,21 @@ function guardarFiltrosEnLaUrl(cambios: Partial<Record<"campana" | "tematica" | 
   window.history.replaceState(null, "", url);
 }
 
-type CamposDeFiltrosProps = {
-  busqueda: string; onBusqueda: (value: string) => void;
-  tipo: string; campanaId: string; tematica: string;
-  calificacion: FiltroDeCalificacion | "";
-  campanas: [string, string][]; tematicas: string[];
-  onTipo: (value: string) => void; onCampana: (value: string) => void; onTematica: (value: string) => void;
-  onCalificacion: (value: string) => void;
-};
-
-function CamposDeFiltros({
-  busqueda, onBusqueda,
-  tipo, campanaId, tematica, campanas, tematicas,
-  calificacion, onTipo, onCampana, onTematica, onCalificacion,
-}: CamposDeFiltrosProps) {
-  const clase = "min-h-[38px] w-full rounded border border-system-300 bg-white px-3.5 text-sm text-system-900 outline-none transition-colors focus:border-brand-600";
-  return <>
-    <label className="min-w-0 flex-[1.4]">
-      <span className="sr-only">Buscar aportes</span>
-      <input type="search" value={busqueda} onChange={(evento) => onBusqueda(evento.target.value)} placeholder="Buscar por campaña o descripción" className={clase} />
-    </label>
-    <label className="min-w-0 flex-1"><span className="sr-only">Tipo de dato</span><SelectDeFiltro aria-label="Tipo de dato" value={tipo} onChange={(event) => onTipo(event.target.value)} className={clase}><option value="">Tipo de dato: todos</option>{TIPOS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</SelectDeFiltro></label>
-    <label className="min-w-0 flex-1"><span className="sr-only">Campaña participada</span><SelectDeFiltro aria-label="Campaña participada" value={campanaId} onChange={(event) => onCampana(event.target.value)} className={clase}><option value="">Campaña: todas</option>{campanas.map(([id, nombre]) => <option key={id} value={id}>{nombre}</option>)}</SelectDeFiltro></label>
-    <label className="min-w-0 flex-1"><span className="sr-only">Temática</span><SelectDeFiltro aria-label="Temática" value={tematica} onChange={(event) => onTematica(event.target.value)} className={clase}><option value="">Temática: todas</option>{tematicas.map((option) => <option key={option} value={option}>{option}</option>)}</SelectDeFiltro></label>
-    <FiltroDeCalificacionDeAportes valor={calificacion} alCambiar={onCalificacion} className={clase} claseDeEtiqueta="min-w-0 flex-1" />
-  </>;
-}
-
-export default function ListaDeMisAportes() {
+export default function ListaDeMisAportes({ mapa }: { mapa: DatosDelMapaDeAportes | null }) {
   const [items, setItems] = useState<Contribution[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [tipo, setTipo] = useState("");
-  const [busqueda, setBusqueda] = useState("");
   const parametros = useSearchParams();
+  const tipo = opcionDeLaUrl(parametros.get("tipo"), TIPOS.map((opcion) => opcion.value));
+  const busqueda = parametros.get("busqueda") ?? "";
+  const porPagina = cantidadDeAportes(parametros.get("cantidad"));
+  const pagina = paginaDeLaUrl(parametros.get("pagina"));
   const campanaId = parametros.get("campana") ?? "";
   const tematica = parametros.get("tematica") ?? "";
   const calificacion = opcionDeLaUrl(parametros.get("calificacion"), CLAVES_DE_CALIFICACION);
+  const esMapa = !parametros.has("estado") || parametros.get("estado") === "mapa";
   const actual = PESTANAS_DE_ESTADO.find((p) => p.clave === parametros.get("estado")) ?? PESTANAS_DE_ESTADO[0];
-  const [orden, setOrden] = useState("recientes");
-  const [pagina, setPagina] = useState(1);
-  const [filtrosAbiertos, setFiltrosAbiertos] = useState(false);
+  const orden = opcionDeLaUrl(parametros.get("orden"), ORDENES_DE_MIS_APORTES.map((opcion) => opcion.value)) || "recientes";
   const vistaCuadricula = useVistaDeAportes();
   const recarga = useRecargaEnVivo();
 
@@ -116,38 +92,23 @@ export default function ListaDeMisAportes() {
     coincideConLaBusqueda(consulta, item.campaignName, item.description, item.campaignTematica, item.id),
   ).sort((a, b) => compararAportes(a, b, orden));
   const hayFiltrosDeLista = Boolean(consulta || tipo || campanaId || tematica || calificacion);
-  const hayFiltros = hayFiltrosDeLista || orden !== "recientes";
   const porPestana = Object.fromEntries(
     PESTANAS_DE_ESTADO.map((p) => [p.estado, p.estado === "todos" ? filtrados : filtrados.filter((item) => pestanaDe(item.status) === p.estado)]),
   ) as Record<EstadoDePestana, Contribution[]>;
   const aportesDePestana = porPestana[actual.estado];
-  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportesDePestana.length / ELEMENTOS_POR_PAGINA)));
-  const aportesPaginados = aportesDePestana.slice((paginaActual - 1) * ELEMENTOS_POR_PAGINA, paginaActual * ELEMENTOS_POR_PAGINA);
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportesDePestana.length / porPagina)));
+  const aportesPaginados = aportesDePestana.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
 
   function cambiarOrden(valor: string) {
-    setOrden(valor);
-    setPagina(1);
-  }
-
-  function limpiarFiltros() {
-    setBusqueda(""); setTipo(""); setOrden("recientes"); setPagina(1);
-    guardarFiltrosEnLaUrl({ campana: "", tematica: "", calificacion: "" });
+    cambiarFiltros({ orden: valor === "recientes" ? "" : valor });
   }
 
   function cambiarFiltros(cambios: Parameters<typeof guardarFiltrosEnLaUrl>[0]) {
-    setPagina(1);
-    guardarFiltrosEnLaUrl(cambios);
+    guardarFiltrosEnLaUrl({ ...cambios, pagina: "" });
   }
 
-  const propsDeFiltros = {
-    busqueda, tipo, campanaId, tematica, calificacion, campanas, tematicas,
-    onBusqueda: (valor: string) => { setBusqueda(valor); setPagina(1); },
-    onTipo: (valor: string) => { setTipo(valor); setPagina(1); },
-    onCampana: (valor: string) => cambiarFiltros({ campana: valor }),
-    onTematica: (valor: string) => cambiarFiltros({ tematica: valor }),
-    onCalificacion: (valor: string) => cambiarFiltros(valor ? { calificacion: valor, estado: "aceptados" } : { calificacion: "" }),
-  };
-
+  const totalPaginas = Math.max(1, Math.ceil(aportesDePestana.length / porPagina));
+  const volverA = `/mis-aportes${parametros.size ? `?${parametros.toString()}` : ""}`;
 
   return <div>
     <div className="mb-6 max-md:mb-4">
@@ -159,41 +120,60 @@ export default function ListaDeMisAportes() {
       apariencia="carpeta"
       etiqueta="Estado de tus aportes"
       idPanel="panel-de-mis-aportes"
-      elegida={actual.clave}
+      elegida={esMapa ? "mapa" : actual.clave}
       onElegir={(clave) => cambiarFiltros({ estado: clave })}
-      pestanas={PESTANAS_DE_ESTADO.map((p) => ({
-        clave: p.clave,
-        titulo: p.titulo,
-        cantidad: cargando || error ? undefined : porPestana[p.estado].length,
-      }))}
-      enlaceFinal={ENLACE_A_CALIFICACIONES}
+      pestanas={[
+        { clave: "mapa", titulo: ENLACE_A_CALIFICACIONES.titulo },
+        ...PESTANAS_DE_ESTADO.map((p) => ({
+          clave: p.clave,
+          titulo: p.titulo,
+          cantidad: cargando || error ? undefined : porPestana[p.estado].length,
+        })),
+      ]}
     />
 
-    <div role="tabpanel" id="panel-de-mis-aportes" aria-labelledby={idDePestana(actual.clave)}>
-      {error ? <p className="rounded-lg bg-error-50 p-4 text-sm text-error-700">{error}</p> : cargando ? (
+    <div role="tabpanel" id="panel-de-mis-aportes" aria-labelledby={idDePestana(esMapa ? "mapa" : actual.clave)}>
+      {esMapa ? mapa ? <MapaDeAportes datos={mapa} tematicaInicial={parametros.get("tematica") ?? undefined} sinAnimacionInicial />
+        : <p className="rounded-lg bg-error-50 p-4 text-sm text-error-700">No se pudo cargar tu mapa de aportes.</p>
+      : error ? <p className="rounded-lg bg-error-50 p-4 text-sm text-error-700">{error}</p> : cargando ? (
         // Esqueleto de filtros y aportes, en la vista elegida (2026-11-13, a pedido del usuario: el 2026-10-31 se había
         // cambiado por el texto "Cargando tus aportes…"). Sin texto, tampoco para el lector de pantalla (decisión del
         // usuario el mismo día, a diferencia de los demás esqueletos): es solo decorativo.
         <div aria-hidden="true">
           <EsqueletoDeFiltros cantidad={5} />
-          {vistaCuadricula ? <EsqueletoDeTarjetas cantidad={8} columnas={4} /> : <EsqueletoDeFilas cantidad={8} />}
+          {vistaCuadricula ? <EsqueletoDeTarjetas cantidad={porPagina} columnas={4} /> : <EsqueletoDeFilas cantidad={porPagina} />}
         </div>
       ) :items.length === 0 ? <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">Todavía no has enviado aportes. Explora una campaña para empezar a participar.</p> : <>
-        <div className="mb-3 hidden lg:block">
-          <div className="mb-2 flex items-center justify-end gap-2"><div className="flex w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES_DE_MIS_APORTES} /></div><SelectorDeVistaAportes /></div>
-          <div className="grid grid-cols-3 items-center gap-2.5 xl:grid-cols-[1.4fr_repeat(4,minmax(0,1fr))]"><CamposDeFiltros {...propsDeFiltros} /></div>
-          {hayFiltros && <div className="mt-2 flex items-center justify-between gap-3"><p className="text-12 text-system-500">{filtrados.length} de {items.length} aportes</p><Button size="sm" onClick={limpiarFiltros}>Limpiar filtros</Button></div>}
-        </div>
-
-        <div className="mb-5 flex flex-wrap items-center justify-between gap-2 lg:hidden"><Button type="button" size="sm" onClick={() => setFiltrosAbiertos(true)} aria-haspopup="dialog" aria-expanded={filtrosAbiertos}><svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 6h16M7 12h10M10 18h4" strokeLinecap="round" /></svg>Filtros{hayFiltros ? ` (${filtrados.length})` : ""}</Button><div className="flex items-center gap-2"><div className="flex w-36 sm:w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES_DE_MIS_APORTES} /></div><SelectorDeVistaAportes /></div></div>
-
-
-        {filtrosAbiertos && <div className="fixed inset-0 z-50 flex items-end bg-system-900/40 p-3 lg:hidden" role="dialog" aria-modal="true" aria-labelledby="titulo-filtros"><div className="max-h-[90vh] w-full overflow-y-auto rounded-xl bg-white p-4 shadow-xl"><div className="mb-4 flex items-center justify-between gap-3"><h2 id="titulo-filtros" className="text-base font-extrabold text-system-900">Filtrar mis aportes</h2><button type="button" onClick={() => setFiltrosAbiertos(false)} className="rounded-full p-2 text-xl leading-none text-system-600 hover:bg-system-100" aria-label="Cerrar filtros">×</button></div><div className="flex flex-col gap-2.5"><CamposDeFiltros {...propsDeFiltros} /></div><div className="mt-5 flex items-center justify-between gap-3 border-t border-system-200 pt-4"><p className="text-12 text-system-500">{hayFiltros ? `${filtrados.length} de ${items.length} aportes` : "Sin filtros"}</p><div className="flex gap-2"><Button size="sm" onClick={limpiarFiltros}>Limpiar</Button><Button variant="primary" size="sm" onClick={() => setFiltrosAbiertos(false)}>Aplicar</Button></div></div></div></div>}
+        <FiltrosEnLaUrl
+          tituloPanelMovil="Filtros de mis aportes"
+          busqueda={{ clave: "busqueda", etiqueta: "Buscar aportes", placeholder: "Buscar por campaña o descripción" }}
+          listas={[
+            { clave: "tipo", etiqueta: "Tipo de dato", todas: "Tipo de dato: todos", opciones: TIPOS.map(({ value, label }) => ({ valor: value, etiqueta: label })) },
+            { clave: "campana", etiqueta: "Campaña participada", todas: "Campaña: todas", opciones: campanas.map(([valor, etiqueta]) => ({ valor, etiqueta })) },
+            { clave: "tematica", etiqueta: "Temática", todas: "Temática: todas", opciones: tematicas.map((valor) => ({ valor, etiqueta: valor })) },
+            { clave: "calificacion", etiqueta: "Calificación", todas: "Calificación: todas", opciones: CLAVES_DE_CALIFICACION.map((valor) => ({ valor, etiqueta: FILTROS_DE_CALIFICACION[valor].titulo })) },
+          ]}
+          extra={<>
+            <SelectorDeCantidadDeAportes cantidad={porPagina} onCambiar={(cantidad) => cambiarFiltros({ cantidad })} presentacion="barra" />
+            <div className="flex w-36 sm:w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES_DE_MIS_APORTES} compacto /></div>
+            <SelectorDeVistaAportes enBarra />
+          </>}
+          onAplicar={(cambios) => cambiarFiltros({
+            ...cambios,
+            ...(cambios.calificacion && cambios.calificacion !== calificacion ? { estado: "aceptados" } : {}),
+          })}
+        />
 
         <div className="mb-3">
           <p className="min-w-0 text-12 text-system-600">{actual.descripcion}</p>
         </div>
-        {aportesDePestana.length > 0 ? <><ListadoDeAportes items={aportesPaginados} /><PaginacionDeCampanas pagina={paginaActual} total={aportesDePestana.length} alCambiar={setPagina} nombre="mis aportes" /></> : (
+        {aportesDePestana.length > 0 ? <>
+          <ListadoDeAportes items={aportesPaginados} volverA={volverA} />
+          <p role="status" className="mt-4 text-center text-12 text-system-600">
+            Mostrando {(paginaActual - 1) * porPagina + 1}–{Math.min(paginaActual * porPagina, aportesDePestana.length)} de {aportesDePestana.length} aportes · Página {paginaActual} de {totalPaginas}
+          </p>
+          <PaginacionDeCampanas pagina={paginaActual} total={aportesDePestana.length} porPagina={porPagina} alCambiar={(pagina) => guardarFiltrosEnLaUrl({ pagina: pagina === 1 ? "" : String(pagina) })} nombre="mis aportes" />
+        </> : (
           <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">
             {hayFiltrosDeLista ? "Ningún aporte coincide con los filtros." : actual.vacia}
           </p>

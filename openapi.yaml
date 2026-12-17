@@ -905,6 +905,14 @@ paths:
                       motivoDeBaneo: { type: [string, "null"] }
                       sinRolDeAportador: { type: boolean, description: "El SuperUsuario te quitó el rol de aportador (2026-11-22): no puedes inscribirte ni aportar" }
                       yaReportada: { type: boolean, description: "Ya reportaste esta campaña (POST /api/campanas/{id}/reportar)" }
+                      reportePropio:
+                        description: "Tu reporte de esta campaña, también ya resuelto (2026-12-15); null si no la has reportado"
+                        oneOf:
+                          - type: object
+                            properties:
+                              estado: { type: string, enum: [pendiente, descartado, sancionado] }
+                              origen: { type: string, enum: [usuario, supervisor, rechazo, supervision] }
+                          - { type: "null" }
         "404": { $ref: "#/components/responses/NotFound" }
     put:
       tags: [Campañas]
@@ -1044,7 +1052,8 @@ paths:
       tags: [Campañas]
       summary: Reportar una campaña (cualquier persona con sesión, salvo el creador)
       description: |
-        El reporte va contra quien creó la campaña y llega a la bandeja del SuperUsuario (/reportes),
+        El reporte va contra quien creó la campaña. Lo atiende el supervisor activo a cargo de la campaña
+        (`/supervision/reportes`) o, si no hay, el SuperUsuario (`/reportes-y-apelaciones`; desde el 2026-12-15),
         que lo descarta o lo confirma con un aviso (escala: mensaje, 2 días, 7 días, baneo y lista negra),
         que queda en el registro de sanciones. El creador no se entera del reporte ni sabe quién lo hizo. Motivo de la lista y/o descripción (al menos
         uno). Uno por persona y campaña. Un borrador responde 404. Bitácora `campana.reportar`.
@@ -1302,7 +1311,9 @@ paths:
         - { name: usuarioId, in: query, required: false, schema: { type: integer } }
       responses:
         "200": { description: "Revisor quitado, invitación cancelada o renuncia completada" }
-        "409": { $ref: "#/components/responses/Conflict" }
+        "409":
+          description: No se puede quitar o renunciar en el estado actual (el motivo va en `error`)
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -1536,7 +1547,7 @@ paths:
         Cualquier usuario con sesión (el enlace es para difundir la campaña). Devuelve el último
         enlace no revocado, vigente o caducado, o `data: null` si nunca se generó. `visitas` y
         `aportesRecibidos` solo vienen si quien pide es el creador. El enlace se genera solo cuando
-        la campaña queda `activa`.
+        la campaña queda `activa`. Responde 403 si está en custodia del SuperUsuario.
       responses:
         "200":
           description: Enlace, estado de la campaña y si quien pide es el creador
@@ -1569,6 +1580,7 @@ paths:
                     properties:
                       esCreador: { type: boolean }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
       tags: [Campañas]
@@ -1630,6 +1642,77 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/campanas/borrar-mis-campanas:
+    post:
+      tags: [Campañas]
+      summary: Borrar todas mis campañas
+      description: |
+        (2026-12-16) Borra las campañas propias que se pueden eliminar, con sus aportes y archivos, y pasa las demás
+        a custodia del SuperUsuario. `campanaIds` debe traer todas las campañas propias que no estén en custodia.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [confirmacion, campanaIds]
+              properties:
+                confirmacion: { type: string, enum: [BORRAR CAMPAÑAS] }
+                campanaIds: { type: array, items: { type: string } }
+      responses:
+        "200":
+          description: Campañas borradas y transferidas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      borradas: { type: integer }
+                      enCustodia: { type: integer }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: Tus campañas cambiaron desde que se cargó la lista
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/campanas/{id}/custodia:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Campañas]
+      summary: Entregar una campaña al SuperUsuario
+      description: |
+        Solo quien creó la campaña puede entregar una campaña activa o pausada. Exige un motivo de hasta
+        500 caracteres. La operación la pausa, conserva la autoría original, retira la supervisión anterior
+        y registra la fecha, el motivo y la acción `campana.entregar_custodia`. Mientras esté en custodia,
+        el creador no puede gestionar la campaña y el SuperUsuario puede revisar sus aportes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200":
+          description: Campaña entregada y pausada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: La campaña ya está en custodia
 
   /api/campanas/{id}/qr:
     parameters:
@@ -1951,7 +2034,8 @@ paths:
         se puede cambiar, ni por el creador ni por el revisor (409). Si deciden a la vez, gana uno.
         Un revisor no puede decidir sobre un aporte que él mismo envió (403).
         La decisión le llega al participante como notificación.
-        `rejectionReason` es obligatorio al rechazar. `inapropiado: true` (creador o revisor) marca un aporte
+        `rejectionReason` es obligatorio al rechazar; si el motivo elegido fue "Otro", debe enviarse el texto
+        escrito y no la palabra "Otro". `inapropiado: true` (creador o revisor) marca un aporte
         anónimo como contenido inapropiado al rechazarlo; con 3 marcados en 30 días, el
         dispositivo queda bloqueado 30 días en toda la plataforma (el mensaje lo
         avisa). Si se acepta, se quita la marca. El tope del 10% de aportes anónimos se revisa al
@@ -1965,7 +2049,9 @@ paths:
               required: [status]
               properties:
                 status: { type: string, enum: [aceptado, rechazado] }
-                rejectionReason: { type: string }
+                rejectionReason:
+                  type: string
+                  description: Motivo final del rechazo; al elegir "Otro", enviar la explicación escrita y no la palabra "Otro".
                 inapropiado: { type: boolean, description: Solo con status rechazado y aporte anónimo }
             examples:
               aceptar: { value: { status: aceptado } }
@@ -1998,6 +2084,50 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+
+  /api/aportes/{id}/corregir:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Aportes]
+      summary: Corregir la decisión de un revisor (creador de la campaña)
+      description: |
+        (2026-12-16) El creador cambia, una sola vez por aporte y con motivo, la decisión que tomó un revisor sobre
+        un aporte ajeno. Los contadores y la EXP se ajustan en la misma transacción; avisa a quien aportó y al
+        revisor. `updatedAt` y `contenidoVersion` son los del aporte que se cargó.
+        Bitácora `aporte.corregir_decision`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status, motivo, updatedAt, contenidoVersion]
+              properties:
+                status: { type: string, enum: [aceptado, rechazado] }
+                motivo: { type: string, minLength: 1, maxLength: 1000 }
+                calificacion: { type: integer, minimum: 1, maximum: 5, description: Obligatoria al aceptar }
+                updatedAt: { type: string, format: date-time }
+                contenidoVersion: { type: integer, minimum: 1 }
+      responses:
+        "200":
+          description: Decisión corregida
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  status: { type: string, enum: [aceptado, rechazado] }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: No eres el creador, el aporte es tuyo o la campaña está en custodia del SuperUsuario
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: Campaña finalizada, decisión que no se puede corregir, reporte pendiente o el aporte cambió
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /api/aportes/eliminados/{id}/archivo:
     parameters:
@@ -2038,9 +2168,9 @@ paths:
       description: |
         Quien aportó, el creador o un revisor aceptado. Sin sesión (2026-11-22), solo los aportes de la
         comunidad: aprobados de campañas activas, pausadas o finalizadas (los que se ven en la landing y en
-        /comunidad); cualquier otro responde 401. Con sesión raíz (cookie o `rootBearer`, 2026-11-26), las
-        fotos (JPEG, PNG) y videos (MP4, MOV, WebM) de cualquier aporte, para las miniaturas de la bandeja
-        /aportes; sus documentos, audio y texto responden 401/403 como antes. Fotos, video, audio, texto y PDF se muestran en el
+        /comunidad); cualquier otro responde 401. Con sesión raíz (cookie o `rootBearer`), el
+        archivo de cualquier aporte, de cualquier tipo (2026-12-15; antes, solo fotos y videos), para
+        decidir si se queda o se borra. Fotos, video, audio, texto y PDF se muestran en el
         navegador (`Content-Disposition: inline`). Word, PowerPoint y Excel responden con
         `Content-Disposition: attachment`, pero la app los lee con este endpoint y los muestra en su
         vista previa: en pantalla todo se visualiza. Acepta `Range` (un solo rango) para que video y
@@ -2089,7 +2219,7 @@ paths:
         estuviera aceptado; no en una campaña finalizada) y avisa a quien aportó. No banea. Solo aportes con cuenta (anónimo: 400).
         Uno por aporte, lo haya hecho quien sea (2026-11-07: une "Reportar a supervisión" y "Reportar a
         quien aportó", cuyo /reportar-participante se quitó); se puede antes o después de decidirlo. No se
-        puede reportar un aporte propio. Bitácora `aporte.reportar`.
+        puede reportar un aporte propio. Al elegir "Otro", la descripción es obligatoria. Bitácora `aporte.reportar`.
       requestBody:
         required: true
         content:
@@ -2100,13 +2230,14 @@ paths:
               properties:
                 motivo:
                   type: string
-                  description: De la lista; uno que no esté en ella se toma como descripción.
+                  description: De la lista; uno que no esté en ella se toma como descripción. "Otro" exige descripción.
                   enum:
                     - Contenido ofensivo o inapropiado
                     - Contenido ilegal o peligroso
                     - Información falsa a propósito
                     - Aportes repetidos o spam
                     - Acoso o amenazas
+                    - Otro
                 descripcion: { type: string, maxLength: 500 }
       responses:
         "200": { $ref: "#/components/responses/Message" }
@@ -2154,7 +2285,9 @@ paths:
     get:
       tags: [Revisiones y notificaciones]
       summary: Campañas en las que soy revisor
-      description: Ordenadas por la fecha en que aceptaste ser revisor, de la más reciente a la más vieja.
+      description: |
+        Ordenadas por la fecha en que aceptaste ser revisor, de la más reciente a la más vieja.
+        Incluye `locationCity`, `locationState` y `todoElPais` para mostrar el lugar de cada campaña.
       responses:
         "200":
           description: Campañas
@@ -2178,6 +2311,9 @@ paths:
                         participants: { type: integer }
                         currentContributions: { type: integer }
                         creatorName: { type: string }
+                        locationCity: { type: string }
+                        locationState: { type: string }
+                        todoElPais: { type: boolean }
                         dataTypes: { type: array, items: { type: string, enum: [foto, video, audio, documento, texto] } }
                         endDate: { type: [string, "null"], format: date }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2191,6 +2327,7 @@ paths:
         - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: porPagina, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
         - { name: filtro, in: query, schema: { type: string, enum: [todas, no-leidas], default: todas } }
+        - { name: invitacion, in: query, schema: { type: string, description: "Filtra a una invitación: id de campaña (revisor), supervisor o custodia-<id de campaña>" } }
       responses:
         "200":
           description: Notificaciones
@@ -2509,15 +2646,19 @@ paths:
       - $ref: "#/components/parameters/Id"
     post:
       tags: [Revisiones y notificaciones]
-      summary: Aceptar una invitación para ser revisor o supervisor
+      summary: Aceptar una invitación para revisar, supervisar o recibir una campaña
       description: |
         Con una notificación `invitacion_revisor`, deja a la persona como revisora de la campaña y avisa al
         creador (`revisor_acepto`). Desde el 2026-12-09, con una `invitacion_supervisor` (la manda el
         SuperUsuario desde /usuarios/{id}/roles), le da el rol de supervisor y lo registra en la bitácora
-        (`supervisor.aceptar_invitacion`).
+        (`supervisor.aceptar_invitacion`). Desde el 2026-12-17, aceptar `invitacion_campana_custodia` transfiere
+        la gestión de la campaña al destinatario, la deja pausada y conserva la autoría original.
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: El destinatario ya no cumple los requisitos para recibir la campaña
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: La invitación ya no está disponible
@@ -2528,12 +2669,13 @@ paths:
       - $ref: "#/components/parameters/Id"
     post:
       tags: [Revisiones y notificaciones]
-      summary: Rechazar una invitación para ser revisor o supervisor
+      summary: Rechazar una invitación para ser revisor, supervisor o gestor de campaña
       description: |
         (2026-11-11) Deja la invitación como rechazada, borra su notificación y avisa al creador
         (`revisor_rechazo`). El creador puede volver a invitar a la persona. Desde el 2026-12-09 también
         rechaza una `invitacion_supervisor`: queda como rechazada (el SuperUsuario lo ve en
-        /usuarios/{id}/roles y puede volver a invitar) y se registra `supervisor.rechazar_invitacion`.
+        /usuarios/{id}/roles y puede volver a invitar) y se registra `supervisor.rechazar_invitacion`. Desde el
+        2026-12-17 también rechaza `invitacion_campana_custodia`; la campaña permanece en custodia del SuperUsuario.
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -2573,7 +2715,8 @@ paths:
         objetos que la persona tiene y de esa ranura. Desde el 2026-12-03 también acepta una lista (una entrada
         por ranura): todo se valida antes y se guarda de una vez, o no se guarda nada. El peinado se valida contra
         el cuerpo. Guarda en `usuario_avatar` y responde lo mismo que `GET`. Con un error, 400 `{ error, ranura? }`
-        (`ranura` si fue por un objeto).
+        (`ranura` si fue por un objeto). Desde el 2026-12-15, un objeto o un color de un rol que la persona perdió
+        sigue guardado y no se suelta al cambiar otra cosa.
       requestBody:
         required: true
         content:
@@ -2581,9 +2724,16 @@ paths:
             schema:
               type: object
               properties:
-                cuerpo: { type: string, enum: [hombre, mujer] }
+                cuerpo: { type: string, enum: [masculino, mujer, otro] }
                 piel: { type: integer, minimum: 1, maximum: 3 }
                 peinado: { type: string }
+                colorPelo: { type: string, description: Uno de los colores de pelo de las opciones (2026-12-06) }
+                colorTunica:
+                  type: [string, "null"]
+                  enum: [naranja, rojo, rosa, verde, turquesa, gris, azul, morado, mostaza, null]
+                  description: "Color de túnica de un rol que la persona tiene hoy (2026-12-15); null, el de su etapa"
+                bigote: { type: [string, "null"], description: "null: sin bigote (2026-12-06)" }
+                barba: { type: [string, "null"], description: "null: sin barba (2026-12-06)" }
                 equipar:
                   oneOf:
                     - { $ref: "#/components/schemas/EquiparObjeto" }
@@ -2642,12 +2792,17 @@ paths:
       tags: [Progreso]
       summary: Una hoja de capas del avatar
       description: |
-        (2026-11-29) Imagen WebP de `recursos/avatar/` (p. ej. `frente/etapa_hombre_e1.webp`; la ruta puede tener
+        (2026-11-29) Imagen WebP de `recursos/avatar/` (p. ej. `frente/etapa_otro_e1.webp`; la ruta puede tener
         varios segmentos). Solo archivos listados en el manifiesto, de una etapa ya alcanzada y, si es de un objeto,
         de uno que la persona tiene; si no, 404, igual que si no existiera. `?v=<huella>` permite guardarla mucho tiempo.
       parameters:
         - { name: ruta, in: path, required: true, schema: { type: string } }
         - { name: v, in: query, required: false, schema: { type: string } }
+        - name: t
+          in: query
+          required: false
+          schema: { type: string, enum: [naranja, rojo, rosa, verde, turquesa, gris, azul, morado, mostaza] }
+          description: Color de túnica para una capa de etapa (2026-12-15); 404 si la persona no tiene hoy el rol que lo da
       responses:
         "200":
           description: La imagen
@@ -2664,7 +2819,8 @@ paths:
       description: |
         (2026-11-29) Icono de un objeto que la persona ya tiene, recortado de su propia capa
         (`lib/gamificacion/avatar-iconos.ts`), para las casillas de la pantalla Avatar. De uno que aún no gana
-        responde 404, igual que si no existiera (RNF-GAM-14).
+        responde 404, igual que si no existiera (RNF-GAM-14). Excepción desde el 2026-12-15: `ajolote` (premio del
+        reto semanal) se sirve a cualquiera con sesión.
 
         Desde el 2026-12-03, `clave` también puede ser `peinado-<cuerpo>-<peinado>-t<piel>` (p. ej.
         `peinado-mujer-coleta-t2`): la cabeza con ese peinado y esa piel, para «Cómo te ves». Los peinados no se
@@ -2890,6 +3046,82 @@ paths:
         "401": { $ref: "#/components/responses/Unauthorized" }
         "500":
           description: No se pudo guardar
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+
+  /api/progreso/celebraciones:
+    get:
+      tags: [Progreso]
+      summary: Celebraciones pendientes de la persona con sesión
+      description: |
+        (2026-11-16; `lib/gamificacion/celebraciones.ts`) Lo que falta por mostrar, sin envolver en `data`. Cada
+        celebración se ve una sola vez. Desde el 2026-12-15 incluye los roles del avatar ganados y perdidos.
+      responses:
+        "200":
+          description: Lo pendiente (CelebracionesPendientes en lib/gamificacion/celebraciones-tipos.ts)
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+                properties:
+                  rolesGanados:
+                    oneOf:
+                      - { $ref: "#/components/schemas/CelebracionDeRol" }
+                      - { type: "null" }
+                  rolesPerdidos:
+                    description: Solo si llevaba puesto un objeto o un color de ese rol
+                    oneOf:
+                      - { $ref: "#/components/schemas/CelebracionDeRol" }
+                      - { type: "null" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+    post:
+      tags: [Progreso]
+      summary: Marcar celebraciones como vistas, o decidir sobre un objeto que no cupo
+      description: |
+        Solo marca las de la propia persona que seguían pendientes. Con `objeto` responde a «ya tienes el máximo»
+        y devuelve `resultado` en lugar de `ok`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                bienvenida: { type: boolean }
+                roles: { type: array, items: { type: integer }, description: "Ids de `rol_avisos` (2026-12-15)" }
+                rangos: { type: array, items: { type: integer } }
+                medallas: { type: array, items: { type: integer } }
+                objetos: { type: array, items: { type: string } }
+                apariciones: { type: array, items: { type: string }, description: Misiones sorpresa recién aparecidas }
+                reto:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      fecha: { type: string, format: date }
+                      momento: { type: string, enum: [ventana, terminado, vencido, podio, corona, recompensa] }
+                objeto:
+                  type: object
+                  properties:
+                    instancia: { type: string }
+                    accion: { type: string, enum: [cambiar, rechazar] }
+      responses:
+        "200":
+          description: Marcadas, o el resultado de la decisión
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  resultado: { description: Solo al decidir sobre un objeto }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "409":
+          description: Ya no hay nada que decidir
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500":
+          description: No se pudieron marcar
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
   /api/progreso/reto:
@@ -3132,12 +3364,27 @@ components:
         nombre: { type: string, example: DataTracker }
         subtitulo: { type: string }
         descripcion: { type: string }
+    CelebracionDeRol:
+      type: object
+      description: Cambio de roles del avatar por mostrar (2026-12-15, `lib/gamificacion/roles-avisos.ts`)
+      properties:
+        ids: { type: array, items: { type: integer }, description: "Filas de `rol_avisos` que se marcan vistas" }
+        tipo: { type: string, enum: [ganado, perdido] }
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              rol: { type: string, enum: [creador, revisor, supervisor, semanal] }
+              campana: { type: [string, "null"], description: Campaña que dio el rol }
+              objetos: { type: array, items: { type: string } }
+              tunica: { type: boolean, description: Si el rol da color de túnica }
     EstadoDelAvatar:
       type: object
       description: Avatar de gamificación de la cuenta propia (2026-11-29, `lib/gamificacion/avatar.ts`).
       properties:
         etapa: { type: integer, minimum: 1, maximum: 6 }
-        apariencia: { type: object, additionalProperties: true, description: "Cuerpo, piel, peinado y lo equipado en cada ranura" }
+        apariencia: { type: object, additionalProperties: true, description: "Cuerpo, piel, peinado, colores, vello y lo equipado en cada ranura. `colorTunica` (2026-12-15) es el que se dibuja: null si no eligió o si perdió el rol que lo da" }
         opciones:
           type: object
           properties:
@@ -3146,7 +3393,7 @@ components:
             peinados: { type: object, additionalProperties: true, description: Peinados por cuerpo }
             ranuras: { type: array, items: { type: string } }
             poses: { type: array, items: { type: string } }
-        objetos: { type: array, items: { type: object, additionalProperties: true }, description: Objetos que tiene }
+        objetos: { type: array, items: { type: object, additionalProperties: true }, description: Objetos que tiene; incluye los de sus roles vigentes (2026-12-15) }
         retrato: { type: string, nullable: true, example: "/api/avatar/retrato?v=abc123" }
     EstadoDelEnfoque:
       type: object
@@ -3223,6 +3470,8 @@ components:
       properties:
         titulo: { type: string, maxLength: 120 }
         opciones: { type: array, minItems: 1, items: { type: string, maxLength: 120 } }
+        seleccion: { type: string, enum: [una, varias], default: varias, description: "Cuántas opciones se pueden marcar (2026-12-16)" }
+        obligatoria: { type: boolean, default: false, description: "Si hay que responderla para aportar (2026-12-16)" }
     ContributionStatus:
       type: string
       enum: [pendiente, espera_final, aceptado, rechazado]
@@ -3437,12 +3686,12 @@ components:
         type:
           type: string
           description: Evento que la generó (TipoDeNotificacion en lib/notificaciones/tipos.ts)
-          enum: [aporte_aceptado, aporte_rechazado, campana_baneo, campana_desbaneo, campana_aceptada, campana_rechazada, campana_reportada, campana_iniciada, campana_nueva, campana_especial, recordatorio_semanal, resumen_mensual, campana_finalizada, revisor_acepto, revisor_rechazo, aporte_reportado, invitacion_revisor, rol_asignado, rol_revocado, sancion_aplicada, sancion_restaurada]
+          enum: [aporte_aceptado, aporte_rechazado, revisor_decision_corregida, campana_baneo, campana_desbaneo, campana_aceptada, campana_rechazada, campana_reportada, campana_iniciada, campana_nueva, campana_especial, recordatorio_semanal, resumen_mensual, campana_por_terminar, campana_finalizada, revisor_acepto, revisor_rechazo, aporte_reportado, invitacion_revisor, invitacion_supervisor, invitacion_supervision_campana, invitacion_campana_custodia, campana_gestion_asignada, campana_gestion_transferida, rol_asignado, rol_revocado, sancion_aplicada, sancion_restaurada]
         title: { type: string }
         message: { type: string }
         campaignId: { type: [string, "null"] }
         campaignName: { type: [string, "null"] }
         href: { type: [string, "null"], description: "Ruta de la app (sin basePath) a la que lleva al abrirla" }
-        invitationPending: { type: boolean, description: "Solo en invitacion_revisor: sigue sin aceptar" }
+        invitationPending: { type: boolean, description: "Indica si una invitación de revisor, supervisor o custodia sigue pendiente" }
         readAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }

@@ -1,5 +1,8 @@
 "use client";
 
+import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
+
+
 // Lista de campañas del revisor con filtro de estado en la pestaña "Campañas"
 // (/revisiones/campanas y /revisiones/finalizadas; 2026-11-13, a pedido del usuario: el dashboard tiene
 // su propia pestaña en /revisiones). Arriba, las pestañas Dashboard / Campañas (PestanasDelRevisor).
@@ -10,7 +13,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
-import Button from "@/components/ui/Button";
+import SelectorDeVista from "@/components/ui/SelectorDeVista";
 import Tag from "@/components/ui/Tag";
 import ProgressBar from "@/components/ui/ProgressBar";
 import BarraDeFiltros, { type ValoresDeFiltros } from "@/components/campanas/BarraDeFiltros";
@@ -22,9 +25,9 @@ import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
 import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
-import { MarcaDelUsuario } from "@/components/pendientes/PendientesDelUsuario";
+import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import { NOMBRE_DE_TIPO, esOrdenPorCierre } from "@/lib/campanas/sistema-opciones";
-import PaginacionDeCampanas, { CAMPANAS_POR_PAGINA } from "@/components/campanas/PaginacionDeCampanas";
+import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import estilos from "./CampaignList.module.css";
 
 type ReviewCampaign = {
@@ -45,12 +48,20 @@ type ReviewCampaign = {
   approvedContributions: number;
   creatorName: string;
   dataTypes: string[];
+  locationCity: string;
+  locationState: string;
+  todoElPais: boolean;
   startDate: string | null;
   endDate: string | null;
   daysRemaining: number | null;
 };
 
 const tematicaDe = (campaign: ReviewCampaign) => campaign.tag;
+const ubicacionDe = (campaign: ReviewCampaign) => textoDeUbicacion({
+  todoElPais: campaign.todoElPais,
+  municipio: campaign.locationCity,
+  estado: campaign.locationState,
+}, "Sin ubicación");
 const ESTADOS_DEL_REVISOR = [
   { valor: "curso", etiqueta: "Estado: en curso" },
   { valor: "finalizadas", etiqueta: "Estado: finalizadas" },
@@ -95,6 +106,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
   const [error, setError] = useState<string | null>(null);
   const [filtros, setFiltros] = useState<FiltrosLocales>(FILTROS_VACIOS);
   const [pagina, setPagina] = useState(1);
+  const porPagina = useCantidadPorPagina();
   const vistaCuadricula = useSyncExternalStore(suscribirVista, leerVistaCuadricula, () => false);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
@@ -123,8 +135,8 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
     [campaigns, completed]
   );
   const visibleCampaigns = useMemo(() => filtrarCampanas(tabCampaigns, filtros, tematicaDe, "alguno"), [tabCampaigns, filtros]);
-  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibleCampaigns.length / CAMPANAS_POR_PAGINA)));
-  const campanasPaginadas = visibleCampaigns.slice((paginaActual - 1) * CAMPANAS_POR_PAGINA, paginaActual * CAMPANAS_POR_PAGINA);
+  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(visibleCampaigns.length / porPagina)));
+  const campanasPaginadas = visibleCampaigns.slice((paginaActual - 1) * porPagina, paginaActual * porPagina);
   const tematicas = useMemo(() => opcionesDeTematica(campaigns.map(tematicaDe)), [campaigns]);
 
   function cambiarFiltro(clave: keyof ValoresDeFiltros, valor: string) {
@@ -145,48 +157,11 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
   return (
     <div className="mx-auto max-w-5xl lg:mx-0 lg:max-w-none">
       {pestanas}
-      <div className="mb-6">
-        <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">{completed ? "Revisor de aportes" : "Campañas con aportes para revisar"}</h1>
-        <p className="mt-1 text-13 text-system-600">Administra las campañas que tienes asignadas para revisar.</p>
-      </div>
 
-      <div className="mb-2 flex items-center justify-end gap-2">
-        <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
-        <div role="group" aria-label="Cambiar vista de campañas" className="relative flex shrink-0 gap-0 overflow-hidden rounded-lg border border-system-300 bg-system-100 p-1">
-          <span
-            aria-hidden="true"
-            className={`pointer-events-none absolute left-[5px] top-[5px] z-0 h-10 w-10 rounded-md bg-brand-600 shadow-inner transition-transform duration-200 ease-out motion-reduce:transition-none ${vistaCuadricula ? "translate-x-full" : "translate-x-0"}`}
-          />
-          <Button
-            type="button"
-            size="sm"
-            className={`!relative !z-10 !size-10 !rounded-md !border-transparent !bg-transparent !p-0 hover:!bg-transparent ${!vistaCuadricula ? "!text-white" : "!text-system-600"}`}
-            onClick={() => guardarVistaCuadricula(false)}
-            aria-label="Vista de lista"
-            aria-pressed={!vistaCuadricula}
-            title="Vista de lista"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M4 6h16M4 12h16M4 18h16" strokeLinecap="round" />
-            </svg>
-          </Button>
-          <Button
-            type="button"
-            size="sm"
-            className={`!relative !z-10 !size-10 !rounded-md !border-transparent !bg-transparent !p-0 hover:!bg-transparent ${vistaCuadricula ? "!text-white" : "!text-system-600"}`}
-            onClick={() => guardarVistaCuadricula(true)}
-            aria-label="Vista cuadriculada"
-            aria-pressed={vistaCuadricula}
-            title="Vista cuadriculada"
-          >
-            <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4" fill="currentColor">
-              <rect x="4" y="4" width="6" height="6" rx="1" />
-              <rect x="14" y="4" width="6" height="6" rx="1" />
-              <rect x="4" y="14" width="6" height="6" rx="1" />
-              <rect x="14" y="14" width="6" height="6" rx="1" />
-            </svg>
-          </Button>
-        </div>
+      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+        <CantidadPorPagina nombre="Campañas" presentacion="barra" onCambiar={() => setPagina(1)} />
+        <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} compacto />
+        <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaCuadricula} etiqueta="Cambiar vista de campañas" enBarra />
       </div>
 
       <BarraDeFiltros
@@ -225,7 +200,6 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
           {campanasPaginadas.map((campaign) => (
             vistaCuadricula ? (
               <Link key={campaign.id} href={`/revisiones/campanas/${campaign.id}`} className="relative flex h-full min-w-0 flex-col overflow-hidden rounded-[18px] border border-system-200 bg-white transition-colors hover:border-brand-600">
-                <MarcaDelUsuario claves={[`revisar-${campaign.id}`]} enEsquina />
                 <div data-campana-banner className="aspect-[16/10] overflow-hidden bg-system-100">
                   {campaign.hasBanner && (
                     <img
@@ -242,6 +216,9 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
                   <div className="mt-2 flex h-8 items-start overflow-hidden">
                     <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tematica || "Sin temática"}</Tag>
                   </div>
+                  <p className="mt-1 truncate text-12 text-system-600" title={ubicacionDe(campaign)}>
+                    <span className="font-semibold text-system-700">Ubicación:</span> {ubicacionDe(campaign)}
+                  </p>
                   <div className="mt-auto">
                     <ProgressBar pct={campaign.goalContributions > 0 ? (campaign.approvedContributions / campaign.goalContributions) * 100 : 0} tone="ok" conPorcentaje />
                     <div className="mt-3 flex min-h-14 flex-wrap content-start gap-1.5 overflow-hidden">
@@ -256,9 +233,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
               </Link>
             ) : (
               <Link key={campaign.id} href={`/revisiones/campanas/${campaign.id}`} className={`${estilos.tarjeta} relative rounded-lg border border-system-200 bg-white shadow-sm transition-colors hover:border-brand-600`}>
-                <MarcaDelUsuario claves={[`revisar-${campaign.id}`]} enEsquina />
-                <div className={`${estilos.principal} flex items-center gap-3`}>
-                  <div className="h-12 w-20 shrink-0 overflow-hidden rounded-md bg-system-100">
+                <div className={`${estilos.imagen}`}>
                     {campaign.hasBanner ? (
                       // eslint-disable-next-line @next/next/no-img-element -- el banner se sirve por una API autenticada.
                       <img
@@ -271,33 +246,35 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
                     ) : (
                       <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
                     )}
+                </div>
+                <div className={estilos.contenido}>
+                  <div className={estilos.cabecera}>
+                    <h3 className="line-clamp-2 min-w-0 flex-1 break-words text-14 font-bold leading-5 text-system-900" title={campaign.name}>{campaign.name}</h3>
+                    <Tag tone="ok" className="max-w-[35%] truncate">{campaign.tag || campaign.tematica || "Sin temática"}</Tag>
                   </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="line-clamp-2 break-words text-14 font-extrabold leading-5 text-system-900" title={campaign.name}>{campaign.name}</h3>
-                    <div className="mt-1">
-                      <Tag tone="ok" className="max-w-full overflow-hidden whitespace-nowrap !py-0.5 !leading-4"><span className="truncate">{campaign.tag || campaign.tematica || "Sin temática"}</span></Tag>
+                  <div className={`${estilos.datos} text-11 leading-[18px] text-system-600`}>
+                    <div className="min-w-0">
+                      <p className="truncate" title={campaign.creatorName || "Usuario"}><span className="font-semibold text-system-700">Creador:</span> {campaign.creatorName || "Usuario"}</p>
+                      <p className="mt-1">{campaign.participants} participantes</p>
+                      <p className="mt-1 truncate" title={ubicacionDe(campaign)}><span className="font-semibold text-system-700">Ubicación:</span> {ubicacionDe(campaign)}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-system-700">Meta total:</p>
+                      <p className="truncate" title={`${campaign.goalContributions.toLocaleString("es-MX")} aportes`}>{campaign.goalContributions.toLocaleString("es-MX")} aportes</p>
                     </div>
                   </div>
-                </div>
-                <div className="min-w-0 text-12 leading-4 text-system-600">
-                  <p className="truncate" title={campaign.creatorName || "Usuario"}><span className="font-semibold text-system-700">Creador:</span> {campaign.creatorName || "Usuario"}</p>
-                  <p className="mt-1">{campaign.participants} participantes</p>
-                </div>
-                <div className="min-w-0 text-12 leading-4 text-system-600">
-                  <p className="font-semibold text-system-700">Meta total:</p>
-                  <p className="truncate" title={`${campaign.goalContributions.toLocaleString("es-MX")} aportes`}>{campaign.goalContributions.toLocaleString("es-MX")} aportes</p>
-                </div>
-                <div className={estilos.tipos}>
-                  <p className="mb-1 shrink-0 text-12 font-semibold leading-4 text-system-700">Tipo de dato:</p>
-                  <div className={estilos.etiquetas}>
-                    {campaign.dataTypes.map((type) => <Tag key={type} className="max-w-full !px-2 !py-0.5 !leading-4"><span className="truncate">{NOMBRE_DE_TIPO[type as keyof typeof NOMBRE_DE_TIPO] ?? type}</span></Tag>)}
+                  <div className={estilos.tipos}>
+                    <p className="shrink-0 text-11 font-semibold text-system-700">Tipo de dato:</p>
+                    <div className={estilos.etiquetas}>
+                      {campaign.dataTypes.map((type) => <Tag key={type} className="max-w-full !px-2 !py-0.5 !leading-4"><span className="truncate">{NOMBRE_DE_TIPO[type as keyof typeof NOMBRE_DE_TIPO] ?? type}</span></Tag>)}
+                    </div>
                   </div>
                 </div>
               </Link>
             )
           ))}
         </div>
-        <PaginacionDeCampanas pagina={paginaActual} total={visibleCampaigns.length} alCambiar={setPagina} nombre="campañas del revisor" />
+        <PaginacionDeCampanas porPagina={porPagina} pagina={paginaActual} total={visibleCampaigns.length} alCambiar={setPagina} nombre="campañas del revisor" />
         </>
       )}
     </div>

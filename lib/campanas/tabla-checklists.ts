@@ -21,6 +21,8 @@ export function columnaDeChecklists(c = "campanas", alias = "checklist_secciones
   return `COALESCE((SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
                     'titulo', cc.titulo,
                     'tipo', cc.tipo,
+                    'seleccion', cc.seleccion,
+                    'obligatoria', cc.obligatoria,
                     'opciones', (SELECT COALESCE(jsonb_agg(o.texto ORDER BY o.orden), '[]'::jsonb)
                                    FROM checklist_opciones o
                                   WHERE o.checklist_id = cc.id AND o.retirada_en IS NULL)))
@@ -52,14 +54,17 @@ export async function guardarChecklists(
 ): Promise<void> {
   await client.query(
     `WITH entrada AS (
-       SELECT e.n::int AS orden, e.s ->> 'titulo' AS titulo, NULLIF(e.s ->> 'tipo', '') AS tipo, e.s -> 'opciones' AS opciones
+       SELECT e.n::int AS orden, e.s ->> 'titulo' AS titulo, NULLIF(e.s ->> 'tipo', '') AS tipo,
+              CASE WHEN e.s ->> 'seleccion' = 'una' THEN 'una' ELSE 'varias' END AS seleccion,
+              COALESCE((e.s ->> 'obligatoria')::boolean, false) AS obligatoria, e.s -> 'opciones' AS opciones
          FROM jsonb_array_elements($2::jsonb) WITH ORDINALITY AS e(s, n)
      ),
      listas AS (
-       INSERT INTO campana_checklists (campana_id, titulo, tipo, orden)
-       SELECT $1, titulo, tipo, orden FROM entrada
+       INSERT INTO campana_checklists (campana_id, titulo, tipo, seleccion, obligatoria, orden)
+       SELECT $1, titulo, tipo, seleccion, obligatoria, orden FROM entrada
        ON CONFLICT (campana_id, (COALESCE(tipo, '')), (lower(titulo)))
-       DO UPDATE SET titulo = EXCLUDED.titulo, orden = EXCLUDED.orden, retirado_en = NULL
+       DO UPDATE SET titulo = EXCLUDED.titulo, seleccion = EXCLUDED.seleccion,
+                     obligatoria = EXCLUDED.obligatoria, orden = EXCLUDED.orden, retirado_en = NULL
        RETURNING id, titulo, tipo
      ),
      pedidas AS (

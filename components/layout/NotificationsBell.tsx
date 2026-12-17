@@ -3,8 +3,8 @@
 // Campana de notificaciones del TopBar. Datos: GET /api/notificaciones (las 8 más nuevas y el total sin leer),
 // que vuelve a consultar cada minuto mientras la pestaña está visible y al regresar a ella.
 // Abrir una notificación la marca como leída (PATCH /api/notificaciones/[id]) y lleva a su enlace;
-// "Marcar todas como leídas": PATCH /api/notificaciones. Aceptar una invitación de revisor:
-// POST /api/notificaciones/[id]/aceptar; rechazarla (2026-11-11): POST /api/notificaciones/[id]/rechazar.
+// "Marcar todas como leídas": PATCH /api/notificaciones. Las invitaciones de revisor, supervisor y custodia se
+// responden con POST /api/notificaciones/[id]/{aceptar,rechazar}.
 // El historial completo está en /notificaciones.
 // Si este navegador tiene los avisos push activos, al cargar reafirma la suscripción a nombre de esta
 // sesión (sincronizarPush) y se actualiza en cuanto llega un push (mensaje de public/sw.js).
@@ -139,6 +139,10 @@ export default function NotificationsBell() {
       if (respuesta === "aceptar" && item.type === "invitacion_supervision_campana" && item.campaignId) {
         setOpen(false);
         router.push(`/supervision/${item.campaignId}`);
+      }
+      if (respuesta === "aceptar" && item.type === "invitacion_campana_custodia" && item.campaignId) {
+        setOpen(false);
+        router.push(`/mis-campanas/${item.campaignId}`);
       }
       router.refresh();
     } else {

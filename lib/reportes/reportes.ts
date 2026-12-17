@@ -2,8 +2,8 @@
 //   - de campaña: cualquiera con sesión menos el creador; va contra quien la creó;
 //   - de aporte: el creador de la campaña o un revisor aceptado; va contra quien lo envió (solo aportes
 //     con cuenta: los anónimos tienen su propio bloqueo por dispositivo).
-// Los reportes de campañas llegan a todos los supervisores; los de aportes, solo al supervisor asignado
-// a la campaña. El SuperUsuario conserva acceso global en /supervisar. Quien modera descarta o confirma
+// Los reportes de campañas llegan al supervisor a cargo; los de aportes llegan solo al supervisor asignado
+// a la campaña. El SuperUsuario conserva acceso global en /reportes-y-apelaciones. Quien modera descarta o confirma
 // desde .../sanciones/[usuarioId]?reportes=<clave> (aplicarSancion, lib/moderacion/acciones.ts).
 // La persona reportada no se entera del reporte ni de quién lo hizo; solo recibe el aviso si se confirma.
 // El de aporte se guarda en lib/aportes/reporte.ts (reportarASupervision, "Reportar aporte"; uno por
@@ -50,6 +50,9 @@ export async function reportarCampana(entrada: {
   const error = errorDeMotivo(motivo, descripcion, MOTIVOS_DE_REPORTE_DE_CAMPANA);
   if (error) return { ok: false, status: 400, error };
 
+  if (!Number.isSafeInteger(entrada.campanaId) || entrada.campanaId <= 0 || entrada.campanaId > 2147483647) {
+    return { ok: false, status: 400, error: "Campaña no válida" };
+  }
   const { rows } = await pool.query<{ creator_id: number | null; status: string }>(
     `SELECT creator_id, status FROM campanas WHERE id = $1`,
     [entrada.campanaId],
@@ -60,11 +63,10 @@ export async function reportarCampana(entrada: {
   if (Number(campana.creator_id) === entrada.usuarioId) {
     return { ok: false, status: 403, error: "No puedes reportar una campaña que creaste" };
   }
-
   // ON CONFLICT con el índice único parcial: uno por persona, aunque mande dos a la vez.
   const guardado = await pool.query<{ id: number }>(
-    `INSERT INTO reportes (tipo, campana_id, reportado_id, reportado_por, motivo, descripcion)
-     VALUES ('campana', $1, $2, $3, $4, $5)
+    `INSERT INTO reportes (tipo, campana_id, reportado_id, reportado_por, motivo, descripcion, origen)
+     VALUES ('campana', $1, $2, $3, $4, $5, 'usuario')
      ON CONFLICT (campana_id, reportado_por) WHERE tipo = 'campana' DO NOTHING
      RETURNING id`,
     [entrada.campanaId, campana.creator_id, entrada.usuarioId, motivo || null, descripcion || null],
@@ -89,13 +91,18 @@ export async function reportarCampana(entrada: {
 
 /** Si la persona ya hizo el reporte de esa campaña o aporte (para no ofrecérselo otra vez). */
 export async function yaReporto(clave: ClaveDeReportes, usuarioId: number): Promise<boolean> {
-  const { rowCount } = await pool.query(
+  return (await estadoDeReportePropio(clave, usuarioId)) !== null;
+}
+
+/** Estado privado del reporte que hizo esta persona, incluso después de resolverse. */
+export async function estadoDeReportePropio(clave: ClaveDeReportes, usuarioId: number): Promise<{ estado: EstadoDeReporte; origen: string } | null> {
+  const { rows } = await pool.query<{ estado: EstadoDeReporte; origen: string }>(
     clave.tipo === "campana"
-      ? `SELECT 1 FROM reportes WHERE tipo = 'campana' AND campana_id = $1 AND reportado_por = $2`
-      : `SELECT 1 FROM reportes WHERE tipo = 'aporte' AND aporte_id = $1 AND reportado_por = $2`,
+      ? `SELECT estado, origen FROM reportes WHERE tipo = 'campana' AND campana_id = $1 AND reportado_por = $2`
+      : `SELECT estado, origen FROM reportes WHERE tipo = 'aporte' AND aporte_id = $1 AND reportado_por = $2`,
     [clave.id, usuarioId],
   );
-  return (rowCount ?? 0) > 0;
+  return rows[0] ?? null;
 }
 
 /* ── Bandeja de quien modera (SuperUsuario en modo supervisor o supervisor) ── */
@@ -110,9 +117,10 @@ export type ReporteParaBandeja = {
   fecha: Date;
   estado: EstadoDeReporte;
   resueltoEn: Date | null;
+  actualizacion: Date;
   nota: string | null;
   /** La sanción con que se resolvió: STRIKE (aviso) o BANEO_DE_CAMPANA (baneo inmediato). */
-  sancion: { tipo: string } | null;
+  sancion: { tipo: string; dias?: number | null } | null;
 };
 
 export type GrupoDeReportes = {
@@ -135,9 +143,9 @@ const REPORTES_VISIBLES = `($1::int IS NULL OR r.reportado_id IS DISTINCT FROM $
 
 export async function contarReportesVisiblesDelSupervisor(usuarioId: number): Promise<number> {
   const { rows: [fila] } = await pool.query<{ total: number }>(
-    `SELECT COUNT(*)::int AS total
+    `SELECT COUNT(DISTINCT CASE WHEN r.tipo = 'campana' THEN 'c' || r.campana_id ELSE 'a' || COALESCE(r.aporte_id, -r.id) END)::int AS total
        FROM reportes r JOIN campanas c ON c.id = r.campana_id
-      WHERE ${REPORTES_VISIBLES}`,
+      WHERE ${REPORTES_VISIBLES} AND r.estado = 'pendiente'`,
     [usuarioId, usuarioId],
   );
   return fila.total;
@@ -148,10 +156,10 @@ export async function contarReportesVisiblesDelSupervisor(usuarioId: number): Pr
  * tiene un supervisor activo ni la supervisa el SuperUsuario (lib/reportes/alcance.ts).
  */
 export async function supervisorPuedeVerClaveDeReportes(clave: ClaveDeReportes, supervisorId: number | null): Promise<boolean> {
-  if (supervisorId === null || clave.tipo === "campana") return true;
+  if (supervisorId === null) return true;
   const { rowCount } = await pool.query(
     `SELECT 1 FROM reportes r JOIN campanas c ON c.id = r.campana_id
-     WHERE r.tipo = 'aporte' AND r.aporte_id = $1 AND ${sqlReporteVisibleParaSupervisor("r", "c", "$2")}
+     WHERE ${sqlDeClave(clave, "r.")} AND ${sqlReporteVisibleParaSupervisor("r", "c", "$2")}
      LIMIT 1`,
     [clave.id, supervisorId],
   );
@@ -160,7 +168,7 @@ export async function supervisorPuedeVerClaveDeReportes(clave: ClaveDeReportes, 
 
 /**
  * Reportes agrupados por lo que se reportó (una campaña o un aporte), primero el más reciente.
- * Pendientes: todos los visibles. Resueltos: los últimos 300 (no hay paginación todavía).
+ * Se cargan casos completos, sin cortar sus reportes. La bandeja pagina los casos.
  * `sinContraCuenta`: id del supervisor que modera; no ve los reportes contra él mismo.
  * `supervisorId`: restringe los reportes de aportes a sus campañas; null ve todo (SuperUsuario).
  */
@@ -186,6 +194,8 @@ export async function listarReportes(
       resuelto_en: Date | null;
       nota_de_resolucion: string | null;
       sancion_tipo: string | null;
+      sancion_dias: number | null;
+      ticket_creado_en: Date | null;
       origen: string;
       ticket_id: number | null;
     }>(
@@ -195,16 +205,17 @@ export async function listarReportes(
                    ELSE NULLIF(TRIM(q.nombre || ' ' || q.apellidos), '') END AS quien,
               r.origen,
               r.motivo, r.descripcion, r.created_at, r.estado, r.resuelto_en, r.nota_de_resolucion,
-              s.tipo AS sancion_tipo, r.ticket_id
+              s.tipo AS sancion_tipo, s.dias AS sancion_dias, r.ticket_id, t.creado_en AS ticket_creado_en
        FROM reportes r
        JOIN campanas c ON c.id = r.campana_id
        LEFT JOIN usuarios ru ON ru.id = r.reportado_id
        LEFT JOIN usuarios q ON q.id = r.reportado_por
        LEFT JOIN sanciones s ON s.id = r.sancion_id
+       LEFT JOIN tickets t ON t.id = r.ticket_id
        WHERE ${filtro === "pendientes" ? "r.estado = 'pendiente'" : "r.estado <> 'pendiente'"}
          AND ${REPORTES_VISIBLES}
        ORDER BY ${filtro === "pendientes" ? "r.created_at" : "r.resuelto_en"} DESC, r.id DESC
-       ${filtro === "resueltos" ? "LIMIT 300" : ""}`,
+`,
       [sinContraCuenta, supervisorId],
     );
 
@@ -227,14 +238,15 @@ export async function listarReportes(
       grupo.reportes.push({
         id: String(f.id),
         // El que deja la supervisión al rechazar la campaña con sanción (2026-10-16) lo dice.
-        quien: `${f.quien ?? "Cuenta eliminada"}${f.origen === "rechazo" ? " · al rechazar la campaña" : ""}`,
+        quien: `${f.quien ?? "Cuenta eliminada"}${f.origen === "rechazo" ? " · al rechazar la campaña" : f.origen === "supervisor" ? " · supervisor" : ""}`,
         motivo: f.motivo,
         descripcion: f.descripcion,
         fecha: f.created_at,
         estado: f.estado,
         resueltoEn: f.resuelto_en,
+        actualizacion: f.resuelto_en ?? f.ticket_creado_en ?? f.created_at,
         nota: f.nota_de_resolucion,
-        sancion: f.sancion_tipo ? { tipo: f.sancion_tipo } : null,
+        sancion: f.sancion_tipo ? { tipo: f.sancion_tipo, dias: f.sancion_dias } : null,
       });
       if (f.estado === "pendiente" && f.ticket_id) grupo.enTicket = true;
       grupos.set(clave, grupo);
@@ -242,7 +254,7 @@ export async function listarReportes(
     return [...grupos.values()];
   } catch (error) {
     console.error("Error listando reportes", error);
-    return [];
+    throw error;
   }
 }
 
@@ -282,6 +294,7 @@ export function sqlDeClave(clave: ClaveDeReportes, a = ""): string {
 export async function reportesPendientesContra(
   clave: ClaveDeReportes,
   usuarioId: number,
+  supervisorId: number | null = null,
 ): Promise<{ /** "de la campaña «X»" o "del aporte #55 en «X»". */ titulo: string; reportes: number; motivos: string[] } | null> {
   const { rows } = await pool.query<{ campana: string; reportes: number; motivos: string[] }>(
     `SELECT MIN(c.name) AS campana, COUNT(*)::int AS reportes,
@@ -289,8 +302,9 @@ export async function reportesPendientesContra(
       FROM reportes r JOIN campanas c ON c.id = r.campana_id
       WHERE ${sqlDeClave(clave, "r.")}
         AND r.reportado_id = $2 AND r.estado = 'pendiente'
+        AND ${sqlReporteVisibleParaSupervisor("r", "c", "$3")}
       HAVING COUNT(*) > 0`,
-    [clave.id, usuarioId],
+    [clave.id, usuarioId, supervisorId],
   );
   const f = rows[0];
   if (!f) return null;

@@ -11,7 +11,8 @@ import { getSessionUser } from "@/lib/session";
 import { SIN_ROL_DE_APORTADOR, puedeAportar } from "@/lib/usuarios/rol-asignable";
 import { estaBaneadoDeCampana } from "@/lib/campanas/baneos";
 import { avanzarReto } from "@/lib/gamificacion/reto-del-dia";
-import { respuestasValidas, seccionesDelTipo, seccionesDesdeFila } from "@/lib/campanas/checklist";
+import { errorDeRespuestas, respuestasValidas, seccionesDelTipo, seccionesDesdeFila } from "@/lib/campanas/checklist";
+import { borrarArchivo } from "@/lib/minio";
 import { idDeEnlaceVigente } from "@/lib/campanas/enlaces";
 import { actualizarRacha } from "@/lib/gamificacion/racha";
 import { obtenerPotenciadores } from "@/lib/gamificacion/inventario";
@@ -55,6 +56,7 @@ function mapAporte(row: Record<string, unknown>) {
     calificacion: calificacionDesde(row.calificacion) ?? undefined,
     status: String(row.status ?? "pendiente"),
     submittedAt: row.submitted_at ? new Date(String(row.submitted_at)).toISOString() : new Date().toISOString(),
+    reviewedAt: row.reviewed_at ? new Date(String(row.reviewed_at)).toISOString() : undefined,
     rejectionReason: row.rejection_reason ? String(row.rejection_reason) : undefined,
     firstPassBy: row.first_pass_by ? String(row.first_pass_by) : undefined,
     firstPassByUserId: row.first_pass_by_user_id != null ? String(row.first_pass_by_user_id) : undefined,
@@ -83,7 +85,7 @@ export async function GET(request: Request) {
 
     if (!mine && campaignId) {
       const campaignResult = await pool.query(
-        `SELECT c.creator_id,
+        `SELECT c.creator_id, c.custodia_root_en,
                 EXISTS (
                   SELECT 1 FROM campana_revisores cr
                   WHERE cr.campana_id = c.id AND cr.usuario_id = $2 AND cr.estado = 'aceptado'
@@ -95,6 +97,9 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
       }
       const isCreator = Number(campaignResult.rows[0].creator_id) === Number(user.id);
+      if (campaignResult.rows[0].custodia_root_en) {
+        return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario; sus aportes los gestiona el SuperUsuario." }, { status: 403 });
+      }
       const isReviewer = Boolean(campaignResult.rows[0].is_reviewer);
       if (!isCreator && !(reviewer && isReviewer)) {
         return NextResponse.json({ error: "Solo quien creó la campaña o su revisor puede ver estos aportes" }, { status: 403 });
@@ -265,7 +270,13 @@ export async function POST(request: Request) {
     if (!subida.ok) return NextResponse.json({ error: subida.error }, { status: 400 });
     const { tipo, guardado: saved } = subida.archivo;
     // Solo respuestas de los checklists del tipo real del archivo ("Título: opción"; 2026-10-28).
-    const caracteristicas = respuestasValidas(rawCaracteristicas, seccionesDelTipo(seccionesDesdeFila(campaign), tipo));
+    const secciones = seccionesDelTipo(seccionesDesdeFila(campaign), tipo);
+    const caracteristicas = respuestasValidas(rawCaracteristicas, secciones);
+    const errorCaracteristicas = errorDeRespuestas(caracteristicas, secciones);
+    if (errorCaracteristicas) {
+      if (saved?.relativePath) await borrarArchivo(saved.relativePath).catch(() => undefined);
+      return NextResponse.json({ error: errorCaracteristicas }, { status: 400 });
+    }
 
     // Cuenta e inserta con candado: dos envíos simultáneos no pasan la cuota.
     // Quien envía está en la app: si su potenciador terminó y otro esperaba, empieza ya, para que este aporte lo

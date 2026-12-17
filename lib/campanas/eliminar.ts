@@ -17,15 +17,20 @@ import { notificar } from "@/lib/notificaciones/notificaciones";
 
 export type ResultadoDeEliminar =
   | { ok: true; aportes: number }
-  | { ok: false; status: 400 | 404 | 409; error: string };
+  | { ok: false; status: 400 | 403 | 404 | 409; error: string };
 
 /** Aportes que ya se revisaron: con uno solo, la campaña no se borra (salvo en borrador). */
 const ESTADOS_REVISADOS = "'aceptado', 'rechazado'";
 
 /** Condición SQL de "el creador puede eliminar esta campaña" (alias de la tabla campanas). */
 export function sqlPuedeEliminar(alias = "c"): string {
-  return `(${alias}.status <> 'finalizada' AND (${alias}.status = 'borrador' OR NOT EXISTS (
+  return `(${alias}.custodia_root_en IS NULL AND ${alias}.status <> 'finalizada' AND (${alias}.status = 'borrador' OR NOT EXISTS (
             SELECT 1 FROM aportes a_e WHERE a_e.campaign_id = ${alias}.id AND a_e.status IN (${ESTADOS_REVISADOS}))))`;
+}
+
+/** En una baja se usa la misma elegibilidad que al borrar desde Mis campañas. */
+export function sqlPuedeEliminarAlDarDeBaja(alias = "c"): string {
+  return sqlPuedeEliminar(alias);
 }
 
 const clave = (t: string) => t.normalize("NFC").replace(/\s+/g, " ").trim().toLowerCase();
@@ -45,8 +50,8 @@ export async function eliminarCampana(entrada: {
   let estado = "";
   try {
     await client.query("BEGIN");
-    const campana = await client.query<{ status: string; name: string; banner_path: string | null; puede: boolean }>(
-      `SELECT c.status, c.name, c.banner_path, ${sqlPuedeEliminar("c")} AS puede FROM campanas c WHERE c.id = $1 AND c.creator_id = $2 FOR UPDATE`,
+    const campana = await client.query<{ status: string; name: string; banner_path: string | null; custodia_root_en: Date | null; puede: boolean }>(
+      `SELECT c.status, c.name, c.banner_path, c.custodia_root_en, ${sqlPuedeEliminar("c")} AS puede FROM campanas c WHERE c.id = $1 AND c.creator_id = $2 FOR UPDATE`,
       [entrada.campanaId, entrada.usuarioId],
     );
     if (campana.rowCount === 0) {
@@ -55,6 +60,10 @@ export async function eliminarCampana(entrada: {
     }
     ({ status: estado, name: nombre } = campana.rows[0]);
     bannerRuta = campana.rows[0].banner_path ?? "";
+    if (campana.rows[0].custodia_root_en) {
+      await client.query("ROLLBACK");
+      return { ok: false, status: 403, error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." };
+    }
 
     const datos = await client.query<{ aportes: number; participantes: number[] | null; rutas: string[] | null }>(
       `SELECT COUNT(*)::int AS aportes,

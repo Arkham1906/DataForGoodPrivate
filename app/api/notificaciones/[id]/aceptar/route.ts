@@ -1,7 +1,5 @@
-// POST /api/notificaciones/[id]/aceptar — acepta una invitación de revisor (tipo invitacion_revisor): marca
-// campana_revisores como 'aceptado', lo registra en audit_log y avisa al creador. Desde el 2026-12-09 también la
-// invitación a supervisar (tipo invitacion_supervisor, lib/usuarios/invitacion-supervisor.ts): da el rol de
-// supervisor y lo registra en audit_log (el SuperUsuario lo ve en /usuarios/[id]/roles).
+// POST /api/notificaciones/[id]/aceptar — acepta invitaciones de revisor, supervisor o de gestión de una campaña
+// en custodia. Cada flujo valida al destinatario, registra el cambio y actualiza la invitación con su notificación.
 
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
@@ -11,6 +9,7 @@ import { registrarAuditoria } from "@/lib/auditoria";
 import { notificar } from "@/lib/notificaciones/notificaciones";
 import { responder } from "@/lib/usuarios/invitacion-supervisor";
 import { responderInvitacionDeCampana } from "@/lib/supervision/invitaciones-de-campana";
+import { responderInvitacionDeCustodia } from "@/lib/campanas/traspaso-custodia";
 
 export async function POST(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -26,6 +25,11 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
       const resultado = await responderInvitacionDeCampana(id, Number(user.id), true);
       if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: resultado.status });
       return NextResponse.json({ message: "Aceptaste supervisar la campaña", href: resultado.href });
+    }
+    if (tipo.rows[0]?.tipo === "invitacion_campana_custodia") {
+      const resultado = await responderInvitacionDeCustodia(Number(id), Number(user.id), true);
+      if (!resultado.ok) return NextResponse.json({ error: resultado.error }, { status: resultado.status });
+      return NextResponse.json({ message: "Aceptaste recibir la gestión de la campaña", href: resultado.href });
     }
     if (tipo.rows[0]?.tipo === "invitacion_supervisor") {
       const resultado = await responder(Number(id), Number(user.id), "aceptar");

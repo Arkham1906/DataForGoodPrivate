@@ -12,11 +12,11 @@
 // por reporte; en móvil, tarjetas.
 
 import Link from "next/link";
-import { useState } from "react";
+import TarjetaDeAmonestacion from "./TarjetaDeAmonestacion";
+import ListaPaginada from "@/components/ui/ListaPaginada";
+import { estadoDeCaso } from "@/lib/reportes/presentacion";
 
 import Tag from "@/components/sistema/Tag";
-import MarcaDePendientes from "@/components/pendientes/MarcaDePendientes";
-import { ListaDeRenglones, Renglon, RenglonDesplegable } from "@/components/sistema/Renglones";
 import { ETIQUETA_DE_ESTADO_DE_REPORTE, type EstadoDeReporte, type TipoDeReporte } from "@/lib/reportes/motivos";
 import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import BotonDescartar from "./BotonDescartar";
@@ -28,6 +28,10 @@ export type ReporteParaLista = {
   motivo: string | null;
   descripcion: string | null;
   fechaTexto: string;
+  fechaISO?: string;
+  actualizacionISO?: string;
+  actualizacionTexto?: string;
+  dias?: number | null;
   estado: EstadoDeReporte;
   resueltoTexto: string | null;
   nota: string | null;
@@ -55,15 +59,7 @@ const TONO: Record<EstadoDeReporte, "warn" | "default" | "danger"> = {
   sancionado: "danger",
 };
 
-function Chevron({ abierto }: { abierto: boolean }) {
-  return (
-    <span aria-hidden="true" className={`inline-block transition-transform motion-reduce:transition-none ${abierto ? "rotate-90" : ""}`}>
-      ▸
-    </span>
-  );
-}
-
-const cuantos = (n: number, zona: ZonaDeModeracion) => `${n} ${nombreDeReporte(zona, n)}`;
+const cuantos = (n: number) => `${n} ${n === 1 ? "reporte recibido" : "reportes recibidos"}`;
 
 /** "Campaña «X»" o "Aporte #55 en «X»". */
 function titulo(g: GrupoParaLista): string {
@@ -109,7 +105,7 @@ function PieDelGrupo({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion })
     if (g.enTicket) {
       return (
         <p className="rounded border border-warning-300 bg-warning-50 px-3 py-2 text-12 text-warning-800">
-          <span className="font-semibold">En revisión por el SuperUsuario:</span> un supervisor pidió una sanción por {zona === "supervision" ? "estas" : "estos"} {nombreDeReporte(zona, 2)}. Se resuelven cuando la apruebe o la rechace.
+          <span className="font-semibold">En revisión por el SuperUsuario:</span> un supervisor pidió una sanción por {zona === "supervision" ? "estas" : "estos"} {nombreDeReporte(zona, 2)}. Si la aprueba, se resuelve el caso. Si la rechaza, vuelve a quedar por atender.
         </p>
       );
     }
@@ -142,7 +138,7 @@ function PieDelGrupo({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion })
               ? "Se descartó"
               : r.sancion === "Baneo"
                 ? `Se baneó a ${nombre}`
-                : `Se dio un aviso a ${nombre}`}
+                : r.sancion === "Suspensión" ? `Se suspendió a ${nombre}${r.dias ? ` durante ${r.dias} días` : ""}` : r.sancion === "Aviso" ? `Se dio un aviso a ${nombre}` : `Se resolvió el caso de ${nombre}`}
           </span>
           {r.resueltoTexto ? <span className="font-mono text-11 text-system-500"> · {r.resueltoTexto}</span> : null}
           {r.nota ? <span> · {r.nota}</span> : null}
@@ -162,153 +158,38 @@ function Reportado({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion }) {
   );
 }
 
-/** Reportes pendientes del caso que se deciden aquí: los que esperan un reporte de supervisor (`enTicket`) no, porque se
- * resuelven en «Reportes de conducta» y ya cuentan ahí (2026-12-06); así la marca cuadra con la pestaña Reportes. */
-function porAtender(g: GrupoParaLista): number {
-  return g.enTicket ? 0 : g.reportes.filter((r) => r.estado === "pendiente").length;
-}
-
-export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLista[]; zona: ZonaDeModeracion }) {
+export default function ListaDeReportes({ grupos, zona, paginada = true }: {
+  grupos: GrupoParaLista[];
+  zona: ZonaDeModeracion;
+  paginada?: boolean;
+}) {
   const rutas = rutasDeModeracion(zona);
-  const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
-  const alternar = (clave: string) =>
-    setAbiertos((actual) => {
-      const nuevo = new Set(actual);
-      if (nuevo.has(clave)) nuevo.delete(clave);
-      else nuevo.add(clave);
-      return nuevo;
-    });
-
-  return (
-    <>
-      {/* Móvil: una tarjeta por caso; sus reportes se despliegan dentro. */}
-      <div className="space-y-3 md:hidden">
-        {grupos.map((g) => {
-          const abierto = abiertos.has(g.clave);
-          const idPanel = `reportes-movil-${g.clave}`;
-          return (
-            <article key={g.clave} className="relative rounded-lg border border-system-200 bg-white shadow-sm">
-              <button
-                type="button"
-                onClick={() => alternar(g.clave)}
-                aria-expanded={abierto}
-                aria-controls={idPanel}
-                className="flex w-full items-start justify-between gap-3 p-4 text-left has-[>.aviso-pendiente]:pr-9"
-              >
-                <MarcaDePendientes cantidad={porAtender(g)} enEsquina />
-                <span className="min-w-0">
-                  <span className="block font-mono text-11 uppercase tracking-[0.1em] text-system-500">
-                    {g.tipo === "campana" ? "Campaña" : `Aporte en ${g.campana.nombre}`}
-                  </span>
-                  <span className="block break-words text-14 font-bold leading-snug text-system-900">{titulo(g)}</span>
-                  <span className="mt-1 block text-12 text-system-600">
-                    {rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"}
-                  </span>
-                  <span className="mt-1 block font-mono text-11 text-system-500">Último: {g.reportes[0].fechaTexto}</span>
-                  <span className="mt-2 block"><Motivos g={g} /></span>
-                </span>
-                <span className="flex shrink-0 items-center gap-1.5 text-12 font-semibold text-brand-600">
-                  {g.reportes.length} <Chevron abierto={abierto} />
-                </span>
-              </button>
-              {abierto && (
-                <div id={idPanel} className="space-y-3 border-t border-system-200 bg-system-50 p-3">
-                  <Link
-                    href={
-                      g.tipo === "campana"
-                        ? rutas.campanaReportada(
-                            g.campana.id,
-                            g.reportes.some((r) => r.estado === "pendiente") ? g.clave : undefined,
-                          )
-                        : rutas.campana(g.campana.id)
-                    }
-                    className="block text-12 font-semibold text-brand-600 hover:underline"
-                  >
-                    {g.tipo === "campana" ? "Abrir campaña para supervisar" : "Ver la campaña"}
-                  </Link>
-                  {g.tipo === "aporte" && g.aporteId && (
-                    <Link href={rutas.aporteReportado(g.aporteId)} className="block text-12 font-semibold text-brand-600 hover:underline">
-                      Revisar contenido del aporte
-                    </Link>
-                  )}
-                  {g.reportes.map((r) => (
-                    <TarjetaDeReporte key={r.id} r={r} zona={zona} />
-                  ))}
-                  <PieDelGrupo g={g} zona={zona} />
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </div>
-
-      {/* Escritorio (2026-11-25): renglones como la vista de lista de Mis aportes. Cada caso es un renglón que se
-          despliega y, dentro, un renglón por reporte y el pie con las acciones (antes una rejilla y una tabla). */}
-      <ListaDeRenglones etiqueta={`${zona === "supervision" ? "Amonestaciones agrupadas" : "Reportes agrupados"} por caso`} soloEscritorio>
-        {grupos.map((g) => {
-          const abierto = abiertos.has(g.clave);
-          return (
-            <RenglonDesplegable
-              key={g.clave}
-              abierto={abierto}
-              alAlternar={() => alternar(g.clave)}
-              idPanel={`reportes-${g.clave}`}
-              titulo={titulo(g)}
-              aviso={<MarcaDePendientes cantidad={porAtender(g)} enEsquina />}
-              rotulo={g.tipo === "campana" ? "Campaña" : null /* "Aporte #55" ya lo dice */}
-              detalles={[
-                g.tipo === "aporte" ? `En ${g.campana.nombre}` : null,
-                `${rolDelReportado(g)}: ${g.reportado?.nombre ?? "Cuenta eliminada"}`,
-                cuantos(g.reportes.length, zona),
-                `Último: ${g.reportes[0].fechaTexto}`,
-              ]}
-              lateral={
-                <>
-                  <Motivos g={g} />
-                  <Link
-                    href={
-                      g.tipo === "campana"
-                        ? rutas.campanaReportada(
-                            g.campana.id,
-                            g.reportes.some((r) => r.estado === "pendiente") ? g.clave : undefined,
-                          )
-                        : rutas.campana(g.campana.id)
-                    }
-                    className="whitespace-nowrap text-12 font-semibold text-brand-600 hover:underline"
-                  >
-                    {g.tipo === "campana" ? "Abrir campaña" : "Ver campaña"}<span className="sr-only"> {g.campana.nombre}</span>
-                  </Link>
-                </>
-              }
-            >
-              {/* El nombre lleva a su pantalla de sanción (cuántos avisos lleva): dentro del botón no cabe un enlace. */}
-              <p className="mb-2 text-12 text-system-600">
-                {rolDelReportado(g)}: <Reportado g={g} zona={zona} />
-              </p>
-              {g.tipo === "aporte" && g.aporteId && (
-                <Link href={rutas.aporteReportado(g.aporteId)} className="mb-3 inline-block text-12 font-semibold text-brand-600 hover:underline">
-                  Revisar contenido del aporte
-                </Link>
-              )}
-              <ListaDeRenglones etiqueta={`${zona === "supervision" ? "Amonestaciones" : "Reportes"} de ${titulo(g)}`}>
-                {g.reportes.map((r) => (
-                  <Renglon
-                    key={r.id}
-                    titulo={r.motivo ?? SIN_MOTIVO}
-                    detalles={[`Reportó: ${r.quien}`, r.fechaTexto, r.descripcion]}
-                    lateral={<EstadoDelReporte r={r} zona={zona} />}
-                  />
-                ))}
-              </ListaDeRenglones>
-              <div className="mt-3 border-t border-system-200 pt-3">
-                <PieDelGrupo g={g} zona={zona} />
-              </div>
-            </RenglonDesplegable>
-          );
-        })}
-      </ListaDeRenglones>
-    </>
-  );
+  const tarjetas = grupos.map((g) => {
+    const reportes = [...g.reportes].sort((a, b) => (a.fechaISO ?? "").localeCompare(b.fechaISO ?? ""));
+    const primero = reportes[0];
+    const ultimo = [...reportes].sort((a, b) => (b.actualizacionISO ?? b.fechaISO ?? "").localeCompare(a.actualizacionISO ?? a.fechaISO ?? ""))[0];
+    return <TarjetaDeAmonestacion
+      key={g.clave}
+      titulo={titulo(g)}
+      tipo={g.tipo === "campana" ? "Campaña reportada" : "Aporte reportado"}
+      campana={g.tipo === "campana" ? `Campaña #${g.campana.id}` : g.campana.nombre}
+      estado={estadoDeCaso(g)}
+      responsable={g.enTicket || zona === "supervisar" ? "SuperUsuario" : "Tu supervisión"}
+      fecha={primero.fechaTexto}
+      actualizacion={ultimo.actualizacionTexto ?? ultimo.resueltoTexto ?? ultimo.fechaTexto}
+      resumen={<><p>{rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"} · {cuantos(g.reportes.length)}</p><div className="mt-2"><Motivos g={g} /></div></>}
+    >
+        <div className="flex flex-wrap gap-4 text-13 font-semibold text-brand-700">
+          <Link href={g.tipo === "campana" ? rutas.campanaReportada(g.campana.id, g.reportes.some((r) => r.estado === "pendiente") ? g.clave : undefined) : rutas.campana(g.campana.id)}>Ver campaña</Link>
+          {g.tipo === "aporte" && g.aporteId && <Link href={rutas.aporteReportado(g.aporteId)}>Revisar contenido del aporte</Link>}
+        </div>
+        <p className="text-13 text-system-600">{rolDelReportado(g)}: <Reportado g={g} zona={zona} /></p>
+        <div className="space-y-3">{g.reportes.map((r) => <TarjetaDeReporte key={r.id} r={r} zona={zona} />)}</div>
+        <div className="border-t border-system-200 pt-4"><PieDelGrupo g={g} zona={zona} /></div>
+      </TarjetaDeAmonestacion>;
+  });
+  const lista = <div className="grid min-w-0 gap-4">{tarjetas}</div>;
+  return paginada ? <ListaPaginada nombre="Casos" className="grid min-w-0 gap-4">{tarjetas}</ListaPaginada> : lista;
 }
 
 /** Tarjeta de móvil de un reporte, dentro de un caso desplegado. */

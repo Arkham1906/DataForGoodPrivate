@@ -1,16 +1,15 @@
 // Baja voluntaria de cuenta (SCR-WEB-31, /cuenta/eliminar). Tres momentos:
 //
 // 1. solicitarBaja(): con la confirmación ya validada. Guarda el destino de los aportes y
-//    la fecha efectiva (MINUTOS_DE_GRACIA), cierra todas las sesiones, finaliza las campañas
-//    propias activas o pausadas y borra las que no tienen ningún aporte (borradores,
-//    en revisión, aceptadas). Las finalizadas no se tocan.
+//    la fecha efectiva (MINUTOS_DE_GRACIA) y cierra todas las sesiones. Las campañas no se
+//    modifican durante la gracia, para que cancelar la baja no requiera restaurarlas.
 // 2. cancelarBajaSiPendiente(): iniciar sesión dentro del plazo cancela la baja (lo llaman
 //    el login y el regreso de Google). Las campañas ya finalizadas siguen finalizadas.
 // 3. ejecutarBajasVencidas(): al vencer el plazo (lo corre instrumentation-node.ts cada
-//    hora). Aplica el destino de los aportes, borra el perfil de gamificación y deja anónimo su
-//    registro de EXP (lib/gamificacion/baja-de-cuenta.ts, RF-GAM-60) y vacía la fila de datos personales. La fila
-//    NO se borra: campanas.creator_id es ON DELETE CASCADE y se llevaría las campañas
-//    finalizadas con los aportes de otras personas.
+//    hora). Borra las campañas que cumplen la misma regla que el borrado individual, deja
+//    las demás en custodia del SuperUsuario, aplica el destino de los aportes, borra el perfil
+//    de gamificación y vacía la fila de datos personales. La fila NO se borra: campanas.creator_id
+//    es ON DELETE CASCADE y se llevaría las campañas conservadas.
 //
 // Aporte "ya utilizado" = aceptado en una campaña publicada (forma parte de los datos
 // abiertos publicados en /datos): nunca se borra; con "eliminar" se anonimiza igual.
@@ -20,10 +19,12 @@ import { obtenerRangoDeCuenta, type RangoDeCuenta } from "@/lib/gamificacion/ran
 import { borrarPerfilDeGamificacion } from "@/lib/gamificacion/baja-de-cuenta";
 import { borrarArchivo } from "@/lib/minio";
 import { registrarAuditoria } from "@/lib/auditoria";
+import { notificar } from "@/lib/notificaciones/notificaciones";
 import { recalcularContadores } from "@/lib/aportes/comun";
 import { retirarComoRevisorDeTodasLasCampanas } from "@/lib/usuarios/revisor";
 import { MINUTOS_DE_GRACIA, type DestinoDeAportes } from "@/lib/usuarios/baja-opciones";
 import { sqlDatosPublicados } from "@/lib/campanas/datos-abiertos";
+import { sqlPuedeEliminarAlDarDeBaja } from "@/lib/campanas/eliminar";
 
 /** Nombre con el que quedan los aportes anonimizados. */
 const NOMBRE_ANONIMO = "Anónimo";
@@ -42,7 +43,7 @@ export type ResumenDeBaja = {
     pendientes: number;
     rechazados: number;
   };
-  campanasPropias: { aFinalizar: number; aBorrar: number };
+  campanasPropias: { aBorrar: number; aCustodia: number };
   /** Rango, EXP y medallas de la gamificación (A6, 2026-11-13); null si no se pudieron leer. */
   gamificacion: RangoDeCuenta | null;
 };
@@ -67,13 +68,11 @@ export async function obtenerResumenDeBaja(usuarioId: number): Promise<ResumenDe
        WHERE a.user_id = $1`,
       [usuarioId]
     ),
-    pool.query<{ a_finalizar: number; a_borrar: number }>(
-      `SELECT COUNT(*) FILTER (WHERE status IN ('activa', 'pausada'))::int AS a_finalizar,
-              COUNT(*) FILTER (
-                WHERE status NOT IN ('activa', 'pausada', 'finalizada')
-                  AND NOT EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = campanas.id)
-              )::int AS a_borrar
-       FROM campanas WHERE creator_id = $1`,
+    pool.query<{ a_borrar: number; a_custodia: number }>(
+      `SELECT COUNT(*) FILTER (WHERE ${sqlPuedeEliminarAlDarDeBaja("c")})::int AS a_borrar,
+              COUNT(*) FILTER (WHERE NOT ${sqlPuedeEliminarAlDarDeBaja("c")})::int AS a_custodia
+       FROM campanas c
+       WHERE c.creator_id = $1 AND c.custodia_root_en IS NULL`,
       [usuarioId]
     ),
     obtenerRangoDeCuenta(usuarioId),
@@ -90,8 +89,8 @@ export async function obtenerResumenDeBaja(usuarioId: number): Promise<ResumenDe
       rechazados: a?.rechazados ?? 0,
     },
     campanasPropias: {
-      aFinalizar: campanas.rows[0]?.a_finalizar ?? 0,
       aBorrar: campanas.rows[0]?.a_borrar ?? 0,
+      aCustodia: campanas.rows[0]?.a_custodia ?? 0,
     },
     gamificacion,
   };
@@ -101,8 +100,8 @@ export async function obtenerResumenDeBaja(usuarioId: number): Promise<ResumenDe
 
 export type BajaSolicitada = {
   efectivaEn: Date;
-  campanasFinalizadas: number;
-  campanasBorradas: number;
+  campanasBorrables: number;
+  campanasEnCustodia: number;
 };
 
 export async function solicitarBaja(usuarioId: number, destino: DestinoDeAportes): Promise<BajaSolicitada> {
@@ -122,19 +121,12 @@ export async function solicitarBaja(usuarioId: number, destino: DestinoDeAportes
     );
     if (usuario.rowCount === 0) throw new Error(`La cuenta ${usuarioId} no existe o ya fue eliminada`);
 
-    // Sin aportes y sin publicar: no queda nada que conservar. Sus tablas hijas
-    // (revisores, enlaces, guardadas...) se borran en cascada.
-    const borradas = await client.query(
-      `DELETE FROM campanas
-       WHERE creator_id = $1
-         AND status NOT IN ('activa', 'pausada', 'finalizada')
-         AND NOT EXISTS (SELECT 1 FROM aportes a WHERE a.campaign_id = campanas.id)`,
-      [usuarioId]
-    );
-    const finalizadas = await client.query(
-      `UPDATE campanas SET status = 'finalizada', updated_at = NOW()
-       WHERE creator_id = $1 AND status IN ('activa', 'pausada')`,
-      [usuarioId]
+    const resumenCampanas = await client.query<{ a_borrar: number; a_custodia: number }>(
+      `SELECT COUNT(*) FILTER (WHERE ${sqlPuedeEliminarAlDarDeBaja("c")})::int AS a_borrar,
+              COUNT(*) FILTER (WHERE NOT ${sqlPuedeEliminarAlDarDeBaja("c")})::int AS a_custodia
+       FROM campanas c
+       WHERE c.creator_id = $1 AND c.custodia_root_en IS NULL`,
+      [usuarioId],
     );
 
     // Ninguna sesión abierta: volver a entrar es lo que cancela la baja.
@@ -144,8 +136,8 @@ export async function solicitarBaja(usuarioId: number, destino: DestinoDeAportes
 
     const resultado = {
       efectivaEn: new Date(usuario.rows[0].baja_efectiva_en),
-      campanasFinalizadas: finalizadas.rowCount ?? 0,
-      campanasBorradas: borradas.rowCount ?? 0,
+      campanasBorrables: resumenCampanas.rows[0]?.a_borrar ?? 0,
+      campanasEnCustodia: resumenCampanas.rows[0]?.a_custodia ?? 0,
     };
     await registrarAuditoria({
       actor: { tipo: "usuario", id: usuarioId },
@@ -206,6 +198,10 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
   let destino: DestinoDeAportes;
   let aportesBorrados = 0;
   let aportesConservados = 0;
+  let campanasBorradas = 0;
+  let campanasEnCustodia = 0;
+  const campanasEliminadas: { id: number; nombre: string; participantes: number[] }[] = [];
+  let campanasConSupervisorAnterior: { id: number; name: string; supervisor_id: number | null }[] = [];
 
   try {
     await client.query("BEGIN");
@@ -224,6 +220,53 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
     destino = usuario.rows[0].baja_destino_aportes ?? "anonimizar";
     // La foto de perfil es un dato personal: se borra siempre.
     if (usuario.rows[0].avatar_foto) archivosABorrar.push(usuario.rows[0].avatar_foto);
+
+    const eliminables = await client.query<{ id: number; name: string; banner_path: string | null }>(
+      `SELECT c.id, c.name, c.banner_path
+         FROM campanas c
+        WHERE c.creator_id = $1 AND ${sqlPuedeEliminarAlDarDeBaja("c")}
+        FOR UPDATE`,
+      [usuarioId],
+    );
+    const idsEliminables = eliminables.rows.map((campana) => Number(campana.id));
+    if (idsEliminables.length > 0) {
+      const datosDeEliminacion = await client.query<{
+        campaign_id: number;
+        participantes: number[] | null;
+        rutas: string[] | null;
+      }>(
+        `SELECT a.campaign_id,
+                array_agg(DISTINCT a.user_id) FILTER (WHERE a.user_id IS NOT NULL AND a.user_id <> $2) AS participantes,
+                array_agg(DISTINCT ar.ruta) FILTER (WHERE ar.ruta IS NOT NULL AND ar.ruta <> '' AND ar.borrado_en IS NULL) AS rutas
+           FROM aportes a
+           LEFT JOIN archivos ar ON ar.id = a.archivo_id
+          WHERE a.campaign_id = ANY($1::int[])
+          GROUP BY a.campaign_id`,
+        [idsEliminables, usuarioId],
+      );
+      const datosPorCampana = new Map(datosDeEliminacion.rows.map((fila) => [Number(fila.campaign_id), fila]));
+      const borradas = await client.query<{ id: number }>(
+        `DELETE FROM campanas c
+          WHERE c.id = ANY($1::int[]) AND c.creator_id = $2
+            AND ${sqlPuedeEliminarAlDarDeBaja("c")}
+          RETURNING c.id`,
+        [idsEliminables, usuarioId],
+      );
+      const idsBorradas = new Set(borradas.rows.map((fila) => Number(fila.id)));
+      campanasBorradas = idsBorradas.size;
+      for (const campana of eliminables.rows) {
+        const campanaId = Number(campana.id);
+        if (!idsBorradas.has(campanaId)) continue;
+        const datos = datosPorCampana.get(campanaId);
+        if (campana.banner_path) archivosABorrar.push(campana.banner_path);
+        if (datos?.rutas) archivosABorrar.push(...datos.rutas);
+        campanasEliminadas.push({
+          id: campanaId,
+          nombre: campana.name,
+          participantes: (datos?.participantes ?? []).map(Number),
+        });
+      }
+    }
 
     if (destino === "eliminar") {
       // Todo menos lo ya utilizado (aceptado en una campaña finalizada).
@@ -269,6 +312,33 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
       );
     }
 
+    const supervisadas = await client.query<{ id: number; name: string; supervisor_id: number | null }>(
+      `SELECT id, name, supervisor_id
+         FROM campanas
+        WHERE creator_id = $1 AND custodia_root_en IS NULL
+        FOR UPDATE`,
+      [usuarioId],
+    );
+    campanasConSupervisorAnterior = supervisadas.rows;
+    const enCustodia = await client.query(
+      `UPDATE campanas c
+          SET creator_original_id = COALESCE(c.creator_original_id, c.creator_id),
+              status = CASE WHEN c.status = 'activa' THEN 'pausada' ELSE c.status END,
+              pausa_por = CASE WHEN c.status = 'activa' THEN 'custodia' ELSE c.pausa_por END,
+              pausa_motivo = CASE WHEN c.status = 'activa' THEN 'Campaña pausada por la baja de su creador y transferida al SuperUsuario.' ELSE c.pausa_motivo END,
+              pausada_en = CASE WHEN c.status = 'activa' THEN NOW() ELSE c.pausada_en END,
+              custodia_root_en = NOW(),
+              custodia_root_motivo = 'Cuenta eliminada; campaña conservada para reasignación por el SuperUsuario.',
+              supervisor_id = NULL,
+              supervisado_por_root = TRUE,
+              ajustes_en = NULL,
+              updated_at = NOW()
+        WHERE c.creator_id = $1 AND c.custodia_root_en IS NULL
+        RETURNING c.id`,
+      [usuarioId],
+    );
+    campanasEnCustodia = enCustodia.rowCount ?? 0;
+
     await client.query(`DELETE FROM notificaciones WHERE usuario_id = $1`, [usuarioId]);
     await client.query(`DELETE FROM push_suscripciones WHERE usuario_id = $1`, [usuarioId]);
     // Dónde estuvo (2026-10-31): estado y municipio detectados por GPS y sus avisos.
@@ -276,8 +346,13 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
     await client.query(`DELETE FROM usuario_avisos_de_zona WHERE usuario_id = $1`, [usuarioId]);
     await client.query(`DELETE FROM campanas_guardadas WHERE usuario_id = $1`, [usuarioId]);
     await client.query(`DELETE FROM sessions WHERE usuario_id = $1`, [usuarioId]);
-    // Sus campañas (finalizadas) se quedan, pero sin su nombre: creator_name es una copia.
-    await client.query(`UPDATE campanas SET creator_name = $2 WHERE creator_id = $1`, [usuarioId, NOMBRE_CUENTA_ELIMINADA]);
+    // Las campañas conservadas en custodia quedan sin el nombre de esta cuenta. Si fue el autor original de
+    // una campaña ya transferida, se anonimiza la autoría sin reemplazar al responsable asignado.
+    await client.query(
+      `UPDATE campanas SET creator_name = $2
+        WHERE (creator_id = $1 AND creator_assigned_root_at IS NULL) OR creator_original_id = $1`,
+      [usuarioId, NOMBRE_CUENTA_ELIMINADA],
+    );
     // Campañas que había tomado para supervisar y siguen sin dictamen: vuelven a la fila.
     await client.query(
       `UPDATE campanas SET supervisor_id = NULL, updated_at = NOW()
@@ -314,7 +389,31 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
 
   await retirarComoRevisorDeTodasLasCampanas(usuarioId);
 
-  for (const archivo of archivosABorrar) {
+  for (const campana of campanasConSupervisorAnterior) {
+    const supervisorId = campana.supervisor_id == null ? null : Number(campana.supervisor_id);
+    if (supervisorId == null || supervisorId === usuarioId) continue;
+    await notificar({
+      usuarioId: supervisorId,
+      tipo: "supervision_cambiada",
+      titulo: "Ya no supervisas una campaña",
+      mensaje: `«${campana.name}» pasó a la custodia del SuperUsuario porque se eliminó la cuenta de su creador.`,
+      campanaId: Number(campana.id),
+      enlace: `/campanas/${campana.id}`,
+    });
+  }
+
+  for (const campana of campanasEliminadas) {
+    for (const participanteId of campana.participantes) {
+      await notificar({
+        usuarioId: participanteId,
+        tipo: "campana_eliminada",
+        titulo: "Se eliminó una campaña en la que aportaste",
+        mensaje: `La cuenta de quien organizaba «${campana.nombre}» se eliminó. Tus aportes en ella se borraron.`,
+      }).catch((error) => console.error(`No se pudo avisar al participante ${participanteId} de la campaña ${campana.id}`, error));
+    }
+  }
+
+  for (const archivo of new Set(archivosABorrar)) {
     await borrarArchivo(archivo).catch((error) => {
       console.error(`No se pudo borrar de MinIO ${archivo} (baja de la cuenta ${usuarioId})`, error);
     });
@@ -324,7 +423,7 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
     actor: { tipo: "usuario", id: usuarioId },
     accion: "usuario.baja_ejecutar",
     objetivo: { tipo: "usuario", id: usuarioId },
-    detalle: { destino, aportesBorrados, aportesConservados },
+    detalle: { destino, aportesBorrados, aportesConservados, campanasBorradas, campanasEnCustodia },
     guardarIp: false,
   });
 }

@@ -15,6 +15,7 @@ import BotonDeIcono, { IconoReportar } from "@/components/ui/BotonDeIcono";
 import { Field, Textarea } from "@/components/ui/Input";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { BASE_PATH } from "@/lib/base-path";
+import { OTRO_MOTIVO } from "@/lib/reportes/motivos";
 
 export default function ReportarAPlataforma({
   url,
@@ -45,7 +46,8 @@ export default function ReportarAPlataforma({
   onReportado?: (aviso: string) => void;
   className?: string;
 }) {
-  const [reportado, setReportado] = useState(yaReportado);
+  const [enviado, setReportado] = useState(false);
+  const reportado = yaReportado || enviado;
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [descripcion, setDescripcion] = useState("");
@@ -53,7 +55,11 @@ export default function ReportarAPlataforma({
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  const puedeEnviar = (Boolean(motivo) || descripcion.trim().length > 0) && !enviando;
+  const requiereDescripcion = motivo === OTRO_MOTIVO;
+  const puedeEnviar =
+    (Boolean(motivo) || descripcion.trim().length > 0) &&
+    (!requiereDescripcion || descripcion.trim().length > 0) &&
+    !enviando;
 
   async function enviar() {
     setEnviando(true);
@@ -105,13 +111,16 @@ export default function ReportarAPlataforma({
       <IconoReportar />
     </BotonDeIcono>
   ) : (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       onClick={() => setAbierto(true)}
-      className={`self-center text-12 font-semibold text-system-600 underline-offset-2 hover:text-error-700 hover:underline ${className}`}
+      aria-haspopup="dialog"
+      className={`self-center hover:text-error-700 ${className}`}
     >
       {titulo}
-    </button>
+    </Button>
   );
 
   const campos = (
@@ -132,12 +141,19 @@ export default function ReportarAPlataforma({
           </option>
         ))}
       </select>
-      <Field label="Describe lo que viste (opcional si elegiste un motivo)">
+      <Field
+        label={
+          requiereDescripcion
+            ? "Describe lo que viste (obligatorio si elegiste Otro)"
+            : "Describe lo que viste (opcional si elegiste un motivo)"
+        }
+      >
         <Textarea
           rows={3}
           value={descripcion}
           onChange={(e) => setDescripcion(e.target.value)}
           placeholder={placeholder}
+          required={requiereDescripcion}
         />
       </Field>
       {error && (
@@ -187,8 +203,8 @@ export default function ReportarAPlataforma({
         <Button type="button" variant="ghost" size="sm" onClick={cerrar} disabled={enviando}>
           Cancelar
         </Button>
-        <Button type="submit" variant="danger" size="sm" disabled={!puedeEnviar}>
-          {enviando ? "Enviando…" : "Enviar reporte"}
+        <Button type="submit" variant="danger" size="sm" disabled={!puedeEnviar} loading={enviando} loadingText="Enviando…">
+          Enviar reporte
         </Button>
       </div>
     </form>

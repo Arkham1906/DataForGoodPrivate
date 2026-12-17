@@ -56,7 +56,8 @@ function leerRango(cabecera: string | null, tamano: number): { inicio: number; f
   return { inicio, fin };
 }
 
-// GET: quien aportó, el creador o un revisor aceptado (si está pendiente o él lo validó).
+// GET: quien aportó, el creador, un revisor aceptado (si está pendiente o él lo validó), el supervisor que atiende un
+// reporte del aporte o el SuperUsuario (cualquiera, 2026-12-15).
 // Acepta Range (206) para video y audio. 410 si el creador borró el archivo; 404 si el
 // aporte es de solo texto.
 export async function GET(request: Request, context: { params: Promise<{ id: string }> }) {
@@ -83,12 +84,9 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     }
 
     const row = result.rows[0];
-    // Miniaturas de fotos y videos en la lista de aportes del superusuario.
-    // Documentos, audio y texto mantienen sus permisos anteriores.
-    const vistaPreviaRoot = root && [
-      "image/jpeg", "image/png", "video/mp4", "video/quicktime", "video/webm",
-    ].includes(String(row.file_mime_type ?? ""));
-    let puedeVer = deLaComunidad || vistaPreviaRoot;
+    // El SuperUsuario ve el archivo de cualquier aporte, para decidir si se queda o se borra (2026-12-15, a pedido del
+    // usuario). Del 2026-11-26 a esa fecha, solo las fotos y los videos.
+    let puedeVer = deLaComunidad || root;
     if (!puedeVer && user) {
       const isOwner = Number(row.user_id) === Number(user.id);
       const isCampaignCreator = Number(row.campaign_creator_id) === Number(user.id);
@@ -104,15 +102,15 @@ export async function GET(request: Request, context: { params: Promise<{ id: str
     }
 
     // Supervisión solo accede al archivo cuando atiende un reporte de este aporte.
-    if (!puedeVer && (root || user?.role.includes("supervisor"))) {
-      const supervisorId = root ? null : Number(user?.id);
+    if (!puedeVer && user?.role.includes("supervisor")) {
+      const supervisorId = Number(user.id);
       const { rowCount } = await pool.query(
         `SELECT 1 FROM reportes r JOIN campanas c ON c.id = r.campana_id
          WHERE r.tipo = 'aporte' AND r.origen = 'supervision' AND r.aporte_id = $1
-           AND ($3::int IS NULL OR r.reportado_id IS DISTINCT FROM $3)
+           AND r.reportado_id IS DISTINCT FROM $2::int
            AND ${sqlReporteVisibleParaSupervisor("r", "c", "$2")}
          LIMIT 1`,
-        [id, supervisorId, supervisorId],
+        [id, supervisorId],
       );
       puedeVer = (rowCount ?? 0) > 0;
     }

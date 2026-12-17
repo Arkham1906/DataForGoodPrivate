@@ -17,7 +17,7 @@ const LUGAR = [
   { orden: "sm:order-3", escalon: "sm:h-14", color: "bg-error-100 text-error-800 border-error-200", medalla: "3.º" },
 ];
 
-export default function Podio({ lideres, categoria, resaltarId }: { lideres: Lider[]; categoria: CategoriaDeLaTabla; resaltarId?: number; }) {
+export default function Podio({ lideres, categoria, resaltarId, enEscaleraDescendente = false }: { lideres: Lider[]; categoria: CategoriaDeLaTabla; resaltarId?: number; enEscaleraDescendente?: boolean; }) {
   return (
     <ol className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-center sm:gap-4" aria-label="Podio">
       {lideres.slice(0, LUGAR.length).map((lider, i) => {
@@ -28,7 +28,7 @@ export default function Podio({ lideres, categoria, resaltarId }: { lideres: Lid
           <li
             key={lider.usuarioId}
             id={propio ? ID_DE_MI_LUGAR : undefined}
-            className={`flex flex-col items-center sm:w-44 ${lugar.orden} ${propio ? "rounded-xl bg-brand-100 px-2 pt-2 ring-2 ring-brand-700" : ""}`}
+            className={`flex flex-col items-center sm:w-44 ${enEscaleraDescendente ? "sm:order-none" : lugar.orden} ${propio ? "rounded-xl bg-brand-100 px-2 pt-2 ring-2 ring-brand-700" : ""}`}
           >
             {propio && (
               <p className="mb-2 inline-flex items-center gap-1 rounded-pill bg-brand-700 px-3 py-1 text-12 font-bold text-white">

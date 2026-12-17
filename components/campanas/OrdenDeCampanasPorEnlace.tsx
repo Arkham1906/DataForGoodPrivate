@@ -5,7 +5,7 @@ import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
 
 type Opcion = { value: string; label: string; href: string };
 
-export default function OrdenDeCampanasPorEnlace({ valor, opciones }: { valor: string; opciones: Opcion[] }) {
+export default function OrdenDeCampanasPorEnlace({ valor, opciones, compacto = false }: { valor: string; opciones: Opcion[]; compacto?: boolean }) {
   const router = useRouter();
 
   return (
@@ -13,6 +13,7 @@ export default function OrdenDeCampanasPorEnlace({ valor, opciones }: { valor: s
       <SelectorDeOrden
         valor={valor}
         opciones={opciones}
+        compacto={compacto}
         onCambiar={(nuevoValor) => {
           const destino = opciones.find((opcion) => opcion.value === nuevoValor)?.href;
           if (destino) router.push(destino, { scroll: false });

@@ -24,7 +24,7 @@ const nf = new Intl.NumberFormat("es-MX");
 
 /** Ruta pública de los datos abiertos. */
 const RUTA_DE_DATOS = "/datos";
-const RUTA_DEL_MAPA = "/mis-aportes/calificaciones";
+const RUTA_DEL_MAPA = "/mis-aportes?estado=mapa";
 
 /** Colores de la dona (2026-12-15, un solo tono de marca para no sobrecargar): azul oscuro, medio, claro y gris para «Otras». La leyenda lleva cada cifra: el color no va solo. */
 const COLORES = ["var(--color-brand-700)", "var(--color-brand-400)", "var(--color-brand-200)", "var(--color-system-300)"];
@@ -140,7 +140,7 @@ function GraficaDeAportes({ datos, modo }: { datos: DatosDeImpacto; modo: Modo }
               <li key={`${modo}-${nombre}`} className="text-13 text-system-900">
                 {enlazable ? (
                   <Link
-                    href={`${RUTA_DEL_MAPA}?tematica=${encodeURIComponent(p.nombre)}#mapa-de-aportes`}
+                    href={`${RUTA_DEL_MAPA}&tematica=${encodeURIComponent(p.nombre)}#mapa-de-aportes`}
                     aria-label={T.verEnElMapa(nombre)}
                     className="-mx-1.5 flex min-h-8 items-center gap-2 rounded px-1.5 hover:bg-system-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
                   >

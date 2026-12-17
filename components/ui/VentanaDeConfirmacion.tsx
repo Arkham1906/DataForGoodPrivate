@@ -98,13 +98,8 @@ export default function VentanaDeConfirmacion({
               {textoCancelar}
             </Button>
           )}
-          <Button type="button" variant={peligro ? "danger" : "primary"} onClick={onConfirmar} disabled={ocupado || confirmarDeshabilitado}>
-            {ocupado ? (
-              <span className="inline-flex items-center gap-2">
-                <IndicadorDeCarga />
-                {textoOcupado}
-              </span>
-            ) : textoConfirmar}
+          <Button type="button" variant={peligro ? "danger" : "primary"} onClick={onConfirmar} disabled={confirmarDeshabilitado} loading={ocupado} loadingText={textoOcupado}>
+            {textoConfirmar}
           </Button>
         </div>
       </div>

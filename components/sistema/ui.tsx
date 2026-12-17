@@ -1,3 +1,4 @@
+import PaginacionEnLaUrl from "@/components/ui/PaginacionEnLaUrl";
 // Utilidades de presentación del panel (formato de números, piezas pequeñas).
 
 import Link from "next/link";
@@ -266,7 +267,6 @@ export function Paginacion({
   total,
   pagina,
   paginas,
-  href,
 }: {
   desde: number;
   hasta: number;
@@ -276,49 +276,10 @@ export function Paginacion({
   /** Construye el enlace de cada página. */
   href: (pagina: number) => string;
 }) {
-  const visibles = Array.from({ length: Math.min(paginas, 5) }, (_, i) => i + 1);
-
-  return (
-    <nav
-      aria-label="Paginación"
-      className="mt-5 flex flex-wrap items-center justify-between gap-3"
-    >
-      <p className="font-mono text-12 text-system-500">
-        {formatearNumero(desde)}–{formatearNumero(hasta)} de {formatearNumero(total)}
-      </p>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {pagina > 1 ? (
-          <Link href={href(pagina - 1)} rel="prev" className={CLASES_ENLACE_BOTON}>
-            <span aria-hidden="true">←</span>
-            <span className="sr-only">Página anterior</span>
-          </Link>
-        ) : null}
-
-        {visibles.map((p) =>
-          p === pagina ? (
-            <span
-              key={p}
-              aria-current="page"
-              className="inline-flex items-center justify-center rounded-pill border border-brand-600 bg-brand-600 px-3.5 py-1.5 text-12 font-bold text-white"
-            >
-              {p}
-            </span>
-          ) : (
-            <Link key={p} href={href(p)} className={CLASES_ENLACE_BOTON}>
-              {p}
-            </Link>
-          ),
-        )}
-
-        {pagina < paginas ? (
-          <Link href={href(pagina + 1)} rel="next" className={CLASES_ENLACE_BOTON}>
-            <span aria-hidden="true">→</span>
-            <span className="sr-only">Página siguiente</span>
-          </Link>
-        ) : null}
-      </div>
-    </nav>
-  );
+  return <div className="mt-5">
+    <p className="text-center text-12 text-system-600">{formatearNumero(desde)}–{formatearNumero(hasta)} de {formatearNumero(total)}</p>
+    <PaginacionEnLaUrl pagina={pagina} paginas={paginas} total={total} />
+  </div>;
 }
 
 /* ── pie de pantalla ────────────────────────────────────────────────────── */

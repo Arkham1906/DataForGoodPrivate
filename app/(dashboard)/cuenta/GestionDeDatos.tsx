@@ -8,6 +8,7 @@ import { claseDeVentana, VENTANA } from "@/components/ui/ventana-emergente";
 import { BASE_PATH } from "@/lib/base-path";
 import { guardarPreferenciaDeUbicacion } from "@/lib/ubicacion/en-el-navegador";
 import type { ResumenDeBorrado } from "@/lib/usuarios/borrar-datos";
+import BorrarCampanas from "./BorrarCampanas";
 
 export default function GestionDeDatos({ usuarioId }: { usuarioId: number }) {
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -62,7 +63,7 @@ export default function GestionDeDatos({ usuarioId }: { usuarioId: number }) {
   }
 
   return <>
-    <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
       <Card role="region" aria-labelledby="borrar-perfil-titulo" className="flex min-w-0 flex-col">
         <h2 id="borrar-perfil-titulo" className="text-sm font-bold text-system-900">Restablecer perfil</h2>
         <p className="mt-1 flex-1 text-13 text-system-600">Borra tus intereses, subtemáticas, ubicación, especialidad y organización. Restablece el avatar y las preferencias. Conservas tu nombre completo, correo y acceso.</p>
@@ -70,9 +71,10 @@ export default function GestionDeDatos({ usuarioId }: { usuarioId: number }) {
       </Card>
       <Card role="region" aria-labelledby="borrar-aportes-titulo" className="flex min-w-0 flex-col">
         <h2 id="borrar-aportes-titulo" className="text-sm font-bold text-system-900">Borrar aportes</h2>
-        <p className="mt-1 flex-1 text-13 text-system-600">Borra tus aportes de campañas que aún no finalizan. Los aceptados se conservan en el historial privado del SuperUsuario. Los de campañas finalizadas permanecen.</p>
+        <p className="mt-1 flex-1 text-13 text-system-600">Borra tus aportes de campañas que aún no finalizan. Los de campañas finalizadas permanecen.</p>
         <Button variant="secondary" size="sm" className="mt-4 self-start" onClick={() => abrir("aportes")}>Borrar aportes</Button>
       </Card>
+      <BorrarCampanas />
       <Card role="region" aria-labelledby="eliminar-cuenta-titulo" className="flex min-w-0 flex-col [&]:border-error-700/25">
         <h2 id="eliminar-cuenta-titulo" className="text-sm font-bold text-system-900">Eliminar cuenta</h2>
         <p className="mt-1 flex-1 text-13 text-system-600">Solicita la eliminación de tu cuenta y revisa qué pasará con tus aportes.</p>
@@ -93,7 +95,6 @@ export default function GestionDeDatos({ usuarioId }: { usuarioId: number }) {
           </> : resumen ? <>
             <ul className="list-disc space-y-2 pl-5">
               <li><strong>{resumen.eliminables}</strong> aportes se retirarán de tus listados y campañas.</li>
-              <li>De ellos, <strong>{resumen.archivados}</strong> aceptados quedarán archivados con su contenido, evaluación y archivo para el SuperUsuario.</li>
               <li><strong>{resumen.conservados}</strong> aportes de campañas finalizadas se conservarán.</li>
             </ul>
             {resumen.eliminables === 0 && <p>No tienes aportes que se puedan borrar.</p>}

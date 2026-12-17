@@ -6,7 +6,7 @@ import { BASE_PATH } from "@/lib/base-path";
 import Button from "@/components/ui/Button";
 import DetallesDeCampana from "./DetallesDeCampana";
 
-export default function DatosDeCampanaDelAporte({ campaignId }: { campaignId: string }) {
+export default function DatosDeCampanaDelAporte({ campaignId, compacto = false }: { campaignId: string; compacto?: boolean }) {
   const [resultado, setResultado] = useState<{ id: string; campana?: Campaign; error?: boolean } | null>(null);
   const [intento, setIntento] = useState(0);
 
@@ -31,7 +31,7 @@ export default function DatosDeCampanaDelAporte({ campaignId }: { campaignId: st
 
   const actual = resultado?.id === campaignId ? resultado : null;
   if (actual?.campana) {
-    return <DetallesDeCampana campana={actual.campana} titulo="Datos de la campaña" mostrarEtiquetaDeDescripcion />;
+    return <DetallesDeCampana campana={actual.campana} titulo="Datos de la campaña" mostrarEtiquetaDeDescripcion compacto={compacto} />;
   }
 
   return (

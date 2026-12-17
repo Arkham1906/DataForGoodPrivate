@@ -13,6 +13,7 @@ export default function ChecklistsDelAporte({
   onAlternar,
   compactoEnEscritorio = false,
   fichas = false,
+  mostrarErrores = false,
 }: {
   visibles: SeccionDeChecklist[];
   faltaArchivo: boolean;
@@ -22,6 +23,7 @@ export default function ChecklistsDelAporte({
   compactoEnEscritorio?: boolean;
   /** Opciones como fichas que se marcan al tocarlas, sin recuadro por checklist (2026-11-18, /campanas/[id]/aportar). */
   fichas?: boolean;
+  mostrarErrores?: boolean;
 }) {
   if (fichas) {
     return (
@@ -32,8 +34,9 @@ export default function ChecklistsDelAporte({
           </p>
         )}
         {visibles.map((seccion, i) => (
-          <fieldset key={`${seccion.tipo ?? ""}-${seccion.titulo || i}`} className="min-w-0">
-            <legend className="mb-2 text-13 font-semibold text-system-900">{seccion.titulo || "Marca lo que aplique"}</legend>
+          <fieldset key={`${seccion.tipo ?? ""}-${seccion.titulo || i}`} className="min-w-0" aria-invalid={mostrarErrores && seccion.obligatoria && !seccion.opciones.some((o) => marcadas.includes(etiquetaDeRespuesta(seccion.titulo, o))) || undefined}>
+            <legend className="mb-1 text-13 font-semibold text-system-900">{seccion.titulo || "Características"} {seccion.obligatoria && <span className="text-error-700">*</span>}</legend>
+            <p className="mb-2 text-11 text-system-600">{seccion.seleccion === "una" ? "Selecciona una opción" : "Selecciona una o varias opciones"} · {seccion.obligatoria ? "Obligatoria" : "Opcional"}</p>
             <div className="flex flex-wrap gap-2">
               {seccion.opciones.map((opcion) => {
                 const valor = etiquetaDeRespuesta(seccion.titulo, opcion);
@@ -42,12 +45,14 @@ export default function ChecklistsDelAporte({
                     key={opcion}
                     className="flex min-h-9 cursor-pointer items-center gap-2 rounded-pill border border-system-300 bg-white px-3.5 py-1.5 text-12 text-system-700 transition-colors hover:border-brand-500 has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 has-[:checked]:font-semibold has-[:checked]:text-brand-800 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-brand-600"
                   >
-                    <input type="checkbox" className="size-4 accent-brand-600" checked={marcadas.includes(valor)} onChange={() => onAlternar(valor)} />
+                    <input type={seccion.seleccion === "una" ? "radio" : "checkbox"} name={seccion.seleccion === "una" ? `caracteristica-${seccion.tipo ?? "general"}-${i}` : undefined} className="size-4 accent-brand-600" checked={marcadas.includes(valor)} onChange={() => onAlternar(valor)} />
                     {opcion}
                   </label>
                 );
               })}
             </div>
+            {mostrarErrores && seccion.obligatoria && !seccion.opciones.some((o) => marcadas.includes(etiquetaDeRespuesta(seccion.titulo, o))) && <p role="alert" className="mt-2 text-12 text-error-700">Selecciona al menos una opción.</p>}
+            {!seccion.obligatoria && seccion.seleccion === "una" && seccion.opciones.some((o) => marcadas.includes(etiquetaDeRespuesta(seccion.titulo, o))) && <button type="button" onClick={() => onAlternar(etiquetaDeRespuesta(seccion.titulo, seccion.opciones.find((o) => marcadas.includes(etiquetaDeRespuesta(seccion.titulo, o)))!))} className="mt-2 text-11 text-brand-700 underline">Quitar selección</button>}
           </fieldset>
         ))}
       </div>
@@ -63,17 +68,20 @@ export default function ChecklistsDelAporte({
       )}
       {visibles.map((seccion, i) => (
         <fieldset key={`${seccion.tipo ?? ""}-${seccion.titulo || i}`} className={`mb-4 rounded-lg border border-system-200 bg-white p-3.5 ${compactoEnEscritorio ? "lg:mb-0 lg:p-2" : ""}`}>
-          <legend className="px-1 text-13 font-medium text-system-900">{seccion.titulo || "Marca lo que aplique"}</legend>
+          <legend className="px-1 text-13 font-medium text-system-900">{seccion.titulo || "Características"}{seccion.obligatoria ? " *" : ""}</legend>
+          <p className="mb-2 text-11 text-system-600">{seccion.seleccion === "una" ? "Selecciona una opción" : "Selecciona una o varias opciones"} · {seccion.obligatoria ? "Obligatoria" : "Opcional"}</p>
           {seccion.opciones.map((opcion) => {
             // Se guarda como "Título: opción" para saber a qué checklist pertenece.
             const valor = etiquetaDeRespuesta(seccion.titulo, opcion);
             return (
               <label key={opcion} className={`mb-2 flex items-center gap-2 text-12 text-system-600 last:mb-0 ${compactoEnEscritorio ? "lg:mb-1" : ""}`}>
-                <input type="checkbox" checked={marcadas.includes(valor)} onChange={() => onAlternar(valor)} />
+                <input type={seccion.seleccion === "una" ? "radio" : "checkbox"} name={seccion.seleccion === "una" ? `caracteristica-${seccion.tipo ?? "general"}-${i}` : undefined} checked={marcadas.includes(valor)} onChange={() => onAlternar(valor)} />
                 {opcion}
               </label>
             );
           })}
+          {mostrarErrores && seccion.obligatoria && !seccion.opciones.some((o) => marcadas.includes(etiquetaDeRespuesta(seccion.titulo, o))) && <p role="alert" className="text-12 text-error-700">Selecciona al menos una opción.</p>}
+          {!seccion.obligatoria && seccion.seleccion === "una" && seccion.opciones.some((o) => marcadas.includes(etiquetaDeRespuesta(seccion.titulo, o))) && <button type="button" onClick={() => onAlternar(etiquetaDeRespuesta(seccion.titulo, seccion.opciones.find((o) => marcadas.includes(etiquetaDeRespuesta(seccion.titulo, o)))!))} className="mt-2 text-11 text-brand-700 underline">Quitar selección</button>}
         </fieldset>
       ))}
     </div>

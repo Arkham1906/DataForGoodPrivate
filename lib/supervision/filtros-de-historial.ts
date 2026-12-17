@@ -1,3 +1,4 @@
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 export const ESTADOS_DEL_HISTORIAL = {
   supervisadas: { titulo: "Supervisadas", etiqueta: "Supervisada", tono: "ok" },
   rechazadas: { titulo: "Rechazadas", etiqueta: "Rechazada por ti", tono: "danger" },
@@ -20,10 +21,11 @@ export const ORDENES_DEL_HISTORIAL = [
 ] as const;
 type OrdenDelHistorial = typeof ORDENES_DEL_HISTORIAL[number]["value"];
 
-export type ConsultaDelHistorial = { filtro?: unknown; q?: unknown; tematica?: unknown; orden?: unknown };
-export const CLAVES_DE_FILTROS_DEL_HISTORIAL = ["filtro", "q", "tematica", "orden"] as const;
+export type ConsultaDelHistorial = { filtro?: unknown; q?: unknown; tematica?: unknown; orden?: unknown; cantidad?: unknown };
+export const CLAVES_DE_FILTROS_DEL_HISTORIAL = ["filtro", "q", "tematica", "orden", "cantidad"] as const;
 
 export type FiltrosDelHistorial = {
+  cantidad?: string;
   filtro: FiltroDelHistorial;
   q: string;
   tematica: string;
@@ -32,6 +34,7 @@ export type FiltrosDelHistorial = {
 
 export function filtrosDelHistorial(consulta: ConsultaDelHistorial = {}): FiltrosDelHistorial {
   return {
+    ...(consulta.cantidad !== undefined ? { cantidad: String(cantidadDeAportes(consulta.cantidad)) } : {}),
     filtro: filtroDelHistorial(consulta.filtro),
     q: typeof consulta.q === "string" ? consulta.q.slice(0, 100).trim() : "",
     tematica: typeof consulta.tematica === "string" ? consulta.tematica.slice(0, 120).trim() : "",

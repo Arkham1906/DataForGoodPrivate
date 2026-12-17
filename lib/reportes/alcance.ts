@@ -1,10 +1,7 @@
-// Quién atiende un reporte de aporte (2026-11-12). Desde 3b17c5c (Gerard) lo ve, recibe y resuelve solo el
-// supervisor asignado a la campaña. Si la campaña no tiene un supervisor activo (perdió el rol, está
-// suspendido o baneado, dio de baja su cuenta, o nunca lo tuvo) y no la supervisa el SuperUsuario, el
-// reporte se trata como uno de campaña: es de todos los supervisores (decisión del usuario, 2026-11-12).
-// Si la supervisa el SuperUsuario, queda para él (lo ve en /supervisar/reportes y en el aviso del menú).
-// Solo fragmentos de SQL: los usan lib/reportes/reportes.ts, lib/moderacion/acciones.ts,
-// lib/notificaciones/notificaciones.ts y lib/notificaciones/avisos-a-supervisores.ts.
+// Reportes recibidos: solo los de las campañas del supervisor activo asignado.
+// No atiende reportes contra sí mismo, presentados por él ni destinados al SuperUsuario.
+// Sin supervisor activo los atiende el SuperUsuario, que conserva el acceso global (parámetro NULL).
+// La misma condición protege consultas, contadores y acciones de resolución.
 
 import { condicionDeRol } from "@/lib/usuarios/tabla-roles";
 import { SQL_SANCION_BLOQUEANTE } from "@/lib/sanciones";
@@ -29,7 +26,11 @@ export function sqlSinResponsableDeReportes(c: string): string {
 /**
  * El reporte `r` (de la campaña `c`) le toca al supervisor del parámetro `param` (p. ej. "$2").
  * Con el parámetro en NULL (SuperUsuario) siempre es true.
+ * Los reportes iniciados por un supervisor (origen 'supervisor') quedan exclusivamente para el SuperUsuario.
  */
 export function sqlReporteVisibleParaSupervisor(r: string, c: string, param: string): string {
-  return `(${param}::int IS NULL OR ${r}.tipo = 'campana' OR ${c}.supervisor_id = ${param} OR ${sqlSinResponsableDeReportes(c)})`;
+  return `(${param}::int IS NULL OR (${r}.origen <> 'supervisor'
+    AND ${r}.reportado_por IS DISTINCT FROM ${param}
+    AND ${r}.reportado_id IS DISTINCT FROM ${param}
+    AND ${c}.supervisor_id = ${param} AND ${sqlTieneSupervisorActivo(c)}))`;
 }

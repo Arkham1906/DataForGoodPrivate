@@ -1,3 +1,4 @@
+import ListaPaginada from "@/components/ui/ListaPaginada";
 // Pantalla /sistema/campanas/[id]/participantes/[userId]/aportes (2026-12-14; antes /supervisar/[campaignId]/usuarios/[userId]/aportes): aportes de un participante.
 // Server Component con SQL directo; exige sesión raíz vía lib/supervision/root.ts.
 // Filtros (2026-11-22): ?q= (descripción o número), ?estado= y ?tipo= (tipo de archivo).
@@ -89,7 +90,7 @@ export default async function UserContributionsPage({
       {aportes.length === 0 && (
         <div className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">Ningún aporte coincide con los filtros.</div>
       )}
-      <div className={estilos.filas}>
+      <ListaPaginada className={estilos.filas}>
         {aportes.map((contribution) => (
           <TarjetaDeAporte
             key={contribution.id}
@@ -105,7 +106,7 @@ export default async function UserContributionsPage({
             accion="Ver datos"
           />
         ))}
-      </div>
+      </ListaPaginada>
     </div>
   );
 }

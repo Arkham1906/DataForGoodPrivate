@@ -190,6 +190,7 @@ const NOMBRES: [RegExp, string][] = [
   [/^\/sanciones\/\d+$/, "a la sanción del usuario"],
   // Lo que era del Modo supervisor (/supervisar), en Campañas desde el 2026-12-14.
   [/^\/sistema\/campanas\/por-supervisar$/, "a por supervisar"],
+  [/^\/sistema\/campanas\/en-custodia$/, "a campañas en custodia"],
   [/^\/sistema\/campanas\/abandonadas$/, "a campañas abandonadas"],
   [/^\/sistema\/campanas\/historial$/, "al historial de supervisión"],
   [/^\/sistema\/campanas\/\d+\/panel$/, "al panel de la campaña"],

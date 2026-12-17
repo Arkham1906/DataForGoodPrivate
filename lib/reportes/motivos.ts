@@ -65,6 +65,7 @@ export const MOTIVOS_DE_REPORTE_DE_APORTE = [
   "Información falsa a propósito",
   "Aportes repetidos o spam",
   "Acoso o amenazas",
+  OTRO_MOTIVO,
 ];
 
 export type TipoDeReporte = "campana" | "aporte";

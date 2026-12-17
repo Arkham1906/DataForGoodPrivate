@@ -717,6 +717,14 @@ input::-ms-clear {
   transform-origin: 0 0;
 }
 
+.mapa-sin-entrada .mapa-entra,
+.mapa-sin-entrada .mapa-trazo,
+.mapa-sin-entrada .mapa-panel,
+.mapa-sin-entrada .mapa-migas,
+.mapa-sin-entrada .mapa-barra {
+  animation: none !important;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .mapa-entra {
     animation: mapa-aparecer 300ms var(--ease-salida) both;

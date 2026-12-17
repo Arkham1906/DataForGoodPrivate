@@ -89,7 +89,7 @@ export default async function PantallaDeSanciones({
         descripcion={
           zona === "supervision"
             ? "Usuarios sancionados por amonestaciones o rechazos de tus campañas, y las amonestaciones que resolviste."
-            : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas, la lista negra de correos y los dispositivos bloqueados. Aquí tienes la decisión final: sancionas o restauras el acceso; lo que piden los supervisores y lo que apelan las personas está en Reportes de conducta."
+            : "Avisos, suspensiones y baneos de las cuentas, los baneos en campañas y la lista negra de correos. Aquí decides los reportes de supervisores, puedes intervenir las sanciones que aplicaron al resolver casos y respondes las apelaciones."
         }
         subtitulo={`${sanciones.length} ${sanciones.length === 1 ? "sanción" : "sanciones"} · ${vigentes} ${vigentes === 1 ? "vigente" : "vigentes"}`}
       />
@@ -144,7 +144,6 @@ export default async function PantallaDeSanciones({
         <>
           <FiltrosEnLaUrl
             // El acomodo en dos filas es del panel del SuperUsuario (2026-11-29); el supervisor con cuenta sigue con el de antes.
-            acomodo={zona === "supervisar" ? "dos-filas" : "fila"}
             busqueda={{ etiqueta: "Buscar sanciones", placeholder: "Buscar por persona, motivo o campaña" }}
             listas={[
               {

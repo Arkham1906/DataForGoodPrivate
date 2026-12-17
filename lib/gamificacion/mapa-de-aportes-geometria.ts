@@ -62,7 +62,15 @@ export type LadoDeEtiqueta =
   | "abajo-izquierda"
   | "arriba-derecha"
   | "arriba-izquierda";
-export type GrupoDePunto = "excepcional" | "alto" | "aceptado" | "pendiente" | "rechazado";
+export type GrupoDePunto =
+  | "estrella1"
+  | "estrella2"
+  | "estrella3"
+  | "estrella4"
+  | "estrella5"
+  | "aceptado"
+  | "pendiente"
+  | "rechazado";
 /** Un punto relativo al centro de su campaña. */
 export type PuntoDeAporte = Posicion & { aporte: AporteEnElMapa; grupo: GrupoDePunto };
 /** Segmento de línea: origen, largo y ángulo en grados (se dibuja como un div rotado). */
@@ -164,8 +172,11 @@ export function grupoDe(aporte: Pick<AporteEnElMapa, "estado" | "calificacion">)
   if (aporte.estado === "pendiente") return "pendiente";
   if (aporte.estado === "rechazado") return "rechazado";
   if (aporte.estado !== "aceptado") return null;
-  if (aporte.calificacion === 5) return "excepcional";
-  if (aporte.calificacion === 4) return "alto";
+  if (aporte.calificacion === 1) return "estrella1";
+  if (aporte.calificacion === 2) return "estrella2";
+  if (aporte.calificacion === 3) return "estrella3";
+  if (aporte.calificacion === 4) return "estrella4";
+  if (aporte.calificacion === 5) return "estrella5";
   return "aceptado";
 }
 

@@ -2,12 +2,9 @@
 
 import Link from "next/link";
 import type { ComponentProps } from "react";
-import { buttonClasses } from "./Button";
+import { buttonClasses, type ButtonVariant, type ButtonSize } from "./Button";
 
-type Variant = "primary" | "secondary" | "danger" | "ghost";
-type Size = "sm" | "md";
-
-type Props = ComponentProps<typeof Link> & { variant?: Variant; size?: Size };
+type Props = ComponentProps<typeof Link> & { variant?: ButtonVariant; size?: ButtonSize };
 
 export default function ButtonLink({ variant, size, className, ...rest }: Props) {
   return <Link className={buttonClasses(variant, size, className)} {...rest} />;

@@ -12,9 +12,11 @@ import { useState } from "react";
 
 import Tag from "@/components/sistema/Tag";
 import { ListaDeRenglones, Renglon, RenglonDesplegable } from "@/components/sistema/Renglones";
+import ListaPaginada from "@/components/ui/ListaPaginada";
 import type { RegistroDeSancion } from "@/lib/usuarios/directorio";
 import { nombreDeReporte, rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
 import BotonRestaurar from "./BotonRestaurar";
+import BotonIntervenirEnSancion from "./BotonIntervenirEnSancion";
 
 /**
  * La zona y la cuenta de quien modera (un supervisor no se modera a sí mismo; null si es el SuperUsuario).
@@ -140,6 +142,14 @@ function EnlaceDelGrupo({ g, zona, cuentaPropia, soloLectura, enMovil = false }:
 const puedeRestaurar = (s: SancionParaLista, { cuentaPropia, soloLectura }: Contexto) =>
   !soloLectura && s.restaurable && Boolean(s.sancionId) && s.usuarioId !== cuentaPropia;
 
+const puedeIntervenir = (s: SancionParaLista, { zona, cuentaPropia, soloLectura }: Contexto) =>
+  zona === "supervisar" &&
+  !soloLectura &&
+  s.intervenible &&
+  Boolean(s.sancionId) &&
+  Boolean(s.porReportes) &&
+  s.usuarioId !== cuentaPropia;
+
 type Grupo = { usuarioId: string; usuario: string; sanciones: SancionParaLista[] };
 
 /** Agrupa por usuario conservando el orden: primero quien tiene la sanción más reciente. */
@@ -169,7 +179,8 @@ export default function ListaDeSanciones({
   zona,
   cuentaPropia,
   soloLectura = false,
-}: { sanciones: SancionParaLista[] } & Contexto) {
+  paginada = false,
+}: { sanciones: SancionParaLista[]; paginada?: boolean } & Contexto) {
   const grupos = agrupar(sanciones);
   const ctx: Contexto = { zona, cuentaPropia, soloLectura };
   const [abiertos, setAbiertos] = useState<Set<string>>(new Set());
@@ -180,6 +191,22 @@ export default function ListaDeSanciones({
       else nuevo.add(usuarioId);
       return nuevo;
     });
+
+  if (paginada) {
+    return (
+      <ListaPaginada nombre="Personas sancionadas" className="grid gap-3">
+        {grupos.map((g) => (
+          <GrupoPaginado
+            key={g.usuarioId}
+            g={g}
+            contexto={ctx}
+            abierto={abiertos.has(g.usuarioId)}
+            alternar={() => alternar(g.usuarioId)}
+          />
+        ))}
+      </ListaPaginada>
+    );
+  }
 
   return (
     <>
@@ -193,6 +220,7 @@ export default function ListaDeSanciones({
             <article key={g.usuarioId} className="rounded-lg border border-system-200 bg-white shadow-sm">
               <button
                 type="button"
+                data-sin-respuesta
                 onClick={() => alternar(g.usuarioId)}
                 aria-expanded={abierto}
                 aria-controls={idPanel}
@@ -259,6 +287,78 @@ export default function ListaDeSanciones({
   );
 }
 
+function GrupoPaginado({
+  g,
+  contexto,
+  abierto,
+  alternar,
+}: {
+  g: Grupo;
+  contexto: Contexto;
+  abierto: boolean;
+  alternar: () => void;
+}) {
+  const vigentes = g.sanciones.filter((s) => s.vigente).length;
+  const idPanel = `sanciones-movil-${g.usuarioId}`;
+  return (
+    <>
+      <div className="md:hidden">
+        <article className="rounded-lg border border-system-200 bg-white shadow-sm">
+          <button
+            type="button"
+            data-sin-respuesta
+            onClick={alternar}
+            aria-expanded={abierto}
+            aria-controls={idPanel}
+            className="flex w-full items-start justify-between gap-3 p-4 text-left"
+          >
+            <span className="min-w-0">
+              <span className="block break-words text-14 font-bold leading-snug text-system-900">{g.usuario}</span>
+              <span className="mt-1 block font-mono text-11 text-system-500">Última: {g.sanciones[0].fechaTexto}</span>
+              <span className="mt-2 flex flex-wrap gap-1.5">
+                <Tipos sanciones={g.sanciones} />
+                <Vigentes n={vigentes} />
+              </span>
+            </span>
+            <span className="flex shrink-0 items-center gap-1.5 text-12 font-semibold text-brand-600">
+              {g.sanciones.length} <Chevron abierto={abierto} />
+            </span>
+          </button>
+          {abierto && (
+            <div id={idPanel} className="space-y-3 border-t border-system-200 bg-system-50 p-3">
+              <EnlaceDelGrupo g={g} {...contexto} enMovil />
+              {g.sanciones.map((s) => <TarjetaDeSancion key={s.id} s={s} {...contexto} />)}
+            </div>
+          )}
+        </article>
+      </div>
+      <div className="hidden md:block">
+        <ListaDeRenglones etiqueta={`Sanciones de ${g.usuario}`} soloEscritorio>
+          <RenglonDesplegable
+            abierto={abierto}
+            alAlternar={alternar}
+            idPanel={`sanciones-${g.usuarioId}`}
+            titulo={g.usuario}
+            rotulo={cuantas(g.sanciones.length)}
+            detalles={[`Última: ${g.sanciones[0].fechaTexto}`]}
+            lateral={
+              <>
+                <Tipos sanciones={g.sanciones} />
+                <Vigentes n={vigentes} />
+                <EnlaceDelGrupo g={g} {...contexto} />
+              </>
+            }
+          >
+            <ListaDeRenglones etiqueta={`Sanciones de ${g.usuario}`}>
+              {g.sanciones.map((s) => <RenglonDeSancion key={s.id} s={s} {...contexto} />)}
+            </ListaDeRenglones>
+          </RenglonDesplegable>
+        </ListaDeRenglones>
+      </div>
+    </>
+  );
+}
+
 /** Una sanción dentro de un usuario desplegado: el motivo, de dónde, quién la aplicó y su estado; el tipo a la derecha. */
 function RenglonDeSancion({ s, ...ctx }: { s: SancionParaLista } & Contexto) {
   return (
@@ -276,6 +376,15 @@ function RenglonDeSancion({ s, ...ctx }: { s: SancionParaLista } & Contexto) {
           {puedeRestaurar(s, ctx) && s.sancionId && (
             <BotonRestaurar zona={ctx.zona} sancionId={s.sancionId} usuario={s.usuario} tipo={s.tipo} />
           )}
+          {puedeIntervenir(s, ctx) && s.sancionId && s.porReportes && (
+            <BotonIntervenirEnSancion
+              sancionId={s.sancionId}
+              usuario={s.usuario}
+              motivoAnterior={s.motivo}
+              avisos={s.avisosActuales - Number(s.tipo === "STRIKE")}
+              reportes={s.porReportes.reportes}
+            />
+          )}
         </>
       }
     />
@@ -284,6 +393,7 @@ function RenglonDeSancion({ s, ...ctx }: { s: SancionParaLista } & Contexto) {
 
 /** Tarjeta de móvil, dentro de un usuario desplegado. */
 function TarjetaDeSancion({ s, zona, cuentaPropia, soloLectura }: { s: SancionParaLista } & Contexto) {
+  const contexto: Contexto = { zona, cuentaPropia, soloLectura };
   return (
     <article className="rounded-lg border border-system-200 bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
@@ -313,6 +423,17 @@ function TarjetaDeSancion({ s, zona, cuentaPropia, soloLectura }: { s: SancionPa
       {!soloLectura && s.restaurable && s.sancionId && s.usuarioId !== cuentaPropia && (
         <div className="mt-3 grid">
           <BotonRestaurar zona={zona} sancionId={s.sancionId} usuario={s.usuario} tipo={s.tipo} anchoCompleto />
+        </div>
+      )}
+      {puedeIntervenir(s, contexto) && s.sancionId && s.porReportes && (
+        <div className="mt-3 grid">
+          <BotonIntervenirEnSancion
+            sancionId={s.sancionId}
+            usuario={s.usuario}
+            motivoAnterior={s.motivo}
+            avisos={s.avisosActuales - Number(s.tipo === "STRIKE")}
+            reportes={s.porReportes.reportes}
+          />
         </div>
       )}
     </article>

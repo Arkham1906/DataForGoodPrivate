@@ -39,7 +39,8 @@ import { registrarArchivo } from "@/lib/aportes/tabla-archivos";
 import { guardarRespuestas } from "@/lib/campanas/tabla-checklists";
 import { bloqueoDelDispositivo } from "@/lib/aportes/sanciones-anonimas";
 import { registrarAuditoria } from "@/lib/auditoria";
-import { respuestasValidas, seccionesDelTipo } from "@/lib/campanas/checklist";
+import { errorDeRespuestas, respuestasValidas, seccionesDelTipo } from "@/lib/campanas/checklist";
+import { borrarArchivo } from "@/lib/minio";
 import { buscarCampanaParaAportarSinCuenta, buscarEnlacePorToken, type CampanaDelEnlace } from "@/lib/campanas/enlaces";
 import { avisoDePausa } from "@/lib/campanas/pausa";
 import { limiteDeAportesAnonimos } from "@/lib/campanas/tope-anonimos";
@@ -304,7 +305,13 @@ export async function enviarAporteAnonimo(entrada: {
   if (!subida.ok) return { ok: false, status: 400, error: subida.error };
   const { tipo, guardado } = subida.archivo;
   // Solo respuestas de los checklists del tipo real del archivo ("Título: opción"; 2026-10-28).
-  const caracteristicas = respuestasValidas(entrada.caracteristicas, seccionesDelTipo(campana.secciones, tipo));
+  const secciones = seccionesDelTipo(campana.secciones, tipo);
+  const caracteristicas = respuestasValidas(entrada.caracteristicas, secciones);
+  const errorCaracteristicas = errorDeRespuestas(caracteristicas, secciones);
+  if (errorCaracteristicas) {
+    if (guardado?.relativePath) await borrarArchivo(guardado.relativePath).catch(() => undefined);
+    return { ok: false, status: 400, error: errorCaracteristicas };
+  }
 
   const insertado = await insertarAporteConCuota({
     campaignId: campana.id,

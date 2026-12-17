@@ -13,7 +13,7 @@ import { getSessionUser } from "@/lib/session";
 import { sinDatosInternos } from "@/lib/campanas/sin-datos-internos";
 import { leerFormulario, respuestaDeFormularioInvalido } from "@/lib/formulario";
 import { idsDeCampanasConBaneo, motivoDeBaneo } from "@/lib/campanas/baneos";
-import { yaReporto } from "@/lib/reportes/reportes";
+import { estadoDeReportePropio } from "@/lib/reportes/reportes";
 import { inscripcionDe } from "@/lib/campanas/inscripciones";
 import { errorDeOrganizacion } from "@/lib/campanas/organizacion";
 import { resolverOrganizacionDeCampana } from "@/lib/usuarios/organizaciones";
@@ -226,6 +226,14 @@ export async function GET(request: Request) {
       // Su creador lo baneó: las listas la marcan y no la ofrecen para aportar.
       isBanned: bannedIds.has(Number(row.id)),
       isMine: user ? Number(row.creator_id) === Number(user.id) : false,
+      ...(mine && user && Number(row.creator_id) === Number(user.id) && row.custodia_root_en
+        ? {
+            custodiaRoot: {
+              en: new Date(String(row.custodia_root_en)).toISOString(),
+              motivo: String(row.custodia_root_motivo ?? ""),
+            },
+          }
+        : {}),
     });
 
     if (supervised) {
@@ -306,7 +314,14 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
       }
       await agregarEtiquetas(result.rows, user, await hasRootSession());
-      const campaign = conIsSaved(result.rows[0]);
+      // El detalle muestra el avance de la cuota de quien tiene sesión; la cuota cuenta todos sus envíos.
+      const myContributionsCount = user
+        ? Number((await pool.query<{ count: number }>(
+            `SELECT COUNT(*)::int AS count FROM aportes WHERE campaign_id = $1 AND user_id = $2`,
+            [campaignId, user.id],
+          )).rows[0]?.count ?? 0)
+        : undefined;
+      const campaign = { ...conIsSaved(result.rows[0]), myContributionsCount };
       const dictamenDeAceptacion = user && campaign.supervisorId === String(user.id)
         ? (await pool.query(
             `SELECT cs.accion, cs.created_at, cs.nota_para_creador, relacionada.name AS relacionada_nombre
@@ -326,6 +341,7 @@ export async function GET(request: Request) {
         ? await avisoDeTopeAnonimoLleno(Number(campaign.id), Number(campaign.goalContributions), campaign.porcentajeAnonimos ?? null)
         : null;
       const aporteSinCuenta = sinCuentaPosible && !topeAnonimoLleno;
+      const reportePropio = user ? await estadoDeReportePropio({ tipo: "campana", id: Number(campaign.id) }, Number(user.id)) : null;
       return NextResponse.json({
         data: soloConsultaSimilar ? { ...campaign, hasBanner: false } : {
           ...campaign,
@@ -357,7 +373,8 @@ export async function GET(request: Request) {
           // El SuperUsuario le quitó el rol de aportador (2026-11-22): la pantalla avisa en vez de ofrecer aportar.
           sinRolDeAportador: user ? !puedeAportar(user.role) : false,
           // Ya reportó la campaña: /campanas/[id] no le ofrece reportarla otra vez.
-          yaReportada: user ? await yaReporto({ tipo: "campana", id: Number(campaign.id) }, Number(user.id)) : false,
+          yaReportada: reportePropio !== null,
+          reportePropio,
           // Ya aceptó los acuerdos para aportar (lib/campanas/inscripciones.ts).
           inscrito: user ? (await inscripcionDe(campaign.id, user.id)) !== null : false,
         },

@@ -1,5 +1,6 @@
 import { pool } from "@/lib/db";
 import type { EstadoDeReporte } from "@/lib/reportes/motivos";
+import { sqlTieneSupervisorActivo } from "@/lib/reportes/alcance";
 
 type Amonestacion = {
   id: string;
@@ -10,6 +11,9 @@ type Amonestacion = {
   descripcion: string | null;
   estado: EstadoDeReporte | null;
   fecha: Date;
+  resuelto_en: Date | null;
+  en_ticket: boolean;
+  responsable: string;
   puede_abrir: boolean;
 };
 
@@ -42,11 +46,14 @@ export async function contarAmonestacionesDelRevisor(usuarioId: string | number)
 export async function listarAmonestacionesDelRevisor(usuarioId: string | number): Promise<Amonestacion[]> {
   const { rows } = await pool.query<Amonestacion>(
     `${HISTORIAL_DEL_REVISOR}
-     SELECT h.*, c.name AS campana, a.id IS NOT NULL AND EXISTS (
+     SELECT h.*, c.name AS campana, r.resuelto_en, r.ticket_id IS NOT NULL AS en_ticket,
+            CASE WHEN r.ticket_id IS NOT NULL OR c.supervisado_por_root OR NOT ${sqlTieneSupervisorActivo("c")}
+            THEN 'SuperUsuario' ELSE 'Supervisión' END AS responsable, a.id IS NOT NULL AND EXISTS (
               SELECT 1 FROM campana_revisores cr
                WHERE cr.campana_id = h.campana_id AND cr.usuario_id = $1 AND cr.estado = 'aceptado'
             ) AS puede_abrir
        ${AMONESTACIONES_DEL_REVISOR}
+       LEFT JOIN reportes r ON h.tipo = 'reporte' AND r.id::text = h.id
        LEFT JOIN aportes a ON a.id = h.aporte_id AND a.campaign_id = h.campana_id
       WHERE ${EXCLUIR_CAMPANAS_PROPIAS}
       ORDER BY h.fecha DESC, h.tipo, h.id::bigint DESC`,

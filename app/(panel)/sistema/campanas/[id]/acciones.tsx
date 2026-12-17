@@ -11,7 +11,7 @@ import { RUTA_POR_SUPERVISAR_ROOT } from "@/lib/moderacion/rutas";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { useConfirmacion } from "@/components/sistema/useConfirmacion";
-import { cambiarEstadoComoSuperUsuario, decidirComoSuperUsuario, decidirDatosAbiertosComoSuperUsuario } from "@/lib/supervision/acciones-root";
+import { cambiarEstadoComoSuperUsuario, decidirComoSuperUsuario, decidirDatosAbiertosComoSuperUsuario, reanudarCampanaEnCustodiaComoSuperUsuario } from "@/lib/supervision/acciones-root";
 import DecisionDeDatosAbiertos from "@/components/supervision/DecisionDeDatosAbiertos";
 import type { DatosAbiertosDeCampana } from "@/lib/campanas/datos-abiertos";
 import Tag from "@/components/ui/Tag";
@@ -74,6 +74,39 @@ export function EstadoComoSuperUsuario({
         return null;
       }}
     />
+  );
+}
+
+export function ReanudarEnCustodiaComoSuperUsuario({ campaignId, nombre }: { campaignId: string; nombre: string }) {
+  const router = useRouter();
+  const { pedirConfirmacion, ventana } = useConfirmacion();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => pedirConfirmacion({
+          pregunta: `¿Seguro que quieres reanudar «${nombre}»?`,
+          detalle: (
+            <p>
+              La campaña volverá a recibir aportes. Seguirá en custodia: el SuperUsuario conservará la gestión y
+              revisará los aportes; el creador solo podrá consultar el detalle.
+            </p>
+          ),
+          textoConfirmar: "Sí, reanudar campaña",
+          textoOcupado: "Reanudando…",
+          accion: async () => {
+            const resultado = await reanudarCampanaEnCustodiaComoSuperUsuario(campaignId);
+            if (!resultado.ok) return { ok: false, error: resultado.error };
+            router.refresh();
+            return { ok: true };
+          },
+        })}
+        className="rounded-pill border border-success-700/40 bg-success-50 px-3.5 py-2 text-12 font-bold text-success-700 hover:bg-success-100"
+      >
+        Reanudar campaña
+      </button>
+      {ventana}
+    </>
   );
 }
 

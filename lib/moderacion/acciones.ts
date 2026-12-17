@@ -6,8 +6,9 @@
 // rol de supervisor (/supervision). Antes eran del panel del SuperUsuario (/usuarios/sanciones, /reportes).
 // Cada una recibe la zona y comprueba la sesión que le toca (lib/moderacion/moderador.ts); un supervisor
 // no se modera a sí mismo. Registran en audit_log a nombre de quien modera y avisan a la persona.
-// Desde el 2026-11-24 (a pedido del usuario), la suspensión, el baneo o el aviso que suspende o banea que pide un
-// supervisor van como ticket al SuperUsuario (lib/tickets): no se aplican hasta que él los aprueba.
+// Desde el 2026-11-24, las sanciones importantes fuera de reportes recibidos van como reporte de supervisor al
+// SuperUsuario (lib/tickets). Desde el 2026-12-17, el supervisor también aplica directamente sanciones desde los
+// aportes de sus campañas asignadas y al resolver un reporte recibido; el SuperUsuario puede intervenir después.
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -33,7 +34,9 @@ import { restaurarAportePorReporteDescartado } from "@/lib/gamificacion/recompen
 import { actualizarMisiones } from "@/lib/gamificacion/misiones";
 import { actorDeModerador, cuentaDelModerador, firmaDeModerador, moderadorDe } from "@/lib/moderacion/moderador";
 import { rutasDeModeracion, type ZonaDeModeracion } from "@/lib/moderacion/rutas";
+import { reportesAdmitenIntervencion } from "@/lib/moderacion/reglas-intervencion";
 import { crearTicketDeSancion, registrarTicketCreado, requiereTicket } from "@/lib/tickets/crear";
+import { AVISOS_PARA_BANEO } from "@/lib/usuarios/escala-de-avisos";
 
 export type ResultadoDeAccion = { ok: true } | { ok: false; error: string };
 
@@ -56,8 +59,9 @@ function revalidarModeracion() {
 /**
  * Aviso, suspensión directa (2026-10-16) o baneo inmediato. Las reglas están en
  * lib/moderacion/sancionar.ts (la escala de avisos, los días de la suspensión, la lista negra). Con
- * `reportes` (desde la bandeja de reportes) resuelve en la misma transacción los reportes pendientes de
- * esa clave contra la persona.
+ * `reportes` resuelve en la misma transacción los reportes pendientes de esa clave. Un contexto
+ * `campanaId` valida que el objetivo haya aportado en una campaña supervisada; `campanaCreadorId`
+ * valida que sea su creador. Ambas sanciones directas omiten el ticket de aprobación.
  */
 export async function aplicarSancion(
   zona: ZonaDeModeracion,
@@ -69,6 +73,12 @@ export async function aplicarSancion(
     dias?: number;
     /** Clave de los reportes que se confirman ("campana-116" o "aporte-55"). */
     reportes?: string;
+    /** Contexto de una sanción directa iniciada desde los aportes de una campaña supervisada. */
+    campanaId?: string;
+    /** Contexto de una sanción directa al creador de una campaña supervisada. */
+    campanaCreadorId?: string;
+    /** Aporte específico desde cuyo detalle se inició la sanción directa. */
+    aporteId?: string;
   },
 ): Promise<ResultadoDeAccion> {
   const moderador = await moderadorDe(zona);
@@ -90,6 +100,26 @@ export async function aplicarSancion(
   if (datos.reportes !== undefined && !clave) {
     return { ok: false, error: "Reportes inválidos." };
   }
+  const campanaId = datos.campanaId === undefined ? null : /^[1-9]\d{0,8}$/.test(datos.campanaId) ? Number(datos.campanaId) : NaN;
+  const campanaCreadorId =
+    datos.campanaCreadorId === undefined
+      ? null
+      : /^[1-9]\d{0,8}$/.test(datos.campanaCreadorId)
+        ? Number(datos.campanaCreadorId)
+        : NaN;
+  const aporteId = datos.aporteId === undefined ? null : /^[1-9]\d{0,8}$/.test(datos.aporteId) ? Number(datos.aporteId) : NaN;
+  if (
+    (campanaId !== null && !Number.isSafeInteger(campanaId)) ||
+    (campanaCreadorId !== null && !Number.isSafeInteger(campanaCreadorId)) ||
+    (campanaId !== null && campanaCreadorId !== null) ||
+    (aporteId !== null && (!Number.isSafeInteger(aporteId) || campanaId === null)) ||
+    ((campanaId !== null || campanaCreadorId !== null) &&
+      (zona !== "supervision" || moderador.tipo !== "usuario" || clave))
+  ) {
+    return { ok: false, error: "Contexto de sanción inválido." };
+  }
+  const supervisorIdDeCampana = moderador.tipo === "usuario" ? moderador.usuarioId : null;
+  if ((campanaId !== null || campanaCreadorId !== null) && supervisorIdDeCampana === null) return NO_AUTORIZADO;
   if (clave && !(await supervisorPuedeVerClaveDeReportes(clave, cuentaDelModerador(moderador)))) {
     return NO_AUTORIZADO;
   }
@@ -102,8 +132,57 @@ export async function aplicarSancion(
   try {
     await client.query("BEGIN");
 
-    // Supervisor con una sanción importante (2026-11-24): va como ticket al SuperUsuario y no se aplica todavía.
-    if (moderador.tipo === "usuario" && (await requiereTicket(client, numericId, pedida))) {
+    if (campanaId !== null) {
+      const campana = await client.query(
+        `SELECT id FROM campanas
+         WHERE id = $1 AND supervisor_id = $2 AND status IN ('activa', 'pausada', 'finalizada')
+         FOR NO KEY UPDATE`,
+        [campanaId, supervisorIdDeCampana],
+      );
+      if (campana.rowCount === 0) {
+        await client.query("ROLLBACK");
+        client.release();
+        return NO_AUTORIZADO;
+      }
+
+      const aporte = await client.query(
+        `SELECT id FROM aportes
+         WHERE campaign_id = $1 AND user_id = $2 AND ($3::int IS NULL OR id = $3)
+         LIMIT 1`,
+        [campanaId, numericId, aporteId],
+      );
+      if (aporte.rowCount === 0) {
+        await client.query("ROLLBACK");
+        client.release();
+        return { ok: false, error: "Esta persona no aportó a la campaña indicada." };
+      }
+    } else if (campanaCreadorId !== null) {
+      const campana = await client.query(
+        `SELECT id FROM campanas
+         WHERE id = $1 AND supervisor_id = $2 AND creator_id = $3
+           AND status <> 'borrador' AND custodia_root_en IS NULL
+         FOR NO KEY UPDATE`,
+        [campanaCreadorId, supervisorIdDeCampana, numericId],
+      );
+      if (campana.rowCount === 0) {
+        await client.query("ROLLBACK");
+        client.release();
+        return NO_AUTORIZADO;
+      }
+    }
+
+    // Las sanciones importantes van al SuperUsuario, salvo al resolver reportes o desde un contexto
+    // directo validado dentro de esta transacción.
+    if (
+      moderador.tipo === "usuario" &&
+      (await requiereTicket(
+        client,
+        numericId,
+        pedida,
+        Boolean(clave),
+        campanaId !== null || campanaCreadorId !== null,
+      ))
+    ) {
       const t = await crearTicketDeSancion(client, {
         supervisorId: moderador.usuarioId,
         usuarioId: numericId,
@@ -122,8 +201,8 @@ export async function aplicarSancion(
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
     client.release();
-    console.error("Error creando el ticket de sanción", error);
-    return { ok: false, error: "No se pudo enviar la sanción al SuperUsuario." };
+    console.error("Error validando el contexto o preparando la sanción", error);
+    return { ok: false, error: "No se pudo validar o preparar la sanción." };
   }
   if (ticketId !== null) {
     client.release();
@@ -191,6 +270,8 @@ export async function aplicarSancion(
       ...detalleDeAuditoria(sancion, detalle),
       zona,
       ...(clave ? { reportes: reportesResueltos, clave: datos.reportes } : {}),
+      ...(campanaId !== null ? { campana: campanaId, ...(aporteId !== null ? { aporte: aporteId } : {}) } : {}),
+      ...(campanaCreadorId !== null ? { campana: campanaCreadorId, objetivo: "creador" } : {}),
     },
   });
 
@@ -249,6 +330,286 @@ export async function restaurarAcceso(zona: ZonaDeModeracion, sancionId: string)
   } catch (error) {
     console.error("Error restaurando acceso", error);
     return { ok: false, error: "No se pudo restaurar el acceso." };
+  }
+
+  revalidarModeracion();
+  return { ok: true };
+}
+
+/**
+ * El SuperUsuario sustituye una sanción de supervisor aplicada al resolver reportes. La sanción anterior
+ * queda anulada en el historial; sus reportes quedan ligados a la nueva decisión.
+ */
+export async function intervenirEnSancionDeReporte(
+  sancionId: string,
+  datos: { tipo: TipoDeSancion; detalle: string; dias?: number },
+): Promise<ResultadoDeAccion> {
+  const moderador = await moderadorDe("supervisar");
+  if (!moderador || moderador.tipo !== "root") return NO_AUTORIZADO;
+
+  const id = Number(sancionId);
+  if (!Number.isInteger(id) || id <= 0) return { ok: false, error: "ID de sanción inválido." };
+
+  const detalle = typeof datos.detalle === "string" ? datos.detalle.trim() : "";
+  const pedida = { tipo: datos.tipo, dias: datos.dias };
+  const errorDePedida = errorDeSancionPedida(pedida, detalle);
+  if (errorDePedida) return { ok: false, error: errorDePedida };
+
+  const client = await pool.connect();
+  let nueva: SancionAplicada | null = null;
+  let usuarioId = 0;
+  let reportes: { id: number; tipo: "campana" | "aporte"; campana_id: number; aporte_id: number | null }[] = [];
+  let seLevantoBloqueo = false;
+
+  try {
+    await client.query("BEGIN");
+    const anterior = await client.query<{
+      id: number;
+      usuario_id: number;
+      tipo: TipoDeSancion;
+      detalle: string;
+      aplicada_por: string;
+      anulada_en: Date | null;
+      apelacion_pendiente: boolean;
+    }>(
+      `SELECT s.id, s.usuario_id, s.tipo, s.detalle, s.aplicada_por, s.anulada_en,
+              EXISTS (SELECT 1 FROM apelaciones a WHERE a.sancion_id = s.id AND a.estado = 'pendiente') AS apelacion_pendiente
+       FROM sanciones s
+       WHERE s.id = $1
+       FOR UPDATE`,
+      [id],
+    );
+    const original = anterior.rows[0];
+    if (!original || original.anulada_en || !original.aplicada_por.startsWith("Supervisor:")) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "La sanción no es intervenible o ya fue sustituida." };
+    }
+    const apelacionPendiente = await client.query<{ pendiente: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM apelaciones WHERE sancion_id = $1 AND estado = 'pendiente'
+       ) AS pendiente`,
+      [id],
+    );
+    if (original.apelacion_pendiente || apelacionPendiente.rows[0]?.pendiente) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "No se puede intervenir una sanción con una apelación pendiente." };
+    }
+
+    const bloqueo = await client.query<{ vigente: boolean }>(
+      `SELECT activa AND (
+         tipo = 'BANEO_DE_CAMPANA' OR
+         (tipo = 'SUSPENSION_TEMPORAL' AND aplicada_en + (COALESCE(dias, 0) || ' days')::interval > NOW())
+       ) AS vigente
+       FROM sanciones WHERE id = $1`,
+      [id],
+    );
+    const bloqueVigente = Boolean(bloqueo.rows[0]?.vigente);
+    if (!bloqueVigente && original.tipo !== "STRIKE") {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "La sanción ya no está vigente." };
+    }
+
+    const reportesDelCaso = await client.query<{
+      id: number;
+      tipo: "campana" | "aporte";
+      campana_id: number;
+      aporte_id: number | null;
+      origen: string;
+      estado: string;
+    }>(
+      `SELECT id, tipo, campana_id, aporte_id, origen, estado
+       FROM reportes
+       WHERE sancion_id = $1
+       ORDER BY id
+       FOR UPDATE`,
+      [id],
+    );
+    if (reportesDelCaso.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "La sanción ya no tiene reportes resueltos que se puedan intervenir." };
+    }
+    if (!reportesAdmitenIntervencion(reportesDelCaso.rows)) {
+      await client.query("ROLLBACK");
+      return {
+        ok: false,
+        error: "Solo se pueden intervenir sanciones de reportes recibidos, resueltos y ligados a un mismo caso.",
+      };
+    }
+
+    usuarioId = original.usuario_id;
+    reportes = reportesDelCaso.rows;
+
+    const usuario = await client.query(`SELECT id FROM usuarios WHERE id = $1 FOR UPDATE`, [usuarioId]);
+    if (!usuario.rowCount) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "La cuenta ya no existe." };
+    }
+
+    const anulada = await client.query(
+      `UPDATE sanciones SET anulada_en = NOW(), activa = false,
+         restaurada_en = CASE WHEN tipo <> 'STRIKE' THEN NOW() ELSE restaurada_en END
+       WHERE id = $1 AND anulada_en IS NULL
+       RETURNING id`,
+      [id],
+    );
+    if (!anulada.rowCount) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "La sanción cambió antes de poder intervenirla." };
+    }
+
+    let baneoAnteriorAnulado: number | null = null;
+    if (original.tipo === "STRIKE") {
+      const bloqueosDelAviso = await client.query<{ id: number; tipo: "SUSPENSION_TEMPORAL" | "BANEO_DE_CAMPANA" }>(
+        `SELECT bloqueo.id, bloqueo.tipo
+         FROM sanciones aviso
+         JOIN sanciones bloqueo
+           ON bloqueo.usuario_id = aviso.usuario_id
+          AND bloqueo.aplicada_en = aviso.aplicada_en
+          AND bloqueo.id <> aviso.id
+         WHERE aviso.id = $1 AND bloqueo.aplicada_por = 'Automático'
+           AND bloqueo.tipo IN ('SUSPENSION_TEMPORAL', 'BANEO_DE_CAMPANA') AND bloqueo.activa = true
+         FOR UPDATE OF bloqueo`,
+        [id],
+      );
+      const avisosRestantes = await client.query<{ cantidad: number }>(
+        `SELECT COUNT(*)::int AS cantidad FROM sanciones
+         WHERE usuario_id = $1 AND tipo = 'STRIKE' AND anulada_en IS NULL`,
+        [usuarioId],
+      );
+      for (const bloqueo of bloqueosDelAviso.rows) {
+        if (bloqueo.tipo === "BANEO_DE_CAMPANA" && avisosRestantes.rows[0].cantidad >= AVISOS_PARA_BANEO) continue;
+        const levantado = await client.query(
+          `UPDATE sanciones SET activa = false, restaurada_en = NOW()
+           WHERE id = $1 AND activa = true RETURNING id`,
+          [bloqueo.id],
+        );
+        if (levantado.rowCount) {
+          seLevantoBloqueo = true;
+          if (bloqueo.tipo === "BANEO_DE_CAMPANA") baneoAnteriorAnulado = bloqueo.id;
+        }
+      }
+    } else if (original.tipo === "BANEO_DE_CAMPANA") {
+      baneoAnteriorAnulado = id;
+      seLevantoBloqueo = true;
+    } else {
+      seLevantoBloqueo = true;
+    }
+
+    if (baneoAnteriorAnulado !== null) {
+      const otroBaneo = await client.query<{ id: number; detalle: string }>(
+        `SELECT id, detalle FROM sanciones
+         WHERE usuario_id = $1 AND tipo = 'BANEO_DE_CAMPANA' AND activa = true
+         ORDER BY aplicada_en DESC, id DESC LIMIT 1`,
+        [usuarioId],
+      );
+      if (otroBaneo.rows[0]) {
+        await client.query(
+          `UPDATE lista_negra_correos SET usuario_id = $1, sancion_id = $2, motivo = $3
+           WHERE usuario_id = $1 OR sancion_id = $4`,
+          [usuarioId, otroBaneo.rows[0].id, otroBaneo.rows[0].detalle, baneoAnteriorAnulado],
+        );
+      } else {
+        await client.query(`DELETE FROM lista_negra_correos WHERE sancion_id = $1 OR usuario_id = $2`, [
+          baneoAnteriorAnulado,
+          usuarioId,
+        ]);
+      }
+    }
+
+    const aplicada = await sancionarEnTransaccion(client, {
+      usuarioId,
+      pedida,
+      detalle,
+      firma: "SuperUsuario",
+    });
+    if (!aplicada.ok) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: aplicada.error };
+    }
+    nueva = aplicada.sancion;
+
+    const idsReportados = reportes.map((reporte) => reporte.id);
+    const reasignados = await client.query(
+      `UPDATE reportes SET sancion_id = $2, nota_de_resolucion = $3
+       WHERE id = ANY($1::int[]) AND sancion_id = $4 AND estado = 'sancionado'
+       RETURNING id`,
+      [idsReportados, nueva.sancionId, detalle, id],
+    );
+    if (reasignados.rowCount !== idsReportados.length) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "Los reportes cambiaron antes de poder guardar la intervención." };
+    }
+
+    const tipoDeReporte = reportes[0].tipo;
+    const idDelCaso = tipoDeReporte === "campana" ? reportes[0].campana_id : reportes[0].aporte_id;
+    const clave = idDelCaso === null ? null : `${tipoDeReporte}-${idDelCaso}`;
+    await registrarAuditoria(
+      {
+        actor: { tipo: "superusuario" },
+        accion: "sancion.aplicar",
+        objetivo: { tipo: "usuario", id: usuarioId },
+        detalle: {
+          ...detalleDeAuditoria(nueva, detalle),
+          zona: "supervisar",
+          reportes: idsReportados,
+          clave,
+          intervencion: true,
+        },
+      },
+      client,
+    );
+    await registrarAuditoria(
+      {
+        actor: { tipo: "superusuario" },
+        accion: "sancion.sustituir",
+        objetivo: { tipo: "sancion", id },
+        detalle: {
+          sancionAnteriorId: id,
+          sancionNuevaId: nueva.sancionId,
+          tipoAnterior: original.tipo,
+          tipoNuevo: nueva.tipo,
+          reportes: idsReportados,
+          clave,
+          motivoAnterior: original.detalle,
+          motivoNuevo: detalle,
+        },
+      },
+      client,
+    );
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    console.error("Error interviniendo en sanción de reporte", error);
+    return { ok: false, error: "No se pudo intervenir en la sanción." };
+  } finally {
+    client.release();
+  }
+
+  if (!nueva) return { ok: false, error: "No se pudo aplicar la nueva sanción." };
+  await avisarSancion(usuarioId, nueva, detalle);
+
+  if (seLevantoBloqueo) {
+    const bloqueoActual = await pool.query<{ bloqueada: boolean }>(
+      `SELECT EXISTS (
+         SELECT 1 FROM sanciones
+         WHERE usuario_id = $1 AND activa = true AND (
+           tipo = 'BANEO_DE_CAMPANA' OR
+           (tipo = 'SUSPENSION_TEMPORAL' AND aplicada_en + (COALESCE(dias, 0) || ' days')::interval > NOW())
+         )
+       ) AS bloqueada`,
+      [usuarioId],
+    );
+    if (!bloqueoActual.rows[0].bloqueada) {
+      await notificar({
+        usuarioId,
+        tipo: "sancion_restaurada",
+        titulo: "El SuperUsuario sustituyó la sanción y levantó el bloqueo",
+        mensaje: "La sanción anterior quedó en el historial y fue sustituida por una nueva decisión. Ya puedes volver a entrar.",
+        enlace: "/cuenta",
+        metadata: { sancionAnteriorId: id, sancionId: nueva.sancionId, tipo: nueva.tipo },
+      });
+    }
   }
 
   revalidarModeracion();

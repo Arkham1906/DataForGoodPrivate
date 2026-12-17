@@ -1,5 +1,5 @@
 // Tabla de líderes (2026-10-15): de dónde salen los datos. Server-only: aquí van las consultas a
-// Postgres. La usan la landing (obtenerTablasPorPeriodo: las 6 primeras personas de cada categoría, hoy,
+// Postgres. La usan la landing (obtenerTablasPorPeriodo: las 10 primeras personas de cada categoría, hoy,
 // este mes, este año y desde siempre; 2026-11-12) y /lideres (obtenerClasificacion: la tabla completa,
 // paginada, desde siempre). El contrato está en tipos.ts.
 //

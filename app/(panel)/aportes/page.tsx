@@ -4,10 +4,11 @@
 // Más filtros (2026-12-06, a pedido del usuario: "filtrar por fecha, tipo de dato, etc."): ?tipo= (tipo de dato),
 // ?tematica= (de la campaña), ?origen=cuenta|anonimo y ?desde= / ?hasta= (día de envío en hora de Tepic, AAAA-MM-DD).
 // Todos cuentan también en el número de cada pestaña de estado.
-// Por estado (2026-11-29, a pedido del usuario): pestañas Todos · En revisión · Aprobados · Rechazados con su número
-// (pestanas.tsx, contarPorEtapa); escriben ?etapa= y reemplazan el select "Estado" de la barra.
-// Solo consulta: origen, etapa y miniaturas de cada aporte, sin la descripción completa.
-// Agrupada por persona (2026-10-08): la lista desplegable está en lista.tsx (cliente).
+// Como Mis aportes (2026-12-15, a pedido del usuario): pestañas Todos los aportes · En revisión · Aceptados ·
+// Rechazados con los aportes uno por uno (tarjetas.tsx: lista o cuadrícula, ?orden=, ?cantidad=) y «Por usuario»
+// (?etapa=por-usuario), la lista agrupada por persona de antes (2026-10-08, lista.tsx). Cada pestaña lleva su número
+// (pestanas.tsx, contarPorEtapa) y escribe ?etapa=.
+// En la lista, solo origen, etapa y miniatura; el contenido completo y la campaña, al abrir el aporte (2026-12-15).
 // «Eliminados» (2026-12-06, a pedido del usuario): ?etapa=eliminados lista los aportes que borró quien los envió
 // (eliminados.tsx, tabla aportes_eliminados), con los mismos filtros. No cuentan en «Todos»: ya no son aportes.
 // «Borrar» (2026-12-14, a pedido del usuario): cada aporte del listado lleva el botón, con motivo y aviso a la persona
@@ -16,14 +17,19 @@
 
 import type { Metadata } from "next";
 
+import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
+import OrdenEnLaUrl from "@/components/sistema/OrdenEnLaUrl";
 import Subtabs from "@/components/sistema/subtabs";
-import { Aviso, Encabezado, Paginacion, Volver, formatearNumero } from "@/components/sistema/ui";
+import { Aviso, Encabezado, Volver, formatearNumero } from "@/components/sistema/ui";
+import CantidadPorPagina from "@/components/ui/CantidadPorPagina";
+import PaginacionEnLaUrl from "@/components/ui/PaginacionEnLaUrl";
 import {
   PESTANAS_APORTES,
-  POR_PAGINA,
+  buscarAportes,
   buscarAportesPorParticipante,
   contarAportesEliminados,
   listarAportesEliminados,
+  ORDENES_DE_LA_BANDEJA,
   ORIGENES_DE_APORTE,
   campanaTieneRevisor,
   contarPorEtapa,
@@ -31,12 +37,13 @@ import {
   listarCampanasConAportes,
   listarTematicasConAportes,
 } from "@/lib/aportes/bandeja";
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { exigirSesionRoot } from "@/lib/supervision/root";
-import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import AportesEliminados from "./eliminados";
-import ListaDeAportes from "./lista";
+import ListaPorUsuario from "./lista";
 import PestanasDeEtapa from "./pestanas";
+import TarjetasDeAportes, { SelectorDeVistaDelPanel } from "./tarjetas";
 
 export const metadata: Metadata = { title: "Listado de aportes" };
 export const dynamic = "force-dynamic";
@@ -46,21 +53,34 @@ type Busqueda = {
   campana?: string;
   etapa?: string;
   pagina?: string;
+  cantidad?: string;
   tipo?: string;
   tematica?: string;
   origen?: string;
   desde?: string;
   hasta?: string;
+  orden?: string;
 };
 
-const BASE = "/aportes";
+/** Qué se ve en cada pestaña (valor de ?etapa=). */
+const TEXTOS = {
+  todos: { descripcion: "Abre un aporte para ver su estado y sus detalles.", vacia: "Todavía no hay aportes." },
+  pendientes: { descripcion: "Esperan la decisión de quien creó la campaña o de su revisor.", vacia: "No hay aportes en revisión." },
+  aceptado: { descripcion: "Ya cuentan para la meta de su campaña.", vacia: "Todavía no hay aportes aceptados." },
+  rechazado: { descripcion: "No se aceptaron. Abre cada uno para ver el motivo.", vacia: "No hay aportes rechazados." },
+  "por-usuario": { descripcion: "Haz clic en una persona para ver sus aportes.", vacia: "Todavía nadie ha enviado aportes." },
+  eliminados: {
+    descripcion: "Los borró quien los envió o tú. Solo tú ves este registro. Los archivos se borran, salvo los de aportes aceptados.",
+    vacia: "Nadie ha eliminado un aporte todavía.",
+  },
+} as const;
 
 export default async function BandejaDeAportesPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   await exigirSesionRoot();
   const sp = await searchParams;
+  const porPagina = cantidadDeAportes(sp.cantidad);
   const etapa = esFiltroDeEtapa(sp.etapa);
-  const verEliminados = sp.etapa === "eliminados";
-  const pagina = Math.max(1, Number(sp.pagina ?? 1) || 1);
+  const elegida = sp.etapa === "eliminados" || sp.etapa === "por-usuario" ? sp.etapa : etapa ?? "todos";
   // Todos los filtros menos la etapa: con ellos sale el número de cada pestaña.
   const sinEtapa = {
     q: sp.q,
@@ -72,46 +92,42 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
     hasta: sp.hasta,
   };
 
-  const [{ grupos, totalDeGrupos }, campanas, tematicas, cuantos, cuantosEliminados, { eliminados, total: totalEliminados }] =
-    await Promise.all([
-      verEliminados ? Promise.resolve({ grupos: [], totalDeGrupos: 0 }) : buscarAportesPorParticipante({ ...sinEtapa, etapa, pagina }),
-      listarCampanasConAportes(),
-      listarTematicasConAportes(),
-      contarPorEtapa(sinEtapa),
-      contarAportesEliminados(sinEtapa),
-      verEliminados ? listarAportesEliminados({ ...sinEtapa, pagina }) : Promise.resolve({ eliminados: [], total: 0 }),
-    ]);
-  const total = verEliminados ? totalEliminados : totalDeGrupos;
+  const hayFiltros = Object.values(sinEtapa).some(Boolean);
+
+  const [campanas, tematicas, cuantos, cuantosEliminados] = await Promise.all([
+    listarCampanasConAportes(),
+    listarTematicasConAportes(),
+    contarPorEtapa(sinEtapa),
+    contarAportesEliminados(sinEtapa),
+  ]);
+  const total = elegida === "eliminados" ? cuantosEliminados : elegida === "por-usuario" ? cuantos.participantes : cuantos[elegida];
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
+  // Una página que ya no existe (se borró el último de la lista) muestra la última.
+  const pagina = Math.min(paginas, Math.max(1, Math.trunc(Number(sp.pagina ?? 1)) || 1));
+  const desde = (pagina - 1) * porPagina + 1;
+  const hasta = Math.min(pagina * porPagina, total);
+  const enPagina = { ...sinEtapa, pagina, porPagina };
+
   const pestanas = [
-    { clave: "todos", titulo: "Todos", cantidad: cuantos.todos },
+    { clave: "todos", titulo: "Todos los aportes", cantidad: cuantos.todos },
     // "En revisión" junta la primera instancia y la espera del creador (pendiente y espera_final).
-    { clave: "pendientes", titulo: "En revisión", cantidad: cuantos.pendientes, avisoPendiente: true },
-    { clave: "aceptado", titulo: "Aprobados", cantidad: cuantos.aceptado, punto: "bg-success-500" },
-    { clave: "rechazado", titulo: "Rechazados", cantidad: cuantos.rechazado, punto: "bg-error-500" },
+    { clave: "pendientes", titulo: "En revisión", cantidad: cuantos.pendientes },
+    { clave: "aceptado", titulo: "Aceptados", cantidad: cuantos.aceptado },
+    { clave: "rechazado", titulo: "Rechazados", cantidad: cuantos.rechazado },
+    { clave: "por-usuario", titulo: "Por usuario", cantidad: cuantos.participantes },
     // Los que borró quien los envió (2026-12-06) o el SuperUsuario (2026-12-14): solo los ve el SuperUsuario.
-    { clave: "eliminados", titulo: "Eliminados", cantidad: cuantosEliminados, punto: "bg-system-400" },
+    { clave: "eliminados", titulo: "Eliminados", cantidad: cuantosEliminados },
   ];
-  const elegida = verEliminados ? "eliminados" : etapa ?? "todos";
-  const nombreDeLaPestana = { todos: "", pendientes: " en revisión", aceptado: " aprobados", rechazado: " rechazados", eliminados: " eliminados" }[elegida];
+  const nombre = elegida === "por-usuario" ? "participantes" : "aportes";
+  const unoPorUno = elegida !== "por-usuario" && elegida !== "eliminados";
+
+  const lista = total === 0 ? null
+    : elegida === "eliminados" ? <AportesEliminados eliminados={(await listarAportesEliminados(enPagina)).eliminados} />
+    : elegida === "por-usuario" ? <ListaPorUsuario grupos={(await buscarAportesPorParticipante(enPagina)).grupos} />
+    : <TarjetasDeAportes aportes={await buscarAportes({ ...enPagina, etapa, orden: sp.orden })} />;
 
   const campana = campanas.find((c) => c.id === sp.campana);
   const conRevisor = campana ? await campanaTieneRevisor(campana.id) : null;
-
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  const desde = (pagina - 1) * POR_PAGINA + 1;
-  const hasta = Math.min(pagina * POR_PAGINA, total);
-
-  function enlaceDePagina(numero: number) {
-    const params = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) {
-      if (v && k !== "pagina" && k !== "etapa") params.set(k, v);
-    }
-    if (verEliminados) params.set("etapa", "eliminados");
-    else if (etapa) params.set("etapa", etapa);
-    if (numero > 1) params.set("pagina", String(numero));
-    const qs = params.toString();
-    return qs ? `${BASE}?${qs}` : BASE;
-  }
 
   return (
     <div>
@@ -123,90 +139,76 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
 
       <Encabezado
         titulo="Aportes recibidos"
-        descripcion="Los aportes de toda la plataforma agrupados por persona, con su campaña y su etapa de revisión. Con vistas previas de fotos y videos."
+        descripcion="Consulta los aportes de toda la plataforma por estado o por persona, y filtra por campaña, tipo de dato, temática o fecha."
         subtitulo={campana ? campana.nombre : "Todas las campañas"}
       />
 
-      <FiltrosEnLaUrl
-        tituloPanelMovil="Filtros de aportes"
-        busqueda={{ etiqueta: "Buscar aportes", placeholder: "Buscar por participante o campaña" }}
-        listas={[
-          { clave: "campana", etiqueta: "Filtrar por campaña", todas: "Campaña: todas", opciones: campanas.map((c) => ({ valor: c.id, etiqueta: c.nombre })) },
-          {
-            clave: "tipo",
-            etiqueta: "Filtrar por tipo de dato",
-            todas: "Tipo de dato: todos",
-            opciones: Object.entries(NOMBRE_DE_TIPO).map(([valor, etiqueta]) => ({ valor, etiqueta })),
-          },
-          {
-            clave: "tematica",
-            etiqueta: "Filtrar por temática de la campaña",
-            todas: "Temática: todas",
-            opciones: tematicas.map((t) => ({ valor: t, etiqueta: t })),
-          },
-          {
-            clave: "origen",
-            etiqueta: "Filtrar por participante con o sin cuenta",
-            todas: "Participantes: todos",
-            opciones: ORIGENES_DE_APORTE.map((o) => ({ valor: o.valor, etiqueta: o.etiqueta })),
-          },
-        ]}
-        fechas={{ etiqueta: "Enviado" }}
-      />
-
-      {conRevisor === true ? (
-        <Aviso tono="info" className="mb-4">
-          Esta campaña tiene revisor de aportes: los marcados como &quot;Espera final&quot; ya pasaron la primera
-          instancia y esperan la decisión del creador.
-        </Aviso>
-      ) : conRevisor === false ? (
-        <Aviso tono="aviso" className="mb-4">
-          Esta campaña no tiene revisor de aportes: los envíos llegan al creador sin filtro previo. Asignar uno le toca
-          al creador de la campaña.
-        </Aviso>
-      ) : null}
-
       <PestanasDeEtapa pestanas={pestanas} elegida={elegida}>
-        {verEliminados ? (
-          eliminados.length === 0 ? (
-            <p className="py-7 text-13 text-system-600">
-              {cuantosEliminados === 0 && Object.values(sinEtapa).every((v) => !v)
-                ? "Nadie ha eliminado un aporte todavía."
-                : "Ningún aporte eliminado coincide con estos filtros."}
-            </p>
-          ) : (
-            <>
-              <p className="mb-3 text-12 text-system-600">
-                {formatearNumero(total)} {total === 1 ? "aporte eliminado" : "aportes eliminados"}, por quien{" "}
-                {total === 1 ? "lo envió" : "los envió"} o por ti, del más reciente al más viejo. Solo tú ves este
-                registro. Los archivos se borran, salvo los de aportes aprobados.
-              </p>
-              <AportesEliminados eliminados={eliminados} />
-              <Paginacion desde={desde} hasta={hasta} total={total} pagina={pagina} paginas={paginas} href={enlaceDePagina} />
-            </>
-          )
-        ) : grupos.length === 0 ? (
-          <p className="py-7 text-13 text-system-600">
-            {cuantos.todos > 0 && etapa
-              ? `No hay aportes${nombreDeLaPestana} con estos filtros.`
-              : "Ningún aporte coincide con estos filtros. Prueba quitando alguno o buscando por otro término."}
-          </p>
-        ) : (
-          <>
-            <p className="mb-3 text-12 text-system-600">
-              {formatearNumero(total)} {total === 1 ? "participante" : "participantes"}
-              {etapa ? ` con aportes${nombreDeLaPestana}` : ""}: haz clic en uno para ver sus aportes.
-            </p>
-            <ListaDeAportes grupos={grupos} />
+        <FiltrosEnLaUrl
+          tituloPanelMovil="Filtros de aportes"
+          busqueda={{ etiqueta: "Buscar aportes", placeholder: "Buscar por participante o campaña" }}
+          listas={[
+            { clave: "campana", etiqueta: "Filtrar por campaña", todas: "Campaña: todas", opciones: campanas.map((c) => ({ valor: c.id, etiqueta: c.nombre })) },
+            {
+              clave: "tipo",
+              etiqueta: "Filtrar por tipo de dato",
+              todas: "Tipo de dato: todos",
+              opciones: Object.entries(NOMBRE_DE_TIPO).map(([valor, etiqueta]) => ({ valor, etiqueta })),
+            },
+            {
+              clave: "tematica",
+              etiqueta: "Filtrar por temática de la campaña",
+              todas: "Temática: todas",
+              opciones: tematicas.map((t) => ({ valor: t, etiqueta: t })),
+            },
+            {
+              clave: "origen",
+              etiqueta: "Filtrar por participante con o sin cuenta",
+              todas: "Participantes: todos",
+              opciones: ORIGENES_DE_APORTE.map((o) => ({ valor: o.valor, etiqueta: o.etiqueta })),
+            },
+          ]}
+          fechas={{ etiqueta: "Enviado" }}
+          extra={<>
+            <CantidadPorPagina servidor nombre={elegida === "por-usuario" ? "Participantes" : "Aportes"} presentacion="barra" />
+            {unoPorUno && <>
+              <OrdenEnLaUrl opciones={ORDENES_DE_LA_BANDEJA} className="w-52" compacto />
+              <SelectorDeVistaDelPanel enBarra />
+            </>}
+          </>}
+        />
 
-            <Paginacion desde={desde} hasta={hasta} total={total} pagina={pagina} paginas={paginas} href={enlaceDePagina} />
+        {conRevisor === true ? (
+          <Aviso tono="info" className="mb-4">
+            Esta campaña tiene revisor de aportes: los marcados como &quot;Espera final&quot; ya pasaron la primera
+            instancia y esperan la decisión del creador.
+          </Aviso>
+        ) : conRevisor === false ? (
+          <Aviso tono="aviso" className="mb-4">
+            Esta campaña no tiene revisor de aportes: los envíos llegan al creador sin filtro previo. Asignar uno le toca
+            al creador de la campaña.
+          </Aviso>
+        ) : null}
+
+        <p className="mb-3 text-12 text-system-600">{TEXTOS[elegida].descripcion}</p>
+        {lista ? (
+          <>
+            {lista}
+            <p role="status" className="mt-4 text-center text-12 text-system-600">
+              Mostrando {formatearNumero(desde)}–{formatearNumero(hasta)} de {formatearNumero(total)} {nombre} · Página {pagina} de {paginas}
+            </p>
+            <PaginacionEnLaUrl pagina={pagina} paginas={paginas} total={total} nombre={nombre} />
           </>
+        ) : (
+          <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">
+            {hayFiltros ? `Ningún ${elegida === "por-usuario" ? "participante" : "aporte"} coincide con los filtros.` : TEXTOS[elegida].vacia}
+          </p>
         )}
       </PestanasDeEtapa>
 
       <Aviso className="mt-5">
-        El SuperUsuario ve el registro y las miniaturas de fotos y videos, y puede borrar cualquier aporte con un motivo.
-        Los documentos se identifican por su formato.
+        Abre un aporte para ver su contenido y de qué trata su campaña antes de decidir si se queda. Puedes borrar
+        cualquiera con un motivo.
       </Aviso>
     </div>
   );

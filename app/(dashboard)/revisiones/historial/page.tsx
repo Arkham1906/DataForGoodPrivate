@@ -1,3 +1,4 @@
+import ListaPaginada from "@/components/ui/ListaPaginada";
 // Pantalla /revisiones/historial (2026-12-11, a pedido del usuario): las campañas donde la persona fue revisor de aportes,
 // también las que dejó. Es lo único que queda de la sección «Revisor de aportes» cuando ya no tiene el rol (renunció
 // a su última campaña, el creador la quitó o el SuperUsuario le retiró el rol); el menú la conserva por eso
@@ -111,7 +112,7 @@ export default async function HistorialDeRevisionPage({ searchParams }: {
           No hay campañas que coincidan con los filtros.
         </p>
       ) : (
-        <ul aria-label="Campañas que revisaste" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <ListaPaginada como="ul" nombre="Campañas" className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {filtradas.map((campana) => {
             const situacion = SITUACIONES_DE_REVISION[campana.situacion];
             const fechas = [
@@ -149,7 +150,7 @@ export default async function HistorialDeRevisionPage({ searchParams }: {
               </li>
             );
           })}
-        </ul>
+        </ListaPaginada>
       )}
     </div>
   );

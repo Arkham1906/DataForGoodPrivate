@@ -4,7 +4,8 @@
 // Componente cliente. Datos: GET /api/campanas?id= y, en revisión, GET /api/campanas/[id]/similares.
 // Acciones: tomar con PATCH /api/campanas/[id] { action: "tomar" }; dictaminar con
 // PATCH { action: "aceptada" | "rechazada", motivoDeLista, motivo, sancion }. Al rechazar se puede sancionar
-// al creador (components/supervision/FormularioDeRechazo); "Reportar" se quitó el 2026-10-16.
+// al creador (components/supervision/FormularioDeRechazo). En campañas asignadas, puede sancionar directamente
+// a su creador; el SuperUsuario conserva acceso al registro e intervención.
 // Reglas en lib/supervision/decision.ts.
 // Activa o pausada: PATCH { action: "pausar" | "reanudar" | "finalizar", motivo } con
 // components/supervision/EstadoDeCampanaSupervisada (lib/supervision/estado-por-supervision.ts).
@@ -14,6 +15,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Tag from "@/components/ui/Tag";
+import AccionDeSancionDirecta from "@/components/moderacion/AccionDeSancionDirecta";
 import CampanasSimilares from "@/components/supervision/CampanasSimilares";
 import DecisionDeDatosAbiertos, { type DecisionPedida } from "@/components/supervision/DecisionDeDatosAbiertos";
 import type { DatosAbiertosDeCampana } from "@/lib/campanas/datos-abiertos";
@@ -294,6 +296,7 @@ export default function CampaignDetailPage() {
         <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
           <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
           <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h1>
+          {accionDeSalida && <div className="mb-2 mt-2">{accionDeSalida}</div>}
           <p className="mt-1 text-13 text-system-600">
             {campaign.status === "en_revision"
               ? "Revisa lo que pide esta campaña y decide si se acepta o se rechaza."
@@ -304,24 +307,18 @@ export default function CampaignDetailPage() {
           </p>
         </div>
 
-        {isCreator ? (
-          // Un supervisor no supervisa sus propias campañas (el PATCH también lo rechaza).
-          <Tag>Tu campaña · no puedes supervisarla</Tag>
-        ) : !isAvailable && !isMySupervision ? (
-          <Tag>{similarDe || desdeHistorial ? "No supervisas esta campaña" : "La supervisa otro supervisor"}</Tag>
-        ) : null}
+        <div className="ml-auto flex flex-col items-end gap-2">
+          {isCreator ? (
+            // Un supervisor no supervisa sus propias campañas (el PATCH también lo rechaza).
+            <Tag>Tu campaña · no puedes supervisarla</Tag>
+          ) : !isAvailable && !isMySupervision ? (
+            <Tag>{similarDe || desdeHistorial ? "No supervisas esta campaña" : "La supervisa otro supervisor"}</Tag>
+          ) : null}
+          {puedeCambiarEstado && (
+            <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} compacto />
+          )}
+        </div>
       </div>
-
-      {accionDeSalida && (
-        <section aria-label="Acciones de supervisión" className="mb-5 rounded-lg border border-system-200 bg-white p-3 shadow-sm sm:p-4">
-          <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-            {accionDeSalida}
-            {puedeCambiarEstado && (
-              <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} compacto />
-            )}
-          </div>
-        </section>
-      )}
 
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">
         La decisión queda registrada y vinculada al supervisor que la toma.
@@ -524,6 +521,14 @@ export default function CampaignDetailPage() {
             </>
           )}
         </div>
+      )}
+      {puedeGestionar && campaign.creatorId && (
+        <AccionDeSancionDirecta
+          campaignId={campaign.id}
+          userId={campaign.creatorId}
+          nombre={campaign.creatorName ?? "la persona creadora"}
+          objetivo="creador"
+        />
       )}
     </div>
   );

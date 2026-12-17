@@ -1,6 +1,6 @@
-// ¿El aporte ya tiene decisión? Regla única (dominio.md § 5): la decisión (aceptado o rechazado) ya no
-// se cambia, la haya tomado el creador o el revisor. Quien aportó puede corregir y reenviar
-// un rechazo normal; un reporte pendiente de Supervisión bloquea esa edición.
+// La revisión ordinaria decide solo aportes pendientes. Excepcionalmente, el creador puede corregir
+// una vez la decisión de un revisor mediante POST /api/aportes/[id]/corregir.
+// Quien aportó puede corregir y reenviar un rechazo ordinario; una corrección del creador lo cierra.
 // Sin imports de servidor: lo usan route handlers, lib/aportes/sanciones-anonimas.ts y las pantallas cliente.
 
 /**

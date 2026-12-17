@@ -1,3 +1,4 @@
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 // Pantalla /sistema/campanas: listado de todas las campañas con filtros, orden y paginación (en SQL).
 // Server Component. Datos: lib/campanas/sistema.ts (exige sesión raíz). Filtros en filtros.tsx.
 // Desde el 2026-12-14 (sin «Modo supervisor») tiene el filtro «Supervisión» (?supervision=: la supervisas tú, otro o
@@ -16,7 +17,6 @@ import {
   ETIQUETA_DE_CAMPANA,
   NOMBRE_DE_TIPO,
   ESTADOS_DEL_LISTADO,
-  POR_PAGINA,
   buscarCampanas,
   contarPorEstado,
   diasRestantes,
@@ -43,6 +43,7 @@ type Busqueda = {
   supervision?: string;
   orden?: string;
   pagina?: string;
+  cantidad?: string;
 };
 
 const BASE = "/sistema/campanas";
@@ -50,6 +51,7 @@ const BASE = "/sistema/campanas";
 export default async function ListadoDeCampanasPage({ searchParams }: { searchParams: Promise<Busqueda> }) {
   await exigirSesionRoot();
   const sp = await searchParams;
+  const porPagina = cantidadDeAportes(sp.cantidad);
   // Un ?estado=borrador escrito a mano se ignora: el listado no muestra borradores.
   const estado = ESTADOS_DEL_LISTADO.find((e) => e === esEstado(sp.estado));
   const orden = ordenDeCampanasValido(sp.orden);
@@ -67,7 +69,7 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
       vigencia: sp.vigencia,
       supervision,
       orden,
-      pagina,
+      pagina, porPagina,
     }),
     listarTematicas(),
     listarEtiquetasPorTematica(),
@@ -79,9 +81,9 @@ export default async function ListadoDeCampanasPage({ searchParams }: { searchPa
       ? (await buscarCampanas({ q: sp.q, estado, tematica: sp.tematica, etiqueta: sp.etiqueta, vigencia: sp.vigencia, supervision, orden, pagina: 1 })).total > 0
       : false;
 
-  const paginas = Math.max(1, Math.ceil(total / POR_PAGINA));
-  const desde = (pagina - 1) * POR_PAGINA + 1;
-  const hasta = Math.min(pagina * POR_PAGINA, total);
+  const paginas = Math.max(1, Math.ceil(total / porPagina));
+  const desde = (pagina - 1) * porPagina + 1;
+  const hasta = Math.min(pagina * porPagina, total);
 
   function enlaceDePagina(numero: number) {
     const params = new URLSearchParams();

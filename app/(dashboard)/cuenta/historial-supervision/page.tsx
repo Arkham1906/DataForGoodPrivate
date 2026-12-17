@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import HistorialDeSupervision from "@/components/supervision/HistorialDeSupervision";
 import PestanaDelHistorialSinRol from "@/components/supervision/PestanaDelHistorialSinRol";
-import { CAMPANAS_POR_PAGINA } from "@/lib/campanas/paginacion";
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 import { rutaDelHistorialDeSupervision } from "@/lib/moderacion/rutas";
 import { exigirUsuario } from "@/lib/session";
@@ -19,7 +19,7 @@ export default async function HistorialDeSupervisionPage({ searchParams }: {
   const pagina = paginaDeLaUrl(consulta.pagina);
   const filtros = filtrosDelHistorial(consulta);
   if (usuario.role.includes("supervisor")) redirect(rutaDelHistorialDeSupervision(pagina, true, filtros));
-  const historial = await listarHistorialDeSupervision(usuario, pagina, CAMPANAS_POR_PAGINA, filtros).catch((error) => {
+  const historial = await listarHistorialDeSupervision(usuario, pagina, cantidadDeAportes(consulta.cantidad), filtros).catch((error) => {
     console.error("No se pudo cargar el historial de supervisión", error);
     return null;
   });

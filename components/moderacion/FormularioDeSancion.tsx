@@ -6,6 +6,8 @@
 // negra), una suspensión directa de 2 o 7 días (2026-10-16) o un baneo inmediato para casos graves (también
 // con lista negra). Las opciones son components/moderacion/OpcionesDeSancion.
 // Con `reportes` (desde la bandeja de reportes) la sanción confirma los reportes de esa campaña o aporte.
+// Con `campanaId` o `campanaCreadorId` validado en el servidor, aplica directamente toda sanción vinculada
+// a una campaña asignada, sea a un participante o a su creador.
 // Desde el 2026-11-22, antes de aplicarla pregunta "¿Seguro que quieres…?" con lo que le pasa a la cuenta
 // (components/sistema/useConfirmacion).
 
@@ -30,6 +32,10 @@ export default function FormularioDeSancion({
   avisos,
   baneada,
   reportes,
+  campanaId,
+  campanaCreadorId,
+  aporteId,
+  rutaAlCancelar,
 }: {
   zona: ZonaDeModeracion;
   usuarioId: string;
@@ -40,6 +46,14 @@ export default function FormularioDeSancion({
   baneada: boolean;
   /** Clave de los reportes que se confirman ("campana-116" o "aporte-55"). */
   reportes?: string;
+  /** Campaña asignada al supervisor desde cuyos aportes se inició esta sanción directa. */
+  campanaId?: string;
+  /** Campaña asignada al supervisor cuyo creador se sanciona directamente. */
+  campanaCreadorId?: string;
+  /** Aporte concreto, si se inició desde su detalle. */
+  aporteId?: string;
+  /** Regreso al contexto desde el que se inició la sanción directa. */
+  rutaAlCancelar?: string;
 }) {
   const router = useRouter();
   const [sancion, setSancion] = useState(SANCION_POR_DEFECTO);
@@ -47,9 +61,14 @@ export default function FormularioDeSancion({
   const { pedirConfirmacion, ventana, ocupado: pendiente } = useConfirmacion();
 
   const corto = detalle.trim().length < MINIMO;
-  // Un supervisor (zona "supervision", 2026-11-24): la suspensión, el baneo o el aviso que suspende o banea van como
-  // ticket al SuperUsuario (lib/tickets/reglas.ts) y no se aplican hasta que él los apruebe.
-  const conTicket = zona === "supervision" && sancionVaComoTicket(sancion.tipo, avisos);
+  // Sanciones al resolver reportes recibidos o desde una campaña asignada se aplican de inmediato;
+  // las demás sanciones importantes de un supervisor siguen esperando la decisión del SuperUsuario.
+  const conTicket = zona === "supervision" && sancionVaComoTicket(
+    sancion.tipo,
+    avisos,
+    Boolean(reportes),
+    Boolean(campanaId || campanaCreadorId),
+  );
 
   function enviar() {
     const efecto =
@@ -85,7 +104,16 @@ export default function FormularioDeSancion({
       textoConfirmar: conTicket ? "Sí, enviar al SuperUsuario" : `Sí, ${textoDeAplicar(sancion).toLowerCase()}`,
       textoOcupado: conTicket ? "Enviando…" : "Aplicando…",
       peligro: true,
-      accion: () => aplicarSancion(zona, usuarioId, { tipo: sancion.tipo, dias: sancion.dias, detalle, reportes }),
+      accion: () =>
+        aplicarSancion(zona, usuarioId, {
+          tipo: sancion.tipo,
+          dias: sancion.dias,
+          detalle,
+          reportes,
+          campanaId,
+          campanaCreadorId,
+          aporteId,
+        }),
     });
   }
 
@@ -93,7 +121,11 @@ export default function FormularioDeSancion({
     <div>
       <Field label="Tipo de sanción" required>
         <OpcionesDeSancion valor={sancion} onCambiar={setSancion} avisos={avisos} baneada={baneada} />
-        {conTicket ? (
+        {campanaId || campanaCreadorId ? (
+          <p className="mt-2 rounded border border-warning-300 bg-warning-50 px-3 py-2 text-12 text-warning-800">
+            Esta sanción se aplicará directamente y quedará registrada para que el SuperUsuario pueda consultarla.
+          </p>
+        ) : conTicket ? (
           <p className="mt-2 rounded border border-warning-300 bg-warning-50 px-3 py-2 text-12 text-warning-800">
             Esta sanción va como reporte al SuperUsuario: se aplica solo si la aprueba.
           </p>
@@ -119,7 +151,9 @@ export default function FormularioDeSancion({
           variant="secondary"
           size="sm"
           disabled={pendiente}
-          onClick={() => router.push(reportes ? rutasDeModeracion(zona).reportes : rutasDeModeracion(zona).sanciones)}
+          onClick={() => router.push(
+            rutaAlCancelar ?? (reportes ? rutasDeModeracion(zona).reportes : rutasDeModeracion(zona).sanciones),
+          )}
         >
           Cancelar
         </Button>

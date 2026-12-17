@@ -24,7 +24,7 @@ import { resumenDeCuotaPorTipo } from "@/lib/campanas/cuota-por-tipo";
 import Volver from "@/components/sistema/Volver";
 import { quienOrganiza } from "@/lib/campanas/organizacion";
 import { textoDelProposito } from "@/lib/campanas/proposito";
-import AccionesDeSupervision, { DatosAbiertosComoSuperUsuario, EstadoComoSuperUsuario } from "./acciones";
+import AccionesDeSupervision, { DatosAbiertosComoSuperUsuario, EstadoComoSuperUsuario, ReanudarEnCustodiaComoSuperUsuario } from "./acciones";
 import AsignarSupervisor from "./asignar";
 import CambiarSupervisor from "./cambiar-supervisor";
 import InvitacionesDeSupervision from "./invitaciones";
@@ -36,6 +36,7 @@ import { BASE_PATH } from "@/lib/base-path";
 import {
   consultaDeHistorialRoot,
   RUTA_CAMPANAS_ABANDONADAS_ROOT,
+  RUTA_CAMPANAS_EN_CUSTODIA_ROOT,
   RUTA_HISTORIAL_ROOT,
   RUTA_POR_SUPERVISAR_ROOT,
   rutasDeModeracion,
@@ -43,6 +44,8 @@ import {
 import { FILTROS_DE_LISTA_DE_SUPERVISION } from "@/lib/supervision/descripcion-de-pestanas";
 import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 import { hasRootSession } from "@/lib/rootSession";
+import TraspasoDeCustodia from "./TraspasoDeCustodia";
+import { listarDestinatariosDeCustodia, listarInvitacionesDeCustodia } from "@/lib/campanas/traspaso-custodia";
 
 export const dynamic = "force-dynamic";
 
@@ -90,11 +93,21 @@ export default async function SupervisarCampanaPage({
   if (pagina > 1) filtros.set("pagina", String(pagina));
   const abandonadas = consulta.origen === "abandonadas";
   const porSupervisar = consulta.origen === "por-supervisar";
+  const enCustodia = consulta.origen === "en-custodia";
   const rutaDeRegistro = abandonadas ? RUTA_CAMPANAS_ABANDONADAS_ROOT : consulta.origen === "historial" ? RUTA_HISTORIAL_ROOT : null;
-  const historial = consultaDeHistorialRoot({ ...consulta, movimiento: abandonadas ? undefined : consulta.movimiento });
+  const historial = consultaDeHistorialRoot({
+    q: consulta.q,
+    movimiento: abandonadas ? undefined : consulta.movimiento,
+    tematica: abandonadas ? consulta.tematica : undefined,
+    orden: abandonadas ? consulta.orden : undefined,
+    cantidad: consulta.cantidad,
+    pagina: consulta.pagina,
+  });
   // Sin origen (Listado, tableros, Pendientes, otra sección), Volver regresa a la pantalla anterior (components/sistema/Volver).
   const regreso = rutaDeRegistro
     ? rutaDeRegistro + (historial.size ? `?${historial}` : "")
+    : enCustodia
+      ? RUTA_CAMPANAS_EN_CUSTODIA_ROOT
     : porSupervisar
       ? RUTA_POR_SUPERVISAR_ROOT + (filtros.size ? `?${filtros}` : "")
       : "/sistema/campanas";
@@ -102,6 +115,8 @@ export default async function SupervisarCampanaPage({
     ? "Volver a campañas abandonadas"
     : rutaDeRegistro
       ? "Volver al historial"
+      : enCustodia
+        ? "Volver a campañas en custodia"
       : porSupervisar
         ? "Volver a por supervisar"
         : "Volver al listado de campañas";
@@ -109,11 +124,13 @@ export default async function SupervisarCampanaPage({
   if (!campaign) notFound();
   const claveDeReporte = reportes === `campana-${campaignId}` ? reportes : null;
   const enRevisionLibre = campaign.status === "en_revision" && campaign.supervision === "libre";
-  const [similares, asignacion, cambio, invitaciones] = await Promise.all([
+  const [similares, asignacion, cambio, invitaciones, destinatariosCustodia, invitacionesCustodia] = await Promise.all([
     campaign.status === "en_revision" ? obtenerCampanasSimilares(campaign.id) : null,
     enRevisionLibre ? opcionesDeAsignacion(campaign.id) : null,
     campaign.supervision !== "libre" ? opcionesDeCambio(campaign.id) : null,
     listarInvitacionesDeCampana(campaign.id),
+    campaign.custodiaRootEn ? listarDestinatariosDeCustodia(Number(campaignId)) : Promise.resolve([]),
+    campaign.custodiaRootEn ? listarInvitacionesDeCustodia(Number(campaignId)) : Promise.resolve([]),
   ]);
   const invitadosPendientes = invitaciones.filter((i) => i.estado === "invitado").map((i) => i.usuarioId);
 
@@ -154,13 +171,36 @@ export default async function SupervisarCampanaPage({
     <div className="w-full min-w-0">
       <Volver href={regreso}>{textoDeRegreso}</Volver>
 
-      {similarDe && campaign.supervision !== "mia" && (
+      {campaign.custodiaRootEn ? (
+        <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-13 text-system-800">
+          <h1 className="text-24 font-extrabold text-system-900">{campaign.name}</h1>
+          <p className="mt-1 font-bold">Campaña en custodia del SuperUsuario</p>
+          <p className="mt-1">El creador la entregó el {new Date(campaign.custodiaRootEn).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mazatlan" })}.</p>
+          <p className="mt-1 whitespace-pre-line">Motivo: {campaign.custodiaRootMotivo || "Sin motivo registrado."}</p>
+          <p className="mt-2">
+            {campaign.status === "finalizada"
+              ? "La campaña está finalizada y no recibe aportes."
+              : campaign.status === "pausada"
+                ? "La campaña está pausada."
+                : campaign.status === "activa"
+                  ? "La campaña está activa y recibe aportes."
+                  : `La campaña conserva el estado ${currentStatus.label.toLowerCase()}.`} El SuperUsuario conserva la gestión y puede revisar o eliminar los aportes.
+          </p>
+          {campaign.status === "pausada" && (
+            <div className="mt-3">
+              <ReanudarEnCustodiaComoSuperUsuario campaignId={campaign.id} nombre={campaign.name} />
+            </div>
+          )}
+        </section>
+      ) : null}
+
+      {!campaign.custodiaRootEn && similarDe && campaign.supervision !== "mia" && (
         <div role="alert" className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4 text-13 text-system-800">
           Esta campaña se parece a la que estás revisando, pero no la estás supervisando.
         </div>
       )}
 
-      <AccionesDeSupervision
+      {!campaign.custodiaRootEn && <AccionesDeSupervision
         campaignId={campaign.id}
         nombre={campaign.name}
         status={campaign.status}
@@ -180,13 +220,25 @@ export default async function SupervisarCampanaPage({
             </p>
           </div>
         }
-      />
+      />}
 
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">
-        La decisión queda registrada como tomada por el SuperUsuario.
+        {campaign.custodiaRootEn
+          ? "El SuperUsuario es responsable de revisar los aportes mientras la campaña esté en custodia."
+          : "La decisión queda registrada como tomada por el SuperUsuario."}
       </div>
 
-      {asignacion?.asignable && (
+      {campaign.custodiaRootEn && (
+        <TraspasoDeCustodia
+          campanaId={Number(campaign.id)}
+          nombreCampana={campaign.name}
+          estadoCampana={campaign.status}
+          destinatarios={destinatariosCustodia}
+          invitaciones={invitacionesCustodia}
+        />
+      )}
+
+      {!campaign.custodiaRootEn && asignacion?.asignable && (
         <AsignarSupervisor
           campaignId={campaign.id}
           nombre={campaign.name}
@@ -196,7 +248,7 @@ export default async function SupervisarCampanaPage({
         />
       )}
 
-      {cambio?.cambiable && (
+      {!campaign.custodiaRootEn && cambio?.cambiable && (
         <CambiarSupervisor
           campaignId={campaign.id}
           nombre={campaign.name}
@@ -208,12 +260,12 @@ export default async function SupervisarCampanaPage({
         />
       )}
 
-      {invitaciones.length > 0 && (
+      {!campaign.custodiaRootEn && invitaciones.length > 0 && (
         // Con «Cancelar» en las pendientes (2026-12-11).
         <InvitacionesDeSupervision campaignId={campaign.id} nombre={campaign.name} invitaciones={invitaciones} />
       )}
 
-      {claveDeReporte && campaign.creatorId && (
+      {!campaign.custodiaRootEn && claveDeReporte && campaign.creatorId && (
         <section className="mb-5 rounded-lg border border-warning-200 bg-warning-50 p-4">
           <h2 className="text-13 font-bold text-system-900">Reporte de esta campaña</h2>
           <p className="mt-1 text-12 text-system-600">
@@ -229,10 +281,10 @@ export default async function SupervisarCampanaPage({
       )}
 
       {/* Activa o pausada, la supervise quien la supervise (2026-10-15). */}
-      <EstadoComoSuperUsuario campaignId={campaign.id} status={campaign.status} pausa={campaign.pausa} />
+      {!campaign.custodiaRootEn && <EstadoComoSuperUsuario campaignId={campaign.id} status={campaign.status} pausa={campaign.pausa} />}
 
       {/* Terminada (2026-11-04): el SuperUsuario decide sobre cualquiera. */}
-      {campaign.datosAbiertos && (
+      {!campaign.custodiaRootEn && campaign.datosAbiertos && (
         <DatosAbiertosComoSuperUsuario
           campaignId={campaign.id}
           datos={campaign.datosAbiertos}
@@ -294,7 +346,7 @@ export default async function SupervisarCampanaPage({
         </div>
       </section>
 
-      {similares && <CampanasSimilares similares={similares} rutaBase="/sistema/campanas" origenId={campaign.id} />}
+      {!campaign.custodiaRootEn && similares && <CampanasSimilares similares={similares} rutaBase="/sistema/campanas" origenId={campaign.id} />}
     </div>
   );
 }

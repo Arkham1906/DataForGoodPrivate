@@ -113,7 +113,7 @@ export default function PantallaDeCatalogo({
       <FiltrosEnLaUrl
         busqueda={{ etiqueta: textos.buscar, placeholder: textos.buscar }}
         listas={filtros}
-        extra={ordenes ? <OrdenEnLaUrl opciones={ordenes} className={anchoDeOrden} /> : undefined}
+        extra={ordenes ? <OrdenEnLaUrl opciones={ordenes} className={anchoDeOrden} compacto /> : undefined}
         tituloPanelMovil={filtros ? `Filtros de ${titulo.toLowerCase()}` : undefined}
         className="mb-2"
       />

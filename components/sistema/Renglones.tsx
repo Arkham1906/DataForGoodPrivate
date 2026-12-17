@@ -149,6 +149,7 @@ export function RenglonDesplegable({
       <div className={CLASE_FILA}>
         <button
           type="button"
+          data-sin-respuesta
           onClick={alAlternar}
           aria-expanded={abierto}
           aria-controls={idPanel}

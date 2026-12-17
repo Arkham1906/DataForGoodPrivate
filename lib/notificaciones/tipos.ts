@@ -6,6 +6,7 @@ export type TipoDeNotificacion =
   // Sobre mis aportes
   | "aporte_aceptado"
   | "aporte_rechazado"
+  | "revisor_decision_corregida"
   | "aporte_restituido"
   // El SuperUsuario borró uno de sus aportes, con motivo (lib/aportes/borrar-como-root.ts, 2026-12-14).
   | "aporte_eliminado"
@@ -56,13 +57,17 @@ export type TipoDeNotificacion =
   // Al creador: la persona invitada rechazó revisar los aportes (app/api/notificaciones/[id]/rechazar, 2026-11-11).
   | "revisor_rechazo"
   | "aporte_reportado"
-  // Al creador, cada 10 aportes recibidos; reemplaza al anterior de la campaña (./hitos-de-aportes.ts).
+  // Al creador: cada aporte si hay revisores aceptados, o cada 10 si no; reemplaza al anterior (./hitos-de-aportes.ts).
   | "aportes_recibidos"
   // Supervisión y revisión
   | "invitacion_revisor"
   // El SuperUsuario lo invita a ser supervisor; al aceptar recibe el rol (lib/usuarios/invitacion-supervisor.ts, 2026-12-09).
   | "invitacion_supervisor"
   | "invitacion_supervision_campana"
+  // El SuperUsuario invita a recibir la gestión de una campaña en custodia.
+  | "invitacion_campana_custodia"
+  | "campana_gestion_asignada"
+  | "campana_gestion_transferida"
   // El creador lo quitó como revisor de su campaña (lib/campanas/revisores.ts, 2026-10-22).
   | "revisor_quitado"
   | "rol_asignado"
@@ -132,7 +137,7 @@ export type Notificacion = {
   href: string | null;
   /** Solo cuando el destinatario puede abrir la campaña relacionada en este momento. */
   relatedCampaignHref: string | null;
-  /** Solo en invitacion_revisor e invitacion_supervisor: true mientras la invitación siga sin responder. */
+  /** True mientras una invitación de revisor, supervisor o gestión de campaña siga sin responder. */
   invitationPending: boolean;
   readAt: string | null;
   createdAt: string;
@@ -190,6 +195,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "invitacion_revisor":
     case "invitacion_supervisor":
     case "invitacion_supervision_campana":
+    case "invitacion_campana_custodia":
     case "campana_por_revisar":
     case "campana_asignada":
     case "datos_por_decidir":
@@ -208,6 +214,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "campana_iniciada":
     case "campana_reanudada":
     case "revisor_acepto":
+    case "campana_gestion_asignada":
     case "rol_asignado":
     case "sancion_restaurada":
     case "apelacion_aceptada":
@@ -229,6 +236,7 @@ export function categoriaDeNotificacion(tipo: string): CategoriaDeNotificacion {
     case "resumen_mensual":
       return "novedad";
     // Solo para que lo sepas: campana_finalizada, rol_revocado, revisor_quitado, revisor_rechazo, campana_en_revision,
+    // campana_gestion_transferida,
     // supervision_revertida, supervision_cambiada, etiqueta_rechazada, tematica_rechazada, organizacion_rechazada y los que ya no se crean (campana_reportada, aporte_reportado).
     default:
       return "aviso";

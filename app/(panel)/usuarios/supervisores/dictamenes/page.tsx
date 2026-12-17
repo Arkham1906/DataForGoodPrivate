@@ -184,7 +184,7 @@ export default async function DictamenesPage({ searchParams }: { searchParams: P
             ],
           },
         ]}
-        extra={<OrdenEnLaUrl opciones={OPCIONES_DE_ORDEN} />}
+        extra={<OrdenEnLaUrl opciones={OPCIONES_DE_ORDEN} compacto />}
         tituloPanelMovil="Filtrar dictámenes"
       />
 

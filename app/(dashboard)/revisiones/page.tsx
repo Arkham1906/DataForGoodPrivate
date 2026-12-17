@@ -32,11 +32,7 @@ export default async function RevisionesPage({
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDelRevisor />
-      <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-extrabold text-system-900 max-md:text-xl">Revisor de aportes</h1>
-          <p className="mt-1 text-13 text-system-600">Tu resumen como revisor de aportes.</p>
-        </div>
+      <div className="mb-4 flex justify-end">
         {datos && datos.campanas > 0 && <BotonDescargarTablero datos={datos} periodo={periodo} />}
       </div>
       {datos && datos.campanas > 0 ? (

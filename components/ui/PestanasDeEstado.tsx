@@ -111,14 +111,13 @@ export default function PestanasDeEstado({
               data-sin-respuesta
               className={comoCarpetas ? estilos.pestana : claseDePestana(activa)}
             >
+              {p.avisoPendiente && <MarcaDePendientes cantidad={p.cantidad} />}
+              {p.aviso}
               {p.punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${p.punto}`} />}
               <span className={comoCarpetas ? estilos.etiqueta : undefined}>{p.titulo}</span>
-              {p.avisoPendiente
-                ? <MarcaDePendientes cantidad={p.cantidad} />
-                : p.cantidad !== undefined && (
-                  <span className={comoCarpetas ? estilos.cantidad : "font-mono text-12 text-system-500"}>({p.cantidad})</span>
-                )}
-              {p.aviso}
+              {!p.avisoPendiente && p.cantidad !== undefined && (
+                <span className={comoCarpetas ? estilos.cantidad : "font-mono text-12 text-system-500"}>({p.cantidad})</span>
+              )}
             </button>
           );
         })}

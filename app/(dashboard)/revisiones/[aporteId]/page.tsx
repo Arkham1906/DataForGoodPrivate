@@ -4,7 +4,7 @@
 // Pantalla de concentración (2026-12-06): las celebraciones esperan con el chip de la barra (lib/gamificacion/celebraciones-en-espera.ts).
 // Componente cliente. Datos: GET /api/aportes/[id].
 // Acciones: aceptar o rechazar (con motivo) con PATCH /api/aportes/[id] { status, rejectionReason, inapropiado? }.
-// La decisión del revisor es final, igual que la del creador (dominio.md § 5).
+// La revisión ordinaria es final; el creador puede corregir una vez una decisión del revisor.
 // Aporte anónimo sin decisión: "Contenido inapropiado" al rechazar o "Marcar como inapropiado" sin decidir
 // (POST /api/aportes/[id]/inapropiado). Banear, bloquear o borrar archivos es solo del creador.
 // "Reportar aporte" (POST /api/aportes/[id]/reportar con motivo y/o descripción; rechaza el aporte): entra a
@@ -15,19 +15,18 @@
 // aportes caía aquí y el menú marcaba Revisión de aportes): esa ruta reutiliza esta pantalla con el menú y el
 // regreso de Mis aportes, y si quien aportó abre /revisiones/[aporteId] se le lleva allá.
 
-import Link from "next/link";
 import { useParams, usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import Button from "@/components/ui/Button";
-import { buttonClasses } from "@/components/ui/Button";
+import ButtonLink from "@/components/ui/ButtonLink";
 import { Field, Textarea } from "@/components/ui/Input";
 import Tag from "@/components/ui/Tag";
 import type { Contribution } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
 import { formatearTamano } from "@/lib/aportes/archivo";
-import { MOTIVOS_DE_RECHAZO } from "@/lib/aportes/motivos-de-rechazo";
+import { MOTIVOS_DE_RECHAZO, resolverMotivoDeRechazo } from "@/lib/aportes/motivos-de-rechazo";
 import ReportarAPlataforma from "@/components/ui/ReportarAPlataforma";
-import { MOTIVOS_DE_REPORTE_DE_APORTE } from "@/lib/reportes/motivos";
+import { MOTIVOS_DE_REPORTE_DE_APORTE, OTRO_MOTIVO } from "@/lib/reportes/motivos";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import ArchivoDelAporte from "@/components/ui/ArchivoDelAporte";
 import BotonPantallaCompletaDeAporte from "@/components/ui/BotonPantallaCompletaDeAporte";
@@ -52,6 +51,8 @@ export default function RevisionAportePage() {
   const router = useRouter();
   const desdeMisAportes = usePathname().startsWith("/mis-aportes");
   const bandeja = useSearchParams().get("bandeja");
+  const volver = useSearchParams().get("volver");
+  const regresoMisAportes = volver === "/mis-aportes" || volver?.startsWith("/mis-aportes?") ? volver : "/mis-aportes";
   const desdeAmonestaciones = !desdeMisAportes && bandeja === "amonestaciones";
   const volverABandeja = !desdeMisAportes && esBandejaDeRevision(bandeja) ? rutaDeBandejaDeRevision(bandeja) : null;
   const [item, setItem] = useState<Contribution | null>(null);
@@ -68,6 +69,10 @@ export default function RevisionAportePage() {
   const [calificando, setCalificando] = useState(false);
   const [confirmarEliminacion, setConfirmarEliminacion] = useState(false);
   const [eliminando, setEliminando] = useState(false);
+  const [autorBaneado, setAutorBaneado] = useState(false);
+  const [confirmarBaneo, setConfirmarBaneo] = useState(false);
+  const [motivoBaneo, setMotivoBaneo] = useState("");
+  const [gestionandoBaneo, setGestionandoBaneo] = useState(false);
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -84,6 +89,13 @@ export default function RevisionAportePage() {
           return;
         }
         setItem(aporte);
+        if (aporte.canReview && aporte.userId !== null) {
+          const baneosRes = await fetch(`${BASE_PATH}/api/campanas/${aporte.campaignId}/baneos`, { cache: "no-store" });
+          const baneos = await baneosRes.json().catch(() => ({}));
+          if (baneosRes.ok && Array.isArray(baneos.data)) {
+            setAutorBaneado(baneos.data.some((b: { usuarioId: string }) => b.usuarioId === String(aporte.userId)));
+          }
+        }
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "No se pudo cargar el aporte");
       }
@@ -150,7 +162,7 @@ export default function RevisionAportePage() {
       const response = await fetch(`${BASE_PATH}/api/aportes/${aporteId}`, { method: "DELETE" });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error ?? "No se pudo eliminar el aporte");
-      router.push(`/mis-aportes/${item?.campaignId ?? ""}`);
+      router.push(regresoMisAportes);
       router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo eliminar el aporte");
@@ -159,9 +171,32 @@ export default function RevisionAportePage() {
     }
   }
 
+  async function gestionarBaneo(quitar = false) {
+    if (!item?.userId) return;
+    setGestionandoBaneo(true);
+    setError(null);
+    try {
+      const response = await fetch(`${BASE_PATH}/api/campanas/${item.campaignId}/baneos`, {
+        method: quitar ? "DELETE" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(quitar ? { usuarioId: item.userId } : { contributionId: item.id, reason: motivoBaneo.trim() }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "No se pudo gestionar el baneo");
+      setAutorBaneado(!quitar);
+      setConfirmarBaneo(false);
+      setMotivoBaneo("");
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo gestionar el baneo");
+    } finally {
+      setGestionandoBaneo(false);
+    }
+  }
+
   function confirmarRechazo(e: React.FormEvent) {
     e.preventDefault();
-    void decidir("rechazado", motivoPropio.trim() || motivo);
+    const motivoFinal = resolverMotivoDeRechazo(motivo, motivoPropio);
+    if (motivoFinal) void decidir("rechazado", motivoFinal);
   }
 
   if (error && !item) {
@@ -173,7 +208,7 @@ export default function RevisionAportePage() {
   }
 
   const yaDecidido = item.status === "aceptado" || item.status === "rechazado";
-  const puedeRechazar = Boolean(motivo) || motivoPropio.trim().length > 0;
+  const puedeRechazar = resolverMotivoDeRechazo(motivo, motivoPropio) !== null;
   const statusTone = item.status === "aceptado" ? "ok" : item.status === "rechazado" ? "danger" : "warn";
   const submittedAt = new Date(item.submittedAt);
   const calificacionVisual = !item.canReview && item.status !== "aceptado" ? null : item.calificacion;
@@ -181,21 +216,21 @@ export default function RevisionAportePage() {
   return (
     <div className="mx-auto w-full max-w-6xl" data-pantalla-de-concentracion="">
       {desdeMisAportes ? (
-        <Link href="/mis-aportes" className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <ButtonLink href={regresoMisAportes} variant="ghost" size="sm" className="mb-5">
           ← Volver a mis aportes
-        </Link>
+        </ButtonLink>
       ) : desdeAmonestaciones ? (
-        <Link href={RUTA_DE_AMONESTACIONES} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <ButtonLink href={RUTA_DE_AMONESTACIONES} variant="ghost" size="sm" className="mb-5">
           ← Volver a Amonestaciones
-        </Link>
+        </ButtonLink>
       ) : volverABandeja ? (
-        <Link href={volverABandeja} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <ButtonLink href={volverABandeja} variant="ghost" size="sm" className="mb-5">
           ← Volver a la bandeja
-        </Link>
+        </ButtonLink>
       ) : (
-        <button type="button" onClick={() => router.back()} className="mb-5 inline-block text-13 text-system-600 hover:text-system-900">
+        <Button type="button" variant="ghost" size="sm" onClick={() => router.back()} className="mb-5">
           ← Volver a revisiones
-        </button>
+        </Button>
       )}
 
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -207,7 +242,9 @@ export default function RevisionAportePage() {
           <p className="mt-1 text-13 text-system-600">
             {item.canReview
               ? "Revisa el contenido y decide si se acepta o se rechaza."
-              : "Consulta su estado y, si aún está en revisión o fue rechazado, corrígelo aquí."}
+              : item.correccionCreador
+                ? "Consulta la corrección del creador y el estado final de este aporte."
+                : "Consulta su estado y, si aún está en revisión o fue rechazado, corrígelo aquí."}
           </p>
         </div>
         <div className="flex flex-wrap justify-end gap-1.5">
@@ -216,15 +253,19 @@ export default function RevisionAportePage() {
         </div>
       </div>
 
+      {item.correccionCreador && (
+        <p className="mb-5 rounded-lg border border-system-200 bg-white p-3 text-sm text-system-700">
+          El creador corrigió la decisión del revisor. Motivo: {item.correccionCreador.motivo}.
+          {!item.canReview && item.status === "rechazado" && " Este aporte quedó cerrado; puedes enviar uno nuevo a la campaña."}
+        </p>
+      )}
+
       {!item.canReview && (
         <div className="mb-6 flex flex-wrap gap-2">
-          <Link href={`/mis-aportes/${item.campaignId}`} className={buttonClasses("secondary", "sm")}>
-            Historial de aportes de la campaña
-          </Link>
           {item.puedeEditar && (
-            <Link href={`/mis-aportes/${item.campaignId}/${item.id}/editar`} className={buttonClasses("primary", "sm")}>
+            <ButtonLink href={`/mis-aportes/${item.campaignId}/${item.id}/editar`} variant="primary" size="sm">
               {item.status === "rechazado" ? "Corregir y reenviar" : "Editar aporte"}
-            </Link>
+            </ButtonLink>
           )}
           {item.puedeEliminar && (
             <Button variant="danger" size="sm" onClick={() => setConfirmarEliminacion(true)} disabled={eliminando}>
@@ -242,10 +283,8 @@ export default function RevisionAportePage() {
 
       {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-12 text-error-700">{error}</p>}
 
-      {!desdeMisAportes && item.canReview && <DatosDeCampanaDelAporte key={item.campaignId} campaignId={item.campaignId} />}
-
-      <div className="grid gap-6">
-        <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
+        <section className="flex min-w-0 flex-col justify-center rounded-lg border border-system-200 bg-white p-5 shadow-sm">
           <h2 className="mb-4 text-center text-base font-extrabold text-system-900">Aporte enviado</h2>
           <div className="relative mx-auto w-full max-w-3xl">
             {item.archivoBorrado ? (
@@ -276,21 +315,24 @@ export default function RevisionAportePage() {
           </p>
         </section>
 
-        <section className="order-1 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+        <div className="flex min-w-0 flex-col gap-6 [&>section]:mb-0">
+        <DatosDeCampanaDelAporte key={item.campaignId} campaignId={item.campaignId} compacto />
+        <section className="min-w-0 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
           <h2 className="text-base font-extrabold text-system-900">Datos del aporte</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-4 text-13 sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:gap-6">
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Participante</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
+          <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 text-13 sm:grid-cols-2">
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Participante</dt><dd className="break-words font-semibold text-system-900">{item.participantName}</dd></div>
+            <div className="min-w-0 sm:col-span-2 lg:col-span-2"><dt className="text-11 font-semibold uppercase text-system-500">Descripción</dt><dd className="whitespace-pre-wrap break-words text-system-600">{item.description || "Sin descripción"}</dd></div>
             {item.caracteristicas && item.caracteristicas.length > 0 && (
-              <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
+              <div className="min-w-0 sm:col-span-2"><dt className="text-11 font-semibold uppercase text-system-500">Características</dt><dd className="break-words text-system-900">{item.caracteristicas.join(", ")}</dd></div>
             )}
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Enviado</dt><dd className="truncate font-mono text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Enviado</dt><dd className="break-words font-mono text-system-900">{submittedAt.toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {submittedAt.toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
             <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Calificación</dt><dd className="truncate">{calificacionVisual == null ? "Sin calificación" : <EstrellasDeCalificacion valor={calificacionVisual} />}</dd></div>
+            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Calificación</dt><dd>{calificacionVisual == null ? "Sin calificación" : <EstrellasDeCalificacion valor={calificacionVisual} />}</dd></div>
             {/* Solo quien aportó recibe expOtorgada (RF-GAM-88); al revisor no le llega y la fila no sale. */}
             {item.status === "aceptado" && item.expOtorgada !== undefined && <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">EXP obtenida</dt><dd><ExpDelAporte estado={item.status} expOtorgada={item.expOtorgada} /></dd></div>}
           </dl>
         </section>
+        </div>
       </div>
 
       {item.status === "rechazado" && item.rejectionReason && (
@@ -316,12 +358,19 @@ export default function RevisionAportePage() {
               </option>
             ))}
           </select>
-          <Field label="O redacta el motivo">
+          <Field
+            label={
+              motivo === OTRO_MOTIVO
+                ? "Escribe el motivo (obligatorio)"
+                : "O redacta el motivo (opcional)"
+            }
+          >
             <Textarea
               rows={3}
               value={motivoPropio}
               onChange={(e) => setMotivoPropio(e.target.value)}
               placeholder="Motivo técnico o de contenido"
+              required={motivo === OTRO_MOTIVO}
             />
           </Field>
           {item.userId === null && !item.inapropiado && (
@@ -341,11 +390,11 @@ export default function RevisionAportePage() {
               ? "Obligatorio al rechazar. Es un aporte anónimo: queda registrado, pero nadie lo recibe."
               : "Obligatorio al rechazar. El participante lo recibirá en una notificación y lo verá en Mis aportes."}
           </p>
-          <div className="flex justify-end gap-2">
+          <div className="flex flex-wrap justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setRechazando(false)} disabled={submitting}>
               Cancelar
             </Button>
-            <Button variant="danger" type="submit" disabled={!puedeRechazar || submitting}>
+            <Button variant="danger" type="submit" disabled={!puedeRechazar} loading={submitting} loadingText="Guardando…">
               Confirmar rechazo
             </Button>
           </div>
@@ -363,20 +412,28 @@ export default function RevisionAportePage() {
       {item.canReview && (
         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-system-200 pt-5">
           {yaDecidido && <p className="max-w-xl text-12 text-system-600">Este aporte ya tiene una decisión.</p>}
-          <div className="ml-auto flex w-full flex-wrap justify-end gap-2 sm:w-auto">
-            <div className="order-2 flex flex-wrap justify-end gap-2 sm:order-1">
-            {item.userId === null && !item.inapropiado && !yaDecidido && (
-              <Button variant="danger" disabled={submitting} onClick={() => void marcarInapropiado()}>
-                Marcar como inapropiado
-              </Button>
+          <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            {item.userId !== null && (
+              <div className="order-3 sm:order-1">
+                <Button type="button" variant={autorBaneado ? "secondary" : "danger"} disabled={gestionandoBaneo}
+                  onClick={() => autorBaneado ? void gestionarBaneo(true) : setConfirmarBaneo(true)}>
+                  {autorBaneado ? "Quitar baneo de la campaña" : "Banear usuario de la campaña"}
+                </Button>
+              </div>
             )}
-            </div>
+            {item.userId === null && !item.inapropiado && !yaDecidido && (
+              <div className="order-2 sm:order-1">
+                <Button type="button" variant="danger" disabled={submitting || rechazando || calificando} onClick={() => void marcarInapropiado()}>
+                  Marcar como inapropiado
+                </Button>
+              </div>
+            )}
             {!yaDecidido && (
-              <div className="order-1 flex w-full justify-end gap-2 sm:order-2 sm:w-auto">
-                <Button size="sm" disabled={submitting || rechazando} onClick={() => setRechazando(true)}>
+              <div className="order-1 flex flex-wrap justify-end gap-2 sm:order-2 sm:ml-auto">
+                <Button type="button" variant="danger" disabled={submitting || rechazando || calificando} onClick={() => setRechazando(true)}>
                   Rechazar
                 </Button>
-                <Button size="sm" variant="primary" disabled={submitting || rechazando} onClick={() => { setError(null); setCalificacion(0); setCalificando(true); }}>
+                <Button type="button" variant="primary" disabled={submitting || rechazando || calificando} onClick={() => { setError(null); setCalificacion(0); setCalificando(true); }}>
                   Aceptar aporte
                 </Button>
               </div>
@@ -403,6 +460,22 @@ export default function RevisionAportePage() {
           />
         </div>
       )}
+
+      <VentanaDeConfirmacion
+        abierto={confirmarBaneo}
+        titulo="Banear usuario de la campaña"
+        textoConfirmar="Confirmar baneo"
+        textoOcupado="Guardando…"
+        ocupado={gestionandoBaneo}
+        peligro
+        confirmarDeshabilitado={!motivoBaneo.trim()}
+        onCancelar={() => setConfirmarBaneo(false)}
+        onConfirmar={() => void gestionarBaneo()}
+      >
+        <p className="mb-2 text-14 font-medium text-system-900">Explica el motivo del baneo</p>
+        <Textarea rows={3} value={motivoBaneo} onChange={(event) => setMotivoBaneo(event.target.value)} required />
+        {error && <p className="mt-2 text-12 text-error-700">{error}</p>}
+      </VentanaDeConfirmacion>
 
       <VentanaDeConfirmacion
         abierto={calificando}

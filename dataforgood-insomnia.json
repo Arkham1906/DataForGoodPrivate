@@ -636,6 +636,27 @@
       "metaSortKey": 22.3
     },
     {
+      "_id": "req_27e",
+      "_type": "request",
+      "parentId": "fld_campanas",
+      "name": "Entregar campaña al SuperUsuario",
+      "method": "POST",
+      "url": "{{ _.base }}/api/campanas/{{ _.campanaId }}/custodia",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "parameters": [],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"motivo\": \"Ya no puedo gestionar esta campaña.\"\n}"
+      },
+      "description": "Solo el creador; campañas activas o pausadas. Motivo obligatorio, máximo 500 caracteres. La campaña queda pausada y bajo la gestión del SuperUsuario.",
+      "metaSortKey": 22.35
+    },
+    {
       "_id": "req_27d",
       "_type": "request",
       "parentId": "fld_campanas",

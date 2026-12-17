@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { buttonClasses } from "./Button";
+import IndicadorDeCarga from "./IndicadorDeCarga";
 
 export default function DescargarReporte({ onDescargar, className = "" }: {
   onDescargar: (formato: "pdf" | "excel") => Promise<void>;
@@ -9,6 +11,28 @@ export default function DescargarReporte({ onDescargar, className = "" }: {
   const selector = useRef<HTMLDetailsElement>(null);
   const [descargando, setDescargando] = useState(false);
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    function cerrarAlSalir(evento: PointerEvent) {
+      const detalle = selector.current;
+      if (detalle?.open && evento.target instanceof Node && !detalle.contains(evento.target)) {
+        detalle.removeAttribute("open");
+      }
+    }
+
+    function cerrarConEscape(evento: KeyboardEvent) {
+      if (evento.key === "Escape" && selector.current?.open) {
+        selector.current.removeAttribute("open");
+      }
+    }
+
+    document.addEventListener("pointerdown", cerrarAlSalir);
+    document.addEventListener("keydown", cerrarConEscape);
+    return () => {
+      document.removeEventListener("pointerdown", cerrarAlSalir);
+      document.removeEventListener("keydown", cerrarConEscape);
+    };
+  }, []);
 
   async function descargar(formato: "pdf" | "excel") {
     if (descargando) return;
@@ -30,11 +54,12 @@ export default function DescargarReporte({ onDescargar, className = "" }: {
         <summary
           onClick={(evento) => { if (descargando) evento.preventDefault(); }}
           aria-disabled={descargando}
-          className="inline-flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-pill border border-system-300 bg-white px-4 py-2 text-13 font-semibold text-brand-700 hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 aria-disabled:opacity-60 [&::-webkit-details-marker]:hidden"
+          aria-busy={descargando || undefined}
+          className={buttonClasses("secondary", "sm", "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}
         >
-          <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          {descargando ? <IndicadorDeCarga /> : <svg viewBox="0 0 24 24" className="size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M12 3v12m-4-4 4 4 4-4M4 16v4h16v-4" />
-          </svg>
+          </svg>}
           <span aria-live="polite">{descargando ? "Preparando descarga…" : "Descargar reporte"}</span>
         </summary>
         <div className="absolute right-0 z-30 mt-2 w-64 max-w-[85vw] rounded-lg border border-system-200 bg-white p-2 text-left shadow-lg">

@@ -7,8 +7,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import HistorialDeSupervision from "@/components/supervision/HistorialDeSupervision";
+import BotonDejarSupervision from "@/components/supervision/BotonDejarSupervision";
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
-import { CAMPANAS_POR_PAGINA } from "@/lib/campanas/paginacion";
+import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 import { PESTANA_ABANDONADAS_DE_SUPERVISION, PESTANA_HISTORIAL_DE_SUPERVISION, rutaDelHistorialDeSupervision } from "@/lib/moderacion/rutas";
 import { exigirUsuario } from "@/lib/session";
@@ -32,7 +33,7 @@ export default async function CampanasDeSupervisionPage({ searchParams }: {
 
   if (estado === PESTANA_ABANDONADAS_DE_SUPERVISION) {
     const filtros = { ...filtrosDelHistorial(consulta), filtro: "dejadas" as const };
-    const historial = await listarHistorialDeSupervision(usuario, paginaDeLaUrl(pagina), CAMPANAS_POR_PAGINA, filtros, true).catch((error) => {
+    const historial = await listarHistorialDeSupervision(usuario, paginaDeLaUrl(pagina), cantidadDeAportes(consulta.cantidad), filtros, true).catch((error) => {
       console.error("No se pudieron cargar las campañas abandonadas", error);
       return null;
     });
@@ -40,6 +41,9 @@ export default async function CampanasDeSupervisionPage({ searchParams }: {
     return (
       <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
         <PestanasDeSupervision estado={estado} totalAbandonadas={historial?.total} />
+        <div className="mb-4">
+          <BotonDejarSupervision />
+        </div>
         <HistorialDeSupervision historial={historial} filtros={filtros} enCampanas soloAbandonadas />
       </div>
     );

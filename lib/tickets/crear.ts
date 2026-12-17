@@ -26,10 +26,23 @@ export async function avisosVigentes(db: Db, usuarioId: number): Promise<number>
   return rows[0]?.n ?? 0;
 }
 
-/** ¿La sanción que pide un supervisor va como ticket? (sancionVaComoTicket con los avisos de hoy). */
-export async function requiereTicket(db: Db, usuarioId: number, pedida: SancionPedida): Promise<boolean> {
-  if (pedida.tipo !== "STRIKE") return sancionVaComoTicket(pedida.tipo, 0);
-  return sancionVaComoTicket("STRIKE", await avisosVigentes(db, usuarioId));
+/** ¿La sanción va como ticket? Reportes recibidos y sanciones desde una campaña supervisada son directas. */
+export async function requiereTicket(
+  db: Db,
+  usuarioId: number,
+  pedida: SancionPedida,
+  resuelveReportes = false,
+  desdeCampanaSupervisada = false,
+): Promise<boolean> {
+  if (pedida.tipo !== "STRIKE") {
+    return sancionVaComoTicket(pedida.tipo, 0, resuelveReportes, desdeCampanaSupervisada);
+  }
+  return sancionVaComoTicket(
+    "STRIKE",
+    await avisosVigentes(db, usuarioId),
+    resuelveReportes,
+    desdeCampanaSupervisada,
+  );
 }
 
 /**

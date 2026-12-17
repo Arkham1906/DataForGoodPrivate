@@ -24,7 +24,7 @@ export default function ContributionCard({ contribution, mostrarCampana = true, 
     titulo={mostrarCampana ? contribution.campaignName : `Aporte #${contribution.id}`}
     descripcion={contribution.description || "Sin descripción"}
     miniatura={contribution.archivoBorrado ? (
-      <div className={`${estilos.miniaturaLista} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center ${estilos.datos}`}>Archivo eliminado</div>
+      <div className={`${estilos.miniaturaLista} flex items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-center ${estilos.datosLista}`}>Archivo eliminado</div>
     ) : <MiniaturaDeAporte aporteId={contribution.id} tipo={contribution.fileType} sinArchivo={contribution.sinArchivo} mimeType={contribution.fileMimeType} alt={`Vista previa de tu aporte en ${contribution.campaignName}`} className={estilos.miniaturaLista} />}
     estado={<Tag tone={estado.tono} className={estilos.etiqueta}>{estado.texto}</Tag>}
     detalles={<>

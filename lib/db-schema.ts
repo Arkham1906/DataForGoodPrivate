@@ -303,6 +303,10 @@ export async function ensureCampanasTable(): Promise<void> {
       pausa_por VARCHAR(20),
       pausa_motivo TEXT,
       pausada_en TIMESTAMPTZ,
+      custodia_root_en TIMESTAMPTZ,
+      custodia_root_motivo TEXT,
+      creator_original_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
+      creator_assigned_root_at TIMESTAMPTZ,
       ajustes_en TIMESTAMPTZ,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
@@ -369,6 +373,10 @@ export async function ensureCampanasTable(): Promise<void> {
     ALTER TABLE campanas ADD COLUMN IF NOT EXISTS pausa_por VARCHAR(20);
     ALTER TABLE campanas ADD COLUMN IF NOT EXISTS pausa_motivo TEXT;
     ALTER TABLE campanas ADD COLUMN IF NOT EXISTS pausada_en TIMESTAMPTZ;
+    ALTER TABLE campanas ADD COLUMN IF NOT EXISTS custodia_root_en TIMESTAMPTZ;
+    ALTER TABLE campanas ADD COLUMN IF NOT EXISTS custodia_root_motivo TEXT;
+    ALTER TABLE campanas ADD COLUMN IF NOT EXISTS creator_original_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL;
+    ALTER TABLE campanas ADD COLUMN IF NOT EXISTS creator_assigned_root_at TIMESTAMPTZ;
     -- Cuándo guardó el creador sus últimos ajustes tras una pausa de la supervisión (2026-11-04);
     -- sin ellos no se reanuda. Se limpia al pausar otra vez.
     ALTER TABLE campanas ADD COLUMN IF NOT EXISTS ajustes_en TIMESTAMPTZ;
@@ -671,6 +679,30 @@ export async function ensureInvitacionesDeSupervisionDeCampanaTable(): Promise<v
 }
 
 /**
+ * Invitaciones del SuperUsuario para recibir una campaña que está en custodia. Hasta aceptar, la campaña sigue
+ * bajo control del SuperUsuario; una sola invitación pendiente por campaña evita que dos personas la reciban a la vez.
+ */
+export async function ensureInvitacionesDeCampanaEnCustodiaTable(): Promise<void> {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS invitaciones_campana_custodia (
+      id SERIAL PRIMARY KEY,
+      campana_id INTEGER NOT NULL REFERENCES campanas(id) ON DELETE CASCADE,
+      usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+      estado VARCHAR(20) NOT NULL DEFAULT 'invitado'
+        CHECK (estado IN ('invitado', 'aceptado', 'rechazado', 'cancelado')),
+      invitado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      respondido_en TIMESTAMPTZ
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS invitaciones_campana_custodia_pendiente_idx
+      ON invitaciones_campana_custodia (campana_id) WHERE estado = 'invitado';
+    CREATE INDEX IF NOT EXISTS invitaciones_campana_custodia_historial_idx
+      ON invitaciones_campana_custodia (campana_id, id DESC);
+    CREATE INDEX IF NOT EXISTS invitaciones_campana_custodia_usuario_idx
+      ON invitaciones_campana_custodia (usuario_id, invitado_en DESC);
+  `);
+}
+
+/**
  * Suscripciones de notificaciones push (Web Push): una por navegador o teléfono en el que la
  * persona activó los avisos. endpoint es la URL del servicio de push (Google, Apple, Mozilla) y
  * p256dh/auth cifran el contenido. Se borran solas si el servicio responde que ya no existen.
@@ -788,6 +820,7 @@ export async function ensureAportesTable(): Promise<void> {
       status VARCHAR(20) NOT NULL DEFAULT 'pendiente',
       rejection_reason TEXT,
       revisiones JSONB NOT NULL DEFAULT '[]'::jsonb,
+      correccion_creador JSONB,
       contenido_version INTEGER NOT NULL DEFAULT 1,
       first_pass_by VARCHAR(160),
       first_pass_by_user_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
@@ -808,6 +841,7 @@ export async function ensureAportesTable(): Promise<void> {
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS calificacion SMALLINT;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS rejection_reason TEXT;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS revisiones JSONB NOT NULL DEFAULT '[]'::jsonb;
+    ALTER TABLE aportes ADD COLUMN IF NOT EXISTS correccion_creador JSONB;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS contenido_version INTEGER NOT NULL DEFAULT 1;
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS first_pass_by VARCHAR(160);
     ALTER TABLE aportes ADD COLUMN IF NOT EXISTS first_pass_by_user_id INTEGER REFERENCES usuarios(id) ON DELETE SET NULL;
@@ -1048,11 +1082,15 @@ export async function ensureChecklistsTables(): Promise<void> {
       campana_id INTEGER NOT NULL REFERENCES campanas(id) ON DELETE CASCADE,
       titulo VARCHAR(120) NOT NULL DEFAULT '',
       tipo VARCHAR(20) CHECK (tipo IN ('texto', 'foto', 'video', 'audio', 'documento')),
+      seleccion VARCHAR(10) NOT NULL DEFAULT 'varias' CHECK (seleccion IN ('una', 'varias')),
+      obligatoria BOOLEAN NOT NULL DEFAULT false,
       orden SMALLINT NOT NULL DEFAULT 1,
       retirado_en TIMESTAMPTZ
     );
     CREATE UNIQUE INDEX IF NOT EXISTS campana_checklists_clave_idx
       ON campana_checklists (campana_id, (COALESCE(tipo, '')), (lower(titulo)));
+    ALTER TABLE campana_checklists ADD COLUMN IF NOT EXISTS seleccion VARCHAR(10) NOT NULL DEFAULT 'varias';
+    ALTER TABLE campana_checklists ADD COLUMN IF NOT EXISTS obligatoria BOOLEAN NOT NULL DEFAULT false;
     CREATE TABLE IF NOT EXISTS checklist_opciones (
       id SERIAL PRIMARY KEY,
       checklist_id INTEGER NOT NULL REFERENCES campana_checklists(id) ON DELETE CASCADE,
@@ -1312,6 +1350,7 @@ export async function ensureReportesTable(): Promise<void> {
       por_superusuario BOOLEAN NOT NULL DEFAULT false,
       -- usuario: lo hizo alguien con "Reportar"; rechazo: lo dejó la supervisión al rechazar la campaña con sanción (2026-10-16);
       -- supervision: "Reportar a supervisión" de un aporte (2026-10-30; antes en aportes.reporte_*).
+      -- supervisor: reporte de una campaña a su cargo, dirigido exclusivamente al SuperUsuario.
       origen VARCHAR(20) NOT NULL DEFAULT 'usuario',
       aporte_estado_anterior JSONB,
       CHECK (motivo IS NOT NULL OR descripcion IS NOT NULL),
@@ -3033,14 +3072,15 @@ function restricciones(): ReadonlyArray<[tabla: string, nombre: string, condicio
       `status IN ('borrador', 'en_revision', 'aceptada', 'activa', 'pausada', 'rechazada', 'finalizada')`],
     ["campanas", "campanas_collection_mode_check", `collection_mode IN ('checklist', 'texto_libre')`],
     // Quién la pausó (lib/campanas/pausa.ts).
-    ["campanas", "campanas_pausa_por_check", `pausa_por IN ('creador', 'supervision')`],
+    ["campanas", "campanas_pausa_por_check", `pausa_por IN ('creador', 'supervision', 'custodia')`],
     ["campanas", "campanas_proposito_check", `proposito IN (${lista(PROPOSITOS.map((p) => p.valor))})`],
     // espera_final: campañas de antes del 2026-10-06 (ESTADOS_SIN_DECISION de lib/aportes/decision.ts).
     ["aportes", "aportes_status_check", `status IN ('pendiente', 'espera_final', 'aceptado', 'rechazado')`],
     // Estrellas de 1 a 5 (2026-10-31, lib/aportes/calificacion.ts).
     ["aportes", "aportes_calificacion_check", `calificacion BETWEEN 1 AND ${ESTRELLAS_MAXIMAS}`],
     ["reportes", "reportes_estado_check", `estado IN ('pendiente', 'descartado', 'sancionado')`],
-    ["reportes", "reportes_origen_check", `origen IN ('usuario', 'rechazo', 'supervision')`],
+    // supervisor: el supervisor reporta una campaña al SuperUsuario (lib/reportes/reportes.ts, 2026-12-15).
+    ["reportes", "reportes_origen_check", `origen IN ('usuario', 'rechazo', 'supervision', 'supervisor')`],
     ["sanciones", "sanciones_tipo_check", `tipo IN (${lista(TIPOS_DE_SANCION)})`],
     ["usuarios", "usuarios_avatar_check", `avatar IN ('masculino', 'femenino', 'otro', 'foto')`],
     // Apariencia del avatar (2026-12-06, lib/gamificacion/avatar-figura.ts): cuerpo, color de pelo, bigote y barba.
@@ -3099,6 +3139,7 @@ export async function ensureCoreSchema(): Promise<void> {
   await ensureCampanaBaneadosTable();
   await ensureNotificacionesTable();
   await ensureInvitacionesDeSupervisionDeCampanaTable();
+  await ensureInvitacionesDeCampanaEnCustodiaTable();
   await ensurePushSuscripcionesTable();
   await ensureZonaDetectadaTables();
   await ensureCampanasGuardadasTable();
