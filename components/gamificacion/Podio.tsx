@@ -1,5 +1,7 @@
 // Podio de la tabla de líderes (2026-10-13): los 3 primeros lugares en escalones, con el 1.º al centro
 // y más alto. En móvil se apilan en orden (1.º, 2.º, 3.º); el ajuste a 360 px lo revisa Gerard.
+// 2026-12-17 (pedido del Dr.): en la landing y en Mi progreso › Clasificación va en escalera 1.º, 2.º, 3.º de
+// izquierda a derecha (`enEscaleraDescendente`), como ya lo tenía la landing desde el 2026-12-16.
 // Datos: los recibe de TablaDeLideres (lib/gamificacion/tipos.ts); no consulta nada.
 
 import Avatar from "@/components/ui/Avatar";

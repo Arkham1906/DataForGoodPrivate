@@ -288,7 +288,7 @@ export default async function LideresPage({ searchParams }: { searchParams: Prom
                         rutaDesdeElPrimero={cercaDeMi ? enlaceA(categoria, tematica, 1, enfoque?.clave, periodo) : null}
                     />
                 )}
-                {enPodio.length > 0 && <Podio lideres={enPodio} categoria={categoriaDelValor} resaltarId={resaltarId} />}
+                {enPodio.length > 0 && <Podio lideres={enPodio} categoria={categoriaDelValor} resaltarId={resaltarId} enEscaleraDescendente />}
                 {cercaDeMi && primerLugar > LUGARES_DEL_PODIO + 1 && (
                     <p className="text-center text-12 font-semibold text-system-600">
                         <span aria-hidden="true" className="mr-2 tracking-[0.3em]">···</span>
