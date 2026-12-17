@@ -31,10 +31,10 @@ const SECCIONES: { titulo: string; botones: Boton[] }[] = [
   {
     titulo: "Potenciador y protector",
     botones: [
-      { accion: "potenciadorGanar", texto: "Ganar potenciador (misión)" },
+      { accion: "potenciadorGanar", texto: "Ganar potenciador (reto)" },
       { accion: "potenciadorGuardar", texto: "Ganar potenciador guardado" },
       { accion: "potenciadorTerminar", texto: "Terminar el activo" },
-      { accion: "protectorGanar", texto: "Ganar protector (misión)" },
+      { accion: "protectorGanar", texto: "Ganar protector (reto)" },
       { accion: "protectorGastar", texto: "Gastar protector", atajo: true },
     ],
   },
@@ -49,7 +49,7 @@ const SECCIONES: { titulo: string; botones: Boton[] }[] = [
     ],
   },
   {
-    titulo: "Misiones",
+    titulo: "Retos",
     botones: [
       { accion: "reiniciar", texto: "Reiniciar las de hoy y la semana" },
       { accion: "sorpresa", texto: "Poner una sorpresa" },

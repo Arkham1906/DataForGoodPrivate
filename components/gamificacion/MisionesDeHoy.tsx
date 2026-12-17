@@ -25,13 +25,13 @@ export default function MisionesDeHoy({ misiones }: { misiones: ResumenDeMisione
   return (
     <>
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-        <h2 className="text-base font-extrabold text-system-900">Misiones de hoy</h2>
+        <h2 className="text-base font-extrabold text-system-900">Retos de hoy</h2>
         {misiones.seRenuevanA && (
           <span className="text-12 text-brand-800">Se renuevan en {misiones.seRenuevanA}</span>
         )}
       </div>
       {misiones.diarias.length === 0 ? (
-        <p className="text-sm text-brand-800">Por ahora no tienes misiones diarias.</p>
+        <p className="text-sm text-brand-800">Por ahora no tienes retos diarios.</p>
       ) : (
         <ul className="flex flex-col gap-2.5">
           {misiones.diarias.map((m) => {
@@ -67,7 +67,7 @@ export default function MisionesDeHoy({ misiones }: { misiones: ResumenDeMisione
       )}
       {pantalla && (
         <Link href={pantalla} className="self-start text-13 font-semibold text-brand-700 hover:underline">
-          Ver todas tus misiones →
+          Ver todos tus retos →
         </Link>
       )}
     </>

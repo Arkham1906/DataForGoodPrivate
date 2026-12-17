@@ -67,7 +67,7 @@ const QUE_MIDE: Record<string, string> = {
   tematicas_distintas: "Cada tema distinto en el que te aceptan un aporte.",
   retos_seguidos: "Tu mejor racha de días con un reto confirmado.",
   campanas_publicadas: "Campañas publicadas como datos abiertos con un aporte tuyo aceptado.",
-  primera_semana_completa: "Completaste todas tus misiones de inicio en tu primera semana.",
+  primera_semana_completa: "Completaste todos tus retos de inicio en tu primera semana.",
   multimedia_aceptados: "Las fotos, los videos y los audios que te aceptan.",
   textos_descritos: "Textos y documentos aceptados con descripciones de al menos 120 caracteres.",
   campanas_pioneras: "Campañas donde uno de tus aportes estuvo entre los 10 primeros aceptados.",

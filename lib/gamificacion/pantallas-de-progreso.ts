@@ -10,7 +10,7 @@ export const PANTALLAS_DE_PROGRESO: readonly { clave: PantallaDeProgreso; etique
   { clave: "trayectoria", etiqueta: "Rangos", href: "/progreso/trayectoria" },
   { clave: "historial", etiqueta: "EXP", href: "/progreso/historial" },
   { clave: "medallas", etiqueta: "Medallas", href: "/progreso/medallas" },
-  { clave: "misiones", etiqueta: "Misiones", href: "/progreso/misiones" },
+  { clave: "misiones", etiqueta: "Retos", href: "/progreso/misiones" },
   { clave: "leaderboard", etiqueta: "Clasificación", href: "/progreso/leaderboard" },
 ];
 

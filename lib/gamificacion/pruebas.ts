@@ -84,7 +84,7 @@ async function pruebaDeMisiones(usuarioId: number, accion: AccionDePrueba): Prom
   }
   if (accion === "retoPaso") {
     await avanzarReto(usuarioId, "forzar");
-    return "Misión de ahora cumplida (si había un reto en curso).";
+    return "Reto de ahora cumplido (si había un reto en curso).";
   }
   if (accion === "retoConfirmar") {
     const { rowCount } = await pool.query(
@@ -109,7 +109,7 @@ async function pruebaDeMisiones(usuarioId: number, accion: AccionDePrueba): Prom
   if (accion === "reiniciar") {
     await borrarInstancias(pool, usuarioId, `m.periodicidad IN ('diaria', 'semanal') AND i.periodo_inicio <= NOW() AND i.periodo_fin > NOW()`);
     await actualizarMisiones(usuarioId);
-    return "Misiones de hoy y de esta semana reiniciadas.";
+    return "Retos de hoy y de esta semana reiniciados.";
   }
   // Sorpresa: asegura la semana, quita la sorpresa sin completar de esta semana y pone otra al azar.
   await actualizarMisiones(usuarioId);
@@ -203,7 +203,7 @@ async function ganarObjetoDeMision(usuarioId: number, objeto: "potenciador" | "p
       WHERE periodicidad = 'semanal' AND recompensa->>'tipo' = 'sorteo' ORDER BY activa DESC, id LIMIT 1`,
   );
   const mision = rows[0];
-  if (!mision) return "No hay una misión difícil en el catálogo.";
+  if (!mision) return "No hay un reto difícil en el catálogo.";
   await pool.query(
     `INSERT INTO mision_instancias (usuario_id, mision_id, periodo_inicio, periodo_fin, objetivo, progreso, completada_en, recompensa)
      VALUES ($1, $2, NOW() - interval '2 minutes', NOW() - interval '1 minute', $3, $3, NOW(), $4::jsonb)`,
@@ -212,7 +212,7 @@ async function ganarObjetoDeMision(usuarioId: number, objeto: "potenciador" | "p
   const porDecidir = await entregarObjetosDeMisiones(usuarioId, { presente: true });
   return porDecidir.length > 0
     ? `Ganaste un ${objeto}, pero no cabe: sale la ventana para decidir.`
-    : `Ganaste un ${objeto} con una misión difícil de prueba.`;
+    : `Ganaste un ${objeto} con un reto difícil de prueba.`;
 }
 
 async function insertarPotenciador(usuarioId: number, estado: "espera" | "guardado"): Promise<void> {
@@ -270,7 +270,7 @@ async function pruebaDelPanel(usuarioId: number, accion: AccionDePrueba, opcione
       return { mensaje: await ganarObjetoDeMision(usuarioId, "potenciador") };
     case "potenciadorGuardar": {
       await insertarPotenciador(usuarioId, "guardado");
-      return { mensaje: "Potenciador guardado (sin misión): se activa al volver a cargar con la app abierta." };
+      return { mensaje: "Potenciador guardado (sin reto): se activa al volver a cargar con la app abierta." };
     }
     case "potenciadorTerminar": {
       const { rowCount } = await pool.query(
@@ -387,7 +387,7 @@ async function pruebaDelPanel(usuarioId: number, accion: AccionDePrueba, opcione
       await pool.query(`DELETE FROM medalla_ascensos a USING medallas m WHERE m.id = a.medalla_id AND a.usuario_id = $1 AND m.clave = 'primeros_pasos'`, [usuarioId]);
       await pool.query(`DELETE FROM medallas_usuario u USING medallas m WHERE m.id = u.medalla_id AND u.usuario_id = $1 AND m.clave = 'primeros_pasos'`, [usuarioId]);
       await actualizarMisiones(usuarioId);
-      return { mensaje: "Semana de bienvenida desde ahora: misiones de inicio nuevas, celebración pendiente y sin Primeros Pasos." };
+      return { mensaje: "Semana de bienvenida desde ahora: retos de inicio nuevos, celebración pendiente y sin Primeros Pasos." };
     }
     case "bienvenidaTerminar": {
       await pool.query(`UPDATE usuarios SET primer_inicio_sesion_en = NOW() - interval '7 days 1 second' WHERE id = $1`, [usuarioId]);

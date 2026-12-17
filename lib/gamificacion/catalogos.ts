@@ -120,15 +120,15 @@ export function erroresDeMisiones(
   seleccion: SeleccionDelCatalogo = SELECCION_DE_MISIONES,
 ): string[] {
   const errores: string[] = [];
-  if (!Array.isArray(misiones)) return ["«misiones» debe ser una lista."];
+  if (!Array.isArray(misiones)) return ["«retos» debe ser una lista."];
   for (const periodicidad of ["diaria", "semanal"] as const) {
     const activas = misiones.filter((m) => m.periodicidad === periodicidad && m.activa).length;
     if (!esEntero(seleccion?.[periodicidad], 1)) errores.push(`seleccion.${periodicidad} debe ser un entero mayor que 0.`);
-    else if (activas < seleccion[periodicidad]) errores.push(`Hay ${activas} misiones de periodicidad ${periodicidad} activas y la selección pide ${seleccion[periodicidad]}.`);
+    else if (activas < seleccion[periodicidad]) errores.push(`Hay ${activas} retos de periodicidad ${periodicidad} activos y la selección pide ${seleccion[periodicidad]}.`);
   }
   const claves = new Set<string>();
   for (const m of misiones) {
-    const quien = `Misión ${m.clave ?? "sin clave"}`;
+    const quien = `Reto ${m.clave ?? "sin clave"}`;
     if (!esTexto(m.clave) || !/^[a-z0-9_]+$/.test(m.clave)) errores.push(`${quien}: la clave usa minúsculas, números y _.`);
     if (claves.has(m.clave)) errores.push(`${quien}: clave repetida.`);
     claves.add(m.clave);

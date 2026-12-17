@@ -28,7 +28,7 @@ import { MISIONES_PARA_RECOMPENSA } from "@/lib/gamificacion/reto-tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import { zonaDetectadaDe } from "@/lib/ubicacion/zona-detectada";
 import AvatarDelResumen from "@/components/gamificacion/resumen/AvatarDelResumen";
-import { TarjetaDeClasificacion, TarjetaDeExp, TarjetaDeMedallas, TarjetaDeRetos } from "@/components/gamificacion/resumen/MosaicoDelResumen";
+import { TarjetaDeClasificacion, TarjetaDeExp, TarjetaDeMedallas, TarjetaDeRetosDiarios, TarjetaDeRetosSemanales } from "@/components/gamificacion/resumen/MosaicoDelResumen";
 import TuImpacto from "@/components/gamificacion/resumen/TuImpacto";
 import SeccionDeRacha from "@/components/gamificacion/resumen/SeccionDeRacha";
 import RefrescarAlVolver from "@/components/gamificacion/resumen/RefrescarAlVolver";
@@ -140,8 +140,10 @@ export default async function ResumenPage() {
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-12">
-          <TarjetaDeRetos diarios={diarios} semanales={semanales} href={rutas.retos} />
+        {/* 2026-12-17 (pedido del Dr.): retos diarios y semanales en tarjetas separadas, junto a la clasificación. */}
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-12 lg:grid-cols-3">
+          <TarjetaDeRetosDiarios diarios={diarios} href={rutas.retos} />
+          <TarjetaDeRetosSemanales semanales={semanales} href={rutas.retos} />
           <TarjetaDeClasificacion lugar={lugar} href={rutas.clasificacion ? `${rutas.clasificacion}#mi-lugar` : null} />
         </div>
       </div>

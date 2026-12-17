@@ -330,7 +330,7 @@ export async function actualizarMisiones(
         await client.query(
           `INSERT INTO exp_movimientos (usuario_id, tipo, exp, motivo, mision_instancia_id, clave_idempotencia)
             VALUES ($1, 'mision', $2, $3, $4, $5)`,
-          [usuarioId, exp, `Misión: ${mision.nombre}`, instancia.id, `mision:${instancia.id}`],
+          [usuarioId, exp, `Reto: ${mision.nombre}`, instancia.id, `mision:${instancia.id}`],
         );
       }
       await client.query(
@@ -344,7 +344,7 @@ export async function actualizarMisiones(
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
-    console.error(`Error actualizando las misiones del usuario ${usuarioId}`, error);
+    console.error(`Error actualizando los retos del usuario ${usuarioId}`, error);
     return;
   } finally {
     client.release();
@@ -652,7 +652,7 @@ export async function obtenerMisiones(usuarioId: number | string): Promise<Datos
       })),
     };
   } catch (error) {
-    console.error("Error armando las misiones", error);
+    console.error("Error armando los retos", error);
     return null;
   }
 }

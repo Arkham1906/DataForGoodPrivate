@@ -60,7 +60,7 @@ export function erroresDeMisionesSorpresa(
   const claves = new Set<string>();
   const objetos = new Set<string>();
   for (const m of misiones) {
-    const quien = `Misión sorpresa ${m.clave ?? "sin clave"}`;
+    const quien = `Reto sorpresa ${m.clave ?? "sin clave"}`;
     if (!/^[a-z0-9_]+$/.test(m.clave ?? ""))
       errores.push(`${quien}: la clave usa minúsculas, números y _.`);
     if (claves.has(m.clave)) errores.push(`${quien}: clave repetida.`);
@@ -71,7 +71,7 @@ export function erroresDeMisionesSorpresa(
       );
     if (objetos.has(m.objeto))
       errores.push(
-        `${quien}: el objeto «${m.objeto}» ya lo da otra misión sorpresa (una por objeto).`,
+        `${quien}: el objeto «${m.objeto}» ya lo da otro reto sorpresa (uno por objeto).`,
       );
     objetos.add(m.objeto);
     for (const campo of ["quien", "nombre", "pista", "revelacion"] as const) {
@@ -97,7 +97,7 @@ export function erroresDeMisionesSorpresa(
   for (const o of OBJETOS_DE_SORPRESA) {
     if (!objetos.has(o.clave))
       errores.push(
-        `El objeto de sorpresa «${o.clave}» no tiene misión sorpresa.`,
+        `El objeto de sorpresa «${o.clave}» no tiene reto sorpresa.`,
       );
   }
   return errores;

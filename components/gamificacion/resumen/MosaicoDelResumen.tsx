@@ -137,67 +137,81 @@ export function TarjetaDeMedallas({
   );
 }
 
-/** Retos diarios y semanales, una línea cada uno. */
-export function TarjetaDeRetos({
+const punto = (lleno: boolean, i: number) => (
+  <span key={i} className={`h-2.5 w-2.5 rounded-full ${lleno ? "bg-success-700" : "bg-system-200"}`} />
+);
+
+/**
+ * Retos diarios de hoy (2026-12-17, pedido del Dr.: separar en una tarjeta para los diarios y otra para los semanales,
+ * que antes iban juntas en «Retos»). La cifra es cuántos llevas de hoy; abajo, un punto por reto y el reloj si está en curso.
+ */
+export function TarjetaDeRetosDiarios({
   diarios,
-  semanales,
   href,
 }: {
   /** null si hoy no hay reto (sin campañas); `reloj` solo con el reto en curso. */
   diarios: { cumplidos: number; total: number; estado: "disponible" | "en_curso" | "terminado"; reloj: string | null } | null;
+  href: string | null;
+}) {
+  const hechos = diarios ? Math.min(diarios.cumplidos, diarios.total) : 0;
+  return (
+    <Tarjeta
+      id="resumen-retos-diarios"
+      etiqueta={M.retosDiarios}
+      cifra={diarios ? (diarios.estado === "disponible" ? M.sinEmpezarCifra : nf.format(hechos)) : "—"}
+      junto={diarios && diarios.estado !== "disponible" ? <span className="text-13 text-system-700">{M.deTotal(diarios.total)}</span> : undefined}
+      href={href}
+      enlace={M.verRetos}
+    >
+      {diarios ? (
+        <p className="flex items-center gap-2.5 text-13 text-system-700">
+          <span aria-hidden="true" className="flex gap-1">
+            {Array.from({ length: diarios.total }, (_, i) => punto(i < diarios.cumplidos, i))}
+          </span>
+          <span className="min-w-0 flex-1">{diarios.estado === "terminado" ? M.terminados : diarios.estado === "disponible" ? M.empiezaHoy : M.enCurso}</span>
+          {diarios.reloj && <span className="font-mono text-12 font-extrabold text-system-700">{diarios.reloj}</span>}
+        </p>
+      ) : (
+        <p className="text-12 text-system-600">{M.sinRetoHoy}</p>
+      )}
+    </Tarjeta>
+  );
+}
+
+/** Retos semanales de esta semana (2026-12-17, separados de los diarios). Con los tres completos, el dragón. */
+export function TarjetaDeRetosSemanales({
+  semanales,
+  href,
+}: {
   /** null sin retos semanales esta semana. */
   semanales: { hechos: number; total: number; dragon: boolean } | null;
   href: string | null;
 }) {
-  const punto = (lleno: boolean, i: number) => (
-    <span key={i} className={`h-2.5 w-2.5 rounded-full ${lleno ? "bg-success-700" : "bg-system-200"}`} />
-  );
   return (
-    <TarjetaDeSeccion aria-labelledby="resumen-retos" className="flex flex-col gap-2.5">
-      <h2 id="resumen-retos" className="text-13 font-bold text-system-700">
-        {M.retos}
-      </h2>
-      <ul className="flex flex-col gap-2.5 text-13 text-system-900">
-        {diarios && (
-          <li className="flex items-center gap-2.5">
+    <Tarjeta
+      id="resumen-retos-semanales"
+      etiqueta={M.retosSemanales}
+      cifra={semanales ? nf.format(semanales.hechos) : "—"}
+      junto={semanales ? <span className="text-13 text-system-700">{M.deTotal(semanales.total)}</span> : undefined}
+      href={href}
+      enlace={M.verRetos}
+    >
+      {semanales ? (
+        <p className="flex items-center gap-2.5 text-13 text-system-700">
+          {semanales.dragon ? (
+            // eslint-disable-next-line @next/next/no-img-element -- icono del objeto, el mismo de la ayuda de los retos semanales
+            <img src={`${BASE_PATH}/api/avatar/iconos/dragon`} alt="" width={32} height={32} className="-my-1.5 h-8 w-8 shrink-0" />
+          ) : (
             <span aria-hidden="true" className="flex gap-1">
-              {Array.from({ length: diarios.total }, (_, i) => punto(i < diarios.cumplidos, i))}
+              {Array.from({ length: semanales.total }, (_, i) => punto(i < semanales.hechos, i))}
             </span>
-            <span className="min-w-0 flex-1">
-              <strong>{M.diarios}</strong>{" "}
-              {diarios.estado === "disponible"
-                ? M.sinEmpezar
-                : `${M.deCuantos(Math.min(diarios.cumplidos, diarios.total), diarios.total)}${diarios.estado === "terminado" ? ` · ${M.terminados}` : ""}`}
-            </span>
-            {diarios.reloj && <span className="font-mono text-12 font-extrabold text-system-700">{diarios.reloj}</span>}
-          </li>
-        )}
-        {semanales && (
-          <li className="flex items-center gap-2.5">
-            {semanales.dragon ? (
-              // eslint-disable-next-line @next/next/no-img-element -- icono del objeto, el mismo de la ayuda de los retos semanales
-              <img src={`${BASE_PATH}/api/avatar/iconos/dragon`} alt="" width={32} height={32} className="-my-1.5 h-8 w-8 shrink-0" />
-            ) : (
-              <span aria-hidden="true" className="flex gap-1">
-                {Array.from({ length: semanales.total }, (_, i) => punto(i < semanales.hechos, i))}
-              </span>
-            )}
-            <span className="min-w-0 flex-1">
-              <strong>{M.semanales}</strong> {M.deCuantos(semanales.hechos, semanales.total)}
-              {semanales.dragon && ` · ${M.dragon}`}
-            </span>
-          </li>
-        )}
-      </ul>
-      {href && (
-        <Link
-          href={href}
-          className="mt-auto w-fit rounded pt-2 text-12 font-semibold text-brand-600 hover:text-brand-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
-        >
-          {M.verRetos} <span aria-hidden="true">›</span>
-        </Link>
+          )}
+          <span className="min-w-0 flex-1">{semanales.dragon ? M.dragonCompleto : M.estaSemana}</span>
+        </p>
+      ) : (
+        <p className="text-12 text-system-600">{M.sinSemanales}</p>
       )}
-    </TarjetaDeSeccion>
+    </Tarjeta>
   );
 }
 

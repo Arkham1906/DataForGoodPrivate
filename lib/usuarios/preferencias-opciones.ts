@@ -81,8 +81,8 @@ export const AVISOS_DE_PROGRESO: {
   { clave: "medallas", titulo: "Medallas", detalle: "Cuando una medalla sube de nivel.", tipos: ["medalla_nivel"] },
   {
     clave: "misiones",
-    titulo: "Misiones",
-    detalle: "Misiones completadas y el reto sorpresa de la semana.",
+    titulo: "Retos",
+    detalle: "Retos completados y el reto sorpresa de la semana.",
     tipos: ["mision_completada", "mision_sorpresa"],
   },
   {

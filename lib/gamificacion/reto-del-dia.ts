@@ -358,7 +358,7 @@ export async function cambiarMision(usuarioId: number, cual = 0): Promise<RetoDe
     await client.query("COMMIT");
   } catch (error) {
     await client.query("ROLLBACK").catch(() => {});
-    console.error(`Error cambiando la misión del reto del usuario ${usuarioId}`, error);
+    console.error(`Error cambiando el paso del reto del usuario ${usuarioId}`, error);
   } finally {
     client.release();
   }
@@ -413,7 +413,7 @@ export async function avanzarReto(
     marcados[indice] = { ...paso, aporteIds: ids, exp: completo && !premia ? 0 : paso.exp, cumplidoEn: completo ? new Date().toISOString() : null };
     if (premia) {
       await client.query(`INSERT INTO exp_movimientos (usuario_id,tipo,exp,motivo,clave_idempotencia)
-        VALUES ($1,'mision',$2,$3,$4)`, [usuarioId, paso.exp ?? 0, `Misión: ${paso.titulo}`,
+        VALUES ($1,'mision',$2,$3,$4)`, [usuarioId, paso.exp ?? 0, `Reto: ${paso.titulo}`,
         `reto:${fila.id}:${contarCumplidos(marcados)}`]);
       await client.query(`UPDATE usuario_progreso SET misiones_completadas = misiones_completadas + 1,
         exp_total = exp_total + $2, actualizado_en = NOW() WHERE usuario_id = $1`, [usuarioId, paso.exp ?? 0]);

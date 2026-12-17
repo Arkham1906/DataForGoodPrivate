@@ -47,7 +47,7 @@ const TEXTOS: Record<ClaveDeRequisito, { etiqueta: string; plural: string; nuevo
     nuevo: "un aporte Excepcional",
   },
   racha: { etiqueta: "Racha máxima", plural: "días de racha máxima", nuevo: "una racha de días seguidos" },
-  misiones: { etiqueta: "Misiones completadas", plural: "misiones completadas", nuevo: "una misión completada" },
+  misiones: { etiqueta: "Retos completados", plural: "retos completados", nuevo: "un reto completado" },
 };
 
 /** Etiquetas cortas de cada requisito, para el bloque de rango de /progreso. */
@@ -57,7 +57,7 @@ export const ETIQUETAS_CORTAS: Record<ClaveDeRequisito, string> = {
   excelentes: "Sobresalientes o más",
   excepcionales: "Excepcionales",
   racha: "Racha",
-  misiones: "Misiones",
+  misiones: "Retos",
 };
 
 const nf = new Intl.NumberFormat("es-MX");
@@ -160,7 +160,7 @@ function frase(clave: ClaveDeRequisito, faltan: number, meta: number): string {
       // Es la racha máxima: lo que falta es lograr una racha de esa longitud, no sumar días sueltos.
       return `una racha de ${meta} ${meta === 1 ? "día" : "días"}`;
     case "misiones":
-      return `${faltan} ${uno ? "misión" : "misiones"}`;
+      return `${faltan} ${uno ? "reto" : "retos"}`;
   }
 }
 

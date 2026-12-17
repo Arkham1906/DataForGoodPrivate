@@ -22,7 +22,7 @@ import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { FichaDeRangoActual } from "@/lib/gamificacion/rangos";
 
-export const metadata: Metadata = { title: "Misiones" };
+export const metadata: Metadata = { title: "Retos" };
 
 const T = TEXTOS.misiones;
 
@@ -94,7 +94,7 @@ export default async function MisionesPage() {
       </div>
 
       {datos.diarias.misiones.some((m) => !m.completada) && (
-        <GrupoDeMisiones id="misiones-en-transicion" titulo="Misiones asignadas anteriormente" grupo={datos.diarias} />
+        <GrupoDeMisiones id="misiones-en-transicion" titulo="Retos asignados anteriormente" grupo={datos.diarias} />
       )}
       <HistorialDeMisiones historial={datos.historial} />
 

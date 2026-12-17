@@ -69,7 +69,7 @@ export default function BotonRechazarAporte({
             <p>
               El aporte y su archivo se conservarán; dejará de contar en la meta. La aceptación previa quedará registrada.
             </p>
-            <p>La experiencia obtenida se descontará. Rangos, medallas y misiones completadas se conservan.</p>
+            <p>La experiencia obtenida se descontará. Rangos, medallas y retos completados se conservan.</p>
             {conCuenta && <p>El motivo se enviará a quien aportó.</p>}
           </div>
           <div className="mt-4">

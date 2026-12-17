@@ -216,7 +216,7 @@ function FranjaDelRetoSemanal({ hechas, total }: { hechas: number; total: number
           ))}
         </div>
         <p className="text-12 text-system-700">
-          <strong className="text-base text-system-900">{hechas}</strong> de {total} completadas esta semana
+          <strong className="text-base text-system-900">{hechas}</strong> de {total} completados esta semana
         </p>
       </div>
     </div>
@@ -258,7 +258,7 @@ export default function GrupoDeMisiones({
       </div>
       {retoSemanal && normales.length > 0 && <FranjaDelRetoSemanal hechas={hechas} total={normales.length} />}
       {grupo.misiones.length === 0 ? (
-        <p className="py-3 text-13 text-system-600">{retoSemanal ? "Por ahora no tienes retos aquí." : "Por ahora no tienes misiones aquí."}</p>
+        <p className="py-3 text-13 text-system-600">{retoSemanal ? "Por ahora no tienes retos aquí." : "Por ahora no tienes retos aquí."}</p>
       ) : (
         <ul>
           {grupo.misiones.filter((m) => !m.sorpresa).map((m) => (

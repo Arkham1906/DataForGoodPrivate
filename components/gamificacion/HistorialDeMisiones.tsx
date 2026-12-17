@@ -90,7 +90,7 @@ export default function HistorialDeMisiones({ historial }: { historial: MisionCo
       </div>
       {filas.length === 0 ? (
         <p className="rounded-lg border border-dashed border-system-300 p-8 text-center text-13 text-system-600">
-          Aquí aparecerán las misiones que completes.
+          Aquí aparecerán los retos que completes.
         </p>
       ) : (
         // Lista en lugar de tabla (2026-12-03, lienzo «4. Misiones»): nombre, periodo y fecha en una línea secundaria y
