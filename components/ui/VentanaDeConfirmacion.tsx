@@ -9,7 +9,7 @@
 import { useEffect, useId, useRef, type ReactNode } from "react";
 import Button from "@/components/ui/Button";
 import IndicadorDeCarga from "@/components/ui/IndicadorDeCarga";
-import { VENTANA, claseDeVentana } from "@/components/ui/ventana-emergente";
+import { VENTANA, claseDeVentana, type TamanoDeVentana } from "@/components/ui/ventana-emergente";
 
 export default function VentanaDeConfirmacion({
   abierto,
@@ -22,6 +22,7 @@ export default function VentanaDeConfirmacion({
   confirmarDeshabilitado = false,
   textoCancelar = "Cancelar",
   ocultarCancelar = false,
+  tamano = "normal",
   onCancelar,
   onConfirmar,
 }: {
@@ -38,6 +39,8 @@ export default function VentanaDeConfirmacion({
   /** Texto del botón para cerrar sin hacer nada (p. ej. "Ahora no" en un aviso). */
   textoCancelar?: string;
   ocultarCancelar?: boolean;
+  /** Ancho de la ventana (ui/ventana-emergente). */
+  tamano?: TamanoDeVentana;
   onCancelar: () => void;
   onConfirmar: () => void;
 }) {
@@ -78,7 +81,7 @@ export default function VentanaDeConfirmacion({
         e.stopPropagation();
         if (e.target === dialogo.current) cancelar();
       }}
-      className={claseDeVentana()}
+      className={claseDeVentana(tamano)}
     >
       <div className={VENTANA.marco}>
         <div className={VENTANA.encabezado}>

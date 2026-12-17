@@ -5,8 +5,7 @@ import type { AvatarDeProgreso } from "@/lib/gamificacion/progreso-tipos";
 import type { FichaDeRangoActual, FichaDeRangoAvistado, FichaDeRangoSiguiente } from "@/lib/gamificacion/rangos";
 import FichaDeRango from "./FichaDeRango";
 import SenderoDeRangos from "./SenderoDeRangos";
-import TablaDeRequisitosDeRangos from "./TablaDeRequisitosRango";
-import { TarjetaDelRangoActual, TrayectoriaCompleta } from "./TarjetasDeLaTrayectoria";
+import { RequisitosDeTuRango, TrayectoriaCompleta } from "./TarjetasDeLaTrayectoria";
 
 export default function TrayectoriaDeRangos({
   actual,
@@ -26,29 +25,22 @@ export default function TrayectoriaDeRangos({
 
   return (
     <div className="space-y-5">
-      {/* En la tarjeta de tu rango, las clases flex no aplican dentro de la rejilla: ocupa su columna. */}
-      <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(360px,2fr)]">
-        {/* key: tras un ascenso (router.refresh) el sendero se vuelve a montar y su trazo se dibuja de nuevo. */}
-        <SenderoDeRangos
-          key={actual}
-          actual={actual}
-          total={total}
-          eslabones={datos.eslabones}
-          recorrido={datos.recorrido}
-          pista={avistado?.pista ?? null}
-          avatar={avatar}
-          onAbrir={setAbierta}
-          className="order-2 lg:order-1"
-        />
-        {/* En teléfono va primero: es lo que hay que leer, y el sendero ocupa buena parte de la pantalla. */}
-        {fichaActual && siguiente ? (
-          <TarjetaDelRangoActual ficha={fichaActual} siguiente={siguiente} onAbrir={setAbierta} className="order-1 lg:order-2" />
-        ) : (
-          <TrayectoriaCompleta total={total} className="order-1 lg:order-2" />
-        )}
-      </div>
-
-      <TablaDeRequisitosDeRangos tabla={datos.tabla} actual={actual} total={total} />
+      {/* 2026-12-17 (pedido del Dr.): sin la tarjeta «Tu rango» a un lado; lo que pide completar tu rango va dentro del
+          sendero, bajo tu avatar. La tabla de requisitos pasó a la ventana de «Cómo se sube» (página). En el último
+          rango no hay nada que completar: arriba va el aviso de camino completo. */}
+      {!(fichaActual && siguiente) && <TrayectoriaCompleta total={total} />}
+      {/* key: tras un ascenso (router.refresh) el sendero se vuelve a montar y su trazo se dibuja de nuevo. */}
+      <SenderoDeRangos
+        key={actual}
+        actual={actual}
+        total={total}
+        eslabones={datos.eslabones}
+        recorrido={datos.recorrido}
+        pista={avistado?.pista ?? null}
+        avatar={avatar}
+        onAbrir={setAbierta}
+        panel={fichaActual && siguiente ? <RequisitosDeTuRango ficha={fichaActual} siguiente={siguiente} onAbrir={setAbierta} /> : null}
+      />
 
       <FichaDeRango fichas={datos.fichas} abierta={abierta} total={total} onIr={setAbierta} onCerrar={() => setAbierta(null)} />
     </div>

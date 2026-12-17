@@ -7,6 +7,7 @@
 
 import type { ReactNode } from "react";
 import VentanaDeAyuda from "@/components/ui/VentanaDeAyuda";
+import type { TamanoDeVentana } from "@/components/ui/ventana-emergente";
 
 const NUMEROS = new Intl.NumberFormat("es-MX");
 
@@ -19,6 +20,7 @@ export default function FranjaDeLaPestana({
   etiquetaDeLaAyuda,
   ayuda,
   detalle,
+  tamanoDeLaAyuda,
 }: {
   /** Identifica la franja para el lector de pantalla. */
   id: string;
@@ -31,6 +33,8 @@ export default function FranjaDeLaPestana({
   etiquetaDeLaAyuda: string;
   ayuda?: ReactNode;
   detalle?: ReactNode;
+  /** Ancho de la ventana de ayuda; "amplia" cuando lleva una tabla (Rangos). */
+  tamanoDeLaAyuda?: TamanoDeVentana;
 }) {
   const contenido = detalle ?? ayuda;
   return (
@@ -44,7 +48,7 @@ export default function FranjaDeLaPestana({
       </h2>
       {contexto && <p className="min-w-[220px] flex-1 text-13 text-system-700">{contexto}</p>}
       {contenido && (
-        <VentanaDeAyuda texto={comoFunciona} titulo={etiquetaDeLaAyuda} className="ml-auto">
+        <VentanaDeAyuda texto={comoFunciona} titulo={etiquetaDeLaAyuda} tamano={tamanoDeLaAyuda} className="ml-auto">
           {contenido}
         </VentanaDeAyuda>
       )}

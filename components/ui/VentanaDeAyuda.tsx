@@ -9,6 +9,7 @@
 import { useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
+import type { TamanoDeVentana } from "@/components/ui/ventana-emergente";
 
 export default function VentanaDeAyuda({
   texto,
@@ -17,6 +18,7 @@ export default function VentanaDeAyuda({
   soloIconoEnMovil = false,
   soloIcono = false,
   tono = "normal",
+  tamano = "normal",
   className = "",
   children,
 }: {
@@ -31,6 +33,8 @@ export default function VentanaDeAyuda({
   soloIcono?: boolean;
   /** "claro" es para fondos oscuros (los encabezados índigo). */
   tono?: "normal" | "claro";
+  /** Ancho de la ventana: "amplia" para tablas. */
+  tamano?: TamanoDeVentana;
   className?: string;
   children: ReactNode;
 }) {
@@ -72,6 +76,7 @@ export default function VentanaDeAyuda({
               textoConfirmar={cerrar}
               textoOcupado={cerrar}
               ocultarCancelar
+              tamano={tamano}
               onCancelar={() => setAbierta(false)}
               onConfirmar={() => setAbierta(false)}
             >

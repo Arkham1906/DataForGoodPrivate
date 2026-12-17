@@ -3,6 +3,7 @@ import { TEXTOS } from "@/lib/gamificacion/textos";
 import Card from "@/components/ui/Card";
 import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import TrayectoriaDeRangos from "@/components/gamificacion/TrayectoriaDeRangos";
+import AyudaDeRangos from "@/components/gamificacion/TablaDeRequisitosRango";
 import { exigirUsuario } from "@/lib/session";
 import { obtenerDatosDeTrayectoria } from "@/lib/gamificacion/mi-progreso";
 import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
@@ -32,7 +33,9 @@ export default async function TrayectoriaPage() {
         contexto={TEXTOS.camino.intro(progreso.rangoActual, progreso.totalDeRangos)}
         comoFunciona={TEXTOS.camino.franja.comoFunciona}
         etiquetaDeLaAyuda={TEXTOS.camino.franja.etiquetaDeLaAyuda}
-        ayuda={TEXTOS.ayudas.rango.texto}
+        // 2026-12-17 (pedido del Dr.): la tabla de lo que pide cada rango vive en esta ventana, no en la pantalla.
+        detalle={<AyudaDeRangos tabla={datos.tabla} actual={progreso.rangoActual} total={progreso.totalDeRangos} />}
+        tamanoDeLaAyuda="amplia"
       />
       <TrayectoriaDeRangos
         actual={progreso.rangoActual}

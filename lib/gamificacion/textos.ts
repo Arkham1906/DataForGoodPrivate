@@ -473,11 +473,22 @@ export const TEXTOS = {
       return `Vas avanzando. Del rango ${n(actual + 1)} ya ves todo y del ${n(actual + 2)}, una pista.`;
     },
     /** Franja con la que abre la pestaña (2026-12-03; lienzo «5. Criterio común»). El contexto es `intro`. */
-    franja: { etiqueta: (total: number) => `de ${n(total)} rangos`, comoFunciona: "Cómo se sube", etiquetaDeLaAyuda: "Cómo se sube de rango" },
+    /** 2026-12-17: la tabla de requisitos pasó a la ventana de «Cómo se sube»; el botón lo dice. */
+    franja: {
+      etiqueta: (total: number) => `de ${n(total)} rangos`,
+      comoFunciona: "Cómo se sube y qué pide cada rango",
+      etiquetaDeLaAyuda: "Cómo se sube de rango",
+    },
     notaUltimo: "Llegaste al último rango.",
     notaAvistado: (numero: number) => `Verás su nombre cuando llegues al rango ${n(numero)}.`,
     tablaTitulo: "Lo que pide cada rango",
     tablaCaption: "Lo que pide cada rango. La fila marcada es el tuyo.",
+    tablaUltimo: "Es el último: no hay nada que completar después.",
+    tablaNota:
+      "Cuando cumples todo lo que pide tu rango, pasas al siguiente. «Sobresalientes o más» cuenta los aportes Sobresalientes y Excepcionales; «Excepcionales», solo esos. La racha es la más larga que hayas logrado, aunque después la pierdas.",
+    /** Panel de tu rango dentro del sendero (2026-12-17): sin el conteo «Cumples N de M». */
+    completasTuRango: "Completas tu rango cuando cumplas todo a la vez.",
+    estasAqui: (rango: number) => `Estás aquí · Rango ${n(rango)}`,
     horizonte: (actual: number, total: number) => {
       if (actual >= total) return "Ya conoces todos los rangos. Aquí ves lo que pidió cada uno.";
       if (actual >= total - 1) return "Ya puedes ver todos los rangos.";

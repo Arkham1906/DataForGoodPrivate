@@ -8,10 +8,14 @@
 // Cada fila es un solo botón (círculo + textos) que abre la ficha del rango (FichaDeRango, el estado vive en
 // TrayectoriaDeRangos). Solo pinta lo que el servidor envió (RNF-GAM-14): un rango avistado u oculto no trae nombre.
 // Las animaciones están en app/globals.css («Sendero de rangos») y respetan el movimiento reducido.
+// 2026-12-17 (pedido del Dr., lienzo «Rangos: sendero a lo ancho»): el sendero ocupa todo el ancho, ya no hay tarjeta
+// «Tu rango» a un lado. Lo que pide completar tu rango (`panel`) va debajo de tu avatar y la fila crece con él; tu rango
+// muestra su nombre. En teléfono el camino se pega a la izquierda (círculos más chicos) para dejarle sitio al panel.
 
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import Ayuda from "./Ayuda";
-import { useCallback, useEffect, useRef, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEsEscritorio } from "./reto/useEsEscritorio";
 import type { EslabonDeLaTrayectoria, HitoDelRecorrido } from "@/lib/gamificacion/mi-progreso-tipos";
 import type { EstadoDeRango } from "@/lib/gamificacion/rangos";
 import AvatarDeGamificacion from "./AvatarDeGamificacion";
@@ -20,26 +24,42 @@ import type { AvatarDeProgreso } from "@/lib/gamificacion/progreso-tipos";
 
 const nf = new Intl.NumberFormat("es-MX");
 
-/** Alto del área con desplazamiento: unas cinco filas y media, así se nota que sigue. */
-const ALTO_VISIBLE = 560;
+/** Alto del área con desplazamiento: deja ver tu rango con su panel y las paradas que siguen. */
+const ALTO_VISIBLE = 820;
 /** Las filas lejanas aparecen todas a la vez: el retraso de entrada se corta en este número de filas. */
 const RETRASO_MAXIMO = 6;
 /** Alto de cada fila del camino y geometría del trazo, en px. */
 const ALTO_DE_FILA = 104;
 /** Aire arriba y abajo del camino, para que el halo del rango actual no toque el borde. */
 const MARGEN = 14;
-const CENTRO_X = 72;
-const ONDA = 24;
-const TAMANO: Record<EstadoDeRango, number> = { actual: 76, siguiente: 58, avistado: 50, alcanzado: 46, oculto: 40 };
+/** Aire entre el panel de tu rango y la parada que sigue. */
+const AIRE_DEL_PANEL = 20;
+/** Alto supuesto del panel hasta medirlo (evita que tape las filas de abajo en el primer pintado). */
+const PANEL_SUPUESTO = 250;
+
+type Geometria = { centro: number; onda: number; tamano: Record<EstadoDeRango, number> };
+
+const GEOMETRIA: Record<"amplia" | "compacta", Geometria> = {
+  amplia: { centro: 72, onda: 24, tamano: { actual: 88, siguiente: 58, avistado: 50, alcanzado: 46, oculto: 40 } },
+  // Teléfono: el camino pegado a la izquierda.
+  compacta: { centro: 38, onda: 8, tamano: { actual: 64, siguiente: 50, avistado: 44, alcanzado: 40, oculto: 36 } },
+};
+
 /** Donde empiezan los textos: a la derecha del círculo más grande en su punto más alejado. */
-const COLUMNA_DE_TEXTO = CENTRO_X + ONDA + TAMANO.actual / 2 + 18;
-const ANCHO_DEL_TRAZO = CENTRO_X * 2;
+function columnaDeTexto(g: Geometria): number {
+  return g.centro + g.onda + g.tamano.actual / 2 + 16;
+}
+
+/** Donde empieza el panel de tu rango: en escritorio con los textos; en teléfono justo a la derecha del camino. */
+function columnaDelPanel(g: Geometria, compacta: boolean): number {
+  return compacta ? g.centro + g.onda + 18 : columnaDeTexto(g);
+}
 
 const FOCO = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600";
 
 /** El camino serpentea según el número del rango, así cada rango cae siempre en el mismo sitio. */
-function xDe(numero: number): number {
-  return CENTRO_X + Math.round(ONDA * Math.sin(numero * 0.9));
+function xDe(numero: number, g: Geometria): number {
+  return g.centro + Math.round(g.onda * Math.sin(numero * 0.9));
 }
 
 type Punto = { x: number; y: number };
@@ -94,16 +114,16 @@ function textosDe(e: EslabonDeLaTrayectoria, hito: HitoDelRecorrido | undefined,
     case "alcanzado":
       return { antes: `Rango ${e.numero}${hito?.fecha ? ` · ${hito.fecha}` : ""}`, titulo: nombre, nota: null };
     case "actual":
+      // 2026-12-17: sin la tarjeta «Tu rango», el nombre de tu rango vuelve al sendero. Lo que pide completarlo va en el
+      // panel de debajo; aquí solo el aviso del último rango.
       return {
-        antes: fechaDe(hito) ? `Estás aquí · desde ${fechaDe(hito)}` : "Estás aquí",
-        // El nombre completo del rango actual vive solo en la tarjeta «Tu rango» (decisión del 30 nov).
-        titulo: `Rango ${e.numero}`,
-        // Lo que pide completarlo lo dice la tarjeta «Tu rango»; aquí solo el aviso del último rango (2026-11-30).
-        nota: e.expQuePide === null ? TEXTOS.camino.notaUltimo : null,
+        antes: TEXTOS.camino.estasAqui(e.numero),
+        titulo: nombre,
+        nota: e.expQuePide === null ? TEXTOS.camino.notaUltimo : fechaDe(hito) ? `Desde ${fechaDe(hito)}` : null,
       };
     case "siguiente":
-      // Qué trae su ficha en el avatar; lo demás (cuándo llegas) ya lo dice la tarjeta.
-      return { antes: "Tu siguiente parada", titulo: nombre, nota: incluyeDe(e.numero, total), notaEnMovil: true };
+      // Qué trae su ficha en el avatar. Sin «Tu siguiente parada» (2026-12-17): el panel de arriba es de tu rango.
+      return { antes: `Rango ${e.numero}`, titulo: nombre, nota: incluyeDe(e.numero, total), notaEnMovil: true };
     case "avistado":
       return {
         antes: `Rango ${e.numero} · a la vista`,
@@ -135,8 +155,11 @@ export default function SenderoDeRangos({
   pista,
   onAbrir,
   avatar = null,
+  panel = null,
   className = "",
 }: {
+  /** Lo que pide completar tu rango; va bajo tu avatar (RequisitosDeTuRango). */
+  panel?: ReactNode;
   /** Avatar del rango actual (retrato); sin él, el marcador de siempre. */
   avatar?: AvatarDeProgreso | null;
   className?: string;
@@ -152,9 +175,33 @@ export default function SenderoDeRangos({
   const filas = [...eslabones].sort((a, b) => a.numero - b.numero);
   const hitoDe = (numero: number) => recorrido.find((h) => h.numero === numero);
 
-  const alto = filas.length * ALTO_DE_FILA + MARGEN * 2;
-  const puntos = new Map(filas.map((e, i) => [e.numero, { x: xDe(e.numero), y: MARGEN + ALTO_DE_FILA / 2 + i * ALTO_DE_FILA }]));
-  const punto = (n: number): Punto => puntos.get(n) ?? { x: CENTRO_X, y: 0 };
+  const compacta = !useEsEscritorio();
+  const g = GEOMETRIA[compacta ? "compacta" : "amplia"];
+
+  // La fila de tu rango crece con el panel: se mide y se recalculan las posiciones de las de abajo.
+  const cajaDelPanel = useRef<HTMLDivElement>(null);
+  const [altoDelPanel, setAltoDelPanel] = useState(panel ? PANEL_SUPUESTO : 0);
+  useLayoutEffect(() => {
+    const caja = cajaDelPanel.current;
+    if (!caja) return;
+    const medir = () => setAltoDelPanel(caja.offsetHeight);
+    medir();
+    const observador = new ResizeObserver(medir);
+    observador.observe(caja);
+    return () => observador.disconnect();
+  }, [panel]);
+  const extraDe = (numero: number) => (panel && numero === actual ? altoDelPanel + AIRE_DEL_PANEL : 0);
+
+  const arribas = new Map<number, number>();
+  let y = MARGEN;
+  for (const e of filas) {
+    arribas.set(e.numero, y);
+    y += ALTO_DE_FILA + extraDe(e.numero);
+  }
+  const alto = y + MARGEN;
+  const puntos = new Map(filas.map((e) => [e.numero, { x: xDe(e.numero, g), y: (arribas.get(e.numero) ?? 0) + ALTO_DE_FILA / 2 }]));
+  const punto = (n: number): Punto => puntos.get(n) ?? { x: g.centro, y: 0 };
+  const anchoDelTrazo = g.centro * 2 + g.onda;
   // Recorrido: del rango 1 al actual, en ese orden para que se dibuje bajando. Lo que falta, punteado.
   const hecho = curvaPor(filas.filter((e) => e.numero <= actual).map((e) => punto(e.numero)));
   const porVenir = curvaPor(filas.filter((e) => e.numero >= actual).map((e) => punto(e.numero)));
@@ -164,21 +211,22 @@ export default function SenderoDeRangos({
     (suave: boolean) => {
       const caja = area.current;
       if (!caja) return;
-      const top = Math.max(0, punto(actual).y - caja.clientHeight / 2);
+      // Tu rango cerca de arriba: así se ve con su panel debajo.
+      const top = Math.max(0, punto(actual).y - ALTO_DE_FILA * 1.4);
       const reducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       caja.scrollTo({ top, behavior: suave && !reducido ? "smooth" : "auto" });
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- punto() depende solo de los eslabones y del actual
-    [actual, eslabones],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- punto() depende de los eslabones, del actual y del tamaño de pantalla
+    [actual, eslabones, compacta],
   );
   // Abre centrado en el rango actual.
   useEffect(() => irATuRango(false), [irATuRango]);
 
   return (
-    <section aria-labelledby="sendero-titulo" className={`flex min-w-0 flex-col gap-2.5 rounded-lg border border-system-200 bg-white p-4 shadow-sm lg:sticky lg:top-6 ${className}`}>
+    <section aria-labelledby="sendero-titulo" className={`flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-6 shadow-sm max-md:p-4 ${className}`}>
       <div className="flex items-center justify-between gap-3">
-        <h2 id="sendero-titulo" className="text-14 font-extrabold text-system-900">
-          Tu sendero · rangos 1 a {total}
+        <h2 id="sendero-titulo" className="text-20 font-extrabold text-system-900 max-md:text-16">
+          Tu sendero <span className="text-14 font-semibold text-system-600 max-md:text-12">· rangos 1 a {total}</span>
         </h2>
         <button
           type="button"
@@ -200,35 +248,37 @@ export default function SenderoDeRangos({
         role="region"
         aria-label={`Sendero de los ${total} rangos, del 1 arriba al ${total} abajo. Desplázate para recorrerlo.`}
         className={`relative overflow-y-auto overscroll-contain rounded-lg [mask-image:linear-gradient(to_bottom,transparent,black_20px,black_calc(100%-20px),transparent)] ${FOCO}`}
-        style={{ maxHeight: `min(${ALTO_VISIBLE}px, 70vh)` }}
+        style={{ maxHeight: `min(${ALTO_VISIBLE}px, ${compacta ? 85 : 75}vh)` }}
       >
         <ol aria-label={`Rangos 1 a ${total}`} className="relative" style={{ height: alto }}>
           <svg
             aria-hidden="true"
-            width={ANCHO_DEL_TRAZO}
+            width={anchoDelTrazo}
             height={alto}
-            viewBox={`0 0 ${ANCHO_DEL_TRAZO} ${alto}`}
+            viewBox={`0 0 ${anchoDelTrazo} ${alto}`}
             className="sendero-entra pointer-events-none absolute top-0 left-0 overflow-visible"
           >
-            <path d={porVenir} fill="none" className="stroke-system-300" strokeWidth="6" strokeLinecap="round" strokeDasharray="2 12" />
+            {/* Franja clara de todo el camino, debajo del punteado y del tramo recorrido (lienzo del 2026-12-17). */}
+            <path d={curvaPor(filas.map((e) => punto(e.numero)))} fill="none" className="stroke-brand-50" strokeWidth={compacta ? 18 : 24} strokeLinecap="round" />
+            <path d={porVenir} fill="none" className="stroke-system-300" strokeWidth="5" strokeLinecap="round" strokeDasharray="2 11" />
             {hecho && <path className="sendero-trazo stroke-brand-600" pathLength={1} d={hecho} fill="none" strokeWidth="8" strokeLinecap="round" />}
           </svg>
 
           {filas.map((e) => {
-            const { x, y } = punto(e.numero);
-            const tamano = TAMANO[e.estado];
+            const { x } = punto(e.numero);
+            const tamano = g.tamano[e.estado];
             const textos = textosDe(e, hitoDe(e.numero), e.estado === "avistado" ? pista : null, total);
             const esActual = e.estado === "actual";
             return (
-              <li key={e.numero} className="absolute inset-x-0" style={{ top: y - ALTO_DE_FILA / 2, height: ALTO_DE_FILA }}>
+              <li key={e.numero} className="absolute inset-x-0" style={{ top: arribas.get(e.numero), height: ALTO_DE_FILA + extraDe(e.numero) }}>
                 <button
                   type="button"
                   onClick={() => onAbrir(e.numero)}
                   aria-haspopup="dialog"
                   aria-current={esActual ? "step" : undefined}
                   aria-label={etiquetaDe(e, textos)}
-                  className={`sendero-entra group relative block h-full w-full rounded-lg text-left ${FOCO} ${e.estado === "oculto" ? "opacity-70" : ""}`}
-                  style={{ "--i": Math.min(RETRASO_MAXIMO, Math.abs(e.numero - actual)) } as CSSProperties}
+                  className={`sendero-entra group relative block w-full rounded-lg text-left ${FOCO} ${e.estado === "oculto" ? "opacity-70" : ""}`}
+                  style={{ height: ALTO_DE_FILA, "--i": Math.min(RETRASO_MAXIMO, Math.abs(e.numero - actual)) } as CSSProperties}
                 >
                   <span
                     aria-hidden="true"
@@ -253,10 +303,12 @@ export default function SenderoDeRangos({
                       )}
                     </span>
                   </span>
-                  <span className="absolute top-1/2 right-2 -translate-y-1/2" style={{ left: COLUMNA_DE_TEXTO }}>
+                  <span className="absolute top-1/2 right-2 -translate-y-1/2" style={{ left: columnaDeTexto(g) }}>
                     <span className={`block text-12 font-bold ${ANTETITULO[e.estado]}`}>{textos.antes}</span>
                     <span
-                      className={`block font-extrabold leading-snug text-system-900 [overflow-wrap:anywhere] ${esActual || e.estado === "siguiente" ? "text-16 max-sm:text-14" : "text-14"}`}
+                      className={`block font-extrabold leading-snug [overflow-wrap:anywhere] ${
+                        esActual ? "text-24 leading-tight text-brand-700 max-md:text-20" : e.estado === "siguiente" ? "text-16 text-system-900 max-sm:text-14" : "text-14 text-system-900"
+                      }`}
                     >
                       {textos.titulo}
                     </span>
@@ -264,6 +316,11 @@ export default function SenderoDeRangos({
                     {textos.nota && <span className={`block text-12 text-system-600 ${textos.notaEnMovil ? "" : "max-sm:hidden"}`}>{textos.nota}</span>}
                   </span>
                 </button>
+                {esActual && panel && (
+                  <div ref={cajaDelPanel} className="sendero-entra absolute right-0" style={{ top: ALTO_DE_FILA, left: columnaDelPanel(g, compacta) }}>
+                    {panel}
+                  </div>
+                )}
               </li>
             );
           })}
