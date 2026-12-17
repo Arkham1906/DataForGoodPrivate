@@ -23,11 +23,19 @@ export default function LienzoDelMapa({ children, ancho, alto }: { children: Rea
     let anchoAnterior = 0;
     let altoAnterior = 0;
     const medir = () => {
-      if (!el.clientWidth || !el.clientHeight || (el.clientWidth === anchoAnterior && el.clientHeight === altoAnterior)) return;
-      anchoAnterior = el.clientWidth;
-      altoAnterior = el.clientHeight;
-      setVista(encuadrarMapa(anchoAnterior, altoAnterior, ancho, alto));
-      setListo(true);
+      const nuevoAncho = el.clientWidth;
+      const nuevoAlto = el.clientHeight;
+      if (!nuevoAncho || !nuevoAlto || (nuevoAncho === anchoAnterior && nuevoAlto === altoAnterior)) return;
+      if (!anchoAnterior || !altoAnterior) {
+        setVista({ x: (nuevoAncho - ancho) / 2, y: (nuevoAlto - alto) / 2, escala: 1 });
+        setListo(true);
+      } else {
+        const dx = (nuevoAncho - anchoAnterior) / 2;
+        const dy = (nuevoAlto - altoAnterior) / 2;
+        setVista((actual) => ({ ...actual, x: actual.x + dx, y: actual.y + dy }));
+      }
+      anchoAnterior = nuevoAncho;
+      altoAnterior = nuevoAlto;
     };
     medir();
     const observador = new ResizeObserver(medir);

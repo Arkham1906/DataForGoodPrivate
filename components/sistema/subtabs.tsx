@@ -21,6 +21,7 @@ export type Pestana = {
   tambienEn?: string[];
   cantidad?: number;
   unaLinea?: boolean;
+  punto?: string;
   numero?: number;
   textoDelNumero?: string;
   pendientes?: SeleccionDePendientes;
@@ -90,7 +91,7 @@ export default function Subtabs({
               : "flex flex-wrap gap-1 border-b border-system-200"
         }
       >
-        {pestanas.map(({ href, etiqueta, tambienEn, cantidad, unaLinea, numero, textoDelNumero, pendientes }) => {
+        {pestanas.map(({ href, etiqueta, tambienEn, cantidad, unaLinea, punto, numero, textoDelNumero, pendientes }) => {
           const activa = hrefActivo === undefined ? pathname === href || (tambienEn?.includes(pathname) ?? false) : hrefActivo === href;
           const esDirectorioDesdeMenu = menuInicialMovil && href === "/usuarios" && activa;
           return (
@@ -136,6 +137,7 @@ export default function Subtabs({
             >
               {pendientes && <MarcaDelUsuario {...pendientes} className={comoCarpetas ? undefined : "mr-1.5"} />}
               <MarcaDePendientes cantidad={numero} texto={textoDelNumero} className={comoCarpetas ? undefined : "mr-1.5"} />
+              {punto && <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${punto}`} />}
               <span className={comoCarpetas ? estilosDeCarpeta.etiqueta : undefined}>{etiqueta}</span>
               {cantidad !== undefined && (
                 <span className={comoCarpetas ? estilosDeCarpeta.cantidad : `ml-1.5 font-mono text-12 ${estiloSupervision === "estados" && activa ? "text-white" : "text-system-500"}`}>

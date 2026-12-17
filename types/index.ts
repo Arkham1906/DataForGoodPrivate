@@ -153,6 +153,7 @@ export interface Contribution {
   status: ContributionStatus;
   contenidoVersion?: number;
   updatedAt?: string;
+  reviewedAt?: string;
   puedeEditar?: boolean;
   puedeEliminar?: boolean;
   reporteBloqueaEdicion?: boolean;

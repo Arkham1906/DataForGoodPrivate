@@ -25,6 +25,7 @@ import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { etiquetaDeCierre } from "@/lib/campanas/etiqueta-de-cierre";
 import { fechasDeTarjeta } from "@/lib/campanas/fechas-de-tarjeta";
+import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 import { NOMBRE_DE_TIPO, esOrdenPorCierre } from "@/lib/campanas/sistema-opciones";
 import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import estilos from "./CampaignList.module.css";
@@ -47,12 +48,20 @@ type ReviewCampaign = {
   approvedContributions: number;
   creatorName: string;
   dataTypes: string[];
+  locationCity: string;
+  locationState: string;
+  todoElPais: boolean;
   startDate: string | null;
   endDate: string | null;
   daysRemaining: number | null;
 };
 
 const tematicaDe = (campaign: ReviewCampaign) => campaign.tag;
+const ubicacionDe = (campaign: ReviewCampaign) => textoDeUbicacion({
+  todoElPais: campaign.todoElPais,
+  municipio: campaign.locationCity,
+  estado: campaign.locationState,
+}, "Sin ubicación");
 const ESTADOS_DEL_REVISOR = [
   { valor: "curso", etiqueta: "Estado: en curso" },
   { valor: "finalizadas", etiqueta: "Estado: finalizadas" },
@@ -207,6 +216,9 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
                   <div className="mt-2 flex h-8 items-start overflow-hidden">
                     <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campaign.tematica || "Sin temática"}</Tag>
                   </div>
+                  <p className="mt-1 truncate text-12 text-system-600" title={ubicacionDe(campaign)}>
+                    <span className="font-semibold text-system-700">Ubicación:</span> {ubicacionDe(campaign)}
+                  </p>
                   <div className="mt-auto">
                     <ProgressBar pct={campaign.goalContributions > 0 ? (campaign.approvedContributions / campaign.goalContributions) * 100 : 0} tone="ok" conPorcentaje />
                     <div className="mt-3 flex min-h-14 flex-wrap content-start gap-1.5 overflow-hidden">
@@ -244,6 +256,7 @@ export default function CampaignList({ pestanas, completed: finalizadasPorDefect
                     <div className="min-w-0">
                       <p className="truncate" title={campaign.creatorName || "Usuario"}><span className="font-semibold text-system-700">Creador:</span> {campaign.creatorName || "Usuario"}</p>
                       <p className="mt-1">{campaign.participants} participantes</p>
+                      <p className="mt-1 truncate" title={ubicacionDe(campaign)}><span className="font-semibold text-system-700">Ubicación:</span> {ubicacionDe(campaign)}</p>
                     </div>
                     <div className="min-w-0">
                       <p className="font-semibold text-system-700">Meta total:</p>

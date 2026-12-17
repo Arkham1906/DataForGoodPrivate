@@ -8,6 +8,7 @@
 import { notFound } from "next/navigation";
 
 import { Aviso, Identidad, Tarjeta, Volver } from "@/components/sistema/ui";
+import { pool } from "@/lib/db";
 import { obtenerUsuario } from "@/lib/usuarios/directorio";
 import { reportesPendientesContra, supervisorPuedeVerClaveDeReportes } from "@/lib/reportes/reportes";
 import { leerClaveDeReportes } from "@/lib/reportes/motivos";
@@ -27,11 +28,17 @@ export default async function PantallaDeSancionar({
   moderador,
   usuarioId,
   reportes: reportesDe,
+  campanaId,
+  campanaCreadorId,
+  aporteId,
 }: {
   zona: ZonaDeModeracion;
   moderador: Moderador;
   usuarioId: string;
   reportes?: string;
+  campanaId?: string;
+  campanaCreadorId?: string;
+  aporteId?: string;
 }) {
   const rutas = rutasDeModeracion(zona);
   const plural = nombreDeReporte(zona, 2);
@@ -40,6 +47,69 @@ export default async function PantallaDeSancionar({
   if (!u) notFound();
   const esSuCuenta = moderador.tipo === "usuario" && moderador.usuarioId === Number(u.id);
 
+  let contextoDirecto: {
+    tipo: "participante" | "creador";
+    campanaId: number;
+    campana: string;
+    aporteId: number | null;
+  } | null = null;
+  const contextoDeAporte = campanaId !== undefined || aporteId !== undefined;
+  const contextoDeCreador = campanaCreadorId !== undefined;
+  if (contextoDeAporte || contextoDeCreador) {
+    if (
+      zona !== "supervision" ||
+      moderador.tipo !== "usuario" ||
+      contextoDeAporte === contextoDeCreador ||
+      reportesDe !== undefined ||
+      (contextoDeAporte &&
+        (!campanaId ||
+          !/^[1-9]\d{0,8}$/.test(campanaId) ||
+          (aporteId !== undefined && !/^[1-9]\d{0,8}$/.test(aporteId)))) ||
+      (contextoDeCreador &&
+        (!campanaCreadorId || !/^[1-9]\d{0,8}$/.test(campanaCreadorId) || aporteId !== undefined))
+    ) {
+      notFound();
+    }
+
+    if (contextoDeCreador) {
+      const idCampana = Number(campanaCreadorId);
+      const contexto = await pool.query<{ nombre: string }>(
+        `SELECT c.name AS nombre
+         FROM campanas c
+         WHERE c.id = $1 AND c.supervisor_id = $2 AND c.creator_id = $3
+           AND c.status <> 'borrador' AND c.custodia_root_en IS NULL
+         LIMIT 1`,
+        [idCampana, moderador.usuarioId, Number(u.id)],
+      );
+      if (contexto.rowCount === 0) notFound();
+      contextoDirecto = { tipo: "creador", campanaId: idCampana, campana: contexto.rows[0].nombre, aporteId: null };
+    } else {
+      const idCampana = Number(campanaId);
+      const idAporte = aporteId === undefined ? null : Number(aporteId);
+      const contexto = await pool.query<{ nombre: string }>(
+        `SELECT c.name AS nombre
+         FROM campanas c
+         WHERE c.id = $1 AND c.supervisor_id = $2 AND c.status IN ('activa', 'pausada', 'finalizada')
+           AND EXISTS (
+             SELECT 1 FROM aportes a
+             WHERE a.campaign_id = c.id AND a.user_id = $3
+               AND ($4::int IS NULL OR a.id = $4)
+           )
+         LIMIT 1`,
+        [idCampana, moderador.usuarioId, u.id, idAporte],
+      );
+      if (contexto.rowCount === 0) notFound();
+      contextoDirecto = { tipo: "participante", campanaId: idCampana, campana: contexto.rows[0].nombre, aporteId: idAporte };
+    }
+  }
+
+  const rutaAlCancelar = contextoDirecto
+    ? contextoDirecto.tipo === "creador"
+      ? `/supervision/${contextoDirecto.campanaId}`
+      : contextoDirecto.aporteId !== null
+        ? `/supervision/${contextoDirecto.campanaId}/usuarios/${u.id}/aportes/${contextoDirecto.aporteId}`
+        : `/supervision/${contextoDirecto.campanaId}/usuarios/${u.id}/aportes`
+    : undefined;
   const clave = leerClaveDeReportes(reportesDe);
   if (clave && !(await supervisorPuedeVerClaveDeReportes(clave, moderador.tipo === "usuario" ? moderador.usuarioId : null))) {
     notFound();
@@ -50,6 +120,10 @@ export default async function PantallaDeSancionar({
     <div>
       {clave ? (
         <Volver href={rutas.reportes}>Volver a {plural}</Volver>
+      ) : contextoDirecto && rutaAlCancelar ? (
+        <Volver href={rutaAlCancelar}>
+          {contextoDirecto.tipo === "creador" ? "Volver a la campaña" : "Volver a los aportes"}
+        </Volver>
       ) : (
         <Volver href={rutas.sanciones}>Volver a sanciones</Volver>
       )}
@@ -60,15 +134,25 @@ export default async function PantallaDeSancionar({
           nombre={u.nombre}
           detalle={moderador.tipo === "root" ? u.correo : u.rol}
           descripcion={
-            moderador.tipo === "root"
-              ? "Elige la sanción para esta cuenta: un aviso, una suspensión o un baneo."
-              : "Elige la sanción para esta cuenta: un aviso, una suspensión o un baneo. Las suspensiones y los baneos van al SuperUsuario como reporte y se aplican solo si los aprueba."
+            contextoDirecto
+              ? contextoDirecto.tipo === "creador"
+                ? "Esta sanción se aplicará directamente al creador de la campaña. El SuperUsuario podrá consultarla e intervenir si corresponde."
+                : "Esta sanción se aplicará directamente y aparecerá en Sanciones de esta supervisión."
+              : moderador.tipo === "root"
+                ? "Elige la sanción para esta cuenta: un aviso, una suspensión o un baneo."
+                : "Elige la sanción para esta cuenta: un aviso, una suspensión o un baneo. Las suspensiones y los baneos van al SuperUsuario como reporte y se aplican solo si los aprueba."
           }
           riesgo={u.estado !== "ACTIVA"}
         />
         <p className="mt-2 text-12 text-system-600">
           Lleva {u.strikes} de {AVISOS_PARA_BANEO} avisos.
         </p>
+        {contextoDirecto && (
+          <p className="mt-2 text-12 text-system-600">
+            Contexto: {contextoDirecto.tipo === "participante" && contextoDirecto.aporteId !== null ? `aporte #${contextoDirecto.aporteId} · ` : ""}
+            campaña «{contextoDirecto.campana}».
+          </p>
+        )}
       </header>
 
       {clave && reportes ? (
@@ -99,6 +183,10 @@ export default async function PantallaDeSancionar({
           avisos={u.strikes}
           baneada={u.estado === "BANEADA"}
           reportes={clave && reportes ? reportesDe : undefined}
+          campanaId={contextoDirecto?.tipo === "participante" ? String(contextoDirecto.campanaId) : undefined}
+          campanaCreadorId={contextoDirecto?.tipo === "creador" ? String(contextoDirecto.campanaId) : undefined}
+          aporteId={contextoDirecto && contextoDirecto.aporteId !== null ? String(contextoDirecto.aporteId) : undefined}
+          rutaAlCancelar={rutaAlCancelar}
         />
       </Tarjeta>
       )}

@@ -43,11 +43,11 @@ export default async function CampaignUsersPage({ params }: { params: Promise<{ 
   );
 
   return (
-    <div className="mx-auto max-w-5xl">
+    <div className="mx-auto w-full max-w-5xl">
       <BackLink href={`/supervision/${campaignId}`}>Volver al detalle de campaña</BackLink>
       <div className="mb-6">
         <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Participantes</p>
-        <h1 className="mt-2 text-2xl font-extrabold text-system-900">Usuarios · {campaign.name}</h1>
+        <h1 className="mt-2 break-words text-2xl font-extrabold text-system-900">Usuarios · {campaign.name}</h1>
         <p className="mt-1 text-13 text-system-600">Las personas que enviaron aportes a esta campaña. Abre una para ver sus aportes y en qué etapa están.</p>
         <p className="mt-1 text-13 text-system-500">{result.rowCount} participantes con al menos un aporte</p>
       </div>
@@ -55,23 +55,34 @@ export default async function CampaignUsersPage({ params }: { params: Promise<{ 
       {result.rowCount === 0 ? (
         <div className="rounded-lg border border-system-200 bg-white p-5 text-13 text-system-600">Todavía no hay usuarios participantes.</div>
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-          <table className="w-full min-w-[650px] text-left text-13">
-            <thead className="border-b border-system-200 font-mono text-11 uppercase tracking-[0.1em] text-system-500">
-              <tr><th className="pb-3 font-medium">Usuario</th><th className="pb-3 font-medium">Aportes</th><th className="pb-3 font-medium">Último aporte</th><th className="pb-3"><span className="sr-only">Acciones</span></th></tr>
-            </thead>
-            <tbody>
-              {result.rows.map((participant) => (
-                <tr key={participant.id} className="border-b border-system-200 last:border-0">
-                  <td className="py-4"><p className="font-bold text-system-900">{participant.name}</p><p className="font-mono text-11 text-system-500">{participant.email || "Sin correo"}</p></td>
-                  <td className="font-mono">{participant.contributions}</td>
-                  <td className="font-mono text-12 text-system-500">{new Date(participant.last_submitted).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}</td>
-                  <td className="text-right"><Link href={`/supervision/${campaignId}/usuarios/${participant.id}/aportes`} className="rounded-pill border border-system-300 px-3 py-1.5 text-12 font-bold text-system-600 hover:border-brand-600">Ver aportes</Link></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul aria-label="Participantes de la campaña" className="grid gap-3">
+          {result.rows.map((participant) => (
+            <li key={participant.id}>
+              <Link
+                href={`/supervision/${campaignId}/usuarios/${participant.id}/aportes`}
+                className="group grid grid-cols-2 items-center gap-x-4 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-colors hover:border-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 md:grid-cols-[minmax(0,2fr)_minmax(7rem,0.65fr)_minmax(0,1.3fr)_auto]"
+              >
+                <div className="col-span-2 min-w-0 md:col-span-1">
+                  <p className="break-words text-14 font-bold text-system-900">{participant.name}</p>
+                  <p className="mt-1 break-all font-mono text-11 text-system-500">{participant.email || "Sin correo"}</p>
+                </div>
+                <div className="min-w-0 rounded-md bg-system-50 px-3 py-2 md:bg-transparent md:px-0 md:py-0">
+                  <p className="font-mono text-11 uppercase tracking-wide text-system-500">Aportes</p>
+                  <p className="mt-1 font-mono text-16 font-semibold text-system-900">{participant.contributions}</p>
+                </div>
+                <div className="col-span-2 min-w-0 rounded-md bg-system-50 px-3 py-2 md:col-span-1 md:bg-transparent md:px-0 md:py-0">
+                  <p className="font-mono text-11 uppercase tracking-wide text-system-500">Último aporte</p>
+                  <time className="mt-1 block break-words text-13 text-system-700" dateTime={new Date(participant.last_submitted).toISOString()}>
+                    {new Date(participant.last_submitted).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" })}
+                  </time>
+                </div>
+                <span className="col-span-2 inline-flex min-h-10 items-center justify-center rounded-pill border border-system-300 px-4 text-12 font-bold text-system-600 transition-colors group-hover:border-brand-600 group-hover:text-brand-600 md:col-span-1">
+                  Ver aportes
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       )}
       <div className="mt-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">Vista exclusiva del supervisor asignado. Los archivos de los aportes no están disponibles en esta sección.</div>
     </div>

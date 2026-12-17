@@ -1,7 +1,7 @@
 import { pool } from "@/lib/db";
 
 /*
- * Baneo por campaña (tabla campana_baneados): lo aplica el creador desde el
+ * Baneo por campaña (tabla campana_baneados): lo aplica el creador o un revisor desde el
  * detalle de un aporte y solo impide aportar a esa campaña. No confundir con
  * la sanción de cuenta BANEO_DE_CAMPANA de lib/sanciones.ts, que bloquea toda
  * la cuenta.

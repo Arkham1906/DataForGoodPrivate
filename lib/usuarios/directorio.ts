@@ -3,6 +3,7 @@
 
 import { AVISOS_PARA_BANEO } from "@/lib/usuarios/escala-de-avisos";
 import { pool } from "@/lib/db";
+import { SQL_ORIGENES_INTERVENIBLES } from "@/lib/moderacion/reglas-intervencion";
 import { columnaDeRoles, condicionDeRol } from "@/lib/usuarios/tabla-roles";
 import { datosDeAvatar, type DatosDeAvatar } from "@/lib/usuarios/avatar-opciones";
 import {
@@ -132,6 +133,10 @@ export type RegistroDeSancion = {
   } | null;
   /** Número del aviso (1, 2, 3...) en los STRIKE; la escala está en lib/usuarios/escala-de-avisos.ts. */
   aviso?: number;
+  /** Total de avisos vigentes de la cuenta; permite al SuperUsuario sustituir la sanción con la escala correcta. */
+  avisosActuales: number;
+  /** Sanción de supervisor ligada a reportes, vigente y sin apelación pendiente. */
+  intervenible: boolean;
   /** Quién la aplicó: "SuperUsuario", "Escala de avisos" o el creador de la campaña. */
   quien: string;
   fecha: Date;
@@ -520,23 +525,27 @@ export async function obtenerReporteDeSancion(
   };
 }
 
+/** La sanción `s` fue aplicada por el supervisor identificado por `param`, según la bitácora. */
+export function sqlSancionAplicadaPorSupervisor(s: string, param: string): string {
+  return `EXISTS (
+           SELECT 1 FROM audit_log a
+           WHERE a.accion = 'sancion.aplicar' AND a.actor_tipo = 'usuario' AND a.actor_id = ${param}
+             AND a.objetivo_tipo = 'usuario' AND a.objetivo_id = ${s}.usuario_id::text
+             AND (a.detalle->>'avisoId' = ${s}.id::text OR a.detalle->'bloqueo'->>'sancionId' = ${s}.id::text)
+         )`;
+}
+
 /**
  * La sanción de cuenta `s` (alias de `sanciones`) le toca al supervisor del parámetro `param` (p. ej. "$1"):
- * está ligada a reportes de una campaña que supervisa, o la aplicó él (audit_log `sancion.aplicar`: al
- * resolver reportes, directo desde "Sancionar a alguien" o al rechazar una campaña). Con el parámetro en
- * NULL (SuperUsuario), todas. La usan listarSanciones (qué ve) y restaurarAcceso (qué puede restaurar).
+ * está ligada a reportes de una campaña que supervisa, o la aplicó él. Con el parámetro en NULL
+ * (SuperUsuario), todas. La usan listarSanciones (qué ve) y restaurarAcceso (qué puede restaurar).
  */
 export function sqlSancionDelSupervisor(s: string, param: string): string {
   return `(${param}::int IS NULL OR EXISTS (
            SELECT 1 FROM reportes r
            JOIN campanas rc ON rc.id = r.campana_id
            WHERE r.sancion_id = ${s}.id AND rc.supervisor_id = ${param}
-         ) OR EXISTS (
-           SELECT 1 FROM audit_log a
-           WHERE a.accion = 'sancion.aplicar' AND a.actor_tipo = 'usuario' AND a.actor_id = ${param}
-             AND a.objetivo_tipo = 'usuario' AND a.objetivo_id = ${s}.usuario_id::text
-             AND (a.detalle->>'avisoId' = ${s}.id::text OR a.detalle->'bloqueo'->>'sancionId' = ${s}.id::text)
-         ))`;
+         ) OR ${sqlSancionAplicadaPorSupervisor(s, param)})`;
 }
 
 /**
@@ -557,6 +566,18 @@ export function sqlSancionDelSupervisor(s: string, param: string): string {
  * aquí (`restaurable`). El baneo por campaña lo quita su creador.
  */
 export async function listarSanciones(supervisorId?: number): Promise<RegistroDeSancion[]> {
+  return listarSancionesEnAlcance(supervisorId, false);
+}
+
+/** Historial de sanciones de cuenta que el supervisor autenticado aplicó personalmente. */
+export async function listarSancionesAplicadasPorSupervisor(supervisorId: number): Promise<RegistroDeSancion[]> {
+  return listarSancionesEnAlcance(supervisorId, true);
+}
+
+async function listarSancionesEnAlcance(
+  supervisorId: number | undefined,
+  soloAplicadasPorSupervisor: boolean,
+): Promise<RegistroDeSancion[]> {
   try {
     const [cuenta, campana] = await Promise.all([
       pool.query<{
@@ -569,6 +590,8 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
         activa: boolean;
         restaurada_en: Date | null;
         anulada_en: Date | null;
+        sustituida_en: Date | null;
+        apelacion_pendiente: boolean;
         usuario_id: number;
         nombre: string;
         apellidos: string;
@@ -578,6 +601,8 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
         rep_campana: string | null;
         rep_aporte_id: number | null;
         reportes: number;
+        reportes_intervenibles: number;
+        avisos_actuales: number;
       }>(
         `SELECT s.id, s.tipo, s.detalle, s.dias, s.aplicada_en, s.aplicada_por, s.activa, s.restaurada_en, s.anulada_en,
                 u.id AS usuario_id, u.nombre, u.apellidos,
@@ -585,18 +610,34 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
                 CASE WHEN s.tipo = 'STRIKE' AND s.anulada_en IS NULL
                      THEN ROW_NUMBER() OVER (PARTITION BY s.usuario_id, s.tipo, (s.anulada_en IS NULL) ORDER BY s.aplicada_en, s.id)
                 END::int AS aviso,
+                COUNT(*) FILTER (WHERE s.tipo = 'STRIKE' AND s.anulada_en IS NULL)
+                  OVER (PARTITION BY s.usuario_id)::int AS avisos_actuales,
+                EXISTS (SELECT 1 FROM apelaciones a WHERE a.sancion_id = s.id AND a.estado = 'pendiente') AS apelacion_pendiente,
+                sustitucion.creada_en AS sustituida_en,
                 rep.tipo AS rep_tipo, rep.campana_id AS rep_campana_id, c.name AS rep_campana,
-                rep.aporte_id AS rep_aporte_id, COALESCE(rep.n, 0)::int AS reportes
+                rep.aporte_id AS rep_aporte_id, COALESCE(rep.n, 0)::int AS reportes,
+                COALESCE(rep.intervenibles, 0)::int AS reportes_intervenibles
          FROM sanciones s
          JOIN usuarios u ON u.id = s.usuario_id
+         LEFT JOIN LATERAL (
+           SELECT MIN(a.created_at) AS creada_en FROM audit_log a
+           WHERE a.accion = 'sancion.sustituir' AND a.actor_tipo = 'superusuario'
+             AND a.detalle->>'sancionAnteriorId' = s.id::text
+         ) sustitucion ON true
          -- Los reportes que se confirmaron con esta sanción (bandeja /reportes): todos son del mismo caso.
          LEFT JOIN LATERAL (
-           SELECT MIN(r.tipo) AS tipo, MIN(r.campana_id) AS campana_id, MIN(r.aporte_id) AS aporte_id, COUNT(*) AS n
+           SELECT MIN(r.tipo) AS tipo, MIN(r.campana_id) AS campana_id, MIN(r.aporte_id) AS aporte_id,
+                  COUNT(*) AS n,
+                  COUNT(*) FILTER (
+                    WHERE r.estado = 'sancionado' AND r.origen IN ${SQL_ORIGENES_INTERVENIBLES}
+                  ) AS intervenibles
            FROM reportes r WHERE r.sancion_id = s.id
            HAVING COUNT(*) > 0
          ) rep ON true
          LEFT JOIN campanas c ON c.id = rep.campana_id
-         WHERE ${sqlSancionDelSupervisor("s", "$1")}`,
+         WHERE ${soloAplicadasPorSupervisor
+           ? sqlSancionAplicadaPorSupervisor("s", "$1")
+           : sqlSancionDelSupervisor("s", "$1")}`,
         [supervisorId ?? null],
       ),
       pool.query<{
@@ -625,6 +666,7 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
          LEFT JOIN campanas c ON c.id::text = a.detalle->>'campanaId'
          LEFT JOIN usuarios q ON q.id = a.actor_id
          WHERE a.accion = 'campana.banear'
+           AND NOT $2::boolean
            AND ($1::int IS NULL OR c.supervisor_id = $1)
          UNION ALL
          SELECT 'cb' || b.id, b.created_at, b.motivo, c.id, c.name, NULL,
@@ -634,13 +676,14 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
          JOIN usuarios u ON u.id = b.usuario_id
          JOIN campanas c ON c.id = b.campana_id
          LEFT JOIN usuarios q ON q.id = b.baneado_por
-         WHERE ($1::int IS NULL OR c.supervisor_id = $1)
+         WHERE NOT $2::boolean
+           AND ($1::int IS NULL OR c.supervisor_id = $1)
            AND NOT EXISTS (
            SELECT 1 FROM audit_log a
            WHERE a.accion = 'campana.banear' AND a.objetivo_tipo = 'usuario'
              AND a.objetivo_id = b.usuario_id::text AND a.detalle->>'campanaId' = b.campana_id::text
          )`,
-        [supervisorId ?? null],
+        [supervisorId ?? null, soloAplicadasPorSupervisor],
       ),
     ]);
 
@@ -669,16 +712,26 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
           // "Automático": la suspensión o el baneo que trajo un aviso (o el baneo de los 3 strikes de antes).
           quien: s.aplicada_por === "Automático" ? "Escala de avisos" : s.aplicada_por,
           fecha: s.aplicada_en,
+          avisosActuales: s.avisos_actuales,
         };
-        // Anulada por una apelación aceptada (2026-11-22, lib/apelaciones): ya no cuenta ni se restaura.
+        const puedeIntervenir =
+          s.reportes > 0 &&
+          s.reportes === s.reportes_intervenibles &&
+          s.aplicada_por.startsWith("Supervisor:") &&
+          !s.anulada_en &&
+          !s.apelacion_pendiente;
+        // Anulada por apelación o sustituida por el SuperUsuario: deja de contar para la escala.
         if (s.anulada_en) {
           return {
             ...base,
             tipo: s.tipo === "STRIKE" ? "STRIKE" : s.tipo === "SUSPENSION_TEMPORAL" ? "SUSPENSION" : "BANEO",
             ...(s.tipo === "SUSPENSION_TEMPORAL" ? { dias: s.dias ?? 0 } : {}),
-            estado: `Anulada por apelación el ${formatearFecha(s.anulada_en)}`,
+            estado: s.sustituida_en
+              ? `Sustituida por el SuperUsuario el ${formatearFecha(s.sustituida_en)}`
+              : `Anulada por apelación el ${formatearFecha(s.anulada_en)}`,
             vigente: false,
             restaurable: false,
+            intervenible: false,
           };
         }
         if (s.tipo === "STRIKE") {
@@ -690,6 +743,7 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
             // Un aviso no bloquea por sí mismo: no cuenta entre las vigentes (lo que bloquea la cuenta).
             vigente: false,
             restaurable: false,
+            intervenible: puedeIntervenir,
           };
         }
         if (s.tipo === "SUSPENSION_TEMPORAL") {
@@ -706,6 +760,7 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
                 : `Venció el ${formatearFecha(vence)}`,
             vigente,
             restaurable: vigente,
+            intervenible: puedeIntervenir && vigente,
           };
         }
         return {
@@ -716,6 +771,7 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
             : `Restaurado${s.restaurada_en ? ` el ${formatearFecha(s.restaurada_en)}` : ""}`,
           vigente: s.activa,
           restaurable: s.activa,
+          intervenible: puedeIntervenir && s.activa,
         };
       }),
       ...campana.rows.map((b): RegistroDeSancion => {
@@ -730,6 +786,8 @@ export async function listarSanciones(supervisorId?: number): Promise<RegistroDe
           campana: b.campana_id && b.campana ? { id: String(b.campana_id), nombre: b.campana } : null,
           aporteId: b.aporte_id ? String(b.aporte_id) : null,
           porReportes: null,
+          avisosActuales: 0,
+          intervenible: false,
           quien: b.quien ? `${b.quien} (creador)` : "Creador de la campaña",
           fecha: b.fecha,
           estado: vigente ? "Vigente" : `Levantado el ${formatearFecha(b.levantado_en as Date)}`,

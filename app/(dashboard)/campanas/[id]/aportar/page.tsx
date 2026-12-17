@@ -9,7 +9,7 @@
 // permite aceptar los acuerdos dentro de esta misma zona de aporte.
 // Con ?enlace=<token> (viene de /c/[token]) lo reenvía para atribuir el aporte a ese enlace.
 // «Aporte enviado» (2026-12-06, RF-GAM-105): la ventana de siempre con un resumen corto debajo (components/aportes/ResumenDelEnvio).
-// Diseño (2026-11-18, a pedido del usuario): encabezado con banner y avance de la cuota, avisos en un recuadro,
+// Diseño (2026-11-18, a pedido del usuario): encabezado con banner, descripción y avance de la cuota, avisos en un recuadro,
 // pasos numerados en tarjetas (Paso, se marcan en verde al quedar listos) y a la derecha "Antes de enviar"
 // con lo que falta y el botón (fijo al bajar en escritorio; al final en móvil). Sin lugar para otro aporte
 // (cuota, límites o máximo por tipo) se muestra la razón en vez del formulario.
@@ -272,6 +272,12 @@ export default function AportarPage() {
         <div className="min-w-0 flex-1">
           <p className="text-11 font-bold uppercase tracking-[0.08em] text-brand-600">Nuevo aporte</p>
           <h1 className="mt-0.5 line-clamp-2 break-words text-xl font-extrabold text-system-900" title={campaign.name}>{campaign.name}</h1>
+          {campaign.description && (
+            <div className="mt-2">
+              <p className="text-12 font-semibold text-system-700">Descripción de la campaña</p>
+              <p className="mt-0.5 break-words whitespace-pre-line text-13 text-system-600">{campaign.description}</p>
+            </div>
+          )}
           <p className="mt-1 text-13 text-system-600">
             Prepara tu aporte siguiendo los pasos y envíalo. Quien organiza la campaña o un revisor lo aceptará o lo rechazará.
           </p>

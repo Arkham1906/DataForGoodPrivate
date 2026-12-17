@@ -112,7 +112,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     await notificar({ usuarioId: fila.user_id, tipo: estado === "aceptado" ? "aporte_aceptado" : "aporte_rechazado",
       titulo: estado === "aceptado" ? "Aporte aceptado" : "Aceptación retirada",
       mensaje: `El creador corrigió la decisión sobre tu aporte en "${fila.campaign_name}". Motivo: ${motivo}.${expDescontada ? ` Se descontaron ${expDescontada} EXP.` : ""}`,
-      campanaId: fila.campaign_id, enlace: `/mis-aportes/${fila.campaign_id}`, metadata: { aporteId, motivo } });
+      campanaId: fila.campaign_id, enlace: `/mis-aportes/${fila.campaign_id}/${aporteId}`, metadata: { aporteId, motivo } });
     await actualizarMisiones(fila.user_id, [fila.submitted_at], { permitirBajar: estado === "rechazado" });
     await revisarRetoDelAporte(fila.user_id, aporteId);
   }

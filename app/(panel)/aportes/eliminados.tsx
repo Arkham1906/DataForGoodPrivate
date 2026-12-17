@@ -45,8 +45,13 @@ export default function AportesEliminados({ eliminados }: { eliminados: AporteEl
             accion={e.usuarioId ? <Link href={`/usuarios/${e.usuarioId}`} className="hover:underline">Ver ficha<span className="sr-only"> de {e.participante}</span></Link> : undefined}
           />
           {e.motivo && <p className="mt-1.5 break-words px-1 text-12 text-system-600"><span className="font-semibold">Motivo:</span> {e.motivo}</p>}
-          {e.contenido && <details className="mt-2 rounded-lg border border-system-200 bg-white p-4 text-13 text-system-600">
-            <summary className="cursor-pointer font-semibold text-brand-700">Ver aporte archivado</summary>
+          {e.contenido && <details className="group mt-2 rounded-lg border border-system-200 bg-white p-4 text-13 text-system-600">
+            <summary className="flex min-h-11 w-full cursor-pointer select-none list-none items-center gap-2 font-semibold text-brand-700 [&::-webkit-details-marker]:hidden">
+              <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+                <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <span>Ver aporte archivado</span>
+            </summary>
             <div className="mt-2 space-y-2">
               <p className="whitespace-pre-wrap break-words">{e.contenido.description}</p>
               {e.contenido.calificacion != null && <p>Calificación: {e.contenido.calificacion} de 5 estrellas</p>}

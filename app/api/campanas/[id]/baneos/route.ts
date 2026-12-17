@@ -1,5 +1,5 @@
 // /api/campanas/[id]/baneos — baneos de participantes en esta campaña (lib/campanas/baneos.ts).
-// Solo el creador. Lo usan el detalle del aporte y la sección de baneados de la bandeja.
+// El creador y los revisores aceptados pueden gestionar baneos de su campaña.
 // Un aporte anónimo no tiene cuenta: "banear" bloquea su dispositivo en la campaña
 // (lib/aportes/sanciones-anonimas.ts).
 
@@ -16,13 +16,15 @@ import {
   listarDispositivosBloqueadosDeCampana,
 } from "@/lib/aportes/sanciones-anonimas";
 
-/** Solo quien creó la campaña administra sus baneos. Devuelve la respuesta de error, o null si puede. */
-async function exigirCreador(campaignId: string, user: SessionUser | null, gestion = false): Promise<NextResponse | null> {
+/** Devuelve un error, o null si el creador o un revisor aceptado puede gestionar baneos. */
+async function exigirGestor(campaignId: string, user: SessionUser | null, gestion = false): Promise<NextResponse | null> {
   if (!user) return NextResponse.json({ error: "Debes iniciar sesión" }, { status: 401 });
-  const result = await pool.query(`SELECT creator_id, custodia_root_en FROM campanas WHERE id = $1 LIMIT 1`, [campaignId]);
+  const result = await pool.query(`SELECT c.creator_id, c.custodia_root_en,
+    EXISTS (SELECT 1 FROM campana_revisores cr WHERE cr.campana_id = c.id AND cr.usuario_id = $2 AND cr.estado = 'aceptado') AS es_revisor
+    FROM campanas c WHERE c.id = $1 LIMIT 1`, [campaignId, user.id]);
   if (!result.rowCount) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
-  if (Number(result.rows[0].creator_id) !== Number(user.id)) {
-    return NextResponse.json({ error: "Solo el dueño de la campaña puede ver o quitar baneos" }, { status: 403 });
+  if (Number(result.rows[0].creator_id) !== Number(user.id) && !result.rows[0].es_revisor) {
+    return NextResponse.json({ error: "Solo el creador o un revisor de la campaña puede gestionar baneos" }, { status: 403 });
   }
   if (gestion && result.rows[0].custodia_root_en) {
     return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
@@ -34,7 +36,7 @@ async function exigirCreador(campaignId: string, user: SessionUser | null, gesti
 export async function GET(_request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id: campaignId } = await context.params;
-    const denegado = await exigirCreador(campaignId, await getSessionUser());
+    const denegado = await exigirGestor(campaignId, await getSessionUser());
     if (denegado) return denegado;
 
     const [baneados, dispositivos] = await Promise.all([
@@ -49,7 +51,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 }
 
 // POST: banea a un participante de esta campaña (no de toda la app). Si el aporte es
-// anónimo, bloquea el dispositivo que lo envió. Solo el creador; se puede antes o después de decidir
+// anónimo, bloquea el dispositivo que lo envió. El creador o un revisor aceptado pueden hacerlo antes o después de decidir
 // el aporte, porque es una acción sobre la persona, no sobre el aporte.
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
@@ -75,9 +77,8 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!result.rowCount) return NextResponse.json({ error: "Aporte no encontrado en esta campaña" }, { status: 404 });
 
     const row = result.rows[0];
-    if (Number(row.creator_id) !== Number(user.id)) {
-      return NextResponse.json({ error: "Solo el dueño de la campaña puede banear participantes" }, { status: 403 });
-    }
+    const denegado = await exigirGestor(campaignId, user, true);
+    if (denegado) return denegado;
     if (row.custodia_root_en) {
       return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
@@ -110,7 +111,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
       usuarioId: row.user_id,
       tipo: "campana_baneo",
       titulo: "Ya no puedes aportar en una campaña",
-      mensaje: `Quien organiza "${row.name}" te retiró de la campaña y ya no puedes enviar aportes en ella. Motivo: ${reason} Si crees que es un error, puedes apelarlo en Mis apelaciones durante ${DIAS_PARA_APELAR} días.`,
+      mensaje: `${Number(row.creator_id) === Number(user.id) ? "Quien organiza" : "Un revisor de"} "${row.name}" te retiró de la campaña y ya no puedes enviar aportes en ella. Motivo: ${reason} Si crees que es un error, puedes apelarlo en Mis apelaciones durante ${DIAS_PARA_APELAR} días.`,
       campanaId: campaignId,
       enlace: `/campanas/${campaignId}`,
       metadata: { motivo: reason },
@@ -127,7 +128,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   try {
     const { id: campaignId } = await context.params;
     const user = await getSessionUser();
-    const denegado = await exigirCreador(campaignId, user, true);
+    const denegado = await exigirGestor(campaignId, user, true);
     if (denegado) return denegado;
 
     const body = await request.json().catch(() => ({}));
@@ -162,7 +163,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
       usuarioId,
       tipo: "campana_desbaneo",
       titulo: "Puedes volver a aportar",
-      mensaje: `Quien organiza "${campana.rows[0]?.name ?? "la campaña"}" te permitió volver a participar.`,
+      mensaje: `El equipo de "${campana.rows[0]?.name ?? "la campaña"}" te permitió volver a participar.`,
       campanaId: campaignId,
       enlace: `/campanas/${campaignId}`,
     });

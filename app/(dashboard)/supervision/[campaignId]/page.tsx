@@ -4,7 +4,8 @@
 // Componente cliente. Datos: GET /api/campanas?id= y, en revisión, GET /api/campanas/[id]/similares.
 // Acciones: tomar con PATCH /api/campanas/[id] { action: "tomar" }; dictaminar con
 // PATCH { action: "aceptada" | "rechazada", motivoDeLista, motivo, sancion }. Al rechazar se puede sancionar
-// al creador (components/supervision/FormularioDeRechazo); "Reportar" se quitó el 2026-10-16.
+// al creador (components/supervision/FormularioDeRechazo). En campañas asignadas, puede sancionar directamente
+// a su creador; el SuperUsuario conserva acceso al registro e intervención.
 // Reglas en lib/supervision/decision.ts.
 // Activa o pausada: PATCH { action: "pausar" | "reanudar" | "finalizar", motivo } con
 // components/supervision/EstadoDeCampanaSupervisada (lib/supervision/estado-por-supervision.ts).
@@ -14,8 +15,7 @@ import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import Tag from "@/components/ui/Tag";
-import ReportarAPlataforma from "@/components/ui/ReportarAPlataforma";
-import { MOTIVOS_DE_REPORTE_DE_CAMPANA, type EstadoDeReporte } from "@/lib/reportes/motivos";
+import AccionDeSancionDirecta from "@/components/moderacion/AccionDeSancionDirecta";
 import CampanasSimilares from "@/components/supervision/CampanasSimilares";
 import DecisionDeDatosAbiertos, { type DecisionPedida } from "@/components/supervision/DecisionDeDatosAbiertos";
 import type { DatosAbiertosDeCampana } from "@/lib/campanas/datos-abiertos";
@@ -116,8 +116,6 @@ export default function CampaignDetailPage() {
   const botonRechazar = useRef<HTMLButtonElement>(null);
   const [isCreator, setIsCreator] = useState(false);
   const [isMySupervision, setIsMySupervision] = useState(false);
-  const [reportePropio, setReportePropio] = useState<{ estado: EstadoDeReporte; origen: string } | null>(null);
-  const [vueltaReporte, setVueltaReporte] = useState(0);
   // Abierta como similar de otra y fuera de su alcance (una programada o, desde el 2026-12-08, otra en revisión):
   // solo se consulta.
   const [soloConsulta, setSoloConsulta] = useState(false);
@@ -139,7 +137,6 @@ export default function CampaignDetailPage() {
         setCampaign(payload?.data ?? null);
         setIsCreator(Boolean(payload?.viewer?.isCreator));
         setIsMySupervision(Boolean(payload?.viewer?.isMySupervision));
-        setReportePropio(payload?.viewer?.reportePropio ?? null);
         setSoloConsulta(Boolean(payload?.viewer?.soloConsultaSimilar));
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "No se pudo cargar la campaña");
@@ -151,7 +148,7 @@ export default function CampaignDetailPage() {
     if (campaignId) {
       void loadCampaign();
     }
-  }, [campaignId, desdeHistorial, recarga, similarDe, vueltaReporte]);
+  }, [campaignId, desdeHistorial, recarga, similarDe]);
 
   // Las de la misma temática, para decidir si se acepta (2026-11-04). Si fallan, la revisión sigue.
   const enRevision = campaign?.status === "en_revision";
@@ -525,23 +522,13 @@ export default function CampaignDetailPage() {
           )}
         </div>
       )}
-      {(puedeDictaminar || puedeGestionar) && (
-        <div className="mt-4 flex justify-center">
-          <ReportarAPlataforma
-            key={`${campaign.id}:${reportePropio?.estado}:${reportePropio?.origen}`}
-            url={`/api/campanas/${campaign.id}/reportar-supervision`}
-            motivos={MOTIVOS_DE_REPORTE_DE_CAMPANA}
-            titulo="Reportar campaña"
-            explicacion={`Reportas la campaña «${campaign.name}» y la falta de quien la creó. El SuperUsuario revisará el caso. Enviar el reporte no cambia el estado de la campaña ni aplica una sanción. El creador no recibe este reporte ni sabrá quién lo envió.`}
-            placeholder="Describe la falta o el contenido que debe revisar el SuperUsuario"
-            yaReportado={reportePropio !== null}
-            textoYaReportado={reportePropio?.estado === "pendiente"
-              ? reportePropio.origen === "supervisor" ? "Reporte enviado. Pendiente de revisión por el SuperUsuario." : "Reporte enviado. Pendiente de revisión por moderación."
-              : "Este reporte ya fue resuelto por moderación."}
-            enVentana
-            onReportado={() => setVueltaReporte((valor) => valor + 1)}
-          />
-        </div>
+      {puedeGestionar && campaign.creatorId && (
+        <AccionDeSancionDirecta
+          campaignId={campaign.id}
+          userId={campaign.creatorId}
+          nombre={campaign.creatorName ?? "la persona creadora"}
+          objetivo="creador"
+        />
       )}
     </div>
   );

@@ -26,6 +26,7 @@ import { archivoDelTexto, cuerpoDemasiadoGrande, errorDeArchivo, guardarArchivoD
 import { leerFormulario } from "@/lib/formulario";
 import { archivarAporteEliminado } from "@/lib/aportes/archivar-eliminado";
 import { estaTerminada } from "@/lib/campanas/terminada";
+import { OTRO_MOTIVO } from "@/lib/reportes/motivos";
 
 // Una sola instancia (dominio.md § 5): el creador y el revisor aceptado deciden igual, aceptado o rechazado.
 const ALLOWED_STATUS = new Set(["aceptado", "rechazado"]);
@@ -48,6 +49,7 @@ function mapAporte(row: Record<string, unknown>) {
       ? calificacionDesde(row.calificacion) ?? undefined : undefined,
     status: String(row.status ?? "pendiente"),
     updatedAt: row.updated_at ? new Date(String(row.updated_at)).toISOString() : undefined,
+    reviewedAt: row.reviewed_at ? new Date(String(row.reviewed_at)).toISOString() : undefined,
     contenidoVersion: Number(row.contenido_version ?? 1),
     submittedAt: row.submitted_at ? new Date(String(row.submitted_at)).toISOString() : new Date().toISOString(),
     rejectionReason: row.rejection_reason ? String(row.rejection_reason) : undefined,
@@ -242,8 +244,15 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (row.reporte_estado === "pendiente") {
       return NextResponse.json({ error: "Este aporte tiene un reporte pendiente de supervisión" }, { status: 409 });
     }
-    if (status === "rechazado" && !String(rejectionReason ?? "").trim()) {
+    const motivoDeRechazo = String(rejectionReason ?? "").trim();
+    if (status === "rechazado" && !motivoDeRechazo) {
       return NextResponse.json({ error: "rejectionReason es obligatorio al rechazar" }, { status: 400 });
+    }
+    if (status === "rechazado" && motivoDeRechazo === OTRO_MOTIVO) {
+      return NextResponse.json(
+        { error: "Escribe el motivo del rechazo en lugar de enviar la opción «Otro»" },
+        { status: 400 },
+      );
     }
     // Casilla "Contenido inapropiado" al rechazar: solo para aportes sin cuenta.
     const inapropiado = body.inapropiado === true;
@@ -337,7 +346,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
     // La decisión (del creador o del revisor) llega al participante. Un aporte anónimo no tiene a quién avisar.
     if (row.user_id != null && nuevoEstado !== String(row.status)) {
-      const enlace = `/mis-aportes/${row.campaign_id}`;
+      const enlace = `/mis-aportes/${row.campaign_id}/${id}`;
       await notificar(
         nuevoEstado === "aceptado"
           ? {

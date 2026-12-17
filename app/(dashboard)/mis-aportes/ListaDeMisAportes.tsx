@@ -2,10 +2,11 @@
 
 // Listado global de los aportes del usuario, sin agruparlos por campaña.
 // Los aportes van separados por estado en pestañas: se ve una
-// a la vez, con su número; la elegida queda en la URL (?estado=) y, sin ella, abre «Todos mis aportes». Las
+// a la vez, con su número; la elegida queda en la URL (?estado=) y, sin estado, abre «Mapa de aportes». Las
 // pestañas reemplazan el filtro "Estado"; los demás filtros y el orden se aplican dentro de cada una.
 
 import SelectorDeCantidadDeAportes from "@/components/aportes/SelectorDeCantidadDeAportes";
+import MapaDeAportes from "@/components/gamificacion/MapaDeAportes";
 import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 import FiltrosEnLaUrl from "@/components/sistema/FiltrosEnLaUrl";
 import { ListadoDeAportes, SelectorDeVistaAportes, useVistaDeAportes } from "@/components/aportes/ListadoDeAportes";
@@ -21,6 +22,7 @@ import { coincideConLaBusqueda, normalizarParaBuscar, opcionDeLaUrl, paginaDeLaU
 import { CLAVES_DE_CALIFICACION, coincideLaCalificacion, SIN_TEMATICA_DE_APORTE, FILTROS_DE_CALIFICACION } from "@/lib/aportes/filtros-de-mis-aportes";
 import { compararAportes, ORDENES_DE_MIS_APORTES } from "@/lib/aportes/orden";
 import type { Contribution, DataType } from "@/types";
+import type { DatosDelMapaDeAportes } from "@/lib/gamificacion/mapa-de-aportes-tipos";
 import { ENLACE_A_CALIFICACIONES, PESTANAS_DE_ESTADO, type EstadoDePestana } from "./PestanasDeMisAportes";
 
 const TIPOS: { value: DataType; label: string }[] = [
@@ -41,7 +43,7 @@ function guardarFiltrosEnLaUrl(cambios: Partial<Record<"campana" | "tematica" | 
   window.history.replaceState(null, "", url);
 }
 
-export default function ListaDeMisAportes() {
+export default function ListaDeMisAportes({ mapa }: { mapa: DatosDelMapaDeAportes | null }) {
   const [items, setItems] = useState<Contribution[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -53,6 +55,7 @@ export default function ListaDeMisAportes() {
   const campanaId = parametros.get("campana") ?? "";
   const tematica = parametros.get("tematica") ?? "";
   const calificacion = opcionDeLaUrl(parametros.get("calificacion"), CLAVES_DE_CALIFICACION);
+  const esMapa = !parametros.has("estado") || parametros.get("estado") === "mapa";
   const actual = PESTANAS_DE_ESTADO.find((p) => p.clave === parametros.get("estado")) ?? PESTANAS_DE_ESTADO[0];
   const orden = opcionDeLaUrl(parametros.get("orden"), ORDENES_DE_MIS_APORTES.map((opcion) => opcion.value)) || "recientes";
   const vistaCuadricula = useVistaDeAportes();
@@ -117,18 +120,22 @@ export default function ListaDeMisAportes() {
       apariencia="carpeta"
       etiqueta="Estado de tus aportes"
       idPanel="panel-de-mis-aportes"
-      elegida={actual.clave}
+      elegida={esMapa ? "mapa" : actual.clave}
       onElegir={(clave) => cambiarFiltros({ estado: clave })}
-      pestanas={PESTANAS_DE_ESTADO.map((p) => ({
-        clave: p.clave,
-        titulo: p.titulo,
-        cantidad: cargando || error ? undefined : porPestana[p.estado].length,
-      }))}
-      enlaceFinal={ENLACE_A_CALIFICACIONES}
+      pestanas={[
+        { clave: "mapa", titulo: ENLACE_A_CALIFICACIONES.titulo },
+        ...PESTANAS_DE_ESTADO.map((p) => ({
+          clave: p.clave,
+          titulo: p.titulo,
+          cantidad: cargando || error ? undefined : porPestana[p.estado].length,
+        })),
+      ]}
     />
 
-    <div role="tabpanel" id="panel-de-mis-aportes" aria-labelledby={idDePestana(actual.clave)}>
-      {error ? <p className="rounded-lg bg-error-50 p-4 text-sm text-error-700">{error}</p> : cargando ? (
+    <div role="tabpanel" id="panel-de-mis-aportes" aria-labelledby={idDePestana(esMapa ? "mapa" : actual.clave)}>
+      {esMapa ? mapa ? <MapaDeAportes datos={mapa} tematicaInicial={parametros.get("tematica") ?? undefined} sinAnimacionInicial />
+        : <p className="rounded-lg bg-error-50 p-4 text-sm text-error-700">No se pudo cargar tu mapa de aportes.</p>
+      : error ? <p className="rounded-lg bg-error-50 p-4 text-sm text-error-700">{error}</p> : cargando ? (
         // Esqueleto de filtros y aportes, en la vista elegida (2026-11-13, a pedido del usuario: el 2026-10-31 se había
         // cambiado por el texto "Cargando tus aportes…"). Sin texto, tampoco para el lector de pantalla (decisión del
         // usuario el mismo día, a diferencia de los demás esqueletos): es solo decorativo.

@@ -104,7 +104,7 @@ No hay una función central: cada handler lo comprueba con SQL. Si agregas una r
 | Ver el archivo de un aporte | Quien aportó, el creador, o un revisor aceptado (si el aporte está pendiente o él lo decidió) |
 | Aportar | Cualquier usuario que **no** sea el creador, no esté baneado de esa campaña y tenga cuota; campaña `activa` |
 | Tomar y dictaminar una campaña | Un supervisor que no sea su creador (o el SuperUsuario), si está `en_revision` y libre. Solo quien la tomó puede dictaminar (`lib/supervision/decision.ts`) |
-| Reportar una campaña al SuperUsuario (2026-12-15, `23370ac`) | Un supervisor, en una campaña a su cargo o libre en revisión dentro de su alcance temático. No la toma ni cambia su estado (`reportarCampana` con `desdeSupervision`). Corregido el 2026-12-16: antes faltaba `supervisor` en `reportes_origen_check` |
+| Sancionar al creador de una campaña | El supervisor asignado a la campaña. La sanción se aplica directamente; el servidor comprueba la asignación y que la persona sea su creador. El SuperUsuario puede consultar la sanción e intervenir |
 | Abandonar una campaña y dejarla en custodia del SuperUsuario (2026-12-16, `2d624ea`) | Su creador, si está activa o pausada, con motivo. Desde entonces no la gestiona (403) |
 | Reanudar, invitar a recibir o asignar una campaña en custodia, y decidir sus aportes (2026-12-16) | Solo el SuperUsuario |
 | Corregir la decisión de un revisor (2026-12-16, `2d624ea`) | El creador de la campaña, una vez por aporte y con motivo; no en una finalizada, en custodia, en un aporte propio ni con un reporte a supervisión pendiente |

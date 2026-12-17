@@ -7,7 +7,6 @@ import { useState } from "react";
 import { ListadoDeAportes, SelectorDeVistaAportes } from "@/components/aportes/ListadoDeAportes";
 import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, filtrarAportes, OrdenDeAportes, type FiltrosDeAportes as Valores } from "@/components/revisiones/FiltrosDeAportes";
-import Button from "@/components/ui/Button";
 import { plural } from "@/lib/pendientes/tipos";
 import type { AporteDeRevision } from "@/lib/revisiones/aportes";
 import { BANDEJAS_DE_REVISION, type BandejaDeRevision } from "@/lib/revisiones/bandejas";
@@ -33,7 +32,6 @@ export default function BandejaDeAportes({ bandeja, aportes }: { bandeja: Bandej
   const filtrados = filtrarAportes(aportes, filtros, (aporte) => aporte.submittedAt);
   const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(filtrados.length / porPagina)));
   const inicio = (paginaActual - 1) * porPagina;
-  const filtrosAplicados = Object.keys(filtros).some((clave) => filtros[clave as keyof Valores] !== filtrosIniciales[clave as keyof Valores]);
 
   function cambiarFiltros(cambio: Partial<Valores>) {
     setFiltros((actual) => ({ ...actual, ...cambio }));
@@ -53,11 +51,6 @@ export default function BandejaDeAportes({ bandeja, aportes }: { bandeja: Bandej
         </div>
       </div>
       <FiltrosDeAportes filtros={filtros} tipos={tipos} campanas={campanas} tematicas={tematicas} alCambiar={cambiarFiltros} />
-      {filtrosAplicados && (
-        <div className="mb-4 flex justify-end">
-          <Button type="button" size="sm" onClick={() => cambiarFiltros(filtrosIniciales)}>Limpiar filtros</Button>
-        </div>
-      )}
       {filtrados.length === 0 ? (
         <p className="rounded-lg border border-dashed border-system-300 p-6 text-13 text-system-600">
           {aportes.length ? "Ningún aporte coincide con los filtros." : vacio}

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import Subtabs from "@/components/sistema/subtabs";
-import { contarReportesVisiblesDelSupervisor } from "@/lib/reportes/reportes";
 import { exigirUsuario } from "@/lib/session";
 import { contarCampanasDeSupervision } from "@/lib/supervision/conteo-de-campanas";
 import { contarHistorialDeSupervision } from "@/lib/supervision/historial";
@@ -12,9 +11,8 @@ export default async function PestanasDeSupervision({ estado, totalAbandonadas }
   if (!usuario.role.includes("supervisor")) redirect("/campanas");
 
   const usuarioId = Number(usuario.id);
-  const [campanas, reportes, abandonadas] = await Promise.allSettled([
+  const [campanas, abandonadas] = await Promise.allSettled([
     contarCampanasDeSupervision(usuarioId),
-    contarReportesVisiblesDelSupervisor(usuarioId),
     totalAbandonadas ?? contarHistorialDeSupervision(usuarioId, true),
   ]);
   const rutas = rutasDeModeracion("supervision");
@@ -35,7 +33,7 @@ export default async function PestanasDeSupervision({ estado, totalAbandonadas }
         pestanas={[
           { href: rutas.dashboard, etiqueta: "Tablero" },
           pestanaCampanas,
-          { href: rutas.reportes, etiqueta: "Amonestaciones", cantidad: reportes.status === "fulfilled" ? reportes.value : undefined, pendientes: { claves: ["reportes"] } },
+          { href: rutas.reportes, etiqueta: "Amonestaciones", pendientes: { claves: ["reportes"] } },
         ]}
       />
       {enCampanas && (

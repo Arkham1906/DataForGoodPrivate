@@ -20,17 +20,19 @@ import Button from "@/components/ui/Button";
 import Tag from "@/components/ui/Tag";
 import type { Contribution } from "@/types";
 import { BASE_PATH } from "@/lib/base-path";
+import { formatearTamano } from "@/lib/aportes/archivo";
 import ArchivoDelAporte from "@/components/ui/ArchivoDelAporte";
 import BotonPantallaCompletaDeAporte from "@/components/ui/BotonPantallaCompletaDeAporte";
-import { MOTIVOS_DE_RECHAZO } from "@/lib/aportes/motivos-de-rechazo";
+import { MOTIVOS_DE_RECHAZO, resolverMotivoDeRechazo } from "@/lib/aportes/motivos-de-rechazo";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import ReportarAPlataforma from "@/components/ui/ReportarAPlataforma";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
-import { MOTIVOS_DE_REPORTE_DE_APORTE } from "@/lib/reportes/motivos";
+import { MOTIVOS_DE_REPORTE_DE_APORTE, OTRO_MOTIVO } from "@/lib/reportes/motivos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import SelectorDeCalificacion from "@/components/aportes/SelectorDeCalificacion";
 import type { CalificacionDeAporte } from "@/lib/aportes/calificacion";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
+import DatosDeCampanaDelAporte from "@/components/revisiones/DatosDeCampanaDelAporte";
 
 
 /**
@@ -142,7 +144,8 @@ export default function RevisionAportePage() {
 
   function confirmReject(e: React.FormEvent) {
     e.preventDefault();
-    void review("rechazado", customReason.trim() || reason);
+    const motivoFinal = resolverMotivoDeRechazo(reason, customReason);
+    if (motivoFinal) void review("rechazado", motivoFinal);
   }
 
   // Después de "Reportar aporte": vuelve a leer, porque el reporte rechaza el aporte (estado y motivo cambian).
@@ -262,7 +265,7 @@ export default function RevisionAportePage() {
     }
   }
 
-  const canReject = Boolean(reason) || customReason.trim().length > 0;
+  const canReject = resolverMotivoDeRechazo(reason, customReason) !== null;
   const alreadyReviewed = item.status === "aceptado" || item.status === "rechazado";
   const esAnonimo = item.userId === null;
 
@@ -276,9 +279,10 @@ export default function RevisionAportePage() {
         ← Volver a aportes
       </Link>
 
-      <div className="mb-6 flex items-start justify-between gap-4">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-extrabold text-system-900">Aporte {item.id}</h1>
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Creador de la campaña</p>
+          <h1 className="mt-2 text-2xl font-extrabold text-system-900">Vista previa del aporte</h1>
           <p className="mt-1 text-13 text-system-600">
             {item.status === "aceptado" || item.status === "rechazado"
               ? "Lo que envió esta persona y cómo se decidió. Si incumple las reglas, puedes reportarlo."
@@ -302,18 +306,18 @@ export default function RevisionAportePage() {
       {aviso && <p className="mb-4 rounded border border-warning-500 bg-warning-50 p-3 text-12 text-warning-800">{aviso}</p>}
 
 
-      <div className="grid gap-6">
+      <div className="grid gap-6 lg:grid-cols-2 lg:items-stretch">
         {item.archivoBorrado ? (
-          <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+          <section className="flex min-w-0 flex-col justify-center rounded-lg border border-system-200 bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-center text-base font-extrabold text-system-900">Aporte enviado</h2>
-            <div className="mx-auto flex h-44 w-full max-w-3xl items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-12 text-system-500">
+            <div className="mx-auto flex aspect-video w-full max-w-3xl items-center justify-center rounded-lg border border-dashed border-system-300 bg-system-100 text-12 text-system-500">
               Archivo borrado
             </div>
           </section>
         ) : (
-          <section className="order-2 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+          <section className="flex min-w-0 flex-col justify-center rounded-lg border border-system-200 bg-white p-5 shadow-sm">
             <h2 className="mb-4 text-center text-base font-extrabold text-system-900">Aporte enviado</h2>
-            <div className="mx-auto w-full max-w-3xl">
+            <div className="relative mx-auto w-full max-w-3xl">
               <BotonPantallaCompletaDeAporte
                 aporteId={item.id}
                 tipo={item.fileType}
@@ -322,25 +326,38 @@ export default function RevisionAportePage() {
                 alt="Archivo del aporte"
                 descripcion={item.description}
               >
-                <ArchivoDelAporte aporteId={item.id} tipo={item.fileType} mimeType={item.fileMimeType} sinArchivo={item.sinArchivo} alt="Archivo del aporte" alto="aspect-video" />
+                <ArchivoDelAporte
+                  aporteId={item.id}
+                  tipo={item.fileType}
+                  mimeType={item.fileMimeType}
+                  sinArchivo={item.sinArchivo}
+                  alt="Archivo del aporte"
+                  alto="aspect-video"
+                />
               </BotonPantallaCompletaDeAporte>
             </div>
+            <p className="mx-auto mt-3 w-full max-w-3xl font-mono text-11 text-system-500">
+              {item.fileType} {item.fileSizeBytes ? `· ${formatearTamano(item.fileSizeBytes)}` : ""}
+            </p>
           </section>
         )}
 
-        <div className="order-1 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
-          <h2 className="text-base font-extrabold text-system-900">Datos del aporte</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-4 text-13 sm:grid-cols-3 lg:grid-flow-col lg:grid-cols-none lg:auto-cols-fr lg:gap-6">
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Autor</dt><dd className="truncate font-semibold text-system-900" title={item.participantName}>{item.participantName}</dd></div>
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Descripción</dt><dd className="truncate text-system-600" title={item.description}>{item.description}</dd></div>
-            {item.caracteristicas && item.caracteristicas.length > 0 && (
-              <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Características</dt><dd className="truncate text-system-900" title={item.caracteristicas.join(", ")}>{item.caracteristicas.join(", ")}</dd></div>
-            )}
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Enviado</dt><dd className="truncate font-mono text-system-900">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {new Date(item.submittedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
-            {item.firstPassBy && <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Revisor</dt><dd className="truncate text-system-900" title={item.firstPassBy}>{item.firstPassBy}</dd></div>}
-            <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Calificación</dt><dd className="truncate">{item.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={item.calificacion} />}</dd></div>
-            {item.status === "rechazado" && item.rejectionReason && <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Motivo de rechazo</dt><dd className="truncate text-error-700" title={item.rejectionReason}>{item.rejectionReason}</dd></div>}
-          </dl>
+        <div className="flex min-w-0 flex-col gap-6 [&>section]:mb-0">
+          <DatosDeCampanaDelAporte key={params.id} campaignId={params.id} compacto />
+          <section className="min-w-0 rounded-lg border border-system-200 bg-white p-5 shadow-sm">
+            <h2 className="text-base font-extrabold text-system-900">Datos del aporte</h2>
+            <dl className="mt-4 grid grid-cols-1 gap-x-6 gap-y-4 text-13 sm:grid-cols-2">
+              <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Participante</dt><dd className="break-words font-semibold text-system-900">{item.participantName}</dd></div>
+              <div className="min-w-0 sm:col-span-2"><dt className="text-11 font-semibold uppercase text-system-500">Descripción</dt><dd className="whitespace-pre-wrap break-words text-system-600">{item.description || "Sin descripción"}</dd></div>
+              {item.caracteristicas && item.caracteristicas.length > 0 && (
+                <div className="min-w-0 sm:col-span-2"><dt className="text-11 font-semibold uppercase text-system-500">Características</dt><dd className="break-words text-system-900">{item.caracteristicas.join(", ")}</dd></div>
+              )}
+              <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Enviado</dt><dd className="break-words font-mono text-system-900">{new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })} · {new Date(item.submittedAt).toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit" })}</dd></div>
+              <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Tipo</dt><dd className="text-system-900">{item.fileType}</dd></div>
+              {item.firstPassBy && <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Revisor</dt><dd className="break-words text-system-900">{item.firstPassBy}</dd></div>}
+              <div className="min-w-0"><dt className="text-11 font-semibold uppercase text-system-500">Calificación</dt><dd>{item.calificacion == null ? "Sin calificación" : <EstrellasDeCalificacion valor={item.calificacion} />}</dd></div>
+              {item.status === "rechazado" && item.rejectionReason && <div className="min-w-0 sm:col-span-2"><dt className="text-11 font-semibold uppercase text-system-500">Motivo de rechazo</dt><dd className="break-words text-error-700">{item.rejectionReason}</dd></div>}
+            </dl>
 
           {actionError && (
             <p className="mb-3 rounded border border-error-700 bg-error-50 p-2 text-12 text-error-700">{actionError}</p>
@@ -356,17 +373,17 @@ export default function RevisionAportePage() {
             </p>
           ) : null}
 
-          <VentanaDeConfirmacion
-            abierto={showBanForm}
-            titulo={esAnonimo ? "Bloquear este dispositivo en la campaña" : "Banear usuario de la campaña"}
-            textoConfirmar={esAnonimo ? "Confirmar bloqueo" : "Confirmar baneo"}
-            textoOcupado="Guardando…"
-            ocupado={submitting}
-            peligro
-            confirmarDeshabilitado={!banReason.trim()}
-            onCancelar={() => setShowBanForm(false)}
-            onConfirmar={() => void banUser()}
-          >
+            <VentanaDeConfirmacion
+              abierto={showBanForm}
+              titulo={esAnonimo ? "Bloquear este dispositivo en la campaña" : "Banear usuario de la campaña"}
+              textoConfirmar={esAnonimo ? "Confirmar bloqueo" : "Confirmar baneo"}
+              textoOcupado="Guardando…"
+              ocupado={submitting}
+              peligro
+              confirmarDeshabilitado={!banReason.trim()}
+              onCancelar={() => setShowBanForm(false)}
+              onConfirmar={() => void banUser()}
+            >
               <p className="mb-2 text-14 font-medium text-system-900">
                 {esAnonimo ? "Explica el motivo del bloqueo" : "Explica el motivo del baneo"}
               </p>
@@ -386,7 +403,8 @@ export default function RevisionAportePage() {
                   La persona recibirá este motivo en una notificación y lo verá en la campaña.
                 </p>
               )}
-          </VentanaDeConfirmacion>
+            </VentanaDeConfirmacion>
+          </section>
         </div>
       </div>
 
@@ -405,8 +423,20 @@ export default function RevisionAportePage() {
               <option key={r} value={r}>{r}</option>
             ))}
           </select>
-          <Field label="O redacta el motivo">
-            <Textarea rows={3} value={customReason} onChange={(e) => setCustomReason(e.target.value)} placeholder="Motivo técnico o de contenido" />
+          <Field
+            label={
+              reason === OTRO_MOTIVO
+                ? "Escribe el motivo (obligatorio)"
+                : "O redacta el motivo (opcional)"
+            }
+          >
+            <Textarea
+              rows={3}
+              value={customReason}
+              onChange={(e) => setCustomReason(e.target.value)}
+              placeholder="Motivo técnico o de contenido"
+              required={reason === OTRO_MOTIVO}
+            />
           </Field>
           {esAnonimo && (
             <label className="mb-3 flex items-start gap-2 text-12 text-system-900">

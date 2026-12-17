@@ -1,12 +1,6 @@
-// Tickets de supervisión (2026-11-24, a pedido del usuario; decisiones del usuario en cada punto): las acciones
-// importantes de un supervisor no se aplican solas, van como ticket al SuperUsuario, que tiene la decisión final.
-//   - Sanciones: suspensión o baneo directos, y un aviso que por la escala suspende o banea (2.º, 3.º y 4.º); también
-//     la sanción que se pide al rechazar una campaña (el rechazo sí se aplica al momento). El 1.er aviso, que solo
-//     manda un mensaje, sigue directo.
-//   - Datos abiertos: publicar o no publicar los de una campaña finalizada.
-// Mientras el ticket espera no pasa nada: la persona conserva su acceso, los datos no se publican y los reportes
-// ligados quedan "en revisión por el SuperUsuario". El SuperUsuario solo aprueba (se aplica tal cual) o rechaza con
-// una respuesta que ve el supervisor. El SuperUsuario, cuando modera él mismo, sigue aplicando todo directo.
+// Tickets de supervisión (2026-11-24): las sanciones directas importantes y las decisiones de datos abiertos van al
+// SuperUsuario. Desde 2026-12-17, sanciones al resolver reportes o desde una campaña asignada (participante o creador)
+// se aplican directamente; sancionar al rechazar campañas conserva su flujo de ticket.
 // Sin imports de servidor: lo usan las pantallas. La lógica está en lib/tickets/crear.ts y lib/tickets/resolver.ts.
 
 import type { TipoDeSancion } from "@/lib/usuarios/directorio";
@@ -44,10 +38,16 @@ export const NOMBRE_DE_ESTADO_DE_TICKET: Record<EstadoDeTicket, string> = {
 };
 
 /**
- * ¿Esta sanción, pedida por un supervisor, va como ticket? `avisosPrevios`: avisos vigentes de la cuenta (sin los
- * anulados por apelación), para saber qué haría el siguiente aviso.
+ * ¿Esta sanción, pedida por un supervisor, va como ticket? Resolver reportes recibidos o sancionar directamente desde
+ * una campaña asignada se aplica sin ticket; `avisosPrevios` cuenta avisos vigentes.
  */
-export function sancionVaComoTicket(tipo: TipoDeSancion, avisosPrevios: number): boolean {
+export function sancionVaComoTicket(
+  tipo: TipoDeSancion,
+  avisosPrevios: number,
+  resuelveReportes = false,
+  desdeCampanaSupervisada = false,
+): boolean {
+  if (resuelveReportes || desdeCampanaSupervisada) return false;
   if (tipo === "SUSPENSION_TEMPORAL" || tipo === "BANEO_DE_CAMPANA") return true;
   return consecuenciaDelAviso(avisosPrevios + 1).tipo !== "mensaje";
 }

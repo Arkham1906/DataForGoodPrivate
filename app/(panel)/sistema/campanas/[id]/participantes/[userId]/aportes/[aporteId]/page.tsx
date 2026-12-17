@@ -12,6 +12,8 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import BotonBorrarAporte from "@/components/aportes/BotonBorrarAporte";
+import BotonRechazarAporte from "@/components/aportes/BotonRechazarAporte";
+import BotonSancionarAportador from "@/components/aportes/BotonSancionarAportador";
 import DecidirAporteEnCustodia from "@/components/sistema/DecidirAporteEnCustodia";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import Volver from "@/components/sistema/Volver";
@@ -39,6 +41,7 @@ export const metadata: Metadata = { title: "Detalle del aporte" };
 
 type Aporte = {
   id: number;
+  user_id: number | null;
   participant_name: string;
   participant_email: string | null;
   description: string;
@@ -53,10 +56,13 @@ type Aporte = {
   reviewed_at: Date | null;
   rejection_reason: string | null;
   first_pass_by: string | null;
+  first_pass_by_user_id: number | null;
   calificacion: number | null;
   reportado: boolean;
   anonimo: boolean;
   contenido_version: number;
+  strikes: number;
+  baneada: boolean;
 };
 
 const FECHA = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mazatlan" });
@@ -113,10 +119,14 @@ export default async function DetalleDelAportePage({ params }: { params: Promise
   const [campana, { rows }] = await Promise.all([
     obtenerCampanaParaRoot(campanaId),
     pool.query<Aporte>(
-      `SELECT a.id, a.participant_name, a.participant_email, a.description, a.file_type,
+      `SELECT a.id, a.user_id, a.participant_name, a.participant_email, a.description, a.file_type,
               ${columnasDeArchivo("a")}, ${columnaDeRespuestas("a")}, a.status, a.submitted_at, a.reviewed_at,
-              a.rejection_reason, a.first_pass_by, a.calificacion, a.contenido_version,
+              a.rejection_reason, a.first_pass_by, a.first_pass_by_user_id, a.calificacion, a.contenido_version,
               (a.user_id IS NULL AND a.anonimo_id IS NOT NULL) AS anonimo,
+              (SELECT COUNT(*)::int FROM sanciones s WHERE s.usuario_id = a.user_id
+                 AND s.tipo = 'STRIKE' AND s.anulada_en IS NULL) AS strikes,
+              EXISTS (SELECT 1 FROM sanciones s WHERE s.usuario_id = a.user_id
+                 AND s.tipo = 'BANEO_DE_CAMPANA' AND s.activa) AS baneada,
               EXISTS (SELECT 1 FROM reportes r WHERE r.tipo = 'aporte' AND r.aporte_id = a.id AND r.estado = 'pendiente') AS reportado
          FROM aportes a
         WHERE a.id = $1 AND a.campaign_id = $2 AND a.user_id IS NOT DISTINCT FROM $3::int`,
@@ -138,7 +148,7 @@ export default async function DetalleDelAportePage({ params }: { params: Promise
     ...(conCuenta ? [["Correo", aporte.participant_email || "Sin correo"] as [string, ReactNode]] : []),
     ["Enviado", FECHA.format(aporte.submitted_at)],
     ...(aporte.reviewed_at ? [["Revisado", FECHA.format(aporte.reviewed_at)] as [string, ReactNode]] : []),
-    ...(aporte.first_pass_by ? [["Revisor", aporte.first_pass_by] as [string, ReactNode]] : []),
+    ...(aporte.first_pass_by ? [[aporte.first_pass_by === "SuperUsuario" ? "Decidió" : "Revisor", aporte.first_pass_by] as [string, ReactNode]] : []),
     ...(aporte.calificacion != null ? [["Calificación", <EstrellasDeCalificacion key="c" valor={aporte.calificacion} />] as [string, ReactNode]] : []),
     ...(aporte.rejection_reason ? [["Motivo de rechazo", <span key="m" className="font-medium text-error-700">{aporte.rejection_reason}</span>] as [string, ReactNode]] : []),
   ];
@@ -157,6 +167,9 @@ export default async function DetalleDelAportePage({ params }: { params: Promise
         </div>
         <div className="flex items-center gap-3">
           <Tag tone={etapa.tono}>{etapa.texto}</Tag>
+          {aporte.status === "aceptado" && !estaTerminada(campana.status) && (
+            <BotonRechazarAporte aporteId={String(aporte.id)} conCuenta={conCuenta} />
+          )}
           <BotonBorrarAporte
             aporteId={String(aporte.id)}
             campana={campana.name}
@@ -221,6 +234,23 @@ export default async function DetalleDelAportePage({ params }: { params: Promise
             reportado={aporte.reportado}
           />
         </div>
+      )}
+
+      {aporte.user_id !== null && (
+        <section aria-labelledby="sancionar-aportador" className="mt-8 rounded-lg border border-warning-200 bg-white p-5 shadow-sm">
+          <h2 id="sancionar-aportador" className="text-14 font-bold text-system-900">¿El aporte incumple las reglas?</h2>
+          <p className="mt-1 text-13 text-system-600">
+            Puedes sancionar directamente a {participante}, quien envió este aporte. La sanción se aplica a su cuenta en toda DataForGood.
+          </p>
+          <div className="mt-4 flex justify-end">
+            <BotonSancionarAportador
+              aporteId={String(aporte.id)}
+              nombre={participante}
+              avisos={Number(aporte.strikes ?? 0)}
+              baneada={aporte.baneada}
+            />
+          </div>
+        </section>
       )}
     </div>
   );

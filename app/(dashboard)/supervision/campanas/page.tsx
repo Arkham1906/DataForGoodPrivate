@@ -7,6 +7,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import HistorialDeSupervision from "@/components/supervision/HistorialDeSupervision";
+import BotonDejarSupervision from "@/components/supervision/BotonDejarSupervision";
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import { cantidadDeAportes } from "@/lib/campanas/paginacion";
 import { paginaDeLaUrl } from "@/lib/filtros-en-la-url";
@@ -40,6 +41,9 @@ export default async function CampanasDeSupervisionPage({ searchParams }: {
     return (
       <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
         <PestanasDeSupervision estado={estado} totalAbandonadas={historial?.total} />
+        <div className="mb-4">
+          <BotonDejarSupervision />
+        </div>
         <HistorialDeSupervision historial={historial} filtros={filtros} enCampanas soloAbandonadas />
       </div>
     );

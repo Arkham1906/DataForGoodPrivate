@@ -17,6 +17,7 @@ import OrdenDeCampanas from "@/components/campanas/OrdenDeCampanas";
 import SelectorDeVistaCampanas from "@/components/campanas/SelectorDeVistaCampanas";
 import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import { BASE_PATH } from "@/lib/base-path";
+import BotonDejarSupervision from "@/components/supervision/BotonDejarSupervision";
 import { FILTROS_VACIOS, avisoSinResultados, etiquetasPorTematica, filtrarCampanas } from "@/lib/campanas/filtro-local";
 import { opcionDeLaUrl, paginaDeLaUrl } from "@/lib/filtros-en-la-url";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
@@ -309,6 +310,9 @@ export default function ListaDeSupervision({ pestanas }: {
                 <>{" "}<AvisoDeAlcance alcance={alcancePorSupervisar} comoTooltip /></>
               )}
             </p>
+            <div className="mb-4">
+              <BotonDejarSupervision />
+            </div>
             {alcancePorSupervisar?.fuente === "ninguna" && <AvisoDeAlcance alcance={alcancePorSupervisar} className="mb-4" />}
             <p className="sr-only" role="status">{visibles.length} {resumen}</p>
             {renderCampaignList()}

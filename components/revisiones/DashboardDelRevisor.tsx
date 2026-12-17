@@ -68,11 +68,12 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
         Tu resumen como revisor
       </h2>
 
-      <div data-reporte-bloque="metricas" className="mb-4 grid min-w-0 grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-3 2xl:grid-cols-6">
+      <div data-reporte-bloque="metricas" className="mb-4 grid min-w-0 auto-rows-fr grid-cols-[repeat(2,minmax(0,1fr))] gap-3 max-[359px]:grid-cols-1 lg:grid-cols-3 2xl:grid-cols-6">
         <MetricCard
           label="Campañas donde eres revisor"
           value={nf.format(datos.campanas)}
           unidad={datos.campanas === 1 ? "campaña" : "campañas"}
+          links={[{ label: "Ver campañas", href: "/revisiones/campanas" }]}
         />
         <MetricCard
           label="Aportes por revisar"
@@ -83,6 +84,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
               ? `El más antiguo espera desde hace ${esperaDesde(datos.pendienteMasAntiguo, ahora)}`
               : "Todo al día"
           }
+          links={[{ label: "Ver aportes por revisar", href: rutaDeBandejaDeRevision("por-revisar") }]}
         />
         <MetricCard
           label="Aportes revisados"
@@ -100,6 +102,7 @@ export default function DashboardDelRevisor({ datos, periodo }: { datos: Datos; 
           value={nf.format(datos.hoy)}
           unidad={datos.hoy === 1 ? "aporte" : "aportes"}
           detalle={`${nf.format(datos.semana)} en los últimos 7 días`}
+          links={[{ label: "Ver aportes revisados", href: rutaDeBandejaDeRevision("revisados") }]}
         />
         <MetricCard
           label="Aceptas"

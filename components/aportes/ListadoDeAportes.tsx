@@ -63,7 +63,28 @@ export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES, v
 
 }
 
-export type AporteEnListado = Pick<Contribution, "id" | "campaignId" | "campaignName" | "campaignTematica" | "fileType" | "fileMimeType" | "sinArchivo" | "archivoBorrado" | "status" | "calificacion" | "expOtorgada" | "submittedAt"> & Partial<Pick<Contribution, "participantName" | "description">>;
+export type AporteEnListado = Pick<Contribution, "id" | "campaignId" | "campaignName" | "campaignTematica" | "fileType" | "fileMimeType" | "fileSizeBytes" | "sinArchivo" | "archivoBorrado" | "status" | "calificacion" | "expOtorgada" | "submittedAt" | "reviewedAt" | "rejectionReason"> & Partial<Pick<Contribution, "participantName" | "description">>;
+
+function tamanoDeArchivo(bytes?: number): string | null {
+  if (bytes == null || !Number.isFinite(bytes) || bytes < 0) return null;
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(bytes >= 10 * 1024 * 1024 ? 0 : 1)} MB`;
+}
+
+function contextoDeEstado(item: AporteEnListado): string {
+  if (item.status === "pendiente" || item.status === "espera_final") {
+    const enviado = new Date(item.submittedAt).getTime();
+    if (!Number.isFinite(enviado)) return "En revisión";
+    const dias = Math.max(0, Math.floor((Date.now() - enviado) / (24 * 60 * 60 * 1000)));
+    return dias === 0 ? "En revisión desde hoy" : `En revisión desde hace ${dias} ${dias === 1 ? "día" : "días"}`;
+  }
+  if (item.reviewedAt) {
+    const fecha = new Date(item.reviewedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+    return item.status === "aceptado" ? `Aceptado el ${fecha}` : item.status === "rechazado" ? `Rechazado el ${fecha}` : "";
+  }
+  return "";
+}
 
 export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevisor, persistKey = CLAVE_VISTA_MIS_APORTES, formato, marcarPorRevisar = false, vistaInicial = "cuadricula", volverA }: {
   items: AporteEnListado[];
@@ -82,6 +103,11 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
     const estadoEtiqueta = item.status === "aceptado" ? "Aceptado" : item.status === "rechazado" ? "Rechazado" : "En revisión";
     const estadoTono = item.status === "aceptado" ? "ok" : item.status === "rechazado" || requiereRevision ? "danger" : "warn";
     const nombreDeTipo = NOMBRE_DE_TIPO[item.fileType];
+    const tamano = tamanoDeArchivo(item.fileSizeBytes);
+    const contexto = contextoDeEstado(item);
+    const nota = item.status === "rechazado" && item.rejectionReason
+      ? `Motivo: ${item.rejectionReason}`
+      : undefined;
     const href = vistaDelRevisor ? `/revisiones/${item.id}?bandeja=${vistaDelRevisor}`
       : vistaDelCreador ? `/mis-campanas/${item.campaignId}/aportes/${item.id}` : `/mis-aportes/${item.campaignId}/${item.id}`;
     const titulo = vistaDelCreador || vistaDelRevisor ? item.participantName || "Anónimo" : item.campaignName;
@@ -94,15 +120,18 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
       cuadricula={vistaCuadricula}
       titulo={titulo}
       descripcion={subtitulo}
+      nota={nota}
       miniatura={item.archivoBorrado ? (
         <div className={`${claseDeMiniatura} grid place-items-center rounded-lg border border-system-200 bg-system-50 text-center ${vistaCuadricula ? estilos.datos : estilos.datosLista}`}>Archivo eliminado</div>
       ) : <MiniaturaDeAporte aporteId={item.id} tipo={item.fileType} sinArchivo={item.sinArchivo} mimeType={item.fileMimeType} alt={`Vista previa de ${nombreDeTipo.toLowerCase()} en ${item.campaignName}`} className={claseDeMiniatura} />}
       estado={<Tag tone={estadoTono} className={estilos.etiqueta}>{estadoEtiqueta}</Tag>}
       detalles={<>
         <span className="font-semibold">{nombreDeTipo}</span>
+        {tamano ? <span>{tamano}</span> : null}
         <time dateTime={item.submittedAt} title={new Date(item.submittedAt).toLocaleString("es-MX")}>
           {new Date(item.submittedAt).toLocaleDateString("es-MX", { day: "numeric", month: "short" })}
         </time>
+        {contexto ? <span>{contexto}</span> : null}
       </>}
       calificacion={<>
         {item.calificacion != null ? <EstrellasDeCalificacion valor={item.calificacion} className={estilos.calificacion} /> : <span className="text-system-500">Sin calificación</span>}

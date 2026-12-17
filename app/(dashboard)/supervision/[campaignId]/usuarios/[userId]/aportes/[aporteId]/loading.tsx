@@ -4,5 +4,5 @@
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 
 export default function Loading() {
-  return <PantallaEsqueleto tipo="detalle" etiqueta="Cargando aporte…" />;
+  return <PantallaEsqueleto tipo="detalle" etiqueta="Cargando aporte…" className="mx-auto w-full max-w-5xl" />;
 }

@@ -12,7 +12,7 @@ import { pool } from "@/lib/db";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { avisarReporteASupervisores } from "@/lib/notificaciones/avisos-a-supervisores";
 import { notificar } from "@/lib/notificaciones/notificaciones";
-import { MOTIVOS_DE_REPORTE_DE_APORTE } from "@/lib/reportes/motivos";
+import { MOTIVOS_DE_REPORTE_DE_APORTE, OTRO_MOTIVO } from "@/lib/reportes/motivos";
 import { recalcularContadores } from "@/lib/aportes/comun";
 import { descontarAportePorReporte, type DescuentoPorReporte } from "@/lib/gamificacion/recompensas";
 import { actualizarMisiones } from "@/lib/gamificacion/misiones";
@@ -84,7 +84,7 @@ export async function avisarRechazoPorReporte(r: Awaited<ReturnType<typeof recha
     titulo: "Aporte rechazado",
     mensaje: `Tu aporte en "${r.campanaNombre}" fue rechazado. Motivo: ${r.motivo}.${descuento}`,
     campanaId: r.campanaId,
-    enlace: `/mis-aportes/${r.campanaId}`,
+    enlace: `/mis-aportes/${r.campanaId}/${aporteId}`,
     metadata: { aporteId: String(aporteId), motivo: r.motivo, ...(r.descuento ? { expDescontada: String(r.descuento.exp) } : {}) },
   });
   if (r.descuento) await actualizarMisiones(r.descuento.usuarioId, [r.descuento.enviadoEn], { permitirBajar: true });
@@ -106,6 +106,7 @@ function motivoYDescripcion(motivoCrudo: unknown, descripcionCruda: unknown): { 
     descripcion = [motivo, descripcion].filter(Boolean).join(" — ");
     motivo = "";
   }
+  if (motivo === OTRO_MOTIVO && !descripcion) return { error: "Escribe el motivo del reporte" };
   if (!motivo && !descripcion) return { error: "Elige un motivo o describe por qué reportas este aporte" };
   return { motivo, descripcion };
 }

@@ -1,8 +1,5 @@
 "use client";
 
-import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/CantidadPorPagina";
-
-
 // «Tu mapa de aportes» de /mis-aportes (2026-11-13; SRS v1.3: RF-GAM-15, 87, 88; diseño V10 y acercamiento por temática
 // aprobado el 2026-11-13, lienzo «Mapa de aportes: acercamiento por temática»).
 // - Vista general: «Tú» al centro, tus temáticas, tus campañas y un punto por aporte.
@@ -10,8 +7,8 @@ import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/Cantida
 //   subtemáticas salen de ella y cada campaña viaja a su subtemática principal. Migas «Todas las temáticas › …» y
 //   los nodos padre o Escape regresan un nivel a la vez (aporte → campaña → subtemática → temática → general).
 // - Visor compacto con arrastre y zoom, sin panel lateral; los nodos padre permiten regresar.
-// - Listado inferior siempre visible: búsqueda, selección, estado y estrellas exactas; incluye rechazados.
-// - Teléfono (< md): selectores de temática, subtemática y campaña; el mismo listado inferior de aportes.
+// - El detalle del aporte seleccionado aparece debajo del grafo.
+// - Teléfono (< md): selectores de temática, subtemática y campaña.
 // Movimiento (coreografía del lienzo): todo es transform y opacity con TRANSICIONES (no keyframes) para que un clic a
 // media animación retome desde donde va. Lo que sale se va primero y rápido; la temática viaja en 440 ms; las campañas
 // en 560 ms escalonadas 30 ms; las subtemáticas brotan del centro escalonadas 45 ms; las líneas se trazan al final
@@ -27,17 +24,15 @@ import CantidadPorPagina, { useCantidadPorPagina } from "@/components/ui/Cantida
 // Geometría: lib/gamificacion/mapa-de-aportes-geometria.ts. Textos: lib/gamificacion/textos.ts.
 
 import Ayuda from "./Ayuda";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ListadoDeAportes } from "@/components/aportes/ListadoDeAportes";
 import SelectDeFiltro from "@/components/ui/SelectDeFiltro";
 import { seleccionarCampana, seleccionAnterior, SELECCION_VACIA, type SeleccionDelMapa } from "@/lib/gamificacion/mapa-de-aportes-navegacion";
-import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 import ExpDelAporte from "@/components/gamificacion/ExpDelAporte";
 import ButtonLink from "@/components/ui/ButtonLink";
 import CalificacionConNombre from "./CalificacionConNombre";
 import LienzoDelMapa from "./LienzoDelMapa";
-import { esTipo, NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
+import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import {
@@ -97,12 +92,6 @@ function useMapaEnVivo() {
     },
     [],
   );
-}
-
-function aportesDeLasCampanas(campanas: readonly CampanaEnElMapa[]) {
-  return campanas.flatMap((campana) => campana.aportes
-    .map((aporte) => ({ aporte, campana })))
-    .sort((a, b) => b.aporte.enviadoEn.localeCompare(a.aporte.enviadoEn) || b.aporte.id - a.aporte.id);
 }
 
 function nombreDeSub(nodo: Pick<NodoDeSubtematica, "nombre">): string {
@@ -206,17 +195,37 @@ function EstadoDelAporte({ aporte }: { aporte: AporteEnElMapa }) {
   return <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-11 font-bold whitespace-nowrap ${clase}`}>{T.estados[aporte.estado]}</span>;
 }
 
-/** Rombo para los 5★, círculo para lo demás (V10). Medidas en px del lienzo. */
-const FORMA_DEL_PUNTO: Record<GrupoDePunto, string> = {
-  excepcional: "size-2.5 rotate-45 rounded-[2px] border-[1.2px] border-warning-900 bg-warning-500 shadow-[0_0_0_3px_rgb(234_179_8/0.25)]",
-  alto: "size-2.5 rounded-full border-[1.4px] border-success-800 bg-success-300",
-  aceptado: "size-[9px] rounded-full border-[1.4px] border-success-600 bg-white",
-  pendiente: "size-[9px] rounded-full border-[1.4px] border-dashed border-warning-700 bg-white",
-  rechazado: "size-[9px] rounded-sm border border-error-700 bg-error-100",
+const COLOR_DE_ESTRELLA: Record<"estrella1" | "estrella2" | "estrella3" | "estrella4" | "estrella5", string> = {
+  estrella1: "#93c47d",
+  estrella2: "#e69138",
+  estrella3: "#f1c232",
+  estrella4: "#ffd966",
+  estrella5: "#ffff00",
 };
 
+function EsEstrella({ grupo }: { grupo: "estrella1" | "estrella2" | "estrella3" | "estrella4" | "estrella5" }) {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 drop-shadow-sm">
+      <path d="m12 2.2 2.85 5.78 6.38.93-4.62 4.5 1.09 6.36L12 16.78l-5.7 2.99 1.09-6.36-4.62-4.5 6.38-.93L12 2.2Z"
+        fill={COLOR_DE_ESTRELLA[grupo]} stroke="#4b5563" strokeWidth="1" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function FormaDelPunto({ grupo, seleccionado = false }: { grupo: GrupoDePunto; seleccionado?: boolean }) {
+  const anillo = seleccionado ? "ring-2 ring-brand-600 ring-offset-2" : "";
+  if (grupo.startsWith("estrella")) {
+    return <span className={`inline-flex ${anillo}`}><EsEstrella grupo={grupo as "estrella1" | "estrella2" | "estrella3" | "estrella4" | "estrella5"} /></span>;
+  }
+  const forma =
+    grupo === "aceptado" ? "size-[9px] rounded-full border-[1.4px] border-success-600 bg-white"
+      : grupo === "pendiente" ? "size-[9px] rounded-full border-[1.4px] border-dashed border-warning-700 bg-white"
+        : "size-[9px] rounded-sm border border-error-700 bg-error-100";
+  return <span aria-hidden="true" className={`inline-block ${forma} ${anillo}`} />;
+}
+
 function MuestraDelFiltro({ grupo }: { grupo: GrupoDePunto | null }) {
-  return <span aria-hidden="true" className={`inline-block ${grupo ? FORMA_DEL_PUNTO[grupo].replace(/shadow-\S+/, "") : "size-2.5 rounded-full bg-brand-600"}`} />;
+  return grupo ? <FormaDelPunto grupo={grupo} /> : <span aria-hidden="true" className="size-2.5 inline-block rounded-full bg-brand-600" />;
 }
 
 /** Línea: un div rotado; el hijo se traza con scaleX (solo transform). */
@@ -483,8 +492,15 @@ function Grafo({
                   key={p.aporte.id}
                   type="button"
                   tabIndex={-1}
-                  aria-hidden="true"
                   disabled={!visible}
+                  aria-label={
+                    p.aporte.estado === "aceptado"
+                      ? p.aporte.calificacion
+                        ? `Aporte con ${p.aporte.calificacion} ${p.aporte.calificacion === 1 ? "estrella" : "estrellas"}`
+                        : "Aporte aceptado sin calificación"
+                      : p.aporte.estado === "pendiente" ? "Aporte en revisión" : "Aporte rechazado"
+                  }
+                  title={p.aporte.calificacion ? `Aporte con ${p.aporte.calificacion} de 5 estrellas` : p.aporte.estado === "pendiente" ? "Aporte en revisión" : "Aporte rechazado"}
                   onClick={() => elegir({ ...seleccionarCampana(datosC, geo), aporte: p.aporte.id })}
                   className="absolute top-0 left-0 flex size-4 cursor-pointer items-center justify-center rounded-full"
                   style={{
@@ -493,7 +509,7 @@ function Grafo({
                     transition: tr(["transform", 440, IO, 0], ["opacity", 200, "ease", 0]),
                   }}
                 >
-                  <span className={`${FORMA_DEL_PUNTO[p.grupo]} ${sel.aporte === p.aporte.id ? "ring-2 ring-brand-600 ring-offset-2" : ""}`} />
+                  <FormaDelPunto grupo={p.grupo} seleccionado={sel.aporte === p.aporte.id} />
                 </button>
               ))}
               <button
@@ -631,46 +647,6 @@ function DetalleDelPunto({ aporte: a, campana: c }: { aporte: AporteEnElMapa; ca
   </section>;
 }
 
-function ResultadosDelMapa({ campanas, nombre }: { campanas: readonly CampanaEnElMapa[]; nombre?: string }) {
-  const [pagina, setPagina] = useState(1);
-  const porPagina = useCantidadPorPagina();
-  const etiqueta = nombre;
-  const aportes = aportesDeLasCampanas(campanas);
-  const paginaActual = Math.min(pagina, Math.max(1, Math.ceil(aportes.length / porPagina)));
-  const inicio = (paginaActual - 1) * porPagina;
-  const items = aportes.slice(inicio, inicio + porPagina).map(({ aporte, campana }) => ({
-    id: String(aporte.id),
-    campaignId: String(campana.id),
-    campaignName: campana.nombre,
-    campaignTematica: campana.tematica,
-    fileType: esTipo(aporte.tipo) ?? "documento",
-    fileMimeType: aporte.mimeType,
-    sinArchivo: aporte.sinArchivo,
-    status: aporte.estado,
-    calificacion: aporte.calificacion ?? undefined,
-    expOtorgada: aporte.exp,
-    submittedAt: aporte.enviadoEn,
-  }));
-
-  return (
-    <section
-      aria-labelledby="titulo-aportes-del-mapa"
-      id="aportes-del-mapa"
-      className="scroll-mt-24"
-    >
-      <h2 id="titulo-aportes-del-mapa" className="text-base font-extrabold text-system-900">{nombre ? T.resultadosTitulo : "Todos tus aportes"}</h2>
-      <p className="mb-3 mt-0.5 text-13 text-system-600">{etiqueta && `${etiqueta} · `}{T.resultadosCuenta(aportes.length)}</p>
-      {aportes.length > 0 ? (
-        <>
-          <div className="mb-3 flex justify-end"><CantidadPorPagina nombre="Aportes" presentacion="barra" onCambiar={() => setPagina(1)} /></div>
-          <ListadoDeAportes items={items} formato="lista" />
-          <PaginacionDeCampanas porPagina={porPagina} pagina={paginaActual} total={aportes.length} alCambiar={setPagina} nombre="aportes del mapa" mostrarPaginaUnica />
-        </>
-      ) : <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">{T.filtroSinCoincidencias}</p>}
-    </section>
-  );
-}
-
 // --- Componente ---------------------------------------------------------------------------------------------------
 
 function LeyendaDelMapa() {
@@ -678,7 +654,8 @@ function LeyendaDelMapa() {
     <span className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full border-2 border-warning-600 bg-warning-100" />Temática / subtemática</span>
     <span className="flex items-center gap-2"><span aria-hidden="true" className="size-3 rounded-full border-2 border-brand-600 bg-brand-100" />Campaña</span>
     {([
-      ["aceptado", "Aceptado"], ["pendiente", "En revisión"], ["rechazado", "Rechazado"], ["excepcional", "5 ★"], ["alto", "4 ★"],
+      ["estrella1", "1 ★"], ["estrella2", "2 ★"], ["estrella3", "3 ★"], ["estrella4", "4 ★"], ["estrella5", "5 ★"],
+      ["aceptado", "Aceptado"], ["pendiente", "En revisión"], ["rechazado", "Rechazado"],
     ] as [GrupoDePunto, string][]).map(([grupo, nombre]) => <span key={grupo} className="flex items-center gap-2"><MuestraDelFiltro grupo={grupo} />{nombre}</span>)}
   </div>;
 }
@@ -734,8 +711,10 @@ function NavegacionMovil({ datos, geo, sel, elegir }: {
   </div>;
 }
 
-export default function MapaDeAportes({ datos, tematicaInicial }: { datos: DatosDelMapaDeAportes; tematicaInicial?: string }) {
+export default function MapaDeAportes({ datos, tematicaInicial, sinAnimacionInicial = false }: { datos: DatosDelMapaDeAportes; tematicaInicial?: string; sinAnimacionInicial?: boolean }) {
   const tituloDelMapa = useRef<HTMLHeadingElement>(null);
+  const idAyudaNavegacion = useId();
+  const [ayudaNavegacionAbierta, setAyudaNavegacionAbierta] = useState(false);
   const geo = useMemo(() => armarGeometria(datos), [datos]);
   // Con `tematicaInicial` (el enlace de «Tu impacto» en el Resumen) el mapa abre acercado a esa temática, pero solo si el
   // mapa la dibuja; si no, abre en la vista general. Salir del acercamiento vuelve a la vista general de siempre.
@@ -799,14 +778,9 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
     );
   }
 
-  const subActual = geo.subtematicas.find((sub) => sub.clave === sel.sub);
   const aporteActual = campanaActual?.aportes.find((aporte) => aporte.id === sel.aporte);
-  const campanasDelListado = campanaActual ? [campanaActual] : subActual
-    ? datos.campanas.filter((c) => subActual.campanas.includes(c.id)) : sel.tematica != null
-      ? datos.campanas.filter((c) => c.tematica === sel.tematica)
-      : datos.campanas;
 
-  return (<>
+  return (<div className={`flex flex-col gap-5 max-md:gap-4 ${sinAnimacionInicial ? "mapa-sin-entrada" : ""}`}>
     <section
       aria-labelledby="mapa-de-aportes"
       onKeyDown={alPulsarTecla}
@@ -825,20 +799,33 @@ export default function MapaDeAportes({ datos, tematicaInicial }: { datos: Datos
         <div className="relative min-w-0 max-md:hidden">
           <RutaDelMapa geo={geo} sel={sel} datos={datos} />
           <Grafo datos={datos} geo={geo} sel={sel} elegir={elegir} />
-          <details className="mt-2 text-12 text-system-600">
-            <summary className="cursor-pointer">Cómo navegar</summary>
-            <p className="mt-1">Selecciona una temática o campaña para filtrar el listado. {T.regresoDesdeNodos}</p>
-          </details>
-          {(sel.tematica ? (geo.ocultasAlAcercarse[sel.tematica] ?? 0) > 0 : geo.campanasOcultas > 0) && <p className="mt-2 text-12 text-system-600">Algunos nodos no caben en el dibujo; todos los aportes coincidentes siguen disponibles en el listado.</p>}
+          <div className="mt-2 text-12 text-system-600">
+            <button
+              type="button"
+              aria-expanded={ayudaNavegacionAbierta}
+              aria-controls={idAyudaNavegacion}
+              onClick={() => setAyudaNavegacionAbierta((abierta) => !abierta)}
+              className="inline-flex min-h-8 items-center gap-1 rounded px-1 text-left hover:text-system-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+            >
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 16 16"
+                className={`size-3.5 transition-transform ${ayudaNavegacionAbierta ? "rotate-180" : ""}`}
+                fill="none"
+              >
+                <path d="m3.5 6 4.5 4 4.5-4" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
+              </svg>
+              <span>Cómo navegar</span>
+            </button>
+            <div id={idAyudaNavegacion} hidden={!ayudaNavegacionAbierta}>
+              <p className="mt-1">Selecciona una temática o campaña para explorar el mapa. {T.regresoDesdeNodos}</p>
+            </div>
+          </div>
+          {(sel.tematica ? (geo.ocultasAlAcercarse[sel.tematica] ?? 0) > 0 : geo.campanasOcultas > 0) && <p className="mt-2 text-12 text-system-600">Algunos nodos no caben en el dibujo del mapa.</p>}
         </div>
         <NavegacionMovil datos={datos} geo={geo} sel={sel} elegir={elegir} />
       </div>}
       {aporteActual && campanaActual && <DetalleDelPunto aporte={aporteActual} campana={campanaActual} />}
     </section>
-    <ResultadosDelMapa
-        key={JSON.stringify([sel.tematica, sel.sub, sel.campana])}
-        campanas={campanasDelListado}
-        nombre={[sel.tematica, subActual ? nombreDeSub(subActual) : null, campanaActual?.nombre].filter(Boolean).join(" › ") || undefined}
-      />
-  </>);
+  </div>);
 }

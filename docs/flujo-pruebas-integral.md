@@ -156,7 +156,7 @@ Sobre la campaña principal, mientras no esté finalizada:
 ### Fase H — Reportes, supervisión y sanciones
 
 - [ ] Desde una cuenta que no sea creadora, reporta una campaña con motivo y/o descripción. La campaña no debe cambiar de estado.
-- [ ] Desde una cuenta supervisora, en una campaña a su cargo, usa «Reportar campaña» en `/supervision/[id]`. Debe aparecer en Amonestaciones › «Enviadas al SuperUsuario» y en `/reportes-y-apelaciones`, sin cambiar el estado de la campaña.
+- [ ] En `/supervision/reportes`, verifica que Amonestaciones solo muestre «Reportes recibidos» y «Sanciones aplicadas»; los reportes históricos enviados al SuperUsuario no deben tener una pestaña de seguimiento.
 - [ ] Desde `QA-REVISOR`, usa “Reportar al creador” en un aporte. El creador recibe aviso; el reporte no decide ni banea automáticamente.
 - [ ] Como `QA-SUP`, abre `/supervision/reportes`, consulta el caso y descártalo con una nota o sigue al flujo de sanción.
 - [ ] Como `QA-SUP`, abre `/supervision/sanciones`; revisa el detalle de una persona QA y aplica una sanción solo a `QA-DESCARTABLE`.

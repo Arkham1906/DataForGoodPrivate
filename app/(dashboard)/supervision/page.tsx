@@ -10,7 +10,6 @@ import { redirect } from "next/navigation";
 import PestanasDeSupervision from "@/components/supervision/PestanasDeSupervision";
 import DashboardDelSupervisor from "@/components/supervision/DashboardDelSupervisor";
 import BotonDescargarTablero from "@/components/supervision/BotonDescargarTablero";
-import BotonDejarSupervision from "@/components/supervision/BotonDejarSupervision";
 import { rutasDeModeracion } from "@/lib/moderacion/rutas";
 import { obtenerDashboardDelSupervisor } from "@/lib/supervision/dashboard";
 import { exigirUsuario } from "@/lib/session";
@@ -37,8 +36,7 @@ export default async function SupervisionPage({
     <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDeSupervision />
       {alcance?.fuente === "ninguna" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <BotonDejarSupervision />
+      <div className="mb-4 flex justify-end">
         {datos && <BotonDescargarTablero datos={datos} periodo={periodo} zona="supervision" alcance={alcance} />}
       </div>
       {datos ? (

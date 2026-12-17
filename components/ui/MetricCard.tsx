@@ -17,7 +17,7 @@ interface MetricCardProps {
 
 export default function MetricCard({ label, value, unidad, links, detalle, ayuda }: MetricCardProps) {
   return (
-    <div className="min-w-0 rounded-lg border border-system-200 bg-white p-4">
+    <div className="flex h-full min-w-0 flex-col rounded-lg border border-system-200 bg-white p-4">
       <p className="mb-1 flex min-h-8 items-start gap-1 text-12 leading-4 text-system-600">
         <span>{label}</span>
         {ayuda}
@@ -28,7 +28,7 @@ export default function MetricCard({ label, value, unidad, links, detalle, ayuda
       </p>
       {detalle ? <p className="mt-1 text-12 leading-4 text-system-500">{detalle}</p> : null}
       {links && links.length > 0 && (
-        <div className="mt-4 flex items-center border-t border-system-200 pt-3">
+        <div className="mt-auto flex items-center border-t border-system-200 pt-3">
           {links.map((link, i) => (
             <Link
               key={link.href}

@@ -7,9 +7,9 @@
 //     /api/aportes/[id]), con un SAVEPOINT: si algo falla aquí, la aceptación se guarda igual y el aporte queda con
 //     exp_otorgada NULL para que lo retome repararRecompensasPendientes().
 //   - repararRecompensasPendientes(): corre cada minuto en instrumentation-node.ts (RNF-GAM-08).
-//   - descontarAportePorReporte(client, aporteId): un aporte aceptado que se rechaza por reporte (decisión del
-//     responsable del 2026-11-13, A1 opción 2; propuesta SRS v1.4 §11) devuelve lo que sumó: EXP (con un ajuste en
-//     exp_movimientos, nunca editando) y contadores. NO retira rangos, medallas ni misiones completadas.
+//   - descontarAportePorReporte(client, aporteId): un aporte aceptado que se rechaza por reporte o por el SuperUsuario
+//     devuelve lo que sumó: EXP (con un ajuste en exp_movimientos, nunca editando) y contadores. NO retira rangos,
+//     medallas ni misiones completadas.
 //
 // Idempotencia (RF-GAM-08, RNF-GAM-02): aportes.exp_otorgada marca el aporte como procesado (0 si no le tocaba EXP)
 // y la clave `aporte:<id>` de exp_movimientos impide un segundo movimiento. El candado sobre usuario_progreso ordena
@@ -339,12 +339,11 @@ export async function repararRecompensasPendientes(): Promise<void> {
 export type DescuentoPorReporte = { usuarioId: number; exp: number; enviadoEn: string };
 
 /**
- * Descuento por reporte (2026-11-13, A1 opción 2; propuesta SRS v1.4 §11, RF-GAM-120 y RN-GAM-44). Va dentro de la
- * transacción que rechaza por reporte un aporte que estaba ACEPTADO (lib/aportes/reporte.ts, rechazarPorReporte).
+ * Descuento al invalidar la aceptación de un aporte. Va dentro de la transacción que lo rechaza.
  *
  * Deshace exactamente lo que sumó la aceptación (otorgar):
  *   - EXP: un movimiento negativo `ajuste_invalidacion` que apunta al original (movimiento_original_id). El registro
- *     es inalterable: se agrega, nunca se edita. Clave `reporte:<id>`: dos reportes no descuentan dos veces.
+ *     es inalterable: se agrega, nunca se edita. La clave combina el origen y el aporte para que cada flujo sea idempotente.
  *   - usuario_progreso: EXP total, aportes aceptados, de 4★ o más y de 5★ (sin bajar de cero).
  *   - usuario_contadores: tipo, campaña y temática (avance de medallas y líderes por temática).
  * Se conservan (son permanentes, RF-GAM-47, 76, 78): el rango, los niveles de medalla, las misiones completadas con su
@@ -355,7 +354,7 @@ export type DescuentoPorReporte = { usuarioId: number; exp: number; enviadoEn: s
 export async function descontarAportePorReporte(
   client: Consultor,
   aporteId: number | string,
-  origen: "reporte" | "correccion_creador" = "reporte",
+  origen: "reporte" | "correccion_creador" | "superusuario" = "reporte",
 ): Promise<DescuentoPorReporte | null> {
   const { rows } = await client.query<{
     id: string;
@@ -388,7 +387,7 @@ export async function descontarAportePorReporte(
       VALUES ($1, 'ajuste_invalidacion', $2, $3, $4, $5, $6, $7)
       ON CONFLICT (clave_idempotencia) DO NOTHING
       RETURNING id`,
-    [usuarioId, -exp, `${origen === "reporte" ? "Descuento por reporte" : "Corrección del creador"} de un aporte en "${original.campana_nombre}"`, aporteId, original.campaign_id,
+    [usuarioId, -exp, `${origen === "reporte" ? "Descuento por reporte" : origen === "correccion_creador" ? "Corrección del creador" : "Rechazo del SuperUsuario"} de un aporte en "${original.campana_nombre}"`, aporteId, original.campaign_id,
       original.id, `${origen}:${aporteId}`],
   );
   if (ajuste.rows.length === 0) return null;

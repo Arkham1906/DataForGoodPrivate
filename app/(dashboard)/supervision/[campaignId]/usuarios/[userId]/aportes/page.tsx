@@ -5,6 +5,7 @@ import ListaPaginada from "@/components/ui/ListaPaginada";
 import { notFound, redirect } from "next/navigation";
 import TarjetaDeAporte from "@/components/aportes/TarjetaDeAporte";
 import { ESTILOS_DE_APORTE as estilos } from "@/components/aportes/estilos-de-aportes";
+import AccionDeSancionDirecta from "@/components/moderacion/AccionDeSancionDirecta";
 import Tag from "@/components/ui/Tag";
 import { BackLink } from "../../../../_ui";
 import { pool } from "@/lib/db";
@@ -42,13 +43,13 @@ export default async function UserContributionsPage({ params }: { params: Promis
   const statusTone = (status: string) => status === "aceptado" ? "ok" : status === "rechazado" ? "danger" : "warn";
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div className="mx-auto w-full max-w-5xl">
       <BackLink href={`/supervision/${campaignId}/usuarios`}>Volver a participantes</BackLink>
       <div className="mb-5">
         <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Aportes de participante</p>
-        <h1 className="mt-2 text-2xl font-extrabold text-system-900">{participant.participant_name}</h1>
+        <h1 className="mt-2 break-words text-2xl font-extrabold text-system-900">{participant.participant_name}</h1>
         <p className="mt-1 text-13 text-system-600">Los aportes que esta persona envió a la campaña, con su fecha, su tipo y su estado.</p>
-        <p className="mt-1 text-13 text-system-500">{campaignResult.rows[0].name} ·{participant.participant_email || "Sin correo"}</p>
+        <p className="mt-1 break-words text-13 text-system-500">{campaignResult.rows[0].name} · {participant.participant_email || "Sin correo"}</p>
       </div>
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">Vista de solo lectura. El archivo de cada aporte no puede verse ni descargarse desde supervisión.</div>
       <ListaPaginada className={estilos.filas}>
@@ -68,6 +69,12 @@ export default async function UserContributionsPage({ params }: { params: Promis
           />
         ))}
       </ListaPaginada>
+      <AccionDeSancionDirecta
+        campaignId={campaignId}
+        userId={userId}
+        nombre={participant.participant_name}
+        objetivo="participante"
+      />
     </div>
   );
 }

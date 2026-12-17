@@ -9,7 +9,10 @@ const raiz = fileURLToPath(new URL("..", import.meta.url));
 registerHooks({ resolve(specifier, contexto, next) {
   const mocks = {
     "@/lib/db": "export const pool = { query: (...args) => globalThis.consultaAmonestaciones(...args) };",
-    "@/lib/usuarios/tabla-roles": "export const condicionDeRol = () => 'TRUE';",
+    "@/lib/usuarios/tabla-roles": "export const condicionDeRol = () => 'TRUE'; export const columnaDeRoles = () => 'role';",
+    "@/lib/usuarios/escala-de-avisos": "export const AVISOS_PARA_BANEO = 3;",
+    "@/lib/usuarios/avatar-opciones": "export const datosDeAvatar = () => null;",
+    "@/lib/usuarios/rol-asignable": "export const AL_QUITAR = {}; export const CODIGO_DE_ROL = {}; export const NOMBRE_DE_ROL = {}; export const PERMISOS_DE_USUARIO = []; export const QUIEN_ASIGNA = {}; export const ETIQUETA_SIN_PERMISO = {}; export const nombreDeRolPrincipal = () => ''; export const nombresDeRoles = () => []; export const permisosDesde = () => []; export const permisosRetiradosDesde = () => []; export const rolesVigentesDesde = () => [];",
     "@/lib/sanciones": "export const SQL_SANCION_BLOQUEANTE = 'FALSE';",
   };
   if (mocks[specifier]) return { url: `data:text/javascript,${encodeURIComponent(mocks[specifier])}`, shortCircuit: true };
@@ -18,6 +21,7 @@ registerHooks({ resolve(specifier, contexto, next) {
 } });
 const { enviadosDelSupervisor } = await import("../lib/reportes/enviados.ts");
 const { sqlReporteVisibleParaSupervisor } = await import("../lib/reportes/alcance.ts");
+const { listarSancionesAplicadasPorSupervisor, sqlSancionAplicadaPorSupervisor } = await import("../lib/usuarios/directorio.ts");
 
 test("separa casos por atender, en espera y resueltos aunque tengan varios reportes", () => {
   assert.equal(estadoDeCaso({ reportes: [{ estado: "descartado" }, { estado: "pendiente" }] }), "pendiente");
@@ -50,4 +54,24 @@ test("la consulta de recibidos exige asignación y excluye autoevaluación y rep
   assert.match(sql, /r\.reportado_id IS DISTINCT FROM \$2/);
   assert.match(sql, /r\.origen <> 'supervisor'/);
   assert.doesNotMatch(sql, /OR r\.tipo = 'campana'/);
+});
+test("el historial de sanciones del supervisor exige autoría registrada y excluye baneos de campaña", async () => {
+  const llamadas = [];
+  globalThis.consultaAmonestaciones = async (sql, parametros) => {
+    llamadas.push({ sql, parametros });
+    return { rows: [] };
+  };
+  const sqlAutoria = sqlSancionAplicadaPorSupervisor("s", "$1");
+  assert.match(sqlAutoria, /a\.accion = 'sancion\.aplicar'/);
+  assert.match(sqlAutoria, /a\.actor_tipo = 'usuario' AND a\.actor_id = \$1/);
+  assert.match(sqlAutoria, /a\.objetivo_id = s\.usuario_id::text/);
+  assert.match(sqlAutoria, /a\.detalle->>'avisoId' = s\.id::text/);
+  assert.match(sqlAutoria, /a\.detalle->'bloqueo'->>'sancionId' = s\.id::text/);
+  assert.doesNotMatch(sqlAutoria, /campana\.banear/);
+
+  await listarSancionesAplicadasPorSupervisor(22);
+  assert.equal(llamadas.length, 2);
+  assert.deepEqual(llamadas.map((llamada) => llamada.parametros), [[22], [22, true]]);
+  assert.match(llamadas[0].sql, /a\.actor_id = \$1/);
+  assert.match(llamadas[1].sql, /NOT \$2::boolean/);
 });

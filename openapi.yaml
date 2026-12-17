@@ -1084,47 +1084,6 @@ paths:
           description: Ya reportaste esta campaña
           content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
 
-  /api/campanas/{id}/reportar-supervision:
-    parameters:
-      - $ref: "#/components/parameters/Id"
-    post:
-      tags: [Campañas]
-      summary: Reportar una campaña al SuperUsuario (rol supervisor)
-      description: |
-        (2026-12-15) Un supervisor reporta una campaña a su cargo, o libre en revisión dentro de su alcance
-        temático. Solo lo atiende el SuperUsuario (`origen: supervisor`). No toma la campaña, no cambia su estado
-        ni sanciona al creador. Motivo de la lista y/o descripción (al menos uno). Comparte con `/reportar` el
-        límite de un reporte por persona y campaña. Bitácora `campana.reportar`.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              properties:
-                motivo:
-                  type: string
-                  enum:
-                    - Contenido ofensivo o inapropiado
-                    - "Engaño o fraude: pide datos para otro fin"
-                    - Pide datos personales o sensibles
-                    - Información falsa o engañosa
-                    - Spam o publicidad
-                    - Pone en riesgo a quien participa
-                descripcion: { type: string, maxLength: 500 }
-      responses:
-        "201": { $ref: "#/components/responses/Message" }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/Unauthorized" }
-        "403": { $ref: "#/components/responses/Forbidden" }
-        "404": { $ref: "#/components/responses/NotFound" }
-        "409":
-          description: Ya reportaste esta campaña
-          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
-        "500":
-          description: No se pudo enviar el reporte
-          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
-
   /api/usuarios/{id}/preferencias:
     parameters:
       - $ref: "#/components/parameters/Id"
@@ -2075,7 +2034,8 @@ paths:
         se puede cambiar, ni por el creador ni por el revisor (409). Si deciden a la vez, gana uno.
         Un revisor no puede decidir sobre un aporte que él mismo envió (403).
         La decisión le llega al participante como notificación.
-        `rejectionReason` es obligatorio al rechazar. `inapropiado: true` (creador o revisor) marca un aporte
+        `rejectionReason` es obligatorio al rechazar; si el motivo elegido fue "Otro", debe enviarse el texto
+        escrito y no la palabra "Otro". `inapropiado: true` (creador o revisor) marca un aporte
         anónimo como contenido inapropiado al rechazarlo; con 3 marcados en 30 días, el
         dispositivo queda bloqueado 30 días en toda la plataforma (el mensaje lo
         avisa). Si se acepta, se quita la marca. El tope del 10% de aportes anónimos se revisa al
@@ -2089,7 +2049,9 @@ paths:
               required: [status]
               properties:
                 status: { type: string, enum: [aceptado, rechazado] }
-                rejectionReason: { type: string }
+                rejectionReason:
+                  type: string
+                  description: Motivo final del rechazo; al elegir "Otro", enviar la explicación escrita y no la palabra "Otro".
                 inapropiado: { type: boolean, description: Solo con status rechazado y aporte anónimo }
             examples:
               aceptar: { value: { status: aceptado } }
@@ -2257,7 +2219,7 @@ paths:
         estuviera aceptado; no en una campaña finalizada) y avisa a quien aportó. No banea. Solo aportes con cuenta (anónimo: 400).
         Uno por aporte, lo haya hecho quien sea (2026-11-07: une "Reportar a supervisión" y "Reportar a
         quien aportó", cuyo /reportar-participante se quitó); se puede antes o después de decidirlo. No se
-        puede reportar un aporte propio. Bitácora `aporte.reportar`.
+        puede reportar un aporte propio. Al elegir "Otro", la descripción es obligatoria. Bitácora `aporte.reportar`.
       requestBody:
         required: true
         content:
@@ -2268,13 +2230,14 @@ paths:
               properties:
                 motivo:
                   type: string
-                  description: De la lista; uno que no esté en ella se toma como descripción.
+                  description: De la lista; uno que no esté en ella se toma como descripción. "Otro" exige descripción.
                   enum:
                     - Contenido ofensivo o inapropiado
                     - Contenido ilegal o peligroso
                     - Información falsa a propósito
                     - Aportes repetidos o spam
                     - Acoso o amenazas
+                    - Otro
                 descripcion: { type: string, maxLength: 500 }
       responses:
         "200": { $ref: "#/components/responses/Message" }
@@ -2322,7 +2285,9 @@ paths:
     get:
       tags: [Revisiones y notificaciones]
       summary: Campañas en las que soy revisor
-      description: Ordenadas por la fecha en que aceptaste ser revisor, de la más reciente a la más vieja.
+      description: |
+        Ordenadas por la fecha en que aceptaste ser revisor, de la más reciente a la más vieja.
+        Incluye `locationCity`, `locationState` y `todoElPais` para mostrar el lugar de cada campaña.
       responses:
         "200":
           description: Campañas
@@ -2346,6 +2311,9 @@ paths:
                         participants: { type: integer }
                         currentContributions: { type: integer }
                         creatorName: { type: string }
+                        locationCity: { type: string }
+                        locationState: { type: string }
+                        todoElPais: { type: boolean }
                         dataTypes: { type: array, items: { type: string, enum: [foto, video, audio, documento, texto] } }
                         endDate: { type: [string, "null"], format: date }
         "401": { $ref: "#/components/responses/Unauthorized" }

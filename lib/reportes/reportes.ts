@@ -2,9 +2,8 @@
 //   - de campaña: cualquiera con sesión menos el creador; va contra quien la creó;
 //   - de aporte: el creador de la campaña o un revisor aceptado; va contra quien lo envió (solo aportes
 //     con cuenta: los anónimos tienen su propio bloqueo por dispositivo).
-// Los reportes de campañas llegan a todos los supervisores, salvo origen 'supervisor': los atiende solo
-// el SuperUsuario. Los de aportes llegan solo al supervisor asignado
-// a la campaña. El SuperUsuario conserva acceso global en /supervisar. Quien modera descarta o confirma
+// Los reportes de campañas llegan al supervisor a cargo; los de aportes llegan solo al supervisor asignado
+// a la campaña. El SuperUsuario conserva acceso global en /reportes-y-apelaciones. Quien modera descarta o confirma
 // desde .../sanciones/[usuarioId]?reportes=<clave> (aplicarSancion, lib/moderacion/acciones.ts).
 // La persona reportada no se entera del reporte ni de quién lo hizo; solo recibe el aviso si se confirma.
 // El de aporte se guarda en lib/aportes/reporte.ts (reportarASupervision, "Reportar aporte"; uno por
@@ -17,7 +16,6 @@ import { pool } from "@/lib/db";
 import { sqlReporteVisibleParaSupervisor } from "@/lib/reportes/alcance";
 import { registrarAuditoria } from "@/lib/auditoria";
 import { avisarReporteASupervisores } from "@/lib/notificaciones/avisos-a-supervisores";
-import { errorDeAlcance } from "@/lib/supervision/alcance-tematico";
 import {
   MOTIVOS_DE_REPORTE_DE_CAMPANA,
   escribirClaveDeReportes,
@@ -46,8 +44,6 @@ export async function reportarCampana(entrada: {
   usuarioId: number;
   motivo: unknown;
   descripcion: unknown;
-  /** Desde una campaña a su cargo o disponible para revisar: lo atiende solo el SuperUsuario. */
-  desdeSupervision?: boolean;
 }): Promise<ResultadoDeReporte> {
   const motivo = texto(entrada.motivo);
   const descripcion = texto(entrada.descripcion);
@@ -57,9 +53,8 @@ export async function reportarCampana(entrada: {
   if (!Number.isSafeInteger(entrada.campanaId) || entrada.campanaId <= 0 || entrada.campanaId > 2147483647) {
     return { ok: false, status: 400, error: "Campaña no válida" };
   }
-  const { rows } = await pool.query<{ creator_id: number | null; status: string; supervisor_id: number | null; supervisado_por_root: boolean; tematica: string }>(
-    `SELECT creator_id, status, supervisor_id, supervisado_por_root,
-            COALESCE(NULLIF(tematica, ''), tag, '') AS tematica FROM campanas WHERE id = $1`,
+  const { rows } = await pool.query<{ creator_id: number | null; status: string }>(
+    `SELECT creator_id, status FROM campanas WHERE id = $1`,
     [entrada.campanaId],
   );
   const campana = rows[0];
@@ -68,24 +63,13 @@ export async function reportarCampana(entrada: {
   if (Number(campana.creator_id) === entrada.usuarioId) {
     return { ok: false, status: 403, error: "No puedes reportar una campaña que creaste" };
   }
-  if (entrada.desdeSupervision) {
-    const disponible = campana.status === "en_revision" && campana.supervisor_id === null && !campana.supervisado_por_root;
-    if (Number(campana.supervisor_id) !== entrada.usuarioId && !disponible) {
-      return { ok: false, status: 403, error: "Solo puedes reportar una campaña a tu cargo o disponible para tu revisión" };
-    }
-    if (campana.status === "en_revision") {
-      const fuera = await errorDeAlcance(entrada.usuarioId, campana.tematica);
-      if (fuera) return { ok: false, status: 403, error: fuera };
-    }
-  }
-
   // ON CONFLICT con el índice único parcial: uno por persona, aunque mande dos a la vez.
   const guardado = await pool.query<{ id: number }>(
     `INSERT INTO reportes (tipo, campana_id, reportado_id, reportado_por, motivo, descripcion, origen)
-     VALUES ('campana', $1, $2, $3, $4, $5, $6)
+     VALUES ('campana', $1, $2, $3, $4, $5, 'usuario')
      ON CONFLICT (campana_id, reportado_por) WHERE tipo = 'campana' DO NOTHING
      RETURNING id`,
-    [entrada.campanaId, campana.creator_id, entrada.usuarioId, motivo || null, descripcion || null, entrada.desdeSupervision ? "supervisor" : "usuario"],
+    [entrada.campanaId, campana.creator_id, entrada.usuarioId, motivo || null, descripcion || null],
   );
   if (guardado.rowCount === 0) return { ok: false, status: 409, error: "Ya reportaste esta campaña" };
 
@@ -93,9 +77,9 @@ export async function reportarCampana(entrada: {
     actor: { tipo: "usuario", id: entrada.usuarioId },
     accion: "campana.reportar",
     objetivo: { tipo: "campana", id: entrada.campanaId },
-    detalle: { reporteId: guardado.rows[0].id, reportadoId: campana.creator_id, motivo: motivo || null, destino: entrada.desdeSupervision ? "superusuario" : "supervision" },
+    detalle: { reporteId: guardado.rows[0].id, reportadoId: campana.creator_id, motivo: motivo || null },
   });
-  if (!entrada.desdeSupervision) avisarReporteASupervisores({
+  avisarReporteASupervisores({
     tipo: "campana",
     campanaId: entrada.campanaId,
     reportadoId: Number(campana.creator_id),

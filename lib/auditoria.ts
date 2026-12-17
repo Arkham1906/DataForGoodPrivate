@@ -28,6 +28,7 @@ export type AccionAuditada =
   | "supervisor.renunciar"
   | "sancion.aplicar"
   | "sancion.restaurar"
+  | "sancion.sustituir"
   | "supervision.revertir"
   | "supervision.tomar"
   // El SuperUsuario asignó una campaña en revisión libre a un supervisor (lib/supervision/asignacion.ts, 2026-11-30).
@@ -119,6 +120,8 @@ export type AccionAuditada =
   | "aporte.eliminar_aceptado"
   // El SuperUsuario borró el aporte de otra persona, con motivo (lib/aportes/borrar-como-root.ts, 2026-12-14).
   | "aporte.eliminar"
+  // El SuperUsuario revocó la aceptación de un aporte, conservándolo (lib/aportes/rechazar-como-root.ts).
+  | "aporte.rechazar_superusuario"
   | "campana.anonimos_cambiar"
   // El creador elige cuántos aportes sin cuenta acepta su campaña (2026-11-13).
   | "campana.anonimos_limite"

@@ -65,8 +65,11 @@ export default function EtiquetasDeTematica({
 
   return (
     <details className="group relative w-full rounded border border-system-200 bg-system-50" open={porRevisar > 0}>
-      <summary className="cursor-pointer select-none px-3 py-2 text-12 font-semibold text-system-600 has-[>.aviso-pendiente]:pr-9">
-        Subtemáticas · {etiquetas.length}
+      <summary className="flex cursor-pointer select-none items-center gap-2 px-3 py-2 text-12 font-semibold text-system-600 list-none [&::-webkit-details-marker]:hidden has-[>.aviso-pendiente]:pr-9">
+        <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0 transition-transform group-open:rotate-90 motion-reduce:transition-none">
+          <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        <span>Subtemáticas · {etiquetas.length}</span>
         <MarcaDePendientes cantidad={porRevisar} enEsquina />
       </summary>
       <div className="border-t border-system-200 px-3 py-3">

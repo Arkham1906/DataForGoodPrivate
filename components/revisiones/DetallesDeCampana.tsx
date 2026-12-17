@@ -6,10 +6,11 @@ import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 
 const nf = new Intl.NumberFormat("es-MX");
 
-export default function DetallesDeCampana({ campana, titulo = "Detalles de la campaña", mostrarEtiquetaDeDescripcion = false }: {
+export default function DetallesDeCampana({ campana, titulo = "Detalles de la campaña", mostrarEtiquetaDeDescripcion = false, compacto = false }: {
   campana: Campaign;
   titulo?: string;
   mostrarEtiquetaDeDescripcion?: boolean;
+  compacto?: boolean;
 }) {
   const ubicacion = textoDeUbicacion({
     todoElPais: campana.todoElPais,
@@ -33,7 +34,7 @@ export default function DetallesDeCampana({ campana, titulo = "Detalles de la ca
       {campana.description && (
         <p className="mt-2 whitespace-pre-line text-13 leading-6 text-system-600 [overflow-wrap:anywhere]">{campana.description}</p>
       )}
-      <dl className="mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-3 border-t border-system-100 pt-3 sm:grid-cols-2 lg:grid-cols-3">
+      <dl className={`mt-4 grid min-w-0 grid-cols-1 gap-x-6 gap-y-3 border-t border-system-100 pt-3 sm:grid-cols-2 ${compacto ? "lg:grid-cols-2" : "lg:grid-cols-3"}`}>
         {datos.map(({ etiqueta, valor }) => (
           <div key={etiqueta} className="min-w-0">
             <dt className="text-12 text-system-500">{etiqueta}</dt>

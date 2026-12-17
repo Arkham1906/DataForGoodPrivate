@@ -158,17 +158,27 @@ function Reportado({ g, zona }: { g: GrupoParaLista; zona: ZonaDeModeracion }) {
   );
 }
 
-export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLista[]; zona: ZonaDeModeracion }) {
+export default function ListaDeReportes({ grupos, zona, paginada = true }: {
+  grupos: GrupoParaLista[];
+  zona: ZonaDeModeracion;
+  paginada?: boolean;
+}) {
   const rutas = rutasDeModeracion(zona);
-  return <ListaPaginada nombre="Casos" className="grid min-w-0 gap-4">
-    {grupos.map((g) => {
-      const reportes = [...g.reportes].sort((a, b) => (a.fechaISO ?? "").localeCompare(b.fechaISO ?? ""));
-      const primero = reportes[0];
-      const ultimo = [...reportes].sort((a, b) => (b.actualizacionISO ?? b.fechaISO ?? "").localeCompare(a.actualizacionISO ?? a.fechaISO ?? ""))[0];
-      return <TarjetaDeAmonestacion key={g.clave} titulo={titulo(g)} tipo={g.tipo === "campana" ? "Campaña reportada" : "Aporte reportado"}
-        campana={g.tipo === "campana" ? `Campaña #${g.campana.id}` : g.campana.nombre} estado={estadoDeCaso(g)} responsable={g.enTicket || zona === "supervisar" ? "SuperUsuario" : "Tu supervisión"}
-        fecha={primero.fechaTexto} actualizacion={ultimo.actualizacionTexto ?? ultimo.resueltoTexto ?? ultimo.fechaTexto}
-        resumen={<><p>{rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"} · {cuantos(g.reportes.length)}</p><div className="mt-2"><Motivos g={g} /></div></>}>
+  const tarjetas = grupos.map((g) => {
+    const reportes = [...g.reportes].sort((a, b) => (a.fechaISO ?? "").localeCompare(b.fechaISO ?? ""));
+    const primero = reportes[0];
+    const ultimo = [...reportes].sort((a, b) => (b.actualizacionISO ?? b.fechaISO ?? "").localeCompare(a.actualizacionISO ?? a.fechaISO ?? ""))[0];
+    return <TarjetaDeAmonestacion
+      key={g.clave}
+      titulo={titulo(g)}
+      tipo={g.tipo === "campana" ? "Campaña reportada" : "Aporte reportado"}
+      campana={g.tipo === "campana" ? `Campaña #${g.campana.id}` : g.campana.nombre}
+      estado={estadoDeCaso(g)}
+      responsable={g.enTicket || zona === "supervisar" ? "SuperUsuario" : "Tu supervisión"}
+      fecha={primero.fechaTexto}
+      actualizacion={ultimo.actualizacionTexto ?? ultimo.resueltoTexto ?? ultimo.fechaTexto}
+      resumen={<><p>{rolDelReportado(g)}: {g.reportado?.nombre ?? "Cuenta eliminada"} · {cuantos(g.reportes.length)}</p><div className="mt-2"><Motivos g={g} /></div></>}
+    >
         <div className="flex flex-wrap gap-4 text-13 font-semibold text-brand-700">
           <Link href={g.tipo === "campana" ? rutas.campanaReportada(g.campana.id, g.reportes.some((r) => r.estado === "pendiente") ? g.clave : undefined) : rutas.campana(g.campana.id)}>Ver campaña</Link>
           {g.tipo === "aporte" && g.aporteId && <Link href={rutas.aporteReportado(g.aporteId)}>Revisar contenido del aporte</Link>}
@@ -177,8 +187,9 @@ export default function ListaDeReportes({ grupos, zona }: { grupos: GrupoParaLis
         <div className="space-y-3">{g.reportes.map((r) => <TarjetaDeReporte key={r.id} r={r} zona={zona} />)}</div>
         <div className="border-t border-system-200 pt-4"><PieDelGrupo g={g} zona={zona} /></div>
       </TarjetaDeAmonestacion>;
-    })}
-  </ListaPaginada>;
+  });
+  const lista = <div className="grid min-w-0 gap-4">{tarjetas}</div>;
+  return paginada ? <ListaPaginada nombre="Casos" className="grid min-w-0 gap-4">{tarjetas}</ListaPaginada> : lista;
 }
 
 /** Tarjeta de móvil de un reporte, dentro de un caso desplegado. */
