@@ -9,28 +9,52 @@
 
 .tarjeta {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: 72px 36px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px 12px;
+  grid-template-columns: 144px minmax(0, 1fr);
   min-width: 0;
-  height: 248px;
-  padding: 12px 32px 12px 12px;
+  height: 160px;
+  overflow: hidden;
 }
 
-.principal {
-  grid-column: 1 / -1;
+.imagen {
+  width: 144px;
+  height: 160px;
+  overflow: hidden;
+  border-radius: 8px 0 0 8px;
+  background: var(--color-system-100);
+}
+
+.contenido {
+  display: grid;
   min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 8px;
+  padding: 16px;
+}
+
+.cabecera {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.datos {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  gap: 8px 20px;
 }
 
 .tipos {
-  grid-column: 1 / -1;
   display: flex;
-  flex-direction: column;
-  justify-content: center;
   min-width: 0;
-  min-height: 0;
-  height: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  border-top: 1px solid var(--color-system-200);
+  padding-top: 8px;
 }
 
 .etiquetas {
@@ -38,30 +62,8 @@
   flex-wrap: wrap;
   gap: 4px;
   min-width: 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
-@container (min-width: 520px) {
-  .tarjeta {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    height: 224px;
-  }
-
-  .principal,
-  .tipos {
-    grid-column: auto;
-  }
-}
-
-@container (min-width: 760px) {
-  .tarjeta {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 1.2fr);
-    grid-template-rows: minmax(0, 1fr);
-    column-gap: 20px;
-    height: 160px;
-    padding: 16px 32px 16px 16px;
-  }
+.tarjeta:has(> .aviso-pendiente) .contenido {
+  padding-right: 32px;
 }

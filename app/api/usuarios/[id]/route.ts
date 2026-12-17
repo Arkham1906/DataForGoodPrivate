@@ -249,7 +249,8 @@ export async function PATCH(
     // muestra como quien organiza si no puso organización (2026-10-22): se mantiene al día.
     if (nombre !== null || apellidos !== null) {
       const fila = result.rows[0];
-      await pool.query(`UPDATE campanas SET creator_name = $2 WHERE creator_id = $1 AND creator_name IS DISTINCT FROM $2`, [
+      await pool.query(`UPDATE campanas SET creator_name = $2
+        WHERE creator_id = $1 AND creator_assigned_root_at IS NULL AND creator_name IS DISTINCT FROM $2`, [
         Number(rawId),
         `${fila.nombre} ${fila.apellidos}`.trim(),
       ]);
@@ -281,7 +282,7 @@ export async function PATCH(
 // DELETE: pide la baja de la propia cuenta (SCR-WEB-31). Body:
 // { destino: "eliminar" | "anonimizar" | "autoria", confirmacion: "ELIMINAR", contrasena }.
 // `contrasena` solo se exige si la cuenta tiene una (las de Google no); un error cuenta
-// para el bloqueo del login. La cuenta entra en un plazo de gracia (MINUTOS_DE_GRACIA: 30 días desde el 2026-11-13): se cierran
+      // para el bloqueo del login. La cuenta entra en un plazo de gracia (MINUTOS_DE_GRACIA: 7 días desde el 2026-12-16): se cierran
 // todas sus sesiones y volver a iniciar sesión cancela la baja (lib/usuarios/baja.ts).
 export async function DELETE(
   request: Request,
@@ -332,8 +333,8 @@ export async function DELETE(
       message: "Baja registrada",
       data: {
         efectivaEn: baja.efectivaEn.toISOString(),
-        campanasFinalizadas: baja.campanasFinalizadas,
-        campanasBorradas: baja.campanasBorradas,
+        campanasBorrables: baja.campanasBorrables,
+        campanasEnCustodia: baja.campanasEnCustodia,
       },
     });
   } catch (error) {

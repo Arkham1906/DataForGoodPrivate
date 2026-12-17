@@ -80,8 +80,8 @@ export default function FiltrosDeCampanas({
   return (
     <>
       <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-        <CantidadPorPagina servidor nombre="Campañas" />
-        <OrdenDeCampanas valor={orden} onCambiar={(valor) => aplicar({ orden: valor })} />
+        <CantidadPorPagina servidor nombre="Campañas" presentacion="barra" />
+        <OrdenDeCampanas valor={orden} onCambiar={(valor) => aplicar({ orden: valor })} compacto />
       </div>
       <BarraDeFiltros
         ordenFuera

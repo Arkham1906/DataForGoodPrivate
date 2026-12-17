@@ -5,8 +5,8 @@
 // El archivo sigue los tipos de la campaña (components/ui/SelectorDeArchivo); con "texto" es opcional.
 // Sin archivo (solo texto, 2026-11-11): "Título del texto" + "Texto" (components/aportes/CamposDelAporte).
 // Acción: POST /api/aportes (multipart/form-data). El servidor valida cuota, baneo, tipo, tamaño y que
-// la persona esté inscrita (aceptó los acuerdos una vez; antes salía una ventana en cada aporte). Si llega
-// sin inscribirse (p. ej. desde /c/[token]), arriba del formulario van las casillas (ui/AcuerdosDeAporte).
+// la persona esté inscrita (aceptó los acuerdos una vez). Si llega sin inscribirse, el panel "Antes de enviar"
+// permite aceptar los acuerdos dentro de esta misma zona de aporte.
 // Con ?enlace=<token> (viene de /c/[token]) lo reenvía para atribuir el aporte a ese enlace.
 // «Aporte enviado» (2026-12-06, RF-GAM-105): la ventana de siempre con un resumen corto debajo (components/aportes/ResumenDelEnvio).
 // Diseño (2026-11-18, a pedido del usuario): encabezado con banner y avance de la cuota, avisos en un recuadro,
@@ -29,7 +29,7 @@ import { BASE_PATH } from "@/lib/base-path";
 import { EVENTO_CELEBRAR_RACHA } from "@/lib/gamificacion/celebraciones-tipos";
 import { EVENTO_NOTIFICACIONES } from "@/lib/notificaciones/tipos";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
-import { respuestasValidas, seccionesParaElAporte } from "@/lib/campanas/checklist";
+import { alternarRespuesta, errorDeRespuestas, respuestasValidas, seccionesParaElAporte } from "@/lib/campanas/checklist";
 import ChecklistsDelAporte from "@/components/aportes/ChecklistsDelAporte";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import { AvisoNoEncontrado } from "@/components/ui/AvisoNoEncontrado";
@@ -40,12 +40,9 @@ import type { ResumenDelEnvio as DatosDelResumen } from "@/lib/gamificacion/resu
 import { InscripcionACampana } from "@/components/ui/AcuerdosDeAporte";
 import VentanaDeInteres from "@/components/campanas/VentanaDeInteres";
 import { textoDelProposito } from "@/lib/campanas/proposito";
-import { hayAcuerdosPrevios, borrarAcuerdosPrevios } from "@/lib/aportes/acuerdos-previos";
-import { CAMPO_CONFIRMA_CONTENIDO, CAMPO_ACEPTA_USO } from "@/lib/aportes/consentimiento";
 import SelectorDeArchivo from "@/components/ui/SelectorDeArchivo";
 import { archivoEsOpcional, tiposAceptados } from "@/lib/aportes/archivo";
 import { avisoDeTodoLleno, resumenDeLimites, tiposConLugar } from "@/lib/campanas/limite-por-tipo";
-import { repartoSugerido } from "@/lib/campanas/reparto-sugerido";
 import { mapaPorTipo, resumenDeLoQueQueda, tiposDentroDeSuCuota, type MiosPorTipo } from "@/lib/campanas/cuota-por-tipo";
 
 export default function AportarPage() {
@@ -73,6 +70,7 @@ export default function AportarPage() {
   const [tituloTexto, setTituloTexto] = useState("");
   const [texto, setTexto] = useState("");
   const [caracteristicas, setCaracteristicas] = useState<string[]>([]);
+  const [mostrarErroresDeCaracteristicas, setMostrarErroresDeCaracteristicas] = useState(false);
   const [inscrito, setInscrito] = useState(false);
   const [interesSugerido, setInteresSugerido] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -100,19 +98,7 @@ export default function AportarPage() {
         }
         if (!campaignRes.ok) throw new Error(campaignPayload.error ?? "No se pudo cargar la campaña");
         const cargada = campaignPayload.data as Campaign;
-        let yaInscrito = Boolean(campaignPayload.viewer?.inscrito);
-        if (!yaInscrito && hayAcuerdosPrevios(cargada.id, "cuenta", textoDelProposito(cargada.proposito, cargada.propositoOtro))) {
-          const inscripcion = await fetch(`${BASE_PATH}/api/campanas/${encodeURIComponent(cargada.id)}/inscripcion`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ [CAMPO_CONFIRMA_CONTENIDO]: "si", [CAMPO_ACEPTA_USO]: "si" }),
-          });
-          const resultado = await inscripcion.json().catch(() => ({}));
-          if (!inscripcion.ok) throw new Error(resultado.error ?? "No se pudo registrar la aceptación de los acuerdos. Recarga para reintentar.");
-          if (resultado.data?.interesSugerido) setInteresSugerido(resultado.data.interesSugerido);
-          yaInscrito = true;
-        }
-        if (yaInscrito) borrarAcuerdosPrevios(cargada.id, "cuenta");
+        const yaInscrito = Boolean(campaignPayload.viewer?.inscrito);
         setCampaign(cargada);
         setIsCreator(Boolean(campaignPayload.viewer?.isCreator));
         setBaneado(Boolean(campaignPayload.viewer?.baneado));
@@ -155,7 +141,6 @@ export default function AportarPage() {
 
   const quotaReached = submittedCount >= campaign.quotaPerUser;
   // Solo cuota general (2026-10-27): el reparto por tipo es una sugerencia, no un límite.
-  const sugerencia = repartoSugerido(campaign.quotaPerUser, campaign.dataTypes);
   // Tipos que acepta la campaña; con "texto", el archivo es opcional. Desde el 2026-10-28 sin los
   // que ya llegaron a su límite total (lib/campanas/limite-por-tipo.ts); el servidor lo vuelve a revisar.
   const limitePorTipo = campaign.limitePorTipo ?? {};
@@ -178,14 +163,19 @@ export default function AportarPage() {
   const { visibles, faltaArchivo } = seccionesParaElAporte(campaign.checklistSecciones ?? [], soloTexto ? ["texto"] : tipos.filter((tipo) => tipo !== "texto"), archivoActivo);
 
   function toggleCaracteristica(value: string) {
-    setCaracteristicas((current) =>
-      current.includes(value) ? current.filter((item) => item !== value) : [...current, value]
-    );
+    setCaracteristicas((current) => alternarRespuesta(current, value, visibles));
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!campaign || !canSubmit) return;
+
+    const errorCaracteristicas = errorDeRespuestas(respuestasValidas(caracteristicas, visibles), visibles);
+    if (errorCaracteristicas) {
+      setMostrarErroresDeCaracteristicas(true);
+      setSubmitError(errorCaracteristicas);
+      return;
+    }
 
     setSubmitting(true);
     setSubmitError(null);
@@ -236,7 +226,6 @@ export default function AportarPage() {
   const archivoListo = soloTexto || (Boolean(archivoActivo) && !fileError);
   const camposListos = camposDelAporteCompletos(soloTexto, descripcionActiva, texto);
   const conChecklists = visibles.length > 0 || faltaArchivo;
-  const pasoInscripcion = 1;
   const pasoArchivo = inscrito ? 1 : 2;
   const pasoCampos = pasoArchivo + 1;
   const pasoChecklists = pasoCampos + 1;
@@ -246,11 +235,10 @@ export default function AportarPage() {
     : todoLleno || (sinTiposPropios ? "Ya enviaste el máximo de cada tipo que permite esta campaña." : null);
   const avisos = [
     loQueQueda && <>Máximo por persona de cada tipo. Te quedan <b className="font-semibold text-system-900">{loQueQueda}</b>.</>,
-    sugerencia && !loQueQueda && <>Puedes mandar cualquier tipo. Para que los datos queden balanceados, te sugerimos <b className="font-semibold text-system-900">{sugerencia}</b>.</>,
     resumenLimites && <>Esta campaña recibe en total como máximo <b className="font-semibold text-system-900">{resumenLimites}</b>.</>,
   ].filter(Boolean);
   const requisitos = [
-    ...(!inscrito ? [{ listo: false, texto: "Inscribirte en la campaña" }] : []),
+    ...(!inscrito ? [{ listo: false, texto: "Aceptar los acuerdos de esta campaña" }] : []),
     { listo: archivoListo, texto: soloTexto ? "Aporte de solo texto" : "Elegir tu archivo" },
     { listo: camposListos, texto: soloTexto ? "Escribir el título y el texto" : "Escribir la descripción" },
   ];
@@ -322,19 +310,6 @@ export default function AportarPage() {
             desde 448 px de formulario va en una columna de 200 px y desde 672 px, de 290 px. Más angosto (teléfono), abajo. */}
         <form onSubmit={(e) => void handleSubmit(e)} className="grid items-start gap-5 @md:grid-cols-[200px_minmax(0,1fr)] @2xl:grid-cols-[290px_minmax(0,1fr)]">
           <div className="flex min-w-0 flex-col gap-4">
-            {!inscrito && (
-              <Paso numero={pasoInscripcion} titulo="Inscríbete en la campaña" listo={false}>
-                <InscripcionACampana
-                  campanaId={campaign.id}
-                  onInscrito={(interes) => {
-                    setInscrito(true);
-                    setInteresSugerido(interes);
-                  }}
-                  proposito={textoDelProposito(campaign.proposito, campaign.propositoOtro)}
-                />
-              </Paso>
-            )}
-
             <Paso
               numero={pasoArchivo}
               titulo="Prepara tu aporte"
@@ -378,13 +353,14 @@ export default function AportarPage() {
             </Paso>
 
             {conChecklists && (
-              <Paso numero={pasoChecklists} titulo="Marca lo que aplique" nota="Opcional" listo={respuestasValidas(caracteristicas, visibles).length > 0}>
+              <Paso numero={pasoChecklists} titulo="Características" listo={!errorDeRespuestas(respuestasValidas(caracteristicas, visibles), visibles)}>
                 <ChecklistsDelAporte
                   fichas
                   visibles={visibles}
                   faltaArchivo={faltaArchivo}
                   marcadas={caracteristicas}
                   onAlternar={toggleCaracteristica}
+                  mostrarErrores={mostrarErroresDeCaracteristicas}
                 />
               </Paso>
             )}
@@ -407,9 +383,22 @@ export default function AportarPage() {
               ))}
             </ul>
 
-            {submitError && <p role="alert" className="rounded-lg border border-error-700 bg-error-50 p-2.5 text-12 text-error-700">{submitError}</p>}
+            {!inscrito && (
+              <InscripcionACampana
+                campanaId={campaign.id}
+                onInscrito={(interes) => {
+                  setInscrito(true);
+                  setInteresSugerido(interes);
+                }}
+                proposito={textoDelProposito(campaign.proposito, campaign.propositoOtro)}
+              />
+            )}
 
-            <Button variant="primary" type="submit" className="w-full" disabled={!canSubmit}>
+            {submitError && <p role="alert" className="rounded-lg border border-error-700 bg-error-50 p-2.5 text-12 text-error-700">{submitError}</p>}
+          </aside>
+
+          <div className="flex flex-col items-stretch gap-2 @md:col-span-2 @2xl:col-span-2">
+            <Button variant="primary" type="submit" className="w-full @md:ml-auto @md:w-64" disabled={!canSubmit}>
               {submitting ? (
                 <span className="inline-flex items-center gap-2">
                   <IndicadorDeCarga />
@@ -417,11 +406,11 @@ export default function AportarPage() {
                 </span>
               ) : "Enviar aporte"}
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-center text-11 text-system-500">
+            <p className="flex items-center justify-center gap-1.5 text-center text-11 text-system-500 @md:justify-end">
               <IconoReloj className="size-3.5" />
               Quedará pendiente de revisión
             </p>
-          </aside>
+          </div>
         </form>
         </div>
       )}

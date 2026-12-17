@@ -51,7 +51,7 @@ export default function TarjetaDeCampanaPublica({
     const separador = separadoresEnLista ? ` ${SEPARADOR_DE_COLUMNA}` : "";
     return (
       <Link href={href ?? `/campanas/${c.id}`} {...entrada}>
-        <article className="landing-tarjeta grid min-w-0 grid-cols-1 gap-x-5 gap-y-4 rounded-[18px] border border-system-200 bg-white p-3 hover:border-brand-600 max-md:gap-y-2.5 max-md:p-2.5 md:grid-cols-[88px_minmax(0,1fr)] xl:grid-cols-[100px_minmax(165px,1.25fr)_minmax(145px,1.15fr)_minmax(135px,1fr)_auto] xl:items-center xl:gap-x-8 xl:p-4">
+        <article className="landing-tarjeta grid min-h-48 min-w-0 grid-cols-1 gap-x-5 gap-y-4 rounded-[18px] border border-system-200 bg-white p-3 hover:border-brand-600 max-md:gap-y-2.5 max-md:p-2.5 md:grid-cols-[88px_minmax(0,1fr)] xl:grid-cols-[100px_minmax(165px,1.25fr)_minmax(145px,1.15fr)_minmax(135px,1fr)_auto] xl:items-center xl:gap-x-8 xl:p-4">
           <div data-campana-banner className="flex h-16 w-[100px] items-center justify-center overflow-hidden rounded-md bg-system-100 xl:justify-self-start">
             {c.hasBanner && (
               // eslint-disable-next-line @next/next/no-img-element

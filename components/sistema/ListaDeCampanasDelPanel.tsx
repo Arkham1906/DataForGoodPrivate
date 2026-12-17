@@ -1,6 +1,6 @@
 // Lista del listado de campañas del panel, /sistema/campanas (2026-11-26, a pedido del usuario: "el tipo de lista que se
 // ve en modo supervisor"). Copia la vista de lista de las tarjetas de /supervisar (app/(panel)/supervisar/pestanas.tsx,
-// de Gerard): por campaña, una tarjeta que abre su ficha (/sistema/campanas/[id]) con banner de 48 px, nombre, estado y
+// de Gerard): por campaña, una tarjeta que abre su ficha (/sistema/campanas/[id]) con banner lateral de 144 × 160 px, nombre, estado y
 // temática; supervisa, creador y ubicación; meta, aprobados, participantes y cierre; tipos de dato.
 // Solo lista (el mismo día, a pedido del usuario): sin "Vista" ni el selector lista/cuadrícula de /supervisar.
 // «Por supervisar» (/sistema/campanas/por-supervisar, antes /supervisar) sigue con su propia copia (Gerard la cambia
@@ -17,7 +17,7 @@ import { ETIQUETA_DE_CAMPANA, NOMBRE_DE_TIPO, formatearFechaCampana, type FilaDe
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 
 const CLASE_TARJETA =
-  "relative grid min-w-0 grid-cols-1 items-center gap-x-5 gap-y-3 rounded-lg border border-system-200 bg-white p-4 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md has-[>.aviso-pendiente]:pr-8 md:grid-cols-[minmax(0,1.3fr)_minmax(160px,1.2fr)_minmax(96px,0.7fr)_minmax(140px,1fr)] md:gap-x-4 xl:grid-cols-[minmax(190px,1.3fr)_minmax(200px,1.2fr)_minmax(110px,0.7fr)_minmax(160px,1fr)] xl:gap-x-5";
+  "relative grid h-40 min-w-0 grid-cols-[144px_minmax(0,1fr)] overflow-hidden rounded-lg border border-system-200 bg-white p-0 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md";
 
 function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
   const estado = ETIQUETA_DE_CAMPANA[c.estado];
@@ -30,58 +30,46 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
     <li className="grid min-w-0">
       <Link href={`/sistema/campanas/${c.id}`} className={CLASE_TARJETA}>
         <MarcaDelUsuario ruta={`/sistema/campanas/${c.id}`} enEsquina />
-        <div className="flex min-w-0 items-center justify-start gap-3 md:pr-8 xl:pr-14">
+        <div data-campana-banner className="h-40 w-36 shrink-0 overflow-hidden rounded-l-lg bg-system-100">
           {c.hasBanner ? (
-            <div data-campana-banner className="hidden h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md bg-system-100 md:flex">
-              {/* eslint-disable-next-line @next/next/no-img-element -- el banner conserva el encuadre elegido para la campaña. */}
-              <img
-                src={`${BASE_PATH}/api/campanas/${c.id}/banner?v=${encodeURIComponent(c.bannerVersion ?? "")}`}
-                alt=""
-                loading="lazy"
-                className="h-full w-full object-cover"
-                style={{ objectPosition: `${c.bannerPositionX}% ${c.bannerPositionY}%`, transform: `scale(${c.bannerScale})` }}
-              />
-            </div>
+            // eslint-disable-next-line @next/next/no-img-element -- el banner conserva el encuadre elegido para la campaña.
+            <img
+              src={`${BASE_PATH}/api/campanas/${c.id}/banner?v=${encodeURIComponent(c.bannerVersion ?? "")}`}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover"
+              style={{ objectPosition: `${c.bannerPositionX}% ${c.bannerPositionY}%`, transform: `scale(${c.bannerScale})` }}
+            />
           ) : (
-            <div className="hidden h-12 w-12 shrink-0 md:block" aria-hidden="true" />
+            <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
           )}
-          <div className="min-w-0">
-            <h2 className="min-w-0 break-words text-14 font-extrabold text-system-900">{c.nombre}</h2>
-            <div className="mt-1 flex flex-wrap gap-1.5">
+        </div>
+        <div className="grid min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2 p-4">
+          <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
+            <h2 className="min-w-0 flex-1 break-words text-14 font-bold leading-5 text-system-900">{c.nombre}</h2>
+            <div className="flex flex-wrap items-center gap-1.5">
               <Tag tone={estado.tono}>{estado.texto}</Tag>
+              {c.tematica && <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{c.tematica}</Tag>}
             </div>
-            {c.tematica && (
-              <div className="mt-2">
-                <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{c.tematica}</Tag>
-              </div>
-            )}
           </div>
-        </div>
-        <div className="min-w-0 space-y-1 text-11 text-system-600">
-          <p>Supervisa: {supervisa}</p>
-          <p className="truncate" title={creador}>
-            <span className="font-semibold text-system-700">Creador:</span> {creador}
-          </p>
-          <p className="truncate" title={ubicacion}>
-            <span className="font-semibold text-system-700">Ubicación:</span> {ubicacion}
-          </p>
-        </div>
-        <div className="min-w-0 text-11 text-system-600">
-          <p className="font-semibold text-system-700">Meta total:</p>
-          <p className="font-mono">{c.meta.toLocaleString("es-MX")} aportes</p>
-          <p className="mt-1">
-            {c.aprobados} aprobados · {c.participantes} {c.participantes === 1 ? "participante" : "participantes"}
-          </p>
-          <p className="text-system-500">{cierre}</p>
-        </div>
-        <div className="min-w-0">
-          <p className="mb-1 text-11 font-semibold text-system-700">Tipo de dato:</p>
-          <div className="flex flex-wrap gap-1.5">
-            {c.tiposDeDato.length > 0 ? (
-              c.tiposDeDato.map((t) => <Tag key={t}>{NOMBRE_DE_TIPO[t]}</Tag>)
-            ) : (
-              <span className="text-11 text-system-500">—</span>
-            )}
+          <div className="grid min-w-0 grid-cols-2 items-center gap-4 text-11 text-system-600">
+            <div className="min-w-0 space-y-1">
+              <p className="truncate" title={supervisa}>Supervisa: {supervisa}</p>
+              <p className="truncate" title={creador}><span className="font-semibold text-system-700">Creador:</span> {creador}</p>
+              <p className="truncate" title={ubicacion}><span className="font-semibold text-system-700">Ubicación:</span> {ubicacion}</p>
+            </div>
+            <div className="min-w-0">
+              <p className="font-semibold text-system-700">Meta total:</p>
+              <p className="font-mono">{c.meta.toLocaleString("es-MX")} aportes</p>
+              <p>{c.aprobados} aprobados · {c.participantes} {c.participantes === 1 ? "participante" : "participantes"}</p>
+              <p className="text-system-500">{cierre}</p>
+            </div>
+          </div>
+          <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-system-200 pt-2">
+            <p className="text-11 font-semibold text-system-700">Tipo de dato:</p>
+            <div className="flex min-w-0 flex-wrap gap-1.5">
+              {c.tiposDeDato.length > 0 ? c.tiposDeDato.map((t) => <Tag key={t}>{NOMBRE_DE_TIPO[t]}</Tag>) : <span className="text-11 text-system-500">—</span>}
+            </div>
           </div>
         </div>
       </Link>

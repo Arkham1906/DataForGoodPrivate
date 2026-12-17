@@ -23,10 +23,10 @@ export default async function NotificacionesPage({
 }) {
   const usuario = await exigirUsuario();
   const params = await searchParams;
-  // ?invitacion=<id de campaña> (la de revisor) o ?invitacion=supervisor (2026-12-09): solo esa invitación.
+  // ?invitacion=<id> (revisor), supervisor o custodia-<id>: solo esa invitación.
   const invitacion =
     typeof params.invitacion === "string" &&
-    (/^\d{1,10}$/.test(params.invitacion) || params.invitacion === INVITACION_A_SUPERVISAR)
+    (/^\d{1,10}$/.test(params.invitacion) || params.invitacion === INVITACION_A_SUPERVISAR || /^custodia-\d{1,10}$/.test(params.invitacion))
       ? params.invitacion
       : null;
   const filtro: FiltroDeNotificaciones = !invitacion && params.filtro === "no-leidas" ? "no-leidas" : "todas";

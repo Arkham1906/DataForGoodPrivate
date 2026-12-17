@@ -3,12 +3,12 @@
 
 /**
  * Minutos entre pedir la baja y el borrado definitivo. Iniciar sesión antes la cancela.
- * 30 días (decisión del responsable del 2026-11-13, A5). Del 2026-10-19 al 2026-11-13 fueron 3 minutos para
+ * 7 días (decisión del responsable del 2026-12-16). Del 2026-10-19 al 2026-11-13 fueron 3 minutos para
  * probar el flujo; para volver a probarlo en local basta con bajar este valor.
  */
-export const MINUTOS_DE_GRACIA: number = 30 * 24 * 60;
+export const MINUTOS_DE_GRACIA: number = 7 * 24 * 60;
 
-/** "30 días" (o "N minutos" / "N horas" si se baja para pruebas), para los textos (eliminar cuenta, términos y aviso de privacidad). */
+/** "7 días" (o "N minutos" / "N horas" si se baja para pruebas), para los textos (eliminar cuenta, términos y aviso de privacidad). */
 export const PLAZO_DE_GRACIA = textoDePlazo(MINUTOS_DE_GRACIA);
 
 function textoDePlazo(minutos: number): string {

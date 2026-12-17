@@ -22,10 +22,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
-    const campaign = await pool.query(`SELECT creator_id FROM campanas WHERE id = $1 LIMIT 1`, [id]);
+    const campaign = await pool.query(`SELECT creator_id, custodia_root_en FROM campanas WHERE id = $1 LIMIT 1`, [id]);
     if (campaign.rowCount === 0) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
     if (Number(campaign.rows[0].creator_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo el creador puede ver los revisores" }, { status: 403 });
+    }
+    if (campaign.rows[0].custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
 
     // Desde el 2026-10-22 también nombre, fechas y cuántos aportes decidió cada uno
@@ -79,12 +82,15 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     }
 
     const campaign = await pool.query(
-      `SELECT id, name, creator_id FROM campanas WHERE id = $1 LIMIT 1`,
+      `SELECT id, name, creator_id, custodia_root_en FROM campanas WHERE id = $1 LIMIT 1`,
       [id]
     );
     if (campaign.rowCount === 0) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
     if (Number(campaign.rows[0].creator_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo el creador puede invitar revisores" }, { status: 403 });
+    }
+    if (campaign.rows[0].custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
     if (usuarioId === Number(user.id) || usuarioId === Number(campaign.rows[0].creator_id)) {
       return NextResponse.json({ error: "No puedes invitar al creador de la campaña" }, { status: 400 });
@@ -148,11 +154,14 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
       return NextResponse.json({ error: "usuarioId es obligatorio" }, { status: 400 });
     }
 
-    const campaign = await pool.query<{ creator_id: number }>(`SELECT creator_id FROM campanas WHERE id = $1 LIMIT 1`, [id]);
+    const campaign = await pool.query<{ creator_id: number; custodia_root_en: Date | null }>(`SELECT creator_id, custodia_root_en FROM campanas WHERE id = $1 LIMIT 1`, [id]);
     if (campaign.rowCount === 0) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
     const salidaPropia = usuarioId === Number(user.id);
     if (!salidaPropia && Number(campaign.rows[0].creator_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo el creador puede quitar revisores" }, { status: 403 });
+    }
+    if (!salidaPropia && campaign.rows[0].custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
     if (salidaPropia) {
       const asignacion = await pool.query(

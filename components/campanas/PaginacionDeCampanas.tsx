@@ -14,6 +14,7 @@ export default function PaginacionDeCampanas({
   nombre,
   porPagina = ELEMENTOS_POR_PAGINA,
   totalPaginas,
+  mostrarPaginaUnica = false,
 }: {
   pagina: number;
   total: number;
@@ -21,12 +22,16 @@ export default function PaginacionDeCampanas({
   nombre: string;
   porPagina?: number;
   totalPaginas?: number;
+  mostrarPaginaUnica?: boolean;
 }) {
   const paginas = totalPaginas ?? Math.ceil(total / porPagina);
-  if (paginas <= 1) return null;
-  const visibles = paginasVisibles(pagina, paginas);
+  const visibles = paginas <= 1
+    ? mostrarPaginaUnica && total > 0 ? [1] : []
+    : paginasVisibles(pagina, paginas);
+  const mostrarNavegacion = paginas > 1 || (mostrarPaginaUnica && total > 0);
   return (
-    <nav aria-label={`Páginas de ${nombre}`} className="mt-5 flex flex-wrap items-center justify-center gap-2">
+    <div className="mt-5 min-h-20">
+    {mostrarNavegacion && <nav aria-label={`Páginas de ${nombre}`} className="flex flex-wrap items-center justify-center gap-2">
       <Button type="button" size="sm" className="order-2 sm:order-1" disabled={pagina === 1} onClick={() => alCambiar(pagina - 1)}>Anterior</Button>
       <div className="order-1 max-w-full overflow-x-auto p-1 sm:order-2">
         <div className="flex w-max gap-2">
@@ -39,6 +44,7 @@ export default function PaginacionDeCampanas({
       </div>
       <Button type="button" size="sm" className="order-3" disabled={pagina === paginas} onClick={() => alCambiar(pagina + 1)}>Siguiente</Button>
       <div className="order-4 flex w-full justify-center"><SelectorDePagina pagina={pagina} paginas={paginas} onCambiar={alCambiar} /></div>
-    </nav>
+    </nav>}
+    </div>
   );
 }

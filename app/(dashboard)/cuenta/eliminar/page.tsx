@@ -25,13 +25,13 @@ export default async function EliminarCuentaPage() {
   const eliminables = aportes.total - aportes.utilizados;
 
   const campanasTexto =
-    campanasPropias.aFinalizar === 0 && campanasPropias.aBorrar === 0
-      ? "No tienes campañas activas ni borradores que se vean afectados."
+    campanasPropias.aCustodia === 0 && campanasPropias.aBorrar === 0
+      ? "No tienes campañas propias que se vean afectadas."
       : [
-          campanasPropias.aFinalizar > 0 &&
-            `${plural(campanasPropias.aFinalizar, "campaña activa o pausada se finaliza", "campañas activas o pausadas se finalizan")} de inmediato.`,
           campanasPropias.aBorrar > 0 &&
-            `${plural(campanasPropias.aBorrar, "campaña sin aportes (borrador o en revisión) se borra", "campañas sin aportes (borradores o en revisión) se borran")}.`,
+            `${plural(campanasPropias.aBorrar, "campaña que cumple los requisitos y sus aportes se borrarán", "campañas que cumplen los requisitos y sus aportes se borrarán")} cuando venza el plazo de gracia.`,
+          campanasPropias.aCustodia > 0 &&
+            `${plural(campanasPropias.aCustodia, "campaña no eliminable pasará", "campañas no eliminables pasarán")} a custodia del SuperUsuario; las activas se pausarán y las finalizadas conservarán su estado.`,
         ]
           .filter(Boolean)
           .join(" ");

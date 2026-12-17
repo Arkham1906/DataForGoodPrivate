@@ -11,7 +11,10 @@ export async function GET(request: NextRequest) {
 
   try {
     const data = await buscarCampanasParaExplorar({ busqueda, tematica, locationState, orden: "recientes" }, { propagarError: true });
-    return Response.json({ data });
+    const hayEnOtraTematica = Boolean(tematica && data.length === 0 && (
+      await buscarCampanasParaExplorar({ busqueda, locationState, limite: 1 }, { propagarError: true })
+    ).length > 0);
+    return Response.json({ data, hayEnOtraTematica });
   } catch (error) {
     console.error("Error buscando campañas públicas", error);
     return Response.json({ error: "No se pudo completar la búsqueda." }, { status: 503 });

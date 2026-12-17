@@ -1,5 +1,5 @@
 // Datos de la Clasificación global de la landing (2026-12-11, a pedido del usuario: la misma que la de Mi progreso,
-// /progreso/leaderboard, con lo que la landing ya mostraba). Junta en una sola llamada las 6 primeras personas
+// /progreso/leaderboard, con lo que la landing ya mostraba). Junta en una sola llamada las 10 primeras personas
 // (LIDERES_POR_CATEGORIA) de cada tabla: aportes y temática por periodo (obtenerTablasPorPeriodo), rango por enfoque,
 // el último podio cerrado del reto, los retos seguidos y las coronas. Va aparte de clasificacion.ts porque
 // reto-podio.ts ya importa ese archivo.

@@ -26,8 +26,8 @@ function formatearEnvio(enviadoEn: string): string {
   return `${FECHA.format(new Date(Date.UTC(y, m - 1, d))).replace(".", "")} · ${hora}`;
 }
 
-export function SelectorDeVistaDelPanel() {
-  return <SelectorDeVistaAportes persistKey={CLAVE_VISTA} />;
+export function SelectorDeVistaDelPanel({ enBarra = false }: { enBarra?: boolean }) {
+  return <SelectorDeVistaAportes persistKey={CLAVE_VISTA} enBarra={enBarra} />;
 }
 
 export default function TarjetasDeAportes({ aportes }: { aportes: FilaDeAporte[] }) {

@@ -51,6 +51,7 @@ export default function SelectorDeVistaCampanas({
   persistKey,
   vistaInicial = "cuadricula",
   uniformListRows = false,
+  enBarra = false,
 }: {
   children?: ReactNode;
   toolbar: ReactNode;
@@ -60,6 +61,7 @@ export default function SelectorDeVistaCampanas({
   persistKey?: string;
   vistaInicial?: "lista" | "cuadricula";
   uniformListRows?: boolean;
+  enBarra?: boolean;
 }) {
   const inicial = vistaInicial === "cuadricula";
   const [vistaLocal, setVistaLocal] = useState(inicial);
@@ -82,7 +84,7 @@ export default function SelectorDeVistaCampanas({
         <div className="min-w-0">{toolbar}</div>
         <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         {orden}
-        <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={cambiarVista} etiqueta="Cambiar vista de campañas" />
+        <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={cambiarVista} etiqueta="Cambiar vista de campañas" enBarra={enBarra} />
         </div>
       </div>
       {afterToolbar}

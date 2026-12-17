@@ -104,7 +104,6 @@ export default function ListaDeMisAportes() {
     guardarFiltrosEnLaUrl({ ...cambios, pagina: "" });
   }
 
-  const selectorDeCantidad = <SelectorDeCantidadDeAportes cantidad={porPagina} onCambiar={(cantidad) => cambiarFiltros({ cantidad })} />;
   const totalPaginas = Math.max(1, Math.ceil(aportesDePestana.length / porPagina));
   const volverA = `/mis-aportes${parametros.size ? `?${parametros.toString()}` : ""}`;
 
@@ -148,9 +147,9 @@ export default function ListaDeMisAportes() {
             { clave: "calificacion", etiqueta: "Calificación", todas: "Calificación: todas", opciones: CLAVES_DE_CALIFICACION.map((valor) => ({ valor, etiqueta: FILTROS_DE_CALIFICACION[valor].titulo })) },
           ]}
           extra={<>
-            {selectorDeCantidad}
-            <div className="flex w-36 sm:w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES_DE_MIS_APORTES} /></div>
-            <SelectorDeVistaAportes />
+            <SelectorDeCantidadDeAportes cantidad={porPagina} onCambiar={(cantidad) => cambiarFiltros({ cantidad })} presentacion="barra" />
+            <div className="flex w-36 sm:w-40"><SelectorDeOrden valor={orden} onCambiar={cambiarOrden} opciones={ORDENES_DE_MIS_APORTES} compacto /></div>
+            <SelectorDeVistaAportes enBarra />
           </>}
           onAplicar={(cambios) => cambiarFiltros({
             ...cambios,

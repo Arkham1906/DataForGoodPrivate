@@ -1536,7 +1536,7 @@ paths:
         Cualquier usuario con sesión (el enlace es para difundir la campaña). Devuelve el último
         enlace no revocado, vigente o caducado, o `data: null` si nunca se generó. `visitas` y
         `aportesRecibidos` solo vienen si quien pide es el creador. El enlace se genera solo cuando
-        la campaña queda `activa`.
+        la campaña queda `activa`. Responde 403 si está en custodia del SuperUsuario.
       responses:
         "200":
           description: Enlace, estado de la campaña y si quien pide es el creador
@@ -1569,6 +1569,7 @@ paths:
                     properties:
                       esCreador: { type: boolean }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
     post:
       tags: [Campañas]
@@ -1630,6 +1631,41 @@ paths:
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
+
+  /api/campanas/{id}/custodia:
+    parameters:
+      - $ref: "#/components/parameters/Id"
+    post:
+      tags: [Campañas]
+      summary: Entregar una campaña al SuperUsuario
+      description: |
+        Solo quien creó la campaña puede entregar una campaña activa o pausada. Exige un motivo de hasta
+        500 caracteres. La operación la pausa, conserva la autoría original, retira la supervisión anterior
+        y registra la fecha, el motivo y la acción `campana.entregar_custodia`. Mientras esté en custodia,
+        el creador no puede gestionar la campaña y el SuperUsuario puede revisar sus aportes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, minLength: 1, maxLength: 500 }
+      responses:
+        "200":
+          description: Campaña entregada y pausada
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409":
+          description: La campaña ya está en custodia
 
   /api/campanas/{id}/qr:
     parameters:
@@ -2191,6 +2227,7 @@ paths:
         - { name: pagina, in: query, schema: { type: integer, minimum: 1, default: 1 } }
         - { name: porPagina, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
         - { name: filtro, in: query, schema: { type: string, enum: [todas, no-leidas], default: todas } }
+        - { name: invitacion, in: query, schema: { type: string, description: "Filtra a una invitación: id de campaña (revisor), supervisor o custodia-<id de campaña>" } }
       responses:
         "200":
           description: Notificaciones
@@ -2509,15 +2546,19 @@ paths:
       - $ref: "#/components/parameters/Id"
     post:
       tags: [Revisiones y notificaciones]
-      summary: Aceptar una invitación para ser revisor o supervisor
+      summary: Aceptar una invitación para revisar, supervisar o recibir una campaña
       description: |
         Con una notificación `invitacion_revisor`, deja a la persona como revisora de la campaña y avisa al
         creador (`revisor_acepto`). Desde el 2026-12-09, con una `invitacion_supervisor` (la manda el
         SuperUsuario desde /usuarios/{id}/roles), le da el rol de supervisor y lo registra en la bitácora
-        (`supervisor.aceptar_invitacion`).
+        (`supervisor.aceptar_invitacion`). Desde el 2026-12-17, aceptar `invitacion_campana_custodia` transfiere
+        la gestión de la campaña al destinatario, la deja pausada y conserva la autoría original.
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403":
+          description: El destinatario ya no cumple los requisitos para recibir la campaña
+          content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } }
         "404": { $ref: "#/components/responses/NotFound" }
         "409":
           description: La invitación ya no está disponible
@@ -2528,12 +2569,13 @@ paths:
       - $ref: "#/components/parameters/Id"
     post:
       tags: [Revisiones y notificaciones]
-      summary: Rechazar una invitación para ser revisor o supervisor
+      summary: Rechazar una invitación para ser revisor, supervisor o gestor de campaña
       description: |
         (2026-11-11) Deja la invitación como rechazada, borra su notificación y avisa al creador
         (`revisor_rechazo`). El creador puede volver a invitar a la persona. Desde el 2026-12-09 también
         rechaza una `invitacion_supervisor`: queda como rechazada (el SuperUsuario lo ve en
-        /usuarios/{id}/roles y puede volver a invitar) y se registra `supervisor.rechazar_invitacion`.
+        /usuarios/{id}/roles y puede volver a invitar) y se registra `supervisor.rechazar_invitacion`. Desde el
+        2026-12-17 también rechaza `invitacion_campana_custodia`; la campaña permanece en custodia del SuperUsuario.
       responses:
         "200": { $ref: "#/components/responses/Message" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -3437,12 +3479,12 @@ components:
         type:
           type: string
           description: Evento que la generó (TipoDeNotificacion en lib/notificaciones/tipos.ts)
-          enum: [aporte_aceptado, aporte_rechazado, campana_baneo, campana_desbaneo, campana_aceptada, campana_rechazada, campana_reportada, campana_iniciada, campana_nueva, campana_especial, recordatorio_semanal, resumen_mensual, campana_finalizada, revisor_acepto, revisor_rechazo, aporte_reportado, invitacion_revisor, rol_asignado, rol_revocado, sancion_aplicada, sancion_restaurada]
+          enum: [aporte_aceptado, aporte_rechazado, campana_baneo, campana_desbaneo, campana_aceptada, campana_rechazada, campana_reportada, campana_iniciada, campana_nueva, campana_especial, recordatorio_semanal, resumen_mensual, campana_finalizada, revisor_acepto, revisor_rechazo, aporte_reportado, invitacion_revisor, invitacion_supervisor, invitacion_supervision_campana, invitacion_campana_custodia, campana_gestion_asignada, campana_gestion_transferida, rol_asignado, rol_revocado, sancion_aplicada, sancion_restaurada]
         title: { type: string }
         message: { type: string }
         campaignId: { type: [string, "null"] }
         campaignName: { type: [string, "null"] }
         href: { type: [string, "null"], description: "Ruta de la app (sin basePath) a la que lleva al abrirla" }
-        invitationPending: { type: boolean, description: "Solo en invitacion_revisor: sigue sin aceptar" }
+        invitationPending: { type: boolean, description: "Indica si una invitación de revisor, supervisor o custodia sigue pendiente" }
         readAt: { type: [string, "null"], format: date-time }
         createdAt: { type: string, format: date-time }

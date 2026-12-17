@@ -1,15 +1,7 @@
 "use client";
 
-// Acuerdos para aportar (2026-10-15, a pedido del usuario; reemplaza a la ventana "Antes de enviar" que salía
-// en cada aporte). Dos casillas cortas, "Acepto el acuerdo de confirmación" y "Acepto el acuerdo de uso del
-// aporte". Desde el 2026-11-23 (a pedido del usuario) cada una lleva justo después su propio enlace, "Leer el
-// acuerdo", que abre una ventana (<dialog> nativo) solo con ese acuerdo; antes había un solo "Leer los acuerdos"
-// debajo de las dos, con los dos textos en la misma ventana (lib/aportes/consentimiento.ts).
-//   - Con cuenta, se aceptan una sola vez al inscribirse (POST /api/campanas/[id]/inscripcion). En /campanas/[id],
-//     VentanaDeInscripcion: ventana emergente al dar "Realizar un aporte" (2026-11-10, a pedido del usuario; antes
-//     las casillas iban en la página). Si llega a /campanas/[id]/aportar sin inscribirse, InscripcionACampana arriba.
-//   - CasillasDeAcuerdos + agregarAcuerdos: sin cuenta (/c/[token]), en el formulario de cada aporte.
-// El servidor vuelve a exigirlos en los dos casos.
+// Los acuerdos se aceptan dentro del área de aporte. Con cuenta, se registran una sola vez al inscribirse;
+// sin cuenta, se incluyen en el formulario del aporte. Cada bloque permite leer el texto completo por separado.
 
 import { useEffect, useId, useRef, useState } from "react";
 import Button from "@/components/ui/Button";
@@ -35,8 +27,8 @@ export const acuerdosCompletos = (a: Acuerdos) => a.confirmaContenido && a.acept
 type CualAcuerdo = "confirmacion" | "uso";
 
 const TITULO_DEL_ACUERDO: Record<CualAcuerdo, string> = {
-  confirmacion: "Acuerdo de confirmación",
-  uso: "Acuerdo de uso del aporte",
+  confirmacion: "Acuerdo de confirmación de los aportes",
+  uso: "Acuerdo de uso de los aportes",
 };
 
 /** Ventana de solo lectura con el texto completo de un acuerdo (2026-11-23: una por acuerdo). */
@@ -118,7 +110,7 @@ function EnlaceDeAcuerdo({ cual, onAbrir }: { cual: CualAcuerdo; onAbrir: (cual:
       onClick={() => onAbrir(cual)}
       className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800"
     >
-      Leer el acuerdo<span className="sr-only"> de {cual === "confirmacion" ? "confirmación" : "uso del aporte"}</span>
+      Leer el acuerdo<span className="sr-only"> de {cual === "confirmacion" ? "confirmación de los aportes" : "uso de los aportes"}</span>
     </button>
   );
 }
@@ -142,35 +134,41 @@ export function CasillasDeAcuerdos({
   const claseDelRenglon = "flex items-start gap-2 text-[length:var(--ventana-campo,12px)] text-system-700";
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className={claseDelRenglon}>
-        <input
-          id={idConfirmacion}
-          type="checkbox"
-          className="mt-0.5"
-          checked={acuerdos.confirmaContenido}
-          onChange={(e) => onCambio({ ...acuerdos, confirmaContenido: e.target.checked })}
-          disabled={deshabilitado}
-        />
-        <span>
-          <label htmlFor={idConfirmacion}>{CASILLA_DE_CONFIRMACION}</label>{" "}
-          <EnlaceDeAcuerdo cual="confirmacion" onAbrir={setLeyendo} />
-        </span>
-      </div>
-      <div className={claseDelRenglon}>
-        <input
-          id={idUso}
-          type="checkbox"
-          className="mt-0.5"
-          checked={acuerdos.aceptaUso}
-          onChange={(e) => onCambio({ ...acuerdos, aceptaUso: e.target.checked })}
-          disabled={deshabilitado}
-        />
-        <span>
-          <label htmlFor={idUso}>{CASILLA_DE_USO}</label> <EnlaceDeAcuerdo cual="uso" onAbrir={setLeyendo} />
-          {proposito && <span className="mt-0.5 block text-[length:var(--ventana-pista,11px)] text-system-500">Los datos se usarán para: {proposito}.</span>}
-        </span>
-      </div>
+    <div className="flex flex-col gap-3">
+      <section className="rounded-lg border border-system-200 bg-white p-3">
+        <h3 className="mb-2 text-12 font-semibold text-system-900">Confirmación de los aportes</h3>
+        <div className={claseDelRenglon}>
+          <input
+            id={idConfirmacion}
+            type="checkbox"
+            className="mt-0.5"
+            checked={acuerdos.confirmaContenido}
+            onChange={(e) => onCambio({ ...acuerdos, confirmaContenido: e.target.checked })}
+            disabled={deshabilitado}
+          />
+          <span>
+            <label htmlFor={idConfirmacion}>{CASILLA_DE_CONFIRMACION}</label>{" "}
+            <EnlaceDeAcuerdo cual="confirmacion" onAbrir={setLeyendo} />
+          </span>
+        </div>
+      </section>
+      <section className="rounded-lg border border-system-200 bg-white p-3">
+        <h3 className="mb-2 text-12 font-semibold text-system-900">Uso de los aportes</h3>
+        <div className={claseDelRenglon}>
+          <input
+            id={idUso}
+            type="checkbox"
+            className="mt-0.5"
+            checked={acuerdos.aceptaUso}
+            onChange={(e) => onCambio({ ...acuerdos, aceptaUso: e.target.checked })}
+            disabled={deshabilitado}
+          />
+          <span>
+            <label htmlFor={idUso}>{CASILLA_DE_USO}</label> <EnlaceDeAcuerdo cual="uso" onAbrir={setLeyendo} />
+            {proposito && <span className="mt-0.5 block text-[length:var(--ventana-pista,11px)] text-system-500">Los datos se usarán para: {proposito}.</span>}
+          </span>
+        </div>
+      </section>
       <VentanaDeAcuerdo cual="confirmacion" abierta={leyendo === "confirmacion"} onCerrar={() => setLeyendo(null)} />
       <VentanaDeAcuerdo cual="uso" abierta={leyendo === "uso"} onCerrar={() => setLeyendo(null)} proposito={proposito} />
     </div>
@@ -256,7 +254,7 @@ function AvisoDeError({ error }: { error: string | null }) {
   );
 }
 
-/** Bloque "Inscríbete para aportar" dentro de la página: casillas y botón (arriba de /campanas/[id]/aportar). */
+/** Inscripción única a la campaña desde el panel "Antes de enviar" del formulario de aporte. */
 export function InscripcionACampana({
   campanaId,
   onInscrito,
@@ -271,7 +269,7 @@ export function InscripcionACampana({
   return (
     <div className="flex flex-col gap-3">
       <p className="text-12 text-system-600">
-        Para aportar, inscríbete aceptando estos acuerdos. Solo se piden una vez en esta campaña.
+        Acepta estos acuerdos para aportar. Solo se piden una vez en esta campaña.
       </p>
       <CasillasDeAcuerdos acuerdos={acuerdos} onCambio={setAcuerdos} deshabilitado={enviando} proposito={proposito} />
       <AvisoDeError error={error} />
@@ -279,7 +277,7 @@ export function InscripcionACampana({
         acuerdos={acuerdos}
         enviando={enviando}
         onClick={() => void inscribirme()}
-        texto="Inscribirme para aportar"
+        texto="Aceptar y continuar"
         className="w-full"
       />
     </div>

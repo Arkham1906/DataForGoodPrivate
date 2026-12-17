@@ -26,11 +26,11 @@ import { porcentajeDeMeta, pronosticoDeMeta } from "@/lib/campanas/meta";
 import { textoDelProposito } from "@/lib/campanas/proposito";
 import { ETIQUETA_DE_CAMPANA, NOMBRE_DE_TIPO, type TipoDeDato } from "@/lib/campanas/sistema-opciones";
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
-import { resumenDeIncentivos, textoDelPeriodo } from "@/lib/campanas/especial-reglas";
 import { fechaDDMMAAAA, ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { useRecargaEnVivo } from "@/lib/en-vivo-cliente";
 import type { Campaign, CampaignStatus } from "@/types";
 import CampanasParecidasDelRechazo from "@/components/campanas/CampanasParecidasDelRechazo";
+import BotonEntregarCampanaACustodia from "@/components/campanas/BotonEntregarCampanaACustodia";
 import RecoleccionDeCampana from "@/components/campanas/RecoleccionDeCampana";
 import MetricasGenerales from "@/components/campanas/MetricasGenerales";
 import TextoDeActualizacion from "@/components/campanas/TextoDeActualizacion";
@@ -226,7 +226,7 @@ export default function DetalleDeMisCampanasPage() {
             Consulta el avance, los aportes y los detalles de tu campaña desde aquí.
           </p>
         </div>
-        {!sinAportes && (
+        {!sinAportes && !campana.custodiaRoot && (
           <ButtonLink href={`/mis-campanas/${campana.id}/aportes`} variant="primary" size="sm" className="w-full text-center sm:w-auto">
             Ver aportes <MarcaDePendientes cantidad={campana.pendingContributions} />
           </ButtonLink>
@@ -234,6 +234,17 @@ export default function DetalleDeMisCampanasPage() {
       </div>
 
       <div className="flex flex-col gap-5">
+        {campana.custodiaRoot ? (
+          <section className="rounded-lg border border-brand-200 bg-brand-50 p-4 text-13 text-system-800" aria-label="Campañas abandonadas">
+            <h2 className="font-bold">Campañas abandonadas</h2>
+            <p className="mt-1">Abandonada el {fechaDeRechazo.format(new Date(campana.custodiaRoot.en))}.</p>
+          </section>
+        ) : campana.status === "activa" || campana.status === "pausada" ? (
+          <div className="flex justify-end">
+            <BotonEntregarCampanaACustodia campanaId={campana.id} nombre={campana.name} />
+          </div>
+        ) : null}
+
         <section className="overflow-hidden rounded-lg border border-system-200 bg-white">
           {campana.hasBanner && (
             <div className="flex justify-center border-b border-system-200 bg-system-50 p-3 sm:p-4">
@@ -336,6 +347,25 @@ export default function DetalleDeMisCampanasPage() {
           </>
         )}
 
+        {!sinAportes && !campana.custodiaRoot && (
+          <section className="rounded-lg border border-system-200 bg-white p-5 max-md:p-4" aria-labelledby="revisores-de-campana">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                <h2 id="revisores-de-campana" className="text-14 font-bold text-system-900">Revisores de aportes</h2>
+                <p className="mt-1 text-12 text-system-600">
+                  {campana.hasReviewerAssigned
+                    ? "Tienes revisores que te ayudan a decidir sobre los aportes."
+                    : "Todavía no hay revisores aceptados; por ahora tú decides sobre los aportes."}
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <ButtonLink href={`/mis-campanas/${campana.id}/aportes/revisores`} size="sm">Ver revisores</ButtonLink>
+                <ButtonLink href={`/mis-campanas/${campana.id}/aportes/agregar-revisor`} size="sm">Invitar revisor</ButtonLink>
+              </div>
+            </div>
+          </section>
+        )}
+
         {secciones.length > 0 && (
           <section className="rounded-lg border border-system-200 bg-white p-5 max-md:p-4">
             <h2 className="mb-3 text-14 font-bold text-system-900">Qué se marca al aportar</h2>
@@ -355,7 +385,7 @@ export default function DetalleDeMisCampanasPage() {
           </section>
         )}
 
-        {campana.status !== "en_revision" && (
+        {campana.status !== "en_revision" && !campana.custodiaRoot && (
           <section className="rounded-lg border border-system-200 bg-white p-5 max-md:p-4">
             <h2 className="mb-4 text-11 font-semibold uppercase tracking-wide text-system-500">Solo para ti, como creador</h2>
             {["activa", "pausada"].includes(campana.status) && (
@@ -412,16 +442,6 @@ export default function DetalleDeMisCampanasPage() {
             {campana.datosAbiertos && (
               <p className="mb-4 whitespace-pre-line break-words text-12 text-system-600">{textoDeDatosAbiertos(campana.datosAbiertos)}</p>
             )}
-            {!sinAportes && (
-              <>
-                <p className="text-12 text-system-600">
-                  {campana.hasReviewerAssigned
-                    ? "Tiene revisor de aportes asignado."
-                    : "Todavía no tiene revisor de aportes: los revisas tú."}
-                  {campana.especial && <> {resumenDeIncentivos(campana.especial)} ({textoDelPeriodo(campana.especial)}).</>}
-                </p>
-              </>
-            )}
           </section>
         )}
 
@@ -429,12 +449,12 @@ export default function DetalleDeMisCampanasPage() {
           className="flex flex-col gap-2 border-t border-system-200 pt-4 sm:flex-row sm:flex-wrap sm:justify-end"
           aria-label="Acciones de la campaña"
         >
-          {["activa", "pausada", "finalizada"].includes(campana.status) && (
+          {!campana.custodiaRoot && ["activa", "pausada", "finalizada"].includes(campana.status) && (
             <ButtonLink href={`/campanas/${campana.id}`} size="sm" className="w-full whitespace-normal text-center sm:w-auto">
               Verla como participante
             </ButtonLink>
           )}
-          {campana.status === "activa" ? (
+          {!campana.custodiaRoot && (campana.status === "activa" ? (
             <Button
               type="button"
               size="sm"
@@ -447,8 +467,8 @@ export default function DetalleDeMisCampanasPage() {
             <ButtonLink href={`/mis-campanas/nueva?edit=${campana.id}`} size="sm" className="w-full whitespace-normal text-center sm:w-auto">
               Editar
             </ButtonLink>
-          )}
-          {campana.status === "rechazada" && (
+          ))}
+          {!campana.custodiaRoot && campana.status === "rechazada" && (
             <ButtonLink
               href={`/mis-campanas/nueva?edit=${campana.id}`}
               variant="primary"

@@ -24,6 +24,10 @@
   background: linear-gradient(var(--color-system-200), var(--color-system-200)) bottom / 100% 1px no-repeat;
 }
 
+.listaCampanas {
+  grid-template-columns: 116px max-content 116px 116px;
+}
+
 .grupo {
   display: contents;
 }
@@ -53,6 +57,15 @@
   text-align: center;
   white-space: normal;
   cursor: pointer;
+}
+
+.pestanaUnaLinea {
+  white-space: nowrap;
+}
+
+.pestanaUnaLinea .etiqueta {
+  overflow-wrap: normal;
+  text-wrap: nowrap;
 }
 
 .etiqueta {
@@ -110,6 +123,10 @@
   .grupo > .pestana {
     flex: 0 1 148px;
     min-width: 0;
+  }
+
+  .listaCampanas > .pestanaUnaLinea {
+    flex: 0 0 max-content;
   }
 }
 

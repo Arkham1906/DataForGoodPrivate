@@ -9,6 +9,7 @@ import ArchivoDelAporte from "@/components/ui/ArchivoDelAporte";
 import PantallaEsqueleto from "@/components/ui/Esqueletos";
 import CamposDelAporte, { camposDelAporteCompletos } from "@/components/aportes/CamposDelAporte";
 import ChecklistsDelAporte from "@/components/aportes/ChecklistsDelAporte";
+import { alternarRespuesta, errorDeRespuestas } from "@/lib/campanas/checklist";
 import { acceptDeArchivo, errorDeArchivo } from "@/lib/aportes/archivo";
 import { BASE_PATH } from "@/lib/base-path";
 import type { Contribution } from "@/types";
@@ -21,6 +22,7 @@ export default function EditarAportePage() {
   const [texto, setTexto] = useState("");
   const [archivo, setArchivo] = useState<File | null>(null);
   const [marcadas, setMarcadas] = useState<string[]>([]);
+  const [mostrarErroresDeCaracteristicas, setMostrarErroresDeCaracteristicas] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,6 +67,12 @@ export default function EditarAportePage() {
     const soloTexto = aporte.fileType === "texto";
     if (!camposDelAporteCompletos(soloTexto, descripcion, texto)) {
       setError("Completa los campos del aporte antes de continuar");
+      return;
+    }
+    const errorCaracteristicas = errorDeRespuestas(marcadas, aporte.checklistSecciones ?? []);
+    if (errorCaracteristicas) {
+      setMostrarErroresDeCaracteristicas(true);
+      setError(errorCaracteristicas);
       return;
     }
     if (archivo) {
@@ -119,7 +127,7 @@ export default function EditarAportePage() {
         {(aporte.checklistSecciones?.length ?? 0) > 0 && (
           <section>
             <h2 className="mb-3 text-base font-bold text-system-900">Características</h2>
-            <ChecklistsDelAporte visibles={aporte.checklistSecciones ?? []} faltaArchivo={false} marcadas={marcadas} onAlternar={(valor) => setMarcadas((actual) => actual.includes(valor) ? actual.filter((item) => item !== valor) : [...actual, valor])} fichas />
+            <ChecklistsDelAporte visibles={aporte.checklistSecciones ?? []} faltaArchivo={false} marcadas={marcadas} onAlternar={(valor) => setMarcadas((actual) => alternarRespuesta(actual, valor, aporte.checklistSecciones ?? []))} mostrarErrores={mostrarErroresDeCaracteristicas} fichas />
           </section>
         )}
         {error && <p role="alert" className="rounded-lg border border-error-200 bg-error-50 p-3 text-sm text-error-700">{error}</p>}

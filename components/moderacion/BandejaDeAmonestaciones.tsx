@@ -39,8 +39,6 @@ export default function BandejaDeAmonestaciones({ rol, recibidas = [], enviados 
     && coincideConLaBusqueda(normalizarParaBuscar(q), r.titulo, r.campana, r.motivo, r.descripcion));
   const claseCampo = "min-h-11 w-full rounded border border-system-300 bg-white px-3 py-2 text-sm text-system-900 focus-visible:outline-2 focus-visible:outline-brand-600";
   return <>
-    <h1 className="text-2xl font-extrabold text-system-900">Amonestaciones</h1>
-    <p className="mb-5 mt-1 text-13 text-system-600">{supervisor ? "Atiende los reportes recibidos de tus campañas y consulta los que enviaste al SuperUsuario." : "Consulta tus reportes enviados y los aportes anónimos que marcaste como inapropiados."}</p>
     {supervisor && <>
       <div role="group" aria-label="Secciones de amonestaciones" className="mb-4 flex flex-wrap gap-2">
         {[

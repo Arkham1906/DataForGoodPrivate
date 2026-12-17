@@ -46,8 +46,6 @@ export default function AgregarRevisorPage() {
   const [query, setQuery] = useState("");
   const [buscando, setBuscando] = useState(true);
   const [cargandoMas, setCargandoMas] = useState(false);
-  const [invitedId, setInvitedId] = useState<number | null>(null);
-  const [invitedName, setInvitedName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Estado de revisor DENTRO de esta campaña (campana_revisores), no el rol
   // global del usuario: alguien puede ser revisor de otra campaña y seguir
@@ -167,101 +165,52 @@ export default function AgregarRevisorPage() {
       setError(payload.error ?? "No se pudo enviar la invitación");
       return;
     }
-    setInvitedId(candidate.id);
-    setInvitedName(`${candidate.nombre} ${candidate.apellidos}`.trim());
     setEstadoPorUsuario((prev) => new Map(prev).set(candidate.id, "invitado"));
   }
 
-  // Desde el 2026-12-11 (a pedido del usuario: "que no queden espacios en blanco"), la pantalla usa todo el ancho,
-  // como el resto de Mis campañas: en escritorio, la explicación y el buscador a la izquierda (fijos al bajar) y las
-  // personas a la derecha en tarjetas de 1 a 3 columnas; en el teléfono, una sola columna como antes.
   return (
-    <div className="mx-auto w-full min-w-0 max-w-3xl lg:mx-0 lg:max-w-none">
+    <div className="w-full min-w-0">
       <Link
-        href={`/mis-campanas/${params.id}/aportes`}
+        href={`/mis-campanas/${params.id}`}
         className="mb-4 inline-block text-13 text-system-600 hover:text-system-900"
       >
-        ← Volver a aportes
+        ← Volver a la campaña
       </Link>
 
-      <div className="mb-4">
-        <h1 className="text-xl font-extrabold text-system-900">Agregar revisor</h1>
-        <p className="mt-1 text-13 text-system-600">
-          Busca a una persona e invítala a revisar los aportes de esta campaña contigo.
+      <header className="mb-6">
+        <h1 className="text-2xl font-extrabold text-system-900">Agregar revisor</h1>
+        <p className="mt-1 break-words text-13 text-system-600">{campaign.name}</p>
+      </header>
+
+      <div className="mb-5">
+        <label htmlFor={idDelBuscador} className="mb-1.5 block text-13 font-medium text-system-900">Buscar usuario</label>
+        <Input
+          id={idDelBuscador}
+          type="search"
+          placeholder="Nombre, apellidos o correo completo"
+          value={query}
+          onChange={(e) => { setError(null); setQuery(e.target.value); }}
+          autoComplete="off"
+          className="w-full"
+        />
+        <p aria-live="polite" className="mt-1.5 text-12 text-system-500">
+          {buscando ? "Buscando…" : correoIncompleto ? "Escribe el correo completo." : textoBuscado
+            ? `${total} ${total === 1 ? "coincidencia" : "coincidencias"}`
+            : `${total} ${total === 1 ? "usuario" : "usuarios"}`}
         </p>
-        <p className="mt-1 text-13 text-system-500">{campaign.name}</p>
       </div>
 
-      <div className="grid min-w-0 gap-x-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)] xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
-        <div className="min-w-0 lg:sticky lg:top-4 lg:self-start">
-          {/* Texto aclarado el 2026-10-31 (a pedido del usuario): quien crea la campaña es su revisor principal. */}
-          <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
-            <p>
-              <b className="text-system-900">Tú eres el revisor principal de esta campaña:</b> todos los aportes llegan a ti
-              y puedes aceptarlos o rechazarlos.
-            </p>
-            <p className="mt-1">
-              Si quieres ayuda, invita a otras personas como revisores. Cuando acepten, podrán aceptar o rechazar aportes
-              igual que tú, solo en esta campaña. La primera decisión sobre cada aporte, tuya o de un revisor, es la que
-              vale.
-            </p>
-          </div>
+      {error && <p role="alert" className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-12 text-error-700">{error}</p>}
 
-          <div className="mb-4">
-            <label htmlFor={idDelBuscador} className="mb-1.5 block text-13 font-medium text-system-900">
-              Buscar usuario
-            </label>
-            <Input
-              id={idDelBuscador}
-              type="search"
-              placeholder="Nombre, apellidos o correo completo"
-              value={query}
-              onChange={(e) => {
-                setError(null);
-                setQuery(e.target.value);
-              }}
-              autoComplete="off"
-              className="w-full"
-            />
-            <p aria-live="polite" className="mt-1.5 text-12 text-system-500">
-              {buscando
-                ? "Buscando…"
-                : correoIncompleto
-                  ? "Para buscar por correo, escríbelo completo."
-                  : textoBuscado
-                    ? `${total} ${total === 1 ? "coincidencia" : "coincidencias"}`
-                    : `${total} ${total === 1 ? "usuario disponible" : "usuarios disponibles"}`}
-            </p>
-          </div>
+      {!buscando && !correoIncompleto && users.length === 0 && (
+        <p className="rounded-lg border border-dashed border-system-300 bg-white p-6 text-13 text-system-600">
+          {textoBuscado ? "No encontramos usuarios que coincidan con la búsqueda." : "No hay usuarios disponibles para invitar."}
+        </p>
+      )}
 
-          {invitedName && (
-            <div className="mb-5 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
-              Invitaste a {invitedName} a revisar aportes contigo. Podrá revisar en cuanto acepte la invitación.
-            </div>
-          )}
-
-          {error && <p className="mb-4 rounded border border-error-700 bg-error-50 p-3 text-12 text-error-700">{error}</p>}
-
-          <p className="mb-5 text-12 text-system-600 max-lg:hidden">
-            La persona invitada recibe una notificación y decide si acepta. Solo revisará los aportes de esta campaña:
-            su rol en el resto de la plataforma no cambia.
-          </p>
-        </div>
-
-        <div className="min-w-0">
-          {!buscando && !correoIncompleto && users.length === 0 ? (
-            <p className="mb-4 rounded-lg border border-dashed border-system-300 bg-white p-6 text-center text-12 text-system-600">
-              {textoBuscado
-                ? `No encontramos usuarios verificados con “${textoBuscado}”.`
-                : "Todavía no hay otros usuarios verificados para invitar."}
-            </p>
-          ) : null}
-
-          <ul
-            aria-label="Usuarios que puedes invitar"
-            className={`grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-3 ${users.length === 0 ? "hidden" : ""}`}
-          >
-            {users.map((candidate) => {
+      {users.length > 0 && (
+        <ul aria-label="Usuarios que puedes invitar" className="divide-y divide-system-200 overflow-hidden rounded-lg border border-system-200 bg-white">
+          {users.map((candidate) => {
               const roles = Array.isArray(candidate.role) ? candidate.role : candidate.role ? [candidate.role] : ["usuario"];
               const isSupervisor = roles.includes("supervisor");
               // Estado DENTRO de esta campaña (campana_revisores), no el rol
@@ -269,7 +218,7 @@ export default function AgregarRevisorPage() {
               // Un supervisor sí puede invitarse: los roles ya no son
               // mutuamente excluyentes.
               const estadoAqui = estadoPorUsuario.get(candidate.id);
-              const isInvited = candidate.id === invitedId || estadoAqui === "invitado";
+              const isInvited = estadoAqui === "invitado";
               const yaAceptado = estadoAqui === "aceptado";
               // Rechazó la invitación (2026-11-11): se puede volver a invitar, pero el creador lo sabe.
               const currentRole = yaAceptado
@@ -283,43 +232,39 @@ export default function AgregarRevisorPage() {
               return (
                 <li
                   key={candidate.id}
-                  className="flex min-w-0 flex-col gap-3 rounded-lg border border-system-200 bg-white p-3.5 text-13"
+                  className="grid min-w-0 items-center gap-3 px-4 py-4 text-13 sm:grid-cols-[minmax(0,1fr)_minmax(10rem,12rem)_auto] sm:gap-5"
                 >
                   <div className="min-w-0">
-                    <p className="font-medium text-system-900 [overflow-wrap:anywhere]">{`${candidate.nombre} ${candidate.apellidos}`.trim()}</p>
-                    <p className="font-mono text-11 text-system-500 [overflow-wrap:anywhere]">{candidate.emailOculto}</p>
+                    <p className="font-semibold text-system-900 [overflow-wrap:anywhere]">{`${candidate.nombre} ${candidate.apellidos}`.trim()}</p>
+                    <p className="mt-1 text-12 text-system-500 [overflow-wrap:anywhere]">{candidate.emailOculto}</p>
                   </div>
-                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
+                  <div>
                     <Tag tone={isInvited ? "warn" : yaAceptado ? "ok" : "default"}>
                       {isInvited ? "Invitación pendiente" : currentRole}
                     </Tag>
+                  </div>
+                  <div className="sm:justify-self-end">
                     <Button
                       size="sm"
                       disabled={isInvited || yaAceptado}
                       onClick={() => void invite(candidate)}
                     >
-                      {isInvited ? "Invitado" : yaAceptado ? "Ya es revisor" : "Invitar como revisor"}
+                      {isInvited ? "Invitado" : yaAceptado ? "Ya es revisor" : "Invitar"}
                     </Button>
                   </div>
                 </li>
               );
-            })}
-          </ul>
+          })}
+        </ul>
+      )}
 
-          {hayMas && !buscando ? (
-            <div className="mt-3 text-center">
-              <Button variant="secondary" size="sm" disabled={cargandoMas} onClick={() => void mostrarMas()}>
-                {cargandoMas ? "Cargando…" : `Mostrar más (${users.length} de ${total})`}
-              </Button>
-            </div>
-          ) : null}
-
-          <p className="mt-4 text-12 text-system-600 lg:hidden">
-            La persona invitada recibe una notificación y decide si acepta. Solo revisará los aportes de esta campaña:
-            su rol en el resto de la plataforma no cambia.
-          </p>
+      {hayMas && !buscando && (
+        <div className="mt-4 flex justify-center">
+          <Button variant="secondary" size="sm" disabled={cargandoMas} onClick={() => void mostrarMas()}>
+            {cargandoMas ? "Cargando…" : `Mostrar más (${users.length} de ${total})`}
+          </Button>
         </div>
-      </div>
+      )}
     </div>
   );
 }

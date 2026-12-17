@@ -76,6 +76,9 @@ export type CampanaSupervisable = {
   pausa: PausaDeCampana | null;
   /** Decisión de datos abiertos, o null si no ha terminado. */
   datosAbiertos: DatosAbiertosDeCampana | null;
+  /** Entrega del creador a custodia raíz, distinta de las campañas abandonadas. */
+  custodiaRootEn: string | null;
+  custodiaRootMotivo: string | null;
 };
 
 function mapear(row: Record<string, unknown>): CampanaSupervisable {
@@ -117,6 +120,8 @@ function mapear(row: Record<string, unknown>): CampanaSupervisable {
     endDate: normalizeCampaignDate(row.end_date),
     pausa: pausaDesdeFila(row),
     datosAbiertos: datosAbiertosDesdeFila(row),
+    custodiaRootEn: row.custodia_root_en ? new Date(String(row.custodia_root_en)).toISOString() : null,
+    custodiaRootMotivo: row.custodia_root_motivo ? String(row.custodia_root_motivo) : null,
   };
 }
 
@@ -135,8 +140,8 @@ const ULTIMA_ACCION_ROOT = `
     WHERE u.id = c.supervisor_id
   ) sup ON true`;
 
-const POR_DICTAMINAR_ROOT = "c.status = 'en_revision' AND (c.supervisado_por_root OR c.supervisor_id IS NULL)";
-const LISTA_SUPERVISADA_ROOT = "(c.status = ANY($1::text[]) OR (c.status IN ('en_revision', 'rechazada') AND (c.supervisado_por_root OR c.supervisor_id IS NOT NULL)))";
+const POR_DICTAMINAR_ROOT = "c.custodia_root_en IS NULL AND c.status = 'en_revision' AND (c.supervisado_por_root OR c.supervisor_id IS NULL)";
+const LISTA_SUPERVISADA_ROOT = "c.custodia_root_en IS NULL AND (c.status = ANY($1::text[]) OR (c.status IN ('en_revision', 'rechazada') AND (c.supervisado_por_root OR c.supervisor_id IS NOT NULL)))";
 
 export async function contarCampanasParaPestanasRoot(): Promise<Record<PestanaDeListaDeSupervision, number>> {
   await exigirSesionRoot();
@@ -197,6 +202,26 @@ export async function obtenerCampanaParaRoot(id: string): Promise<CampanaSupervi
   if (result.rowCount === 0) return null;
   await agregarEtiquetas(result.rows, null, true);
   return mapear(result.rows[0]);
+}
+
+export async function contarCampanasEnCustodiaRoot(): Promise<number> {
+  await exigirSesionRoot();
+  const { rows } = await pool.query<{ total: number }>(
+    `SELECT COUNT(*)::int AS total FROM campanas WHERE custodia_root_en IS NOT NULL`,
+  );
+  return Number(rows[0]?.total ?? 0);
+}
+
+export async function listarCampanasEnCustodiaRoot(): Promise<CampanaSupervisable[]> {
+  await exigirSesionRoot();
+  const { rows } = await pool.query(
+    `SELECT c.*, ${columnasCalculadas("c")}, ultima.accion AS latest_supervision_action, sup.supervisor_nombre
+     FROM campanas c ${ULTIMA_ACCION_ROOT}
+     WHERE c.custodia_root_en IS NOT NULL
+     ORDER BY c.custodia_root_en DESC, c.id DESC`,
+  );
+  await agregarEtiquetas(rows, null, true);
+  return rows.map(mapear);
 }
 
 /** Campaña que ya recolecta (o recolectó), la haya aceptado quien sea: participantes, aportes y panel. */

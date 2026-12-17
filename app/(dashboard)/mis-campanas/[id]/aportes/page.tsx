@@ -5,13 +5,11 @@ import PaginacionDeCampanas from "@/components/campanas/PaginacionDeCampanas";
 
 // Pantalla /mis-campanas/[id]/aportes: bandeja de aportes del creador.
 // Componente cliente. Datos: GET /api/campanas/[id] y GET /api/aportes?campaignId= (solo el creador).
-// Incluye la sección de participantes baneados (baneados.tsx). Filtros, orden y vista de tarjetas
-// van debajo de los controles para gestionar revisores.
+// Incluye la sección de participantes baneados (baneados.tsx).
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import ButtonLink from "@/components/ui/ButtonLink";
 import { ListadoDeAportes, SelectorDeVistaAportes } from "@/components/aportes/ListadoDeAportes";
 import FiltrosDeAportes, { FILTROS_DE_APORTES_INICIALES, OrdenDeAportes, filtrarAportes } from "@/components/revisiones/FiltrosDeAportes";
 import PestanasDeEstado, { idDePestana } from "@/components/ui/PestanasDeEstado";
@@ -82,8 +80,8 @@ export default function BandejaAportesPage() {
 
   return (
     <div className="mx-auto w-full min-w-0 max-w-5xl lg:mx-0 lg:max-w-none">
-      <Link href="/mis-campanas" className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">
-        ← Volver a mis campañas
+      <Link href={`/mis-campanas/${params.id}`} className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">
+        ← Volver a la campaña
       </Link>
 
       <h1 className="flex items-center gap-2 text-xl font-extrabold text-system-900">Aportes recibidos <MarcaDelUsuario claves={[`mis-aportes-${campaign.id}`]} /></h1>
@@ -91,40 +89,6 @@ export default function BandejaAportesPage() {
         Los aportes que llegaron a tu campaña. Busca, filtra y abre uno para aceptarlo o rechazarlo.
       </p>
       <p className="mb-4 mt-1 text-13 text-system-500">{campaign.name}</p>
-
-      {/* Sin límite de revisores (2026-10-22): "Agregar revisor" ya no desaparece con el primero,
-          y la lista completa está en /mis-campanas/[id]/aportes/revisores. */}
-      {campaign.hasReviewerAssigned ? (
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-lg border-l-4 border-brand-600 bg-system-100 p-3.5 text-12 text-system-600">
-          <span>
-            Tú eres el revisor principal y además tienes revisores que te ayudan: aceptan o rechazan aportes igual
-            que tú. La primera decisión sobre cada aporte, tuya o de un revisor, es la que vale.
-          </span>
-          <div className="flex flex-wrap gap-2">
-            <ButtonLink href={`/mis-campanas/${campaign.id}/aportes/revisores`} size="sm">
-              Ver revisores
-            </ButtonLink>
-            <ButtonLink href={`/mis-campanas/${campaign.id}/aportes/agregar-revisor`} size="sm">
-              Agregar revisor
-            </ButtonLink>
-          </div>
-        </div>
-      ) : (
-        <div className="mb-5 flex flex-wrap items-start justify-between gap-3 rounded-lg bg-warning-50 p-4 text-12 text-warning-800">
-          <span>
-            Invitar a más revisores a colaborar:
-          </span>
-          <div className="flex flex-wrap gap-2">
-            {/* Con invitaciones pendientes también hay a quién ver. */}
-            <ButtonLink href={`/mis-campanas/${campaign.id}/aportes/revisores`} size="sm">
-              Ver revisores
-            </ButtonLink>
-            <ButtonLink href={`/mis-campanas/${campaign.id}/aportes/agregar-revisor`} size="sm">
-              Agregar revisor
-            </ButtonLink>
-          </div>
-        </div>
-      )}
 
       <PestanasDeEstado
         etiqueta="Estado de los aportes recibidos"
@@ -139,12 +103,13 @@ export default function BandejaAportesPage() {
         }))}
       />
       <div className="mb-3 flex flex-wrap items-center justify-end gap-2">
-        <CantidadPorPagina onCambiar={() => setPagina(1)} />
+        <CantidadPorPagina presentacion="barra" onCambiar={() => setPagina(1)} />
         <OrdenDeAportes
           valor={filtrosDeAportes.orden}
           onCambiar={(orden) => { setFiltrosDeAportes((actual) => ({ ...actual, orden })); setPagina(1); }}
+          compacto
         />
-        <SelectorDeVistaAportes persistKey={CLAVE_VISTA} />
+        <SelectorDeVistaAportes persistKey={CLAVE_VISTA} enBarra />
       </div>
       <FiltrosDeAportes
         filtros={filtrosDeAportes}

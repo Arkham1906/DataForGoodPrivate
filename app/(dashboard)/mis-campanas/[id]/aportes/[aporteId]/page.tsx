@@ -62,6 +62,8 @@ export default function RevisionAportePage() {
   const [autorBaneado, setAutorBaneado] = useState(false);
   const [calificacion, setCalificacion] = useState<CalificacionDeAporte | 0>(0);
   const [calificando, setCalificando] = useState(false);
+  const [corrigiendo, setCorrigiendo] = useState(false);
+  const [motivoCorreccion, setMotivoCorreccion] = useState("");
 
   // Vuelve a leer cuando algo cambia en la base (actualización en vivo).
   const recarga = useRecargaEnVivo();
@@ -148,6 +150,31 @@ export default function RevisionAportePage() {
     const respuesta = await fetch(`${BASE_PATH}/api/aportes/${params.aporteId}`, { cache: "no-store" });
     const datos = await respuesta.json().catch(() => ({}));
     if (respuesta.ok) setItem(datos.data as Contribution);
+  }
+
+  async function corregirDecision() {
+    if (!item) return;
+    const status = item.status === "aceptado" ? "rechazado" : "aceptado";
+    setSubmitting(true);
+    setActionError(null);
+    try {
+      const response = await fetch(`${BASE_PATH}/api/aportes/${item.id}/corregir`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status, motivo: motivoCorreccion.trim(), calificacion,
+          updatedAt: item.updatedAt, contenidoVersion: item.contenidoVersion }),
+      });
+      const payload = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(payload.error ?? "No se pudo corregir la decisión");
+      await recargarAporte();
+      setCorrigiendo(false);
+      setMotivoCorreccion("");
+      setCalificacion(0);
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "No se pudo corregir la decisión");
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   async function banUser() {
@@ -423,8 +450,7 @@ export default function RevisionAportePage() {
         </div>
       )}
 
-      {/* Banear o bloquear se puede antes o después de decidir (es sobre la persona). La decisión,
-          en cambio, ya no se cambia (dominio.md § 5). */}
+      {/* El creador puede corregir una sola vez una decisión de un revisor. */}
       <div className="mt-6 grid grid-cols-1 items-center gap-3 border-t border-system-200 pt-4 sm:grid-cols-3">
          <div className="order-3 flex w-full justify-center sm:order-3 sm:col-start-1 sm:row-start-2 sm:w-auto sm:justify-self-start">
          {esAnonimo ? (
@@ -455,7 +481,14 @@ export default function RevisionAportePage() {
         )}
          </div>
          {alreadyReviewed ? (
-          <p className="text-12 text-system-600">Este aporte ya tiene una decisión y no se puede cambiar.</p>
+          <div className="flex flex-wrap items-center gap-3">
+            {item.puedeCorregirDecision ? (
+              <Button size="sm" onClick={() => { setActionError(null); setMotivoCorreccion(""); setCalificacion(0); setCorrigiendo(true); }}>
+                Cambiar decisión
+              </Button>
+            ) : <p className="text-12 text-system-600">Este aporte ya tiene una decisión y no se puede cambiar.</p>}
+            {item.correccionCreador && <p className="text-12 text-system-600">Decisión corregida por el creador. Motivo: {item.correccionCreador.motivo}</p>}
+          </div>
         ) : (
            <div className="order-1 flex w-full justify-end gap-2 sm:order-1 sm:col-start-3 sm:row-start-1 sm:w-auto sm:justify-self-end">
             <Button size="sm" onClick={() => setShowRejectForm(true)} disabled={submitting}>Rechazar</Button>
@@ -483,6 +516,23 @@ export default function RevisionAportePage() {
         )}
       </div>
 
+      <VentanaDeConfirmacion
+        abierto={corrigiendo}
+        titulo={item.status === "aceptado" ? "Retirar aceptación" : "Aceptar aporte rechazado"}
+        textoConfirmar="Confirmar cambio"
+        textoOcupado="Guardando…"
+        ocupado={submitting}
+        confirmarDeshabilitado={!motivoCorreccion.trim() || (item.status === "rechazado" && !calificacion)}
+        onCancelar={() => { setCorrigiendo(false); setActionError(null); }}
+        onConfirmar={() => void corregirDecision()}
+      >
+        <p className="mb-3 text-13 text-system-600">La persona que aportó y el revisor recibirán el motivo. El cambio quedará registrado.</p>
+        <Field label="Motivo de la corrección">
+          <Textarea rows={3} maxLength={1000} value={motivoCorreccion} onChange={(e) => setMotivoCorreccion(e.target.value)} required />
+        </Field>
+        {item.status === "rechazado" && <div className="mt-3"><p className="mb-2 text-13">Calificación del aporte</p><SelectorDeCalificacion value={calificacion} onChange={setCalificacion} disabled={submitting} /></div>}
+        {actionError && <p className="mt-3 text-12 text-error-700">{actionError}</p>}
+      </VentanaDeConfirmacion>
       <VentanaDeConfirmacion
         abierto={calificando}
         titulo="Calificar y aprobar aporte"

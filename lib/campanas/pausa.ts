@@ -5,7 +5,7 @@
 // Reglas en lib/supervision/estado-por-supervision.ts.
 
 export type PausaDeCampana = {
-  por: "creador" | "supervision";
+  por: "creador" | "supervision" | "custodia";
   motivo: string | null;
   /** ISO, o null en campañas pausadas antes del 2026-10-15. */
   en: string | null;
@@ -22,7 +22,7 @@ export function pausaDesdeFila(row: Record<string, unknown>): PausaDeCampana | n
   const en = row.pausada_en ? new Date(row.pausada_en as string) : null;
   const ajustes = row.ajustes_en ? new Date(row.ajustes_en as string) : null;
   return {
-    por: row.pausa_por === "supervision" ? "supervision" : "creador",
+    por: row.pausa_por === "supervision" ? "supervision" : row.pausa_por === "custodia" ? "custodia" : "creador",
     motivo: row.pausa_motivo ? String(row.pausa_motivo) : null,
     en: en && !Number.isNaN(en.getTime()) ? en.toISOString() : null,
     ajustesEn: ajustes && !Number.isNaN(ajustes.getTime()) ? ajustes.toISOString() : null,
@@ -31,6 +31,9 @@ export function pausaDesdeFila(row: Record<string, unknown>): PausaDeCampana | n
 
 /** Aviso para quien quiere aportar a una campaña pausada. */
 export function avisoDePausa(pausa: PausaDeCampana | null | undefined, despues: string): string {
+  if (pausa?.por === "custodia") {
+    return `El SuperUsuario recibió esta campaña y la dejó en pausa. ${despues}`;
+  }
   if (pausa?.por === "supervision") {
     // Sin el punto final del motivo, para no repetirlo ("corregirla.. Podrás").
     const motivo = pausa.motivo?.trim().replace(/[.\s]+$/, "");

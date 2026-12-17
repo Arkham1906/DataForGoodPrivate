@@ -7,8 +7,8 @@
 // y los route handlers, que vuelven a exigirlos.
 
 /** Textos cortos de las casillas. */
-export const CASILLA_DE_CONFIRMACION = "Acepto el acuerdo de confirmación";
-export const CASILLA_DE_USO = "Acepto el acuerdo de uso del aporte";
+export const CASILLA_DE_CONFIRMACION = "Acepto el acuerdo de confirmación de mis aportes";
+export const CASILLA_DE_USO = "Acepto el acuerdo de uso de mis aportes";
 
 /** Campos del formulario multipart; llevan "si" cuando la casilla está marcada. */
 export const CAMPO_ACEPTA_USO = "aceptaUso";
@@ -17,17 +17,17 @@ export const CAMPO_CONFIRMA_CONTENIDO = "confirmaContenido";
 // 2026-11-22 (a pedido del usuario): suma que un aporte aprobado puede mostrarse en la página principal
 // (lib/aportes/comunidad.ts: la landing y /comunidad). Los aportes de antes se aceptaron con el texto anterior.
 export const AVISO_DE_USO =
-  "Acepto que DataForGood y quien organiza esta campaña usen mi aporte (el archivo, la descripción y lo que marque) " +
-  "para los fines de la campaña y que, si se aprueba, pueda mostrarse en la página principal de DataForGood " +
-  "y se publique como dato abierto con licencia CC BY 4.0 cuando la campaña termine, siempre sin mi nombre ni mi correo.";
+  "Acepto que DataForGood y quien organiza esta campaña usen mis aportes (los archivos, las descripciones y las opciones que marque) " +
+  "para los fines de la campaña y que, si se aprueban, puedan mostrarse en la página principal de DataForGood " +
+  "y publicarse como datos abiertos con licencia CC BY 4.0 cuando la campaña termine, siempre sin mi nombre ni mi correo.";
 
 export const AVISO_DE_CONTENIDO =
-  "Confirmo que mi aporte corresponde a la temática y a la descripción de esta campaña, y que no contiene " +
+  "Confirmo que mis aportes corresponden a la temática y a la descripción de esta campaña, y que no contienen " +
   "contenido inadecuado o sensible (por ejemplo, violencia explícita, desnudos o datos personales de otras personas).";
 
 /** Lo que pasa si no se cumple; se muestra debajo de las casillas. */
 export const CONSECUENCIA_DEL_CONTENIDO =
-  "Un aporte que no cumpla puede rechazarse o marcarse como inapropiado.";
+  "Los aportes que no cumplan pueden rechazarse o marcarse como inapropiados.";
 
 /**
  * Mensaje de error si falta alguna de las dos casillas, o null si están las dos. Acepta el FormData
@@ -35,7 +35,7 @@ export const CONSECUENCIA_DEL_CONTENIDO =
  */
 export function errorDeConsentimiento(datos: FormData | Record<string, unknown>): string | null {
   const valor = (campo: string) => (datos instanceof FormData ? datos.get(campo) : datos[campo]);
-  if (valor(CAMPO_CONFIRMA_CONTENIDO) !== "si") return "Debes aceptar el acuerdo de confirmación";
-  if (valor(CAMPO_ACEPTA_USO) !== "si") return "Debes aceptar el acuerdo de uso del aporte";
+  if (valor(CAMPO_CONFIRMA_CONTENIDO) !== "si") return "Debes aceptar el acuerdo de confirmación de los aportes";
+  if (valor(CAMPO_ACEPTA_USO) !== "si") return "Debes aceptar el acuerdo de uso de los aportes";
   return null;
 }

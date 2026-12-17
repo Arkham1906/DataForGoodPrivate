@@ -228,7 +228,8 @@ export default async function CampanasDeTematicaPage({ params, searchParams }: P
             ) : (
               <SelectorDeVistaCampanas
                 persistKey="dfg:explorar:tematicas:vista"
-                orden={<OrdenDeCampanasPorEnlace valor={orden} opciones={ORDENES.map((o) => ({ value: o.valor, label: o.etiqueta, href: enlaceCon({ orden: o.valor }) }))} />}
+                enBarra
+                orden={<OrdenDeCampanasPorEnlace compacto valor={orden} opciones={ORDENES.map((o) => ({ value: o.valor, label: o.etiqueta, href: enlaceCon({ orden: o.valor }) }))} />}
                 toolbar={
                   <p className="font-mono text-12 text-system-600">
                     {nf.format(campanas.length)} {campanas.length === 1 ? "campaña" : "campañas"}

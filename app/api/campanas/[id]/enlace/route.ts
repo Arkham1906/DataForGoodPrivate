@@ -29,6 +29,9 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
 
     const campana = await obtenerCampanaParaCompartir(id);
     if (!campana) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
+    if (campana.custodiaRootEn) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario; sus enlaces ya no se gestionan desde esta pantalla." }, { status: 403 });
+    }
 
     const esCreador = campana.creadorId === Number(user.id);
     const enlace = await obtenerEnlaceActual(campana.id);
@@ -77,6 +80,9 @@ export async function POST(_request: Request, context: { params: Promise<{ id: s
     if (campana.status !== "activa") {
       return NextResponse.json({ error: "Solo se puede compartir una campaña activa" }, { status: 409 });
     }
+    if (campana.custodiaRootEn) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
+    }
 
     const enlace = await regenerarEnlace(campana.id, user.id);
 
@@ -120,6 +126,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const campana = await obtenerCampanaParaCompartir(id);
     if (!campana || campana.creadorId !== Number(user.id)) {
       return NextResponse.json({ error: "Solo quien creó la campaña puede cambiar esto" }, { status: 403 });
+    }
+    if (campana.custodiaRootEn) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
     if (cambiaLimite) {
       const problema = problemaDelPorcentajeElegido(body.porcentajeAnonimos);

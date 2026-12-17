@@ -18,13 +18,13 @@ interface MetricCardProps {
 export default function MetricCard({ label, value, unidad, links, detalle, ayuda }: MetricCardProps) {
   return (
     <div className="min-w-0 rounded-lg border border-system-200 bg-white p-4">
-      <p className="mb-1 flex items-center gap-1 text-12 text-system-600">
-        {label}
+      <p className="mb-1 flex min-h-8 items-start gap-1 text-12 leading-4 text-system-600">
+        <span>{label}</span>
         {ayuda}
       </p>
-      <p className="text-2xl font-extrabold text-system-900">
-        {value}
-        {unidad && <span className="text-13 font-normal text-system-600"> {unidad}</span>}
+      <p className="flex min-h-8 items-end gap-1 text-2xl leading-8 font-extrabold text-system-900">
+        <span>{value}</span>
+        {unidad && <span className="pb-0.5 text-13 font-normal leading-5 text-system-600">{unidad}</span>}
       </p>
       {detalle ? <p className="mt-1 text-12 leading-4 text-system-500">{detalle}</p> : null}
       {links && links.length > 0 && (

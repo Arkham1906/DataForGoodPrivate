@@ -102,7 +102,13 @@ export default function ReviewerCampaignPage() {
     <div className="mx-auto max-w-6xl">
       <Link href={campaign.status === "finalizada" ? "/revisiones/finalizadas" : "/revisiones/campanas"} className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">← Volver a campañas</Link>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-4">
-        <div className="min-w-0"><p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Revisor de aportes</p><h1 className="mt-2 break-words text-2xl font-extrabold text-system-900">{campaign.name}</h1><p className="mt-1 text-13 text-system-600">Los aportes de esta campaña que esperan tu decisión y los que ya aceptaste. Abre uno para revisarlo.</p><p className="mt-1 text-13 text-system-500">{campaign.tag || "Sin temática"} · {campaign.participants} participantes</p></div>
+        <div className="min-w-0">
+          <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Revisor de aportes</p>
+          <h1 className="mt-2 break-words text-2xl font-extrabold text-system-900">{campaign.name}</h1>
+          <div className="mb-2 mt-2"><BotonRenunciarComoRevisor campaignId={campaignId} /></div>
+          <p className="mt-1 text-13 text-system-600">Los aportes de esta campaña que esperan tu decisión y los que ya aceptaste. Abre uno para revisarlo.</p>
+          <p className="mt-1 text-13 text-system-500">{campaign.tag || "Sin temática"} · {campaign.participants} participantes</p>
+        </div>
         <Tag tone={campaign.status === "finalizada" ? "default" : "on"}>{campaign.status === "finalizada" ? "Finalizada" : "En curso"}</Tag>
       </div>
 
@@ -124,18 +130,14 @@ export default function ReviewerCampaignPage() {
         </Link>
       </div>
 
-      <div className="mb-5">
-        <BotonRenunciarComoRevisor campaignId={campaignId} />
-      </div>
-
       <section className="rounded-lg border border-system-200 bg-white p-4 shadow-sm sm:p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-base font-extrabold text-system-900">Aportes por evaluar</h2>
           <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
             <Tag tone={campaign.status === "finalizada" || pending.length === 0 ? "default" : "danger"}>{pending.length}</Tag>
-            <CantidadPorPagina nombre="Aportes" onCambiar={() => setPagina(1)} />
-          <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
-            <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaAportesPendientes} etiqueta="Cambiar vista de aportes" />
+            <CantidadPorPagina nombre="Aportes" presentacion="barra" onCambiar={() => setPagina(1)} />
+            <OrdenDeAportes valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} compacto />
+            <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaAportesPendientes} etiqueta="Cambiar vista de aportes" enBarra />
           </div>
         </div>
         <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />

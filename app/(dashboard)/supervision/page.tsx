@@ -36,24 +36,10 @@ export default async function SupervisionPage({
   return (
     <div className="mx-auto w-full min-w-0 max-w-4xl overflow-x-clip touch-pan-y lg:mx-0 lg:max-w-none lg:touch-auto">
       <PestanasDeSupervision />
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="min-w-0 flex-1 basis-64">
-          {/* h1 con aspecto de etiqueta, como en la pestaña Campañas (WCAG 1.3.1). */}
-          <h1 className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
-          {/* Qué se ve (2026-11-25, a pedido del usuario: todo título lleva su descripción). */}
-          <p className="mt-1 text-13 text-system-600">
-            Tu resumen como supervisor: lo que espera tu dictamen, tus decisiones recientes y cómo van las campañas que
-            supervisas.
-            {alcance?.fuente === "especialidad" && (
-              <>{" "}<AvisoDeAlcance alcance={alcance} comoTooltip /></>
-            )}
-          </p>
-        </div>
-        {datos && <BotonDescargarTablero datos={datos} periodo={periodo} zona="supervision" alcance={alcance} />}
-      </div>
-      {alcance?.fuente === "ninguna" && <AvisoDeAlcance alcance={alcance} className="mb-5" />}
-      <div className="mb-4 flex justify-start">
+      {alcance?.fuente === "ninguna" && <AvisoDeAlcance alcance={alcance} className="mb-4" />}
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <BotonDejarSupervision />
+        {datos && <BotonDescargarTablero datos={datos} periodo={periodo} zona="supervision" alcance={alcance} />}
       </div>
       {datos ? (
         <DashboardDelSupervisor datos={datos} periodo={periodo} />

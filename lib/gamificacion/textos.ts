@@ -593,12 +593,12 @@ export const TEXTOS = {
   expPorAporte: {
     etiqueta: "EXP",
     abrir: "Ver cuánta EXP da cada aporte en esta campaña",
-    titulo: "EXP por aporte aceptado",
+    titulo: "EXP que puedes ganar en esta campaña",
     rango: (minimo: number, maximo: number) => (minimo === maximo ? `${n(minimo)} EXP` : `${n(minimo)} a ${n(maximo)} EXP`),
-    nota: "Depende del tipo de aporte y de la calificación que reciba, de Suficiente a Excepcional.",
+    nota: "Por cada aporte aceptado con cuenta. La cantidad depende del tipo y de la calificación; los rangos no incluyen bonificaciones.",
     notaPotenciador: (bonificacion: number) => `Con un potenciador activo ganas ${n(Math.round(bonificacion * 100))} % más.`,
     cargando: "Cargando…",
-    error: "No pudimos cargar la EXP. Intenta de nuevo en un momento.",
+    error: "No pudimos consultar los rangos de EXP. Intenta de nuevo en un momento.",
   },
   /** Resumen de tu cuota en Mis aportes de una campaña. */
   cuotaDeCampana: {

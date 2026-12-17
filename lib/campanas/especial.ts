@@ -35,12 +35,13 @@ type Resultado = { ok: true } | { ok: false; status: number; error: string };
 /** Guarda (o cambia) los incentivos. Solo el creador y solo con la campaña activa o pausada. */
 export async function guardarEspecial(campanaId: number, usuarioId: number, body: Record<string, unknown>): Promise<Resultado> {
   const campana = await pool.query(
-    `SELECT creator_id, status, start_date, end_date FROM campanas WHERE id = $1`,
+    `SELECT creator_id, status, start_date, end_date, custodia_root_en FROM campanas WHERE id = $1`,
     [campanaId],
   );
   const fila = campana.rows[0];
   if (!fila) return { ok: false, status: 404, error: "Campaña no encontrada" };
   if (Number(fila.creator_id) !== usuarioId) return { ok: false, status: 403, error: "Solo quien creó la campaña puede hacerla especial" };
+  if (fila.custodia_root_en) return { ok: false, status: 403, error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." };
   if (fila.status !== "activa" && fila.status !== "pausada") {
     return { ok: false, status: 400, error: "Solo una campaña activa o pausada puede ser especial" };
   }
@@ -83,14 +84,16 @@ export async function guardarEspecial(campanaId: number, usuarioId: number, body
 /** Quita los incentivos (vuelve a ser una campaña normal). Solo el creador. */
 export async function quitarEspecial(campanaId: number, usuarioId: number): Promise<Resultado> {
   const resultado = await pool.query(
-    `UPDATE campanas SET updated_at = NOW() WHERE id = $1 AND creator_id = $2 RETURNING id`,
+    `UPDATE campanas SET updated_at = NOW() WHERE id = $1 AND creator_id = $2 AND custodia_root_en IS NULL RETURNING id`,
     [campanaId, usuarioId],
   );
   if ((resultado.rowCount ?? 0) > 0) await pool.query(`DELETE FROM campana_especial WHERE campana_id = $1`, [campanaId]);
   if (resultado.rowCount === 0) {
-    const existe = await pool.query(`SELECT 1 FROM campanas WHERE id = $1`, [campanaId]);
+    const existe = await pool.query(`SELECT custodia_root_en FROM campanas WHERE id = $1`, [campanaId]);
     return existe.rowCount === 0
       ? { ok: false, status: 404, error: "Campaña no encontrada" }
+      : existe.rows[0].custodia_root_en
+        ? { ok: false, status: 403, error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }
       : { ok: false, status: 403, error: "Solo quien creó la campaña puede quitarle los incentivos" };
   }
   return { ok: true };

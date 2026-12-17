@@ -28,7 +28,7 @@ function TarjetaDeSeccion({ s, nivel = "h2", vistosDe }: { s: SeccionConPendient
       </header>
       <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white">
         {s.lista.map((p) => (
-          <RenglonDePendiente key={p.clave} p={p} vistosDe={vistosDe} marcaRoja />
+          <RenglonDePendiente key={p.clave} p={p} vistosDe={vistosDe} />
         ))}
       </ul>
     </section>

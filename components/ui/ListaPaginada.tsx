@@ -15,7 +15,7 @@ export default function ListaPaginada({ children, className, nombre = "Aportes",
   const porPagina = useCantidadPorPagina();
   const pagina = Math.min(seleccion.firma === firma ? seleccion.pagina : 1, Math.max(1, Math.ceil(filas.length / porPagina)));
   return <>
-    {filas.length > 0 && <div className="mb-3 flex justify-end"><CantidadPorPagina nombre={nombre} onCambiar={() => setSeleccion({ firma, pagina: 1 })} /></div>}
+    {filas.length > 0 && <div className="mb-3 flex justify-end"><CantidadPorPagina nombre={nombre} presentacion="barra" onCambiar={() => setSeleccion({ firma, pagina: 1 })} /></div>}
     <Contenedor className={className}>{filas.slice((pagina - 1) * porPagina, pagina * porPagina)}</Contenedor>
     <PaginacionDeCampanas pagina={pagina} total={filas.length} porPagina={porPagina} nombre={nombre.toLowerCase()} alCambiar={(pagina) => setSeleccion({ firma, pagina })} />
   </>;

@@ -4,7 +4,7 @@
 //
 // Decisiones del usuario (2026-10-13): la landing es pública, así que el nombre va como "Carlos P."
 // (nombreParaMostrar) y la foto de perfil solo desde el 2026-11-12 (antes nunca; ver Lider.avatar); cuentan solo los
-// aportes aprobados; 6 personas por categoría (3 en el podio y 3 en lista). El periodo era desde siempre;
+// aportes aprobados; 10 personas por categoría (3 en el podio y 7 en lista). El periodo era desde siempre;
 // desde el 2026-11-12 (a pedido del usuario) la landing elige hoy, este mes, este año o el histórico.
 // 2026-11-12 (SRS v1.3: RF-GAM-89, 91, 92, 94; RA-GAM-20, 21): «Por nivel» pasa a «Por rango» y la tabla nunca
 // muestra EXP ni racha.
@@ -50,7 +50,7 @@ export const PERIODOS_DE_CLASIFICACION: { valor: PeriodoDeClasificacion; etiquet
 ];
 
 /** Personas por categoría en la landing: las 3 primeras van en el podio y el resto en la lista. */
-export const LIDERES_POR_CATEGORIA = 6;
+export const LIDERES_POR_CATEGORIA = 10;
 export const LUGARES_DEL_PODIO = 3;
 /** Personas por página en /lideres (la tabla completa). */
 export const LIDERES_POR_PAGINA = 25;
@@ -105,7 +105,7 @@ export type TablasPorPeriodo = Record<PeriodoDeClasificacion, TablaDeLideres>;
 
 /**
  * Clasificación global de la landing (2026-12-11, a pedido del usuario: la misma que la de Mi progreso, con lo que la
- * landing ya mostraba). Las 6 primeras personas de cada tabla: aportes y temática por periodo, rango (también por
+ * landing ya mostraba). Las 10 primeras personas de cada tabla: aportes y temática por periodo, rango (también por
  * enfoque, si está activo), el último podio cerrado del reto y los retos seguidos. Sin nada de quien mira: es pública.
  */
 export type ClasificacionDeLaPortada = {

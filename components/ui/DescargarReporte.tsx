@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { buttonClasses } from "./Button";
 import IndicadorDeCarga from "./IndicadorDeCarga";
 
@@ -11,6 +11,28 @@ export default function DescargarReporte({ onDescargar, className = "" }: {
   const selector = useRef<HTMLDetailsElement>(null);
   const [descargando, setDescargando] = useState(false);
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    function cerrarAlSalir(evento: PointerEvent) {
+      const detalle = selector.current;
+      if (detalle?.open && evento.target instanceof Node && !detalle.contains(evento.target)) {
+        detalle.removeAttribute("open");
+      }
+    }
+
+    function cerrarConEscape(evento: KeyboardEvent) {
+      if (evento.key === "Escape" && selector.current?.open) {
+        selector.current.removeAttribute("open");
+      }
+    }
+
+    document.addEventListener("pointerdown", cerrarAlSalir);
+    document.addEventListener("keydown", cerrarConEscape);
+    return () => {
+      document.removeEventListener("pointerdown", cerrarAlSalir);
+      document.removeEventListener("keydown", cerrarConEscape);
+    };
+  }, []);
 
   async function descargar(formato: "pdf" | "excel") {
     if (descargando) return;

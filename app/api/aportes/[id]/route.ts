@@ -7,7 +7,9 @@ import { pool } from "@/lib/db";
 import { columnasDeArchivo, registrarArchivo } from "@/lib/aportes/tabla-archivos";
 import { columnaDeChecklists, columnaDeRespuestas, guardarRespuestas } from "@/lib/campanas/tabla-checklists";
 import { getSessionUser } from "@/lib/session";
-import { respuestasValidas, seccionesDelTipo, seccionesDesdeFila } from "@/lib/campanas/checklist";
+import { hasRootSession } from "@/lib/rootSession";
+import { registrarAuditoria } from "@/lib/auditoria";
+import { errorDeRespuestas, respuestasValidas, seccionesDelTipo, seccionesDesdeFila } from "@/lib/campanas/checklist";
 import { bloqueoEnCampanaDelAporte, marcarInapropiado, quitarMarcaInapropiado } from "@/lib/aportes/sanciones-anonimas";
 import { recalcularContadores } from "@/lib/aportes/comun";
 import { borrarArchivo, type SavedUpload } from "@/lib/minio";
@@ -71,7 +73,8 @@ function mapReporte(row: Record<string, unknown>) {
 
 async function loadAporteWithCampaign(id: string) {
   const result = await pool.query(
-    `SELECT a.*, ${columnasDeArchivo("a")}, ${columnaDeRespuestas("a")}, c.creator_id AS campaign_creator_id, c.name AS campaign_name, c.collection_mode AS campaign_collection_mode, c.status AS campaign_status, ${columnaDeChecklists("c", "campaign_checklist_secciones")},
+    `SELECT a.*, ${columnasDeArchivo("a")}, ${columnaDeRespuestas("a")},     c.creator_id AS campaign_creator_id, c.name AS campaign_name, c.collection_mode AS campaign_collection_mode, c.status AS campaign_status,
+    c.custodia_root_en AS campaign_custodia_root_en, ${columnaDeChecklists("c", "campaign_checklist_secciones")},
             COALESCE((SELECT ct.formatos FROM campana_tipos ct WHERE ct.campana_id = c.id AND ct.tipo = 'documento'), '[]'::jsonb) AS formatos_de_documento,
             rs.created_at AS reporte_en, NULLIF(CONCAT_WS(' — ', rs.motivo, rs.descripcion), '') AS reporte_motivo,
             TRIM(CONCAT(ru.nombre, ' ', ru.apellidos)) AS reporte_revisor, rs.reportado_por AS reporte_por_id,
@@ -99,24 +102,33 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   try {
     const { id } = await context.params;
     const user = await getSessionUser();
-    if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
+    const rootSession = await hasRootSession();
+    if (!user && !rootSession) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
     const row = await loadAporteWithCampaign(id);
     if (!row) return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
 
-    const isOwner = Number(row.user_id) === Number(user.id);
-    const isCampaignCreator = Number(row.campaign_creator_id) === Number(user.id);
-    const reviewerResult = await pool.query(
+    const enCustodia = row.campaign_custodia_root_en != null;
+    const esRootEnCustodia = enCustodia && rootSession;
+    if (enCustodia && !esRootEnCustodia) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario." }, { status: 403 });
+    }
+
+    const isOwner = user != null && Number(row.user_id) === Number(user.id);
+    const isCampaignCreator = user != null && Number(row.campaign_creator_id) === Number(user.id);
+    const reviewerResult = user ? await pool.query(
       `SELECT 1 FROM campana_revisores WHERE campana_id = $1 AND usuario_id = $2 AND estado = 'aceptado' LIMIT 1`,
       [row.campaign_id, user.id]
-    );
+    ) : { rowCount: 0 };
     const isReviewer = (reviewerResult.rowCount ?? 0) > 0;
-    if (!isOwner && !isCampaignCreator && !isReviewer) {
+    if (!esRootEnCustodia && !isOwner && !isCampaignCreator && !isReviewer) {
       return NextResponse.json({ error: "No tienes permiso para ver este aporte" }, { status: 403 });
     }
-    const canReview = !isOwner && (isCampaignCreator || isReviewer);
+    const canReview = esRootEnCustodia
+      ? !tieneDecision(String(row.status)) && row.reporte_estado !== "pendiente"
+      : !isOwner && (isCampaignCreator || isReviewer);
     const reporteBloqueaEdicion = row.reporte_origen === "supervision" && (row.reporte_estado !== "descartado" || !row.reporte_estado_anterior);
-    const puedeEditar = isOwner && row.campaign_status !== "finalizada" && !reporteBloqueaEdicion &&
+    const puedeEditar = isOwner && row.campaign_status !== "finalizada" && !reporteBloqueaEdicion && row.correccion_creador == null &&
       (row.status === "pendiente" || row.status === "espera_final" || row.status === "rechazado");
 
     // Al creador, si el dispositivo de un aporte anónimo ya está bloqueado en su campaña.
@@ -130,6 +142,13 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
       data: {
         ...aporte,
         canReview,
+        ...((isOwner || isReviewer) && row.correccion_creador != null ? { correccionCreador: row.correccion_creador } : {}),
+        ...(isCampaignCreator ? {
+          puedeCorregirDecision: !isOwner && row.campaign_status !== "finalizada" &&
+            row.first_pass_by_user_id != null && row.correccion_creador == null &&
+            (row.status === "aceptado" || row.status === "rechazado") && row.reporte_estado !== "pendiente",
+          correccionCreador: row.correccion_creador ?? null,
+        } : {}),
         ...(isOwner ? {
           puedeEditar,
           puedeEliminar: !estaTerminada(row.campaign_status),
@@ -145,7 +164,7 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
         ...(isCampaignCreator ? { dispositivoBloqueadoId: bloqueoId != null ? String(bloqueoId) : null } : {}),
         // "Reportar a supervisión": el revisor lo ve siempre; el creador, solo si lo hizo él (2026-10-30). El
         // de un revisor no se lo muestra (2026-10-15).
-        ...(isReviewer || (isCampaignCreator && Number(row.reporte_por_id) === Number(user.id))
+        ...(isReviewer || (user && isCampaignCreator && Number(row.reporte_por_id) === Number(user.id))
           ? { reporte: mapReporte(row) }
           : {}),
         // Si lo reportó un revisor, el creador solo sabe que ya está reportado (sin quién ni por qué), para
@@ -163,27 +182,37 @@ export async function GET(_request: Request, context: { params: Promise<{ id: st
   }
 }
 
-// El creador y el revisor aceptado aceptan o rechazan el aporte; su decisión es la final.
+// El creador y el revisor aceptado deciden un aporte pendiente. La corrección excepcional va por otra ruta.
 export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
     const user = await getSessionUser();
-    if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
+    const rootSession = await hasRootSession();
+    if (!user && !rootSession) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
     const row = await loadAporteWithCampaign(id);
     if (!row) return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
 
-    const isCampaignCreator = Number(row.campaign_creator_id) === Number(user.id);
-    const reviewerResult = await pool.query(
+    const enCustodia = row.campaign_custodia_root_en != null;
+    const esRootEnCustodia = enCustodia && rootSession;
+    if (enCustodia && !esRootEnCustodia) {
+      return NextResponse.json({ error: "Solo el SuperUsuario puede revisar aportes de una campaña en custodia." }, { status: 403 });
+    }
+    if (!enCustodia && !user) {
+      return NextResponse.json({ error: "El SuperUsuario solo revisa aportes de campañas en custodia." }, { status: 403 });
+    }
+
+    const isCampaignCreator = user != null && Number(row.campaign_creator_id) === Number(user.id);
+    const reviewerResult = user ? await pool.query(
       `SELECT 1 FROM campana_revisores WHERE campana_id = $1 AND usuario_id = $2 AND estado = 'aceptado' LIMIT 1`,
       [row.campaign_id, user.id]
-    );
+    ) : { rowCount: 0 };
     const isReviewer = (reviewerResult.rowCount ?? 0) > 0;
-    const isOwner = row.user_id != null && Number(row.user_id) === Number(user.id);
+    const isOwner = user != null && row.user_id != null && Number(row.user_id) === Number(user.id);
     if (isOwner) {
       return NextResponse.json({ error: "No puedes revisar tu propio aporte" }, { status: 403 });
     }
-    if (!isCampaignCreator && !isReviewer) {
+    if (!esRootEnCustodia && !isCampaignCreator && !isReviewer) {
       return NextResponse.json({ error: "Solo el creador o un revisor aceptado puede revisar este aporte" }, { status: 403 });
     }
 
@@ -204,8 +233,8 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (status === "aceptado" && calificacion === null) {
       return NextResponse.json({ error: "calificacion debe ser un número entero de 1 a 5 (estrellas)" }, { status: 400 });
     }
-    const comoRevisor = isReviewer && !isCampaignCreator;
-    // Una decisión no se cambia, la haya tomado quien sea (dominio.md § 5). El UPDATE lo vuelve
+    const comoRevisor = !esRootEnCustodia && isReviewer && !isCampaignCreator;
+    // Una decisión no se cambia mediante la revisión ordinaria. El UPDATE lo vuelve
     // a comprobar, por si el creador y el revisor deciden a la vez.
     if (tieneDecision(String(row.status))) {
       return NextResponse.json({ error: "Este aporte ya tiene una decisión" }, { status: 409 });
@@ -224,7 +253,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
 
     // first_pass_by guarda qué revisor decidió (el creador ve su nombre). Nunca sale del body.
     const nuevoEstado = status;
-    const firstPassBy = comoRevisor ? `${user.nombre} ${user.apellidos}`.trim() : row.first_pass_by ?? null;
+    const firstPassBy = esRootEnCustodia
+      ? "SuperUsuario"
+      : comoRevisor ? `${user!.nombre} ${user!.apellidos}`.trim() : row.first_pass_by ?? null;
 
     // El cambio y el recálculo de contadores van juntos, con la campaña bloqueada. La recompensa de gamificación
     // (EXP, contadores, bono, rango y medallas) va en la misma transacción, con su propio SAVEPOINT: si falla, la
@@ -235,6 +266,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     try {
       await client.query("BEGIN");
       await client.query(`SELECT 1 FROM campanas WHERE id = $1 FOR NO KEY UPDATE`, [row.campaign_id]);
+      const estadoCustodia = await client.query<{ custodia_root_en: Date | null }>(
+        `SELECT custodia_root_en FROM campanas WHERE id = $1`,
+        [row.campaign_id],
+      );
+      if ((estadoCustodia.rows[0]?.custodia_root_en != null) !== esRootEnCustodia) {
+        await client.query("ROLLBACK");
+        return NextResponse.json({ error: "La campaña cambió de estado de custodia. Recárgala antes de decidir." }, { status: 409 });
+      }
       // El tope de aportes anónimos (lib/campanas/tope-anonimos.ts) no se revisa aquí: el pendiente ocupa su lugar desde
       // que se envió (lib/campanas/aportes-anonimos.ts) y aceptarlo no cambia la cuenta.
       result = await client.query(
@@ -254,7 +293,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
           nuevoEstado === "rechazado" ? String(rejectionReason).trim() : null,
           calificacion,
           firstPassBy,
-          comoRevisor ? user.id : row.first_pass_by_user_id,
+          esRootEnCustodia ? null : comoRevisor ? user!.id : row.first_pass_by_user_id,
           ESTADOS_SIN_DECISION,
           versionEsperada,
         ]
@@ -265,6 +304,19 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       }
       await recalcularContadores(row.campaign_id, client);
       if (nuevoEstado === "aceptado" && row.user_id != null) avisosDeProgreso = await recompensarAporteAceptado(client, id);
+      if (esRootEnCustodia) {
+        await registrarAuditoria({
+          actor: { tipo: "superusuario" },
+          accion: "aporte.decidir_custodia",
+          objetivo: { tipo: "campana", id: row.campaign_id },
+          detalle: {
+            aporteId: Number(id),
+            estado: nuevoEstado,
+            motivo: nuevoEstado === "rechazado" ? String(rejectionReason).trim() : null,
+            calificacion,
+          },
+        }, client);
+      }
       await client.query("COMMIT");
     } catch (error) {
       await client.query("ROLLBACK").catch(() => {});
@@ -281,7 +333,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (nuevoEstado === "aceptado") await quitarMarcaInapropiado(Number(id));
     // Si con este aporte la campaña pasó un hito de su meta, se avisa a quienes participan (en segundo plano).
     if (nuevoEstado === "aceptado") avisarAvanceDeCampana(row.campaign_id);
-    const bloqueoGlobal = inapropiado ? (await marcarInapropiado(Number(id), Number(user.id))).bloqueoGlobal : false;
+    const bloqueoGlobal = inapropiado && user ? (await marcarInapropiado(Number(id), Number(user.id))).bloqueoGlobal : false;
 
     // La decisión (del creador o del revisor) llega al participante. Un aporte anónimo no tiene a quién avisar.
     if (row.user_id != null && nuevoEstado !== String(row.status)) {
@@ -312,7 +364,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     // Rango y medallas nuevos, después del aviso de la aceptación (RF-GAM-49, 61, 62).
     await enviarAvisos(avisosDeProgreso);
     // Sello de Confianza (2026-12-10): quien decide como revisor suma, acepte o rechace. Nunca lanza.
-    if (comoRevisor) await evaluarProgresoDe(user.id);
+    if (comoRevisor && user) await evaluarProgresoDe(user.id);
 
     // Se relee: la marca de inapropiado pudo cambiar después del UPDATE.
     const final = inapropiado || nuevoEstado === "aceptado" ? (await loadAporteWithCampaign(id)) ?? result.rows[0] : result.rows[0];
@@ -343,11 +395,17 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
 
     const row = await loadAporteWithCampaign(id);
     if (!row) return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
+    if (row.campaign_custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario; no puedes editar este aporte." }, { status: 403 });
+    }
     if (Number(row.user_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo quien envió el aporte puede editarlo" }, { status: 403 });
     }
     if (row.campaign_status === "finalizada") {
       return NextResponse.json({ error: "La campaña ya finalizó" }, { status: 409 });
+    }
+    if (row.correccion_creador != null) {
+      return NextResponse.json({ error: "La corrección del creador cerró este aporte. Puedes enviar uno nuevo a la campaña." }, { status: 409 });
     }
     const reporteBloquea = row.reporte_origen === "supervision" && (row.reporte_estado !== "descartado" || !row.reporte_estado_anterior);
     if (reporteBloquea || !["pendiente", "espera_final", "rechazado"].includes(String(row.status))) {
@@ -379,7 +437,10 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       checklist_secciones: row.campaign_checklist_secciones,
       collection_mode: row.campaign_collection_mode,
     });
-    const caracteristicas = respuestasValidas(crudas, seccionesDelTipo(secciones, tipo));
+    const seccionesVisibles = seccionesDelTipo(secciones, tipo);
+    const caracteristicas = respuestasValidas(crudas, seccionesVisibles);
+    const errorCaracteristicas = errorDeRespuestas(caracteristicas, seccionesVisibles);
+    if (errorCaracteristicas) return NextResponse.json({ error: errorCaracteristicas }, { status: 400 });
     const formatos = normalizarFormatosDeDocumento(row.formatos_de_documento);
     const archivo = formulario?.get("file");
     const texto = formulario?.get("texto");
@@ -410,7 +471,10 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     const caracteresDelTexto = file instanceof File && file !== archivo ? Array.from(await file.text()).length : null;
     client = await pool.connect();
     await client.query("BEGIN");
-    const campana = await client.query<{ status: string }>(`SELECT status FROM campanas WHERE id = $1 FOR NO KEY UPDATE`, [row.campaign_id]);
+    const campana = await client.query<{ status: string; custodia_root_en: Date | null }>(
+      `SELECT status, custodia_root_en FROM campanas WHERE id = $1 FOR NO KEY UPDATE`,
+      [row.campaign_id],
+    );
     const actual = await client.query<{ status: string; contenido_version: number; archivo_id: number | null; file_path: string }>(
       `SELECT a.status, a.contenido_version, a.archivo_id, ${columnasDeArchivo("a")}
        FROM aportes a WHERE a.id = $1 FOR UPDATE`, [id]);
@@ -419,7 +483,7 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
       `SELECT estado, aporte_estado_anterior FROM reportes WHERE tipo = 'aporte' AND origen = 'supervision' AND aporte_id = $1
        LIMIT 1`, [id]);
     const bloqueado = reporte.rows[0] && (reporte.rows[0].estado !== "descartado" || !reporte.rows[0].aporte_estado_anterior);
-    if (!vigente || campana.rows[0]?.status === "finalizada" || bloqueado ||
+    if (!vigente || campana.rows[0]?.custodia_root_en || campana.rows[0]?.status === "finalizada" || bloqueado ||
         Number(vigente.contenido_version) !== versionEsperada || vigente.status !== row.status) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "El aporte cambió mientras lo editabas. Recarga la página." }, { status: 409 });
@@ -489,13 +553,17 @@ export async function DELETE(_request: Request, context: { params: Promise<{ id:
 
     client = await pool.connect();
     await client.query("BEGIN");
-    const { rows: [campana] } = await client.query<{ status: string }>(
-      `SELECT status FROM campanas WHERE id = $1 FOR NO KEY UPDATE`,
+    const { rows: [campana] } = await client.query<{ status: string; custodia_root_en: Date | null }>(
+      `SELECT status, custodia_root_en FROM campanas WHERE id = $1 FOR NO KEY UPDATE`,
       [aporte.campaign_id]
     );
     if (!campana) {
       await client.query("ROLLBACK");
       return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 });
+    }
+    if (campana.custodia_root_en) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario; no puedes eliminar este aporte." }, { status: 403 });
     }
     if (estaTerminada(campana.status)) {
       await client.query("ROLLBACK");

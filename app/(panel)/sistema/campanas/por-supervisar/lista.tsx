@@ -96,8 +96,9 @@ export default function ListaPorSupervisar({ campanas }: { campanas: CampanaSupe
       </p>
       <SelectorDeVistaCampanas
         vistaInicial="lista"
-        toolbar={<CantidadPorPagina nombre="Campañas" />}
-        orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />}
+        toolbar={<CantidadPorPagina nombre="Campañas" presentacion="barra" />}
+        enBarra
+        orden={<OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} compacto />}
         persistKey="dfg:root:campanas:por-supervisar:vista"
         uniformListRows
         afterToolbar={(

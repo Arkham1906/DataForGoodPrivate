@@ -47,9 +47,9 @@ export default function BandejaDeAportes({ bandeja, aportes }: { bandeja: Bandej
           {filtrados.length === aportes.length ? plural(aportes.length, "aporte", "aportes") : `${filtrados.length} de ${plural(aportes.length, "aporte", "aportes")}`}
         </p>
         <div className="flex flex-wrap items-center gap-2">
-          <CantidadPorPagina nombre="Aportes" onCambiar={() => setPagina(1)} />
-          <OrdenDeAportes conCalificacion={conCalificacion} valor={filtros.orden} onCambiar={(orden) => cambiarFiltros({ orden })} />
-          <SelectorDeVistaAportes persistKey={CLAVE_VISTA} vistaInicial="lista" />
+          <CantidadPorPagina nombre="Aportes" presentacion="barra" onCambiar={() => setPagina(1)} />
+          <OrdenDeAportes conCalificacion={conCalificacion} valor={filtros.orden} onCambiar={(orden) => cambiarFiltros({ orden })} compacto />
+          <SelectorDeVistaAportes persistKey={CLAVE_VISTA} vistaInicial="lista" enBarra />
         </div>
       </div>
       <FiltrosDeAportes filtros={filtros} tipos={tipos} campanas={campanas} tematicas={tematicas} alCambiar={cambiarFiltros} />

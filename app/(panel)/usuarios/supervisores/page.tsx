@@ -153,7 +153,7 @@ export default async function SupervisoresPage({
       <FiltrosEnLaUrl
         busqueda={{ etiqueta: "Buscar supervisor", placeholder: "Buscar supervisor por nombre o correo" }}
         listas={filtros}
-        extra={<OrdenEnLaUrl opciones={OPCIONES_DE_ORDEN} />}
+        extra={<OrdenEnLaUrl opciones={OPCIONES_DE_ORDEN} compacto />}
         tituloPanelMovil="Filtros de supervisores"
       />
 

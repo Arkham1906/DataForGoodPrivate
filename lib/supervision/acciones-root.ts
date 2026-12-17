@@ -11,6 +11,12 @@ import { DECISIONES_DE_DATOS_ABIERTOS, decidirDatosAbiertos, type DecisionDeDato
 import { hasRootSession } from "@/lib/rootSession";
 import { asignarCampanaASupervisor, cambiarSupervisorDeCampana } from "@/lib/supervision/asignacion";
 import { cancelarInvitacionDeCampana, invitarASupervisarCampana } from "@/lib/supervision/invitaciones-de-campana";
+import { reanudarCampanaEnCustodia } from "@/lib/campanas/entregar-custodia";
+import {
+  asignarCampanaEnCustodia,
+  cancelarInvitacionDeCustodia,
+  invitarARecibirCampana,
+} from "@/lib/campanas/traspaso-custodia";
 import {
   ACCIONES_DE_SUPERVISION,
   registrarDecisionDeCampana,
@@ -153,5 +159,66 @@ export async function cambiarEstadoComoSuperUsuario(
 
   revalidatePath("/sistema/campanas", "layout");
   return { ok: true, mensaje: resultado.mensaje };
+}
+
+export async function reanudarCampanaEnCustodiaComoSuperUsuario(campanaId: string): Promise<ResultadoDeSupervision> {
+  if (!(await hasRootSession())) throw new Error("No autorizado");
+  if (!/^\d{1,9}$/.test(campanaId)) return { ok: false, error: "Petición inválida." };
+
+  const resultado = await reanudarCampanaEnCustodia(Number(campanaId));
+  if (!resultado.ok) return { ok: false, error: resultado.error };
+
+  revalidatePath("/sistema/campanas", "layout");
+  revalidatePath(`/mis-campanas/${campanaId}`);
+  return { ok: true, mensaje: resultado.mensaje };
+}
+
+/** Invitar a una cuenta activa con permiso de creador para recibir una campaña en custodia. */
+export async function invitarARecibirCampanaComoSuperUsuario(
+  campanaId: string,
+  usuarioId: number,
+): Promise<ResultadoDeSupervision> {
+  if (!(await hasRootSession())) throw new Error("No autorizado");
+  if (!/^\d{1,9}$/.test(campanaId) || !Number.isInteger(usuarioId) || usuarioId <= 0 || usuarioId > 2147483647) {
+    return { ok: false, error: "Petición inválida." };
+  }
+  const resultado = await invitarARecibirCampana(Number(campanaId), usuarioId);
+  if (resultado.ok) {
+    revalidatePath(`/sistema/campanas/${campanaId}`);
+    revalidatePath("/sistema/pendientes");
+  }
+  return resultado;
+}
+
+/** Transferir inmediatamente la gestión de una campaña en custodia a un usuario elegible. */
+export async function asignarCampanaEnCustodiaComoSuperUsuario(
+  campanaId: string,
+  usuarioId: number,
+): Promise<ResultadoDeSupervision> {
+  if (!(await hasRootSession())) throw new Error("No autorizado");
+  if (!/^\d{1,9}$/.test(campanaId) || !Number.isInteger(usuarioId) || usuarioId <= 0 || usuarioId > 2147483647) {
+    return { ok: false, error: "Petición inválida." };
+  }
+  const resultado = await asignarCampanaEnCustodia(Number(campanaId), usuarioId);
+  if (resultado.ok) {
+    revalidatePath(`/sistema/campanas/${campanaId}`);
+    revalidatePath("/sistema/campanas/en-custodia");
+    revalidatePath("/sistema/campanas", "layout");
+    revalidatePath("/sistema/pendientes");
+    revalidatePath("/mis-campanas");
+  }
+  return resultado;
+}
+
+/** Cancelar la invitación pendiente a recibir la campaña en custodia. */
+export async function cancelarInvitacionDeCustodiaComoSuperUsuario(campanaId: string): Promise<ResultadoDeSupervision> {
+  if (!(await hasRootSession())) throw new Error("No autorizado");
+  if (!/^\d{1,9}$/.test(campanaId)) return { ok: false, error: "Petición inválida." };
+  const resultado = await cancelarInvitacionDeCustodia(Number(campanaId));
+  if (resultado.ok) {
+    revalidatePath(`/sistema/campanas/${campanaId}`);
+    revalidatePath("/sistema/pendientes");
+  }
+  return resultado;
 }
 

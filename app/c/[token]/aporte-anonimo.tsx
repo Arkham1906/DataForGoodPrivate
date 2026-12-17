@@ -9,22 +9,21 @@
 // Sin cuenta no hay inscripción: las dos casillas de los acuerdos (ui/AcuerdosDeAporte) van en el
 // formulario, sin ventana (2026-10-15).
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Button from "@/components/ui/Button";
 import ButtonLink from "@/components/ui/ButtonLink";
 import Card from "@/components/ui/Card";
 import IndicadorDeCarga from "@/components/ui/IndicadorDeCarga";
 import Paso from "@/components/aportes/PasoDelAporte";
-import { IconoInfo, IconoListo, IconoReloj, IconoSubir, IconoTexto } from "@/components/aportes/IconosDelAporte";
+import { IconoListo, IconoReloj, IconoSubir, IconoTexto } from "@/components/aportes/IconosDelAporte";
 import VentanaDeConfirmacion from "@/components/ui/VentanaDeConfirmacion";
 import { CasillasDeAcuerdos, SIN_ACUERDOS, acuerdosCompletos, agregarAcuerdos } from "@/components/ui/AcuerdosDeAporte";
 import SelectorDeArchivo from "@/components/ui/SelectorDeArchivo";
 import CamposDelAporte, { camposDelAporteCompletos } from "@/components/aportes/CamposDelAporte";
 import { archivoEsOpcional, type FormatoDeDocumento, type TipoDeArchivo } from "@/lib/aportes/archivo";
 import { BASE_PATH } from "@/lib/base-path";
-import { respuestasValidas, seccionesParaElAporte, type SeccionDeChecklist } from "@/lib/campanas/checklist";
+import { alternarRespuesta, errorDeRespuestas, respuestasValidas, seccionesParaElAporte, type SeccionDeChecklist } from "@/lib/campanas/checklist";
 import ChecklistsDelAporte from "@/components/aportes/ChecklistsDelAporte";
-import { hayAcuerdosPrevios, borrarAcuerdosPrevios } from "@/lib/aportes/acuerdos-previos";
 
 type Props = {
   campanaId: string;
@@ -45,9 +44,6 @@ type Props = {
   entrar: string;
   registro: string;
 };
-
-const suscribirAcuerdos = () => () => {};
-const sinAcuerdosEnServidor = () => false;
 
 export function BotonesDeCuenta({ entrar, registro }: { entrar: string; registro: string }) {
   return (
@@ -89,10 +85,9 @@ export default function AporteAnonimo({
   const [tituloTexto, setTituloTexto] = useState("");
   const [texto, setTexto] = useState("");
   const [marcadas, setMarcadas] = useState<string[]>([]);
+  const [mostrarErroresDeCaracteristicas, setMostrarErroresDeCaracteristicas] = useState(false);
   const [acuerdosManuales, setAcuerdos] = useState(SIN_ACUERDOS);
-  const aceptadosAntes = useSyncExternalStore(suscribirAcuerdos,
-    () => hayAcuerdosPrevios(campanaId, "anonimo", proposito), sinAcuerdosEnServidor);
-  const acuerdos = aceptadosAntes ? { confirmaContenido: true, aceptaUso: true } : acuerdosManuales;
+  const acuerdos = acuerdosManuales;
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [enviado, setEnviado] = useState(false);
@@ -117,12 +112,18 @@ export default function AporteAnonimo({
   const { visibles, faltaArchivo } = seccionesParaElAporte(secciones, soloTexto ? ["texto"] : tipos.filter((tipo) => tipo !== "texto"), archivoActivo);
 
   function alternar(valor: string) {
-    setMarcadas((actual) => (actual.includes(valor) ? actual.filter((v) => v !== valor) : [...actual, valor]));
+    setMarcadas((actual) => alternarRespuesta(actual, valor, visibles));
   }
 
   async function enviar(e: React.FormEvent) {
     e.preventDefault();
     if (!puedeEnviar) return;
+    const errorCaracteristicas = errorDeRespuestas(respuestasValidas(marcadas, visibles), visibles);
+    if (errorCaracteristicas) {
+      setMostrarErroresDeCaracteristicas(true);
+      setError(errorCaracteristicas);
+      return;
+    }
     setEnviando(true);
     setError(null);
     try {
@@ -153,7 +154,6 @@ export default function AporteAnonimo({
       setRestantes(Number(payload.data?.restantes ?? 0));
       setEspera(Number(payload.data?.esperaSegundos ?? 0));
       setEnviado(true);
-      borrarAcuerdosPrevios(campanaId, "anonimo");
       setConfirmacionAbierta(true);
       onAporteEnviado?.();
       setArchivo(null);
@@ -163,6 +163,7 @@ export default function AporteAnonimo({
       setErrorArchivo(null);
       setTexto("");
       setMarcadas([]);
+      setMostrarErroresDeCaracteristicas(false);
       setVuelta((v) => v + 1);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "No se pudo enviar el aporte");
@@ -209,15 +210,10 @@ export default function AporteAnonimo({
   const requisitos = [
     { listo: archivoListo, texto: soloTexto ? "Aporte de solo texto" : "Elegir tu archivo" },
     { listo: camposListos, texto: soloTexto ? "Escribir el título y el texto" : "Escribir la descripción" },
+    { listo: acuerdosCompletos(acuerdos), texto: "Aceptar los acuerdos" },
   ];
   return (
     <>
-      <div className="mb-5 flex gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3.5 text-12 leading-5 text-system-700"><IconoInfo className="mt-0.5 size-5 shrink-0 text-brand-600" />        <p>
-          No pedimos tu nombre ni tu correo: el aporte se registra como anónimo. Las fotos y los documentos se
-          guardan sin sus metadatos (ubicación, fecha, modelo del teléfono, autor). Sin cuenta puedes enviar un
-          aporte a esta campaña; para enviar más, crea una cuenta.
-        </p>
-      </div>
         <div className="@container">
           {/* «Antes de enviar» a la izquierda de los pasos según el ancho del formulario, no de la ventana (2026-12-11, a pedido del usuario):
             desde 448 px de formulario va en una columna de 200 px y desde 672 px, de 290 px. Más angosto (teléfono), abajo. */}
@@ -267,13 +263,14 @@ export default function AporteAnonimo({
             </Paso>
 
             {conChecklists && (
-              <Paso numero={3} titulo="Marca lo que aplique" nota="Opcional" listo={respuestasValidas(marcadas, visibles).length > 0}>
+              <Paso numero={3} titulo="Características" listo={!errorDeRespuestas(respuestasValidas(marcadas, visibles), visibles)}>
                 <ChecklistsDelAporte
                   fichas
                   visibles={visibles}
                   faltaArchivo={faltaArchivo}
                   marcadas={marcadas}
                   onAlternar={alternar}
+                  mostrarErrores={mostrarErroresDeCaracteristicas}
                 />
               </Paso>
             )}
@@ -281,7 +278,6 @@ export default function AporteAnonimo({
 
           <aside className="flex flex-col gap-3 rounded-xl border border-system-200 bg-white p-4 shadow-sm @md:sticky @md:top-20 @md:order-first">
             <h2 className="text-14 font-bold text-system-900">Antes de enviar</h2>
-            {!aceptadosAntes && <CasillasDeAcuerdos acuerdos={acuerdos} onCambio={setAcuerdos} deshabilitado={enviando} proposito={proposito} />}
             <ul className="flex flex-col gap-2">
               {requisitos.map((r) => (
                 <li key={r.texto} className={`flex items-center gap-2 text-12 ${r.listo ? "text-system-700" : "text-system-500"}`}>
@@ -297,9 +293,14 @@ export default function AporteAnonimo({
               ))}
             </ul>
 
+            <CasillasDeAcuerdos acuerdos={acuerdos} onCambio={setAcuerdos} deshabilitado={enviando} proposito={proposito} />
+
             {error && <p role="alert" className="rounded-lg border border-error-700 bg-error-50 p-2.5 text-12 text-error-700">{error}</p>}
 
-            <Button variant="primary" type="submit" className="w-full" disabled={!puedeEnviar || confirmacionAbierta}>
+          </aside>
+
+          <div className="flex flex-col items-stretch gap-2 @md:col-span-2 @2xl:col-span-2">
+            <Button variant="primary" type="submit" className="w-full @md:ml-auto @md:w-64" disabled={!puedeEnviar || confirmacionAbierta}>
               {enviando ? (
                 <span className="inline-flex items-center gap-2">
                   <IndicadorDeCarga />
@@ -307,11 +308,11 @@ export default function AporteAnonimo({
                 </span>
               ) : espera > 0 ? "Podrás enviar en " + espera + " s" : "Enviar aporte"}
             </Button>
-            <p className="flex items-center justify-center gap-1.5 text-center text-11 text-system-500">
+            <p className="flex items-center justify-center gap-1.5 text-center text-11 text-system-500 @md:justify-end">
               <IconoReloj className="size-3.5" />
               Quedará pendiente de revisión
             </p>
-          </aside>
+          </div>
         </form>
         </div>
       <VentanaDeConfirmacion abierto={confirmacionAbierta} titulo="Aporte enviado" ocultarCancelar textoConfirmar="Continuar" textoOcupado="Abriendo…" onCancelar={() => setConfirmacionAbierta(false)} onConfirmar={() => setConfirmacionAbierta(false)}>

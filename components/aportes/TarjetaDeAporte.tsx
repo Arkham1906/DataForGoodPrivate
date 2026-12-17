@@ -26,11 +26,11 @@ export default function TarjetaDeAporte({
       {miniatura}
       <div className={`flex min-h-0 min-w-0 flex-1 flex-col gap-1 ${cuadricula ? "" : "justify-center"}`}>
         <div className="flex min-w-0 items-start justify-between gap-2">
-          <h2 title={titulo} className={`${estilos.titulo} ${cuadricula ? "line-clamp-2 h-10" : "truncate"}`}>{titulo}</h2>
+          <h2 title={titulo} className={`${estilos.titulo} line-clamp-2 ${cuadricula ? "h-10" : ""}`}>{titulo}</h2>
           <span className={`shrink-0 ${cuadricula ? "max-w-[45%]" : "max-w-[50%]"}`}>{estado}</span>
         </div>
-        <p title={descripcion} className={`${estilos.descripcion} ${cuadricula ? "line-clamp-2 h-10" : "truncate"}`}>{descripcion}</p>
-        <div className={`${estilos.datos} ${cuadricula ? "mt-auto" : ""}`}>
+        <p title={descripcion} className={`${cuadricula ? estilos.descripcion : estilos.descripcionLista} ${cuadricula ? "line-clamp-2 h-10" : "truncate"}`}>{descripcion}</p>
+        <div className={`${cuadricula ? estilos.datos : estilos.datosLista} ${cuadricula ? "mt-auto" : ""}`}>
           <div className={`flex max-h-9 flex-wrap items-center gap-x-3 gap-y-0 overflow-y-auto [overflow-wrap:anywhere] ${cuadricula ? "" : "md:max-h-[18px]"}`}>{detalles}</div>
           <div className="mt-1 flex min-h-[18px] flex-wrap items-center justify-between gap-x-2 gap-y-0">
             {calificacion}

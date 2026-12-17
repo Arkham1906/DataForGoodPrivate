@@ -11,7 +11,7 @@ import { Suspense, useTransition } from "react";
 import SelectorDeOrden from "@/components/ui/SelectorDeOrden";
 import { consultaConFiltros } from "@/lib/filtros-en-la-url";
 
-type Props = { opciones: { value: string; label: string }[]; clave?: string; className?: string };
+type Props = { opciones: { value: string; label: string }[]; clave?: string; className?: string; compacto?: boolean };
 
 /** useSearchParams pide un Suspense alrededor; así cada página no tiene que ponerlo. */
 export default function OrdenEnLaUrl(props: Props) {
@@ -22,7 +22,7 @@ export default function OrdenEnLaUrl(props: Props) {
   );
 }
 
-function Selector({ opciones, clave = "orden", className = "w-44" }: Props) {
+function Selector({ opciones, clave = "orden", className = "w-44", compacto = false }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -37,7 +37,7 @@ function Selector({ opciones, clave = "orden", className = "w-44" }: Props) {
 
   return (
     <div className={`flex min-w-0 ${className} transition-opacity ${pendiente ? "opacity-60" : ""}`}>
-      <SelectorDeOrden valor={valor} onCambiar={cambiar} opciones={opciones} />
+      <SelectorDeOrden valor={valor} onCambiar={cambiar} opciones={opciones} compacto={compacto} />
     </div>
   );
 }

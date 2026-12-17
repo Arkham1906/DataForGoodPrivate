@@ -299,6 +299,7 @@ export default function CampaignDetailPage() {
         <div className="min-w-0 flex-[1_1_20rem] [overflow-wrap:anywhere]">
           <p className="font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Detalle de campaña</p>
           <h1 className="mt-2 text-2xl font-extrabold text-system-900">{campaign.name}<MarcaDelUsuario ruta={`/supervision/${campaign.id}`} className="ml-2 align-middle" /></h1>
+          {accionDeSalida && <div className="mb-2 mt-2">{accionDeSalida}</div>}
           <p className="mt-1 text-13 text-system-600">
             {campaign.status === "en_revision"
               ? "Revisa lo que pide esta campaña y decide si se acepta o se rechaza."
@@ -309,24 +310,18 @@ export default function CampaignDetailPage() {
           </p>
         </div>
 
-        {isCreator ? (
-          // Un supervisor no supervisa sus propias campañas (el PATCH también lo rechaza).
-          <Tag>Tu campaña · no puedes supervisarla</Tag>
-        ) : !isAvailable && !isMySupervision ? (
-          <Tag>{similarDe || desdeHistorial ? "No supervisas esta campaña" : "La supervisa otro supervisor"}</Tag>
-        ) : null}
+        <div className="ml-auto flex flex-col items-end gap-2">
+          {isCreator ? (
+            // Un supervisor no supervisa sus propias campañas (el PATCH también lo rechaza).
+            <Tag>Tu campaña · no puedes supervisarla</Tag>
+          ) : !isAvailable && !isMySupervision ? (
+            <Tag>{similarDe || desdeHistorial ? "No supervisas esta campaña" : "La supervisa otro supervisor"}</Tag>
+          ) : null}
+          {puedeCambiarEstado && (
+            <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} compacto />
+          )}
+        </div>
       </div>
-
-      {accionDeSalida && (
-        <section aria-label="Acciones de supervisión" className="mb-5 rounded-lg border border-system-200 bg-white p-3 shadow-sm sm:p-4">
-          <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-            {accionDeSalida}
-            {puedeCambiarEstado && (
-              <EstadoDeCampanaSupervisada status={estado} pausa={campaign.pausa} onCambiar={handleCambioDeEstado} compacto />
-            )}
-          </div>
-        </section>
-      )}
 
       <div className="mb-5 rounded-lg border border-system-200 bg-system-100 p-4 text-13 text-system-600">
         La decisión queda registrada y vinculada al supervisor que la toma.

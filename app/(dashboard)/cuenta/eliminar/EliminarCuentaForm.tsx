@@ -78,7 +78,8 @@ export default function EliminarCuentaForm({
       }
       const datos = new URLSearchParams({
         hasta: payload.data.efectivaEn,
-        finalizadas: String(payload.data.campanasFinalizadas),
+        borrables: String(payload.data.campanasBorrables),
+        custodia: String(payload.data.campanasEnCustodia),
         aportes: String(aportes.total),
         destino,
       });

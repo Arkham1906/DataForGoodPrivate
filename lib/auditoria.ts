@@ -61,6 +61,13 @@ export type AccionAuditada =
   | "campana.editar_pausada"
   // El creador editó una programada y volvió a revisión (2026-11-10).
   | "campana.editar_programada"
+  | "campana.entregar_custodia"
+  // El SuperUsuario invita, asigna o transfiere una campaña en custodia.
+  | "campana.custodia_invitar"
+  | "campana.custodia_cancelar_invitacion"
+  | "campana.custodia_aceptar_invitacion"
+  | "campana.custodia_rechazar_invitacion"
+  | "campana.custodia_asignar"
   // Aceptó los acuerdos al inscribirse para aportar (lib/campanas/inscripciones.ts).
   | "campana.inscribirse"
   // Reportes de campañas y de participantes (lib/reportes/reportes.ts y lib/moderacion/acciones.ts).
@@ -106,6 +113,8 @@ export type AccionAuditada =
   | "aporte.inapropiado"
   // "Reportar a supervisión" del revisor (lib/aportes/reporte.ts).
   | "aporte.reportar"
+  | "aporte.corregir_decision"
+  | "aporte.decidir_custodia"
   | "aporte.archivo_borrar"
   | "aporte.eliminar_aceptado"
   // El SuperUsuario borró el aporte de otra persona, con motivo (lib/aportes/borrar-como-root.ts, 2026-12-14).

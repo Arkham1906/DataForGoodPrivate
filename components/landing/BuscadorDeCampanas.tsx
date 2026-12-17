@@ -8,7 +8,7 @@ import { BASE_PATH } from "@/lib/base-path";
 import type { CampanaPublica } from "@/lib/campanas/publicas";
 import { busquedaDeLaUrl } from "@/lib/filtros-en-la-url";
 
-type Respuesta = { consulta: string; campanas: CampanaPublica[] | null };
+type Respuesta = { consulta: string; campanas: CampanaPublica[] | null; hayEnOtraTematica?: boolean };
 
 export default function BuscadorDeCampanas({ children, tematica, sinFranja = false }: {
   children?: ReactNode;
@@ -33,8 +33,8 @@ export default function BuscadorDeCampanas({ children, tematica, sinFranja = fal
         const url = `${BASE_PATH}/api/explorar/campanas?${query}`;
         const respuesta = await fetch(url, { signal: controlador.signal });
         if (!respuesta.ok) throw new Error("No se pudo buscar.");
-        const { data }: { data: CampanaPublica[] } = await respuesta.json();
-        if (!controlador.signal.aborted) setRespuesta({ consulta: query, campanas: data });
+        const { data, hayEnOtraTematica }: { data: CampanaPublica[]; hayEnOtraTematica?: boolean } = await respuesta.json();
+        if (!controlador.signal.aborted) setRespuesta({ consulta: query, campanas: data, hayEnOtraTematica });
       } catch {
         if (!controlador.signal.aborted) setRespuesta({ consulta: query, campanas: null });
       }
@@ -56,7 +56,9 @@ export default function BuscadorDeCampanas({ children, tematica, sinFranja = fal
   if (consulta) {
     if (!resultado) mensaje = "Buscando campañas…";
     else if (campanas === null) mensaje = "No se pudo completar la búsqueda.";
-    else if (!campanas?.length) mensaje = "No encontramos campañas que coincidan con tu búsqueda.";
+    else if (!campanas?.length) mensaje = tematica && resultado.hayEnOtraTematica
+      ? "Esa campaña no es de esta temática."
+      : "No encontramos campañas que coincidan con tu búsqueda.";
     else mensaje = campanas.length === 1 ? "1 campaña encontrada" : `${campanas.length} campañas encontradas`;
   }
 

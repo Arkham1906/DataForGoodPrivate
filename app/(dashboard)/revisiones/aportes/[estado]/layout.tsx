@@ -16,7 +16,6 @@ export default async function Layout({ children, params }: {
   return (
     <>
       <PestanasDelRevisor bandeja={estado} />
-      <h1 className="mb-4 text-2xl font-extrabold text-system-900 max-md:text-xl">Revisión de aportes</h1>
       {children}
     </>
   );

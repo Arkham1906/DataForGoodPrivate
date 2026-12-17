@@ -87,6 +87,28 @@ function guardarVistaDeCampanas(vistaCuadricula: boolean): void {
   window.dispatchEvent(new Event(EVENTO_VISTA_CAMPANAS));
 }
 
+function BarraDeControlesDeCampanas({
+  cuadricula,
+  onCambiarVista,
+  onCambiarCantidad,
+  orden,
+  onCambiarOrden,
+}: {
+  cuadricula: boolean;
+  onCambiarVista: (cuadricula: boolean) => void;
+  onCambiarCantidad: () => void;
+  orden?: string;
+  onCambiarOrden?: (valor: string) => void;
+}) {
+  return (
+    <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
+      <CantidadPorPagina nombre="Campañas" presentacion="barra" onCambiar={onCambiarCantidad} />
+      {orden !== undefined && onCambiarOrden && <OrdenDeCampanas valor={orden} onCambiar={onCambiarOrden} compacto />}
+      <SelectorDeVista cuadricula={cuadricula} onCambiar={onCambiarVista} etiqueta="Cambiar vista de campañas" enBarra />
+    </div>
+  );
+}
+
 /**
  * Qué lista quedó vacía, para el aviso de tipo de dato (2026-11-25, a pedido del usuario: antes decía "No hay
  * campañas con ese tipo de dato" aunque sí las hubiera fuera de la temática, las favoritas o la localidad elegidas).
@@ -140,7 +162,7 @@ export default function CampanasPage() {
   const [campanasVisibles, setCampanasVisibles] = useState<Campaign[]>([]);
   // "Campañas para ti" (2026-10-27): las mismas de /inicio, arriba de los filtros.
   const [paraTi, setParaTi] = useState<CampanaParaTi[]>([]);
-  const [pestanaActiva, setPestanaActiva] = useState<Pestana>("todas");
+  const [pestanaActiva, setPestanaActiva] = useState<Pestana>("favoritas");
   const barraDePestanas = usePestanaVisible<HTMLDivElement>(pestanaActiva);
   const [paginas, setPaginas] = useState<Record<Pestana, number>>({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 });
   const cambiarPagina = (pestana: Pestana, pagina: number) => setPaginas((actual) => ({ ...actual, [pestana]: pagina }));
@@ -387,12 +409,12 @@ export default function CampanasPage() {
       </div>
 
       <div ref={barraDePestanas} className={`mb-6 ${estilosDePestanas.barra}`}>
-        <div role="tablist" aria-label="Secciones de campañas" className={estilosDePestanas.lista}>
+        <div role="tablist" aria-label="Secciones de campañas" className={`${estilosDePestanas.lista} ${estilosDePestanas.listaCampanas}`}>
           {([
-            ["todas", "Todas las campañas", filtered.length],
-            ["favoritas", "Campañas favoritas", favoritasVisibles.length],
-            ["participadas", "Campañas participadas", participadas.length],
-            ["paraTi", "Campañas para ti", paraTiVisibles.length],
+            ["favoritas", "Favoritas", favoritasVisibles.length],
+            ["paraTi", "Campañas para mí", paraTiVisibles.length],
+            ["participadas", "Participadas", participadas.length],
+            ["todas", "Todas", filtered.length],
           ] as const).map(([clave, titulo, cantidad]) => (
             <button
               key={clave}
@@ -403,7 +425,7 @@ export default function CampanasPage() {
               aria-controls={`panel-${clave}`}
               disabled={(cargando || Boolean(error)) && clave !== "todas"}
               onClick={() => setPestanaActiva(clave)}
-              className={estilosDePestanas.pestana}
+              className={`${estilosDePestanas.pestana} ${clave === "paraTi" ? estilosDePestanas.pestanaUnaLinea : ""}`}
             >
               <span className={estilosDePestanas.etiqueta}>{titulo}</span>
               <span className={estilosDePestanas.cantidad}>({cantidad})</span>
@@ -424,11 +446,13 @@ export default function CampanasPage() {
                 Las campañas activas que marcaste con la estrella, para tenerlas a la mano y volver a participar.
               </p>
             </div>
-            <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-              <CantidadPorPagina nombre="Campañas" onCambiar={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })} />
-              <OrdenDeCampanas valor={filtrosFavoritas.orden} onCambiar={(valor) => cambiarFiltroDeFavoritas("orden", valor)} />
-              <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} etiqueta="Cambiar vista de campañas" />
-            </div>
+            <BarraDeControlesDeCampanas
+              cuadricula={vistaCuadricula}
+              onCambiarVista={guardarVistaDeCampanas}
+              onCambiarCantidad={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })}
+              orden={filtrosFavoritas.orden}
+              onCambiarOrden={(valor) => cambiarFiltroDeFavoritas("orden", valor)}
+            />
             {!cargando && !error && (
               <BarraDeFiltros
                 valores={{ ...filtrosFavoritas, vista: vistaFavoritas }}
@@ -475,14 +499,18 @@ export default function CampanasPage() {
       {pestanaActiva === "participadas" && (
         <div id="panel-participadas" role="tabpanel" aria-labelledby="pestana-participadas">
           <section aria-labelledby="campanas-participadas" className="mb-6 max-md:mb-5">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="mb-3">
               <h2 id="campanas-participadas" className="text-base font-extrabold text-system-900">Campañas participadas</h2>
-              {participadas.length > 0 && <div className="flex flex-wrap items-center justify-end gap-2"><CantidadPorPagina nombre="Campañas" onCambiar={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })} /><SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} etiqueta="Cambiar vista de campañas" /></div>}
             </div>
             {participadas.length === 0 ? (
               <p className="text-sm text-system-600">Aún no has enviado aportes a ninguna campaña.</p>
             ) : (
               <>
+                <BarraDeControlesDeCampanas
+                  cuadricula={vistaCuadricula}
+                  onCambiarVista={guardarVistaDeCampanas}
+                  onCambiarCantidad={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })}
+                />
                 <div className={claseDeListado}>
                   {participadasPaginadas.map((campaign) => (
                     <CampaignCard
@@ -517,11 +545,13 @@ export default function CampanasPage() {
           }
           filtros={
             <>
-              <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-                <CantidadPorPagina nombre="Campañas" onCambiar={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })} />
-                {conParaTi && recomendadas.length > 0 && <OrdenDeCampanas valor={filtrosParaTi.orden} onCambiar={(valor) => { setFiltrosParaTi((actual) => conFiltro(actual, "orden", valor)); cambiarPagina("paraTi", 1); }} />}
-                <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} etiqueta="Cambiar vista de campañas" />
-              </div>
+              <BarraDeControlesDeCampanas
+                cuadricula={vistaCuadricula}
+                onCambiarVista={guardarVistaDeCampanas}
+                onCambiarCantidad={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })}
+                orden={conParaTi && recomendadas.length > 0 ? filtrosParaTi.orden : undefined}
+                onCambiarOrden={(valor) => { setFiltrosParaTi((actual) => conFiltro(actual, "orden", valor)); cambiarPagina("paraTi", 1); }}
+              />
               {conParaTi && recomendadas.length > 0 ? (
               <BarraDeFiltros
                 valores={filtrosParaTi}
@@ -591,11 +621,13 @@ export default function CampanasPage() {
         </p>
       </div>
 
-      <div className="mb-2 flex flex-wrap items-center justify-end gap-2">
-        <CantidadPorPagina nombre="Campañas" onCambiar={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })} />
-        <OrdenDeCampanas valor={busqueda.orden} onCambiar={(valor) => cambiarBusqueda("orden", valor)} />
-        <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaDeCampanas} etiqueta="Cambiar vista de campañas" />
-      </div>
+      <BarraDeControlesDeCampanas
+        cuadricula={vistaCuadricula}
+        onCambiarVista={guardarVistaDeCampanas}
+        onCambiarCantidad={() => setPaginas({ favoritas: 1, participadas: 1, paraTi: 1, todas: 1 })}
+        orden={busqueda.orden}
+        onCambiarOrden={(valor) => cambiarBusqueda("orden", valor)}
+      />
       {!cargando && !error && (
         <BarraDeFiltros
           ordenRedondeado

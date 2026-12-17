@@ -63,13 +63,14 @@ export function filtrarAportes<T extends AporteFiltrable>(
 
 const CLASE_SELECT = CLASE_CONTROL_DE_FILTRO;
 
-export function OrdenDeAportes({ valor, onCambiar, conCalificacion = false }: {
+export function OrdenDeAportes({ valor, onCambiar, conCalificacion = false, compacto = false }: {
   valor: FiltrosDeAportes["orden"];
   onCambiar: (valor: FiltrosDeAportes["orden"]) => void;
   conCalificacion?: boolean;
+  compacto?: boolean;
 }) {
   const opciones = [...(conCalificacion ? ORDENES_CON_CALIFICACION : ORDENES_POR_FECHA)];
-  return <div className="flex w-36 min-w-0 sm:w-40"><SelectorDeOrden valor={valor} onCambiar={(v) => onCambiar(opciones.find((opcion) => opcion.value === v)?.value ?? "recientes")} opciones={opciones} /></div>;
+  return <div className="flex w-36 min-w-0 sm:w-40"><SelectorDeOrden valor={valor} onCambiar={(v) => onCambiar(opciones.find((opcion) => opcion.value === v)?.value ?? "recientes")} opciones={opciones} compacto={compacto} /></div>;
 }
 
 export default function FiltrosDeAportes({

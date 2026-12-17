@@ -132,7 +132,7 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
   await prepararLectura();
 
   // El listado no muestra borradores (ver ESTADOS_DEL_LISTADO).
-  const condiciones: string[] = ["status <> 'borrador'"];
+  const condiciones: string[] = ["status <> 'borrador'", "base.custodia_root_en IS NULL"];
   const valores: (string | number | string[])[] = [];
   const param = (v: string | number | string[]) => {
     valores.push(v);
@@ -190,7 +190,7 @@ export async function buscarCampanas(f: FiltrosDeCampanas): Promise<{ filas: Fil
 export async function contarPorEstado(): Promise<Record<EstadoDeCampana | "todas", number>> {
   await prepararLectura();
   const result = await pool.query<{ status: string; n: string }>(
-    `SELECT status, COUNT(*) AS n FROM campanas GROUP BY status`,
+    `SELECT status, COUNT(*) AS n FROM campanas WHERE custodia_root_en IS NULL GROUP BY status`,
   );
   const conteos = Object.fromEntries(ORDEN_DE_ESTADOS.map((e) => [e, 0])) as Record<EstadoDeCampana, number>;
   let todas = 0;
@@ -211,7 +211,7 @@ export async function listarEtiquetasPorTematica(): Promise<Record<string, strin
      FROM campanas c
      JOIN campana_etiquetas ce ON ce.campana_id = c.id
      JOIN etiquetas e ON e.id = ce.etiqueta_id AND e.aprobada
-     WHERE c.status <> 'borrador'
+     WHERE c.status <> 'borrador' AND c.custodia_root_en IS NULL
      ORDER BY c.tematica, e.nombre`,
   );
   const porTema: Record<string, string[]> = {};
@@ -224,7 +224,7 @@ export async function listarTematicas(): Promise<string[]> {
   await prepararLectura();
   const result = await pool.query<{ tematica: string }>(
     `SELECT DISTINCT COALESCE(NULLIF(tematica, ''), tag) AS tematica FROM campanas
-     WHERE COALESCE(NULLIF(tematica, ''), tag) IS NOT NULL
+     WHERE custodia_root_en IS NULL AND COALESCE(NULLIF(tematica, ''), tag) IS NOT NULL
      ORDER BY 1`,
   );
   return result.rows.map((r) => r.tematica);

@@ -4,7 +4,7 @@
 // Pantalla de concentración (2026-12-06): las celebraciones esperan con el chip de la barra (lib/gamificacion/celebraciones-en-espera.ts).
 // Componente cliente. Datos: GET /api/aportes/[id].
 // Acciones: aceptar o rechazar (con motivo) con PATCH /api/aportes/[id] { status, rejectionReason, inapropiado? }.
-// La decisión del revisor es final, igual que la del creador (dominio.md § 5).
+// La revisión ordinaria es final; el creador puede corregir una vez una decisión del revisor.
 // Aporte anónimo sin decisión: "Contenido inapropiado" al rechazar o "Marcar como inapropiado" sin decidir
 // (POST /api/aportes/[id]/inapropiado). Banear, bloquear o borrar archivos es solo del creador.
 // "Reportar aporte" (POST /api/aportes/[id]/reportar con motivo y/o descripción; rechaza el aporte): entra a
@@ -208,7 +208,9 @@ export default function RevisionAportePage() {
           <p className="mt-1 text-13 text-system-600">
             {item.canReview
               ? "Revisa el contenido y decide si se acepta o se rechaza."
-              : "Consulta su estado y, si aún está en revisión o fue rechazado, corrígelo aquí."}
+              : item.correccionCreador
+                ? "Consulta la corrección del creador y el estado final de este aporte."
+                : "Consulta su estado y, si aún está en revisión o fue rechazado, corrígelo aquí."}
           </p>
         </div>
         <div className="flex flex-wrap justify-end gap-1.5">
@@ -216,6 +218,13 @@ export default function RevisionAportePage() {
           <Tag tone={statusTone}>{STATUS_LABELS[item.status] ?? item.status}</Tag>
         </div>
       </div>
+
+      {item.correccionCreador && (
+        <p className="mb-5 rounded-lg border border-system-200 bg-white p-3 text-sm text-system-700">
+          El creador corrigió la decisión del revisor. Motivo: {item.correccionCreador.motivo}.
+          {!item.canReview && item.status === "rechazado" && " Este aporte quedó cerrado; puedes enviar uno nuevo a la campaña."}
+        </p>
+      )}
 
       {!item.canReview && (
         <div className="mb-6 flex flex-wrap gap-2">

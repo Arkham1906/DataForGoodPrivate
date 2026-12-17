@@ -7,12 +7,13 @@
 import Subtabs, { type Pestana } from "@/components/sistema/subtabs";
 import { RUTA_CAMPANAS_ABANDONADAS_ROOT, RUTA_HISTORIAL_ROOT, RUTA_POR_SUPERVISAR_ROOT } from "@/lib/moderacion/rutas";
 import { contarCampanasAbandonadasRoot } from "@/lib/supervision/historial-root";
-import { contarCampanasParaPestanasRoot } from "@/lib/supervision/root";
+import { contarCampanasEnCustodiaRoot, contarCampanasParaPestanasRoot } from "@/lib/supervision/root";
 
 export default async function PestanasDeCampanas({ hrefActivo }: { hrefActivo?: string }) {
-  const [conteos, abandonadas] = await Promise.all([
+  const [conteos, abandonadas, enCustodia] = await Promise.all([
     contarCampanasParaPestanasRoot().catch(() => undefined),
     contarCampanasAbandonadasRoot().catch(() => undefined),
+    contarCampanasEnCustodiaRoot().catch(() => undefined),
   ]);
   const pestanas: Pestana[] = [
     { href: "/sistema/campanas/dashboard", etiqueta: "Tablero" },
@@ -24,6 +25,7 @@ export default async function PestanasDeCampanas({ hrefActivo }: { hrefActivo?: 
       cantidad: conteos?.pending,
       pendientes: { seccion: "supervision", prefijosDeClave: ["supervisar-"] },
     },
+    { href: "/sistema/campanas/en-custodia", etiqueta: "En custodia", cantidad: enCustodia },
     {
       href: RUTA_CAMPANAS_ABANDONADAS_ROOT,
       etiqueta: "Abandonadas",

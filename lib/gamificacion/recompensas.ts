@@ -298,6 +298,11 @@ export async function recompensarAporteAceptado(client: Consultor, aporteId: num
   }
 }
 
+/** Corrección del creador: si falla la recompensa, también se revierte la nueva decisión. */
+export async function recompensarCorreccionDelCreador(client: Consultor, aporteId: number | string): Promise<NuevaNotificacion[]> {
+  return otorgar(client, aporteId);
+}
+
 /** Aportes aceptados desde el lanzamiento que quedaron sin procesar (un fallo en la aceptación). Nunca lanza. */
 export async function repararRecompensasPendientes(): Promise<void> {
   try {
@@ -347,7 +352,11 @@ export type DescuentoPorReporte = { usuarioId: number; exp: number; enviadoEn: s
  * misiones en curso se ajustan después del COMMIT con actualizarMisiones(..., { permitirBajar: true }).
  * Si el aporte no había dado EXP (exp_otorgada 0 o aún sin procesar), la aceptación no sumó nada: no hay qué descontar.
  */
-export async function descontarAportePorReporte(client: Consultor, aporteId: number | string): Promise<DescuentoPorReporte | null> {
+export async function descontarAportePorReporte(
+  client: Consultor,
+  aporteId: number | string,
+  origen: "reporte" | "correccion_creador" = "reporte",
+): Promise<DescuentoPorReporte | null> {
   const { rows } = await client.query<{
     id: string;
     usuario_id: number;
@@ -379,8 +388,8 @@ export async function descontarAportePorReporte(client: Consultor, aporteId: num
       VALUES ($1, 'ajuste_invalidacion', $2, $3, $4, $5, $6, $7)
       ON CONFLICT (clave_idempotencia) DO NOTHING
       RETURNING id`,
-    [usuarioId, -exp, `Descuento por reporte de un aporte en "${original.campana_nombre}"`, aporteId, original.campaign_id,
-      original.id, `reporte:${aporteId}`],
+    [usuarioId, -exp, `${origen === "reporte" ? "Descuento por reporte" : "Corrección del creador"} de un aporte en "${original.campana_nombre}"`, aporteId, original.campaign_id,
+      original.id, `${origen}:${aporteId}`],
   );
   if (ajuste.rows.length === 0) return null;
 

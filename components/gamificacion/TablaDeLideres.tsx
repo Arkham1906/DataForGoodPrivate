@@ -4,7 +4,7 @@
 // (/progreso/leaderboard): las cuatro categorías (Por aportes, Por rango, Por temática y Reto del día) en la tarjeta
 // blanca sobre la franja de campo, el filtro de cada una en su renglón de abajo (periodo, enfoque, temática o
 // Ayer/Retos seguidos) y el podio con la lista dentro del recuadro gris, con la corona del podio de ayer.
-// Se queda con lo que la landing ya mostraba: 6 personas por tabla (3 en el podio y 3 en la lista), el periodo de
+// Se queda con lo que la landing ya mostraba: 10 personas por tabla (3 en el podio y 7 en la lista), el periodo de
 // aportes y temática (hoy, este mes, este año o el histórico) y nada de quien mira (sin «Tú» ni «tu lugar»): es pública.
 // Cliente solo para cambiar de categoría y de filtro sin recargar: la landing (Server Component) le pasa todas las
 // tablas ya armadas con obtenerClasificacionDeLaPortada() (lib/gamificacion/clasificacion-de-portada.ts).
@@ -256,7 +256,7 @@ export default function TablaDeLideres({ datos }: { datos: ClasificacionDeLaPort
               <p className="rounded-lg bg-white p-4 text-center text-13 text-system-600">{vacio}</p>
             ) : (
               <div className="grid gap-6">
-                <Podio lideres={lideres.slice(0, LUGARES_DEL_PODIO)} categoria={categoriaDelValor} />
+                <Podio lideres={lideres.slice(0, LUGARES_DEL_PODIO)} categoria={categoriaDelValor} enEscaleraDescendente />
                 <ListaDeLideres
                   lideres={lideres.slice(LUGARES_DEL_PODIO)}
                   categoria={categoriaDelValor}

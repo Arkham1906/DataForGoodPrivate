@@ -1,6 +1,6 @@
 // Pantalla /baja-solicitada (SCR-WEB-31, confirmación): a donde llega quien acaba de pedir
 // la baja desde /cuenta/eliminar. Pública: la sesión ya se cerró. Solo muestra lo que llega
-// en la URL (fecha efectiva, campañas finalizadas, aportes, XP y destino de los aportes);
+// en la URL (fecha efectiva, resumen de campañas, aportes, XP y destino de los aportes);
 // no lee la base de datos. "Cancelar la baja" lleva a /entrar: iniciar sesión la cancela.
 
 import type { Metadata } from "next";
@@ -44,7 +44,8 @@ export default async function BajaSolicitadaPage({
 
   const restante = tiempoHasta(hasta);
   const fecha = formatearFechaDeBaja(hasta);
-  const finalizadas = entero(params.finalizadas);
+  const borrables = entero(params.borrables);
+  const custodia = entero(params.custodia);
   const aportes = entero(params.aportes);
   // Rango y EXP de la gamificación (A6); sin ellos (no se pudieron leer al pedir la baja) la fila no aparece.
   const rango = entero(params.rango);
@@ -53,11 +54,11 @@ export default async function BajaSolicitadaPage({
 
   const aplicado = [
     { etiqueta: "Sesiones", valor: "Cerradas" },
-    { etiqueta: "Campañas propias", valor: finalizadas === 1 ? "1 finalizada" : `${finalizadas} finalizadas` },
     { etiqueta: "Envío de aportes", valor: "Deshabilitado" },
   ];
   const pendiente = [
     { etiqueta: "Datos personales", valor: "Borrado permanente" },
+    { etiqueta: "Campañas (estimación)", valor: `${borrables} se borrarán; ${custodia} pasarán a custodia del SuperUsuario` },
     { etiqueta: aportes === 1 ? "1 aporte" : `${aportes} aportes`, valor: DESTINO_DE_APORTES[destino] },
     ...(rango > 0 ? [{ etiqueta: TEXTOS.baja.filaEtiqueta, valor: TEXTOS.baja.filaValor(rango, exp) }] : []),
     { etiqueta: "Correo", valor: "Liberado para un registro nuevo" },

@@ -5,14 +5,16 @@ export default function SelectorDeVista({
   onCambiar,
   etiqueta = "Cambiar vista",
   className = "",
+  enBarra = false,
 }: {
   cuadricula: boolean;
   onCambiar: (cuadricula: boolean) => void;
   etiqueta?: string;
   className?: string;
+  enBarra?: boolean;
 }) {
   return (
-    <div role="group" aria-label={etiqueta} className={`flex shrink-0 gap-1 rounded-lg border border-system-300 bg-system-100 p-1 ${className}`}>
+    <div role="group" aria-label={etiqueta} className={`flex shrink-0 items-center ${enBarra ? "h-[38px] gap-0.5 p-0.5 max-md:h-11" : "gap-1 p-1"} rounded-lg border border-system-300 bg-system-100 ${className}`}>
       {[false, true].map((vista) => {
         const activo = cuadricula === vista;
         const titulo = vista ? "Vista cuadriculada" : "Vista de lista";
@@ -24,7 +26,7 @@ export default function SelectorDeVista({
             aria-pressed={activo}
             title={titulo}
             onClick={() => onCambiar(vista)}
-            className={`inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:size-11 ${activo ? "bg-brand-600 text-white" : "bg-transparent text-system-600 hover:bg-white hover:text-system-900"}`}
+            className={`inline-flex ${enBarra ? "size-8 max-md:size-9" : "size-9 max-md:size-11"} shrink-0 items-center justify-center rounded-md border border-transparent transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${activo ? "bg-brand-600 text-white" : "bg-transparent text-system-600 hover:bg-white hover:text-system-900"}`}
           >
             {vista ? (
               <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor">

@@ -21,6 +21,7 @@ export const PESTANA_HISTORIAL_DE_SUPERVISION = "historial";
 export const PESTANA_ABANDONADAS_DE_SUPERVISION = "abandonadas";
 export const RUTA_HISTORIAL_ROOT = "/sistema/campanas/historial";
 export const RUTA_CAMPANAS_ABANDONADAS_ROOT = "/sistema/campanas/abandonadas";
+export const RUTA_CAMPANAS_EN_CUSTODIA_ROOT = "/sistema/campanas/en-custodia";
 /** Las campañas en revisión que espera el SuperUsuario (libres o tomadas por él), antes la pestaña «Por supervisar». */
 export const RUTA_POR_SUPERVISAR_ROOT = "/sistema/campanas/por-supervisar";
 /** La ficha de una campaña en el panel: datos, dictamen, supervisor, estado y datos abiertos (2026-12-14). */

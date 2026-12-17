@@ -8,13 +8,13 @@ export function useCantidadPorPagina() {
   return cantidadDeAportes(useSearchParams().get("cantidad"));
 }
 
-export default function CantidadPorPagina({ nombre = "Aportes", servidor = false, onCambiar }: {
-  nombre?: string; servidor?: boolean; onCambiar?: () => void;
+export default function CantidadPorPagina({ nombre = "Aportes", servidor = false, onCambiar, presentacion = "normal" }: {
+  nombre?: string; servidor?: boolean; onCambiar?: () => void; presentacion?: "normal" | "barra";
 }) {
   const parametros = useSearchParams();
   const router = useRouter();
   const ruta = usePathname();
-  return <SelectorDeCantidadDeAportes nombre={nombre} cantidad={cantidadDeAportes(parametros.get("cantidad"))} onCambiar={(cantidad) => {
+  return <SelectorDeCantidadDeAportes nombre={nombre} cantidad={cantidadDeAportes(parametros.get("cantidad"))} presentacion={presentacion} onCambiar={(cantidad) => {
     const consulta = new URLSearchParams(parametros.toString());
     consulta.set("cantidad", cantidad);
     consulta.delete("pagina");

@@ -66,6 +66,8 @@ import type { AporteEnElMapa, CampanaEnElMapa, DatosDelMapaDeAportes } from "@/l
 import { TEXTOS } from "@/lib/gamificacion/textos";
 
 const T = TEXTOS.mapaDeAportes;
+const ESCALA_BASE_DEL_MAPA = 1.2;
+const ANCHO_VISIBLE_DEL_MAPA = ANCHO_DEL_MAPA * ESCALA_BASE_DEL_MAPA;
 
 type Seleccion = SeleccionDelMapa;
 const NADA = SELECCION_VACIA;
@@ -239,20 +241,20 @@ function Lienzo({ children, alto = ALTO_DEL_MAPA, desdeY = 0 }: { children: Reac
   useLayoutEffect(() => {
     const el = caja.current;
     if (!el) return;
-    const medir = () => setEscala(Math.min(1, el.clientWidth / ANCHO_DEL_MAPA));
+    const medir = () => setEscala(Math.min(1, el.clientWidth / ANCHO_VISIBLE_DEL_MAPA));
     medir();
     const observador = new ResizeObserver(medir);
     observador.observe(el);
     return () => observador.disconnect();
   }, []);
   return (
-    <div ref={caja} className="relative mx-auto w-full max-w-[900px] overflow-hidden" style={{ height: escala ? alto * escala : alto * 0.75 }}>
+    <div ref={caja} className="relative mx-auto w-full overflow-hidden" style={{ maxWidth: ANCHO_VISIBLE_DEL_MAPA, height: escala ? alto * escala * ESCALA_BASE_DEL_MAPA : alto * 0.75 }}>
       <div
         className="absolute top-0 left-1/2 origin-top"
         style={{
           width: ANCHO_DEL_MAPA,
           height: alto,
-          transform: `translateX(-50%) scale(${escala || 1})`,
+          transform: `translateX(-50%) scale(${(escala || 1) * ESCALA_BASE_DEL_MAPA})`,
           visibility: escala ? "visible" : "hidden",
         }}
       >
@@ -660,9 +662,9 @@ function ResultadosDelMapa({ campanas, nombre }: { campanas: readonly CampanaEnE
       <p className="mb-3 mt-0.5 text-13 text-system-600">{etiqueta && `${etiqueta} · `}{T.resultadosCuenta(aportes.length)}</p>
       {aportes.length > 0 ? (
         <>
-          <div className="mb-3 flex justify-end"><CantidadPorPagina nombre="Aportes" onCambiar={() => setPagina(1)} /></div>
+          <div className="mb-3 flex justify-end"><CantidadPorPagina nombre="Aportes" presentacion="barra" onCambiar={() => setPagina(1)} /></div>
           <ListadoDeAportes items={items} formato="lista" />
-          <PaginacionDeCampanas porPagina={porPagina} pagina={paginaActual} total={aportes.length} alCambiar={setPagina} nombre="aportes del mapa" />
+          <PaginacionDeCampanas porPagina={porPagina} pagina={paginaActual} total={aportes.length} alCambiar={setPagina} nombre="aportes del mapa" mostrarPaginaUnica />
         </>
       ) : <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">{T.filtroSinCoincidencias}</p>}
     </section>

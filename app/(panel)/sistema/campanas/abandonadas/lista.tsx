@@ -33,9 +33,10 @@ export default function ListaDeAbandonadas({ listado, filtros, porPagina }: {
         persistKey="dfg:root:campanas:abandonadas:vista"
         uniformListRows
         toolbar={null}
+        enBarra
         orden={<>
-          <CantidadPorPagina servidor nombre="Campañas" />
-          <OrdenEnLaUrl opciones={[...ORDENES_DEL_HISTORIAL]} className="w-36 sm:w-40" />
+          <CantidadPorPagina servidor nombre="Campañas" presentacion="barra" />
+          <OrdenEnLaUrl opciones={[...ORDENES_DEL_HISTORIAL]} className="w-36 sm:w-40" compacto />
         </>}
         afterToolbar={<FiltrosEnLaUrl
           tituloPanelMovil="Filtros de campañas abandonadas"

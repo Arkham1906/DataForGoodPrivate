@@ -54,6 +54,7 @@ import { resolverOrganizacionDeCampana } from "@/lib/usuarios/organizaciones";
 import { estaTerminada } from "@/lib/campanas/terminada";
 import { activateScheduledCampaigns, ahoraEnZona, hoyEnTepic, calculateCampaignDaysRemaining, errorDeFinAntesDeInicio, errorDeInicioPasado, errorDeReanudarAntesDeInicio, finalizeExpiredCampaigns, hasCampaignEnded, normalizeCampaignDate, normalizeCampaignTime } from "@/lib/campaign-date";
 import { camposDelBanner } from "@/lib/campanas/banner-predeterminado";
+import { cambioLaFechaDeInicio } from "@/lib/campanas/fecha-de-inicio-edicion";
 
 function normalizeDataTypes(input: unknown): string[] {
   if (!Array.isArray(input)) {
@@ -245,6 +246,13 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     const bannerPositionY = "bannerPositionY" in body ? ajustarBanner(body.bannerPositionY, 0, 100, 50) : null;
     const bannerAjustado = bannerImagen !== null || bannerScale !== null || bannerPositionX !== null || bannerPositionY !== null;
     const accion = String(body.action ?? body.accion ?? "").trim().toLowerCase();
+    const custodia = await pool.query<{ custodia_root_en: Date | null }>(
+      `SELECT custodia_root_en FROM campanas WHERE id = $1`,
+      [id],
+    );
+    if (custodia.rows[0]?.custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
+    }
 
     // Toma explícita en exclusiva. El dictamen también toma una campaña libre si se elige aceptar/rechazar directamente.
     if (accion === "tomar") {
@@ -341,6 +349,9 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     }
     if (Number(existing.rows[0].creator_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo quien creó la campaña puede editarla" }, { status: 403 });
+    }
+    if (existing.rows[0].custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
 
     const currentStatus = String(existing.rows[0].status ?? "borrador");
@@ -731,10 +742,12 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     // La fecha de inicio no puede quedar antes de hoy (día de Tepic): ni la que llega,
     // ni la que ya tenía si se envía a revisión. Solo donde se edita todo: activa
     // y aceptada no cambian el inicio.
-    if (ESTADOS_CON_EDICION_COMPLETA.has(currentStatus)) {
-      const inicioQueQueda =
-        startDate !== undefined ? startDate : effectiveStatus !== "borrador" ? normalizeCampaignDate(existing.rows[0].start_date) : null;
-      const errorDeInicio = errorDeInicioPasado(inicioQueQueda);
+    if (
+      ESTADOS_CON_EDICION_COMPLETA.has(currentStatus) &&
+      startDate !== undefined &&
+      cambioLaFechaDeInicio(normalizeCampaignDate(existing.rows[0].start_date), startDate)
+    ) {
+      const errorDeInicio = errorDeInicioPasado(startDate);
       if (errorDeInicio) {
         return NextResponse.json({ error: errorDeInicio }, { status: 400 });
       }
@@ -1003,12 +1016,15 @@ export async function PUT(request: Request, context: { params: Promise<{ id: str
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
-    const existing = await pool.query(`SELECT creator_id, status, organizer FROM campanas WHERE id = $1 LIMIT 1`, [id]);
+    const existing = await pool.query(`SELECT creator_id, status, organizer, custodia_root_en FROM campanas WHERE id = $1 LIMIT 1`, [id]);
     if (existing.rowCount === 0) {
       return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
     }
     if (Number(existing.rows[0].creator_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo quien creó la campaña puede editarla" }, { status: 403 });
+    }
+    if (existing.rows[0].custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
     const estadoAnterior = String(existing.rows[0].status ?? "");
     // El reemplazo completo solo vale donde el PATCH también deja editar todo; si no,

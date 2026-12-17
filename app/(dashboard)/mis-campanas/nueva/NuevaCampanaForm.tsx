@@ -33,6 +33,7 @@ import AsaDeArrastre, { moverA } from "@/components/ui/AsaDeArrastre";
 import { MAX_CAMPANAS_EN_REVISION } from "@/lib/campanas/cola-de-revision";
 import { errorDeMaximoSobreLimite } from "@/lib/campanas/cuota-por-tipo";
 import { errorDeFinAntesDeInicio, errorDeInicioPasado, fechaDDMMAAAA, hoyEnTepic, inicioEnElFuturo } from "@/lib/fecha-de-tepic";
+import { cambioLaFechaDeInicio } from "@/lib/campanas/fecha-de-inicio-edicion";
 import { LARGO_MAXIMO_ORGANIZACION } from "@/lib/campanas/organizacion";
 import CampoDeOrganizacion from "@/components/ui/CampoDeOrganizacion";
 import { ETIQUETA_DE_CAMPANA } from "@/lib/campanas/sistema-opciones";
@@ -151,7 +152,7 @@ function irAlCampo(campo: string) {
 /** Un checklist en edición; las `clave` solo sirven como key de React (el texto de una opción se edita). */
 type OpcionEditable = { clave: number; texto: string };
 /** `tipo`: el tipo de dato al que pertenece (2026-10-28); "" = de una campaña anterior, vale para todos. */
-type ChecklistEditable = { clave: number; tipo: DataType | ""; titulo: string; opciones: OpcionEditable[]; nuevaOpcion: string };
+type ChecklistEditable = { clave: number; tipo: DataType | ""; titulo: string; seleccion: "una" | "varias"; obligatoria: boolean; opciones: OpcionEditable[]; nuevaOpcion: string };
 
 type BorradorDeCampana = {
   name: string;
@@ -210,8 +211,8 @@ function opcionRepetida(c: ChecklistEditable, j: number): boolean {
   return clave !== "" && c.opciones.slice(0, j).some((o) => claveDeTexto(o.texto) === clave);
 }
 let siguienteClave = 0;
-function nuevoChecklist(titulo = "", opciones: string[] = [], tipo: DataType | "" = ""): ChecklistEditable {
-  return { clave: siguienteClave++, tipo, titulo, opciones: opciones.map((texto) => ({ clave: siguienteClave++, texto })), nuevaOpcion: "" };
+function nuevoChecklist(titulo = "", opciones: string[] = [], tipo: DataType | "" = "", seleccion: "una" | "varias" = "varias", obligatoria = false): ChecklistEditable {
+  return { clave: siguienteClave++, tipo, titulo, seleccion, obligatoria, opciones: opciones.map((texto) => ({ clave: siguienteClave++, texto })), nuevaOpcion: "" };
 }
 
 /** Reordena (con el asa ⠿) solo los checklists de un tipo; los demás no se mueven. */
@@ -536,7 +537,7 @@ function CampanaFormulario({
   // viejas (lista plana, sin título) se titulan "Checklist" para poder guardarlos.
   const [checklists, setChecklists] = useState<ChecklistEditable[]>(
     () =>
-      (editingCampaign?.checklistSecciones ?? []).map((s) => nuevoChecklist(s.titulo || "Características", s.opciones, s.tipo ?? ""))
+      (editingCampaign?.checklistSecciones ?? []).map((s) => nuevoChecklist(s.titulo || "Características", s.opciones, s.tipo ?? "", s.seleccion ?? "varias", s.obligatoria ?? false))
   );
   // Un borrador guardado sin meta o sin cuota trae 0: se muestra vacío, no "0".
   const [goal, setGoal] = useState(editingCampaign?.goalContributions ? String(editingCampaign.goalContributions) : "");
@@ -624,7 +625,8 @@ function CampanaFormulario({
   const [inicioModificado, setInicioModificado] = useState(false);
   const fechaInicioFormulario = startDate || (!editingCampaign && !inicioModificado ? hoyLocal : "");
   // Solo la programada puede mover su inicio (la pausada lo tiene bloqueado en el formulario).
-  const inicioMovido = edicionAmplia && startDate !== (editingCampaign?.startDate ?? "");
+  const inicioCambiado = Boolean(editingCampaign && cambioLaFechaDeInicio(editingCampaign.startDate, startDate));
+  const inicioMovido = edicionAmplia && inicioCambiado;
   const fechaFinFormulario =
     editingCampaign
       ? endDate
@@ -659,7 +661,7 @@ function CampanaFormulario({
       if (guardado.etiquetas !== undefined) setEtiquetas(guardado.etiquetas);
       if (guardado.dataTypes !== undefined) setDataTypes(guardado.dataTypes);
       if (guardado.formatosDeDocumento !== undefined) setFormatosDeDocumento(guardado.formatosDeDocumento);
-      if (guardado.checklists !== undefined) setChecklists(guardado.checklists);
+      if (guardado.checklists !== undefined) setChecklists(guardado.checklists.map((c) => ({ ...c, seleccion: c.seleccion === "una" ? "una" : "varias", obligatoria: c.obligatoria === true })));
       if (guardado.goal !== undefined) setGoal(guardado.goal);
       if (guardado.quota !== undefined) setQuota(guardado.quota);
       if (guardado.metaPorTipo !== undefined) setMetaPorTipo(guardado.metaPorTipo);
@@ -798,11 +800,15 @@ function CampanaFormulario({
     .map((c) => ({
     titulo: c.titulo.trim(),
     opciones: c.opciones.map((o) => o.texto.trim()),
+    seleccion: c.seleccion ?? "varias",
+    obligatoria: c.obligatoria ?? false,
     ...(c.tipo ? { tipo: c.tipo } : {}),
     }));
   const checklistOriginal = (editingCampaign?.checklistSecciones ?? []).map((c) => ({
     titulo: c.titulo.trim(),
     opciones: c.opciones.map((o) => o.trim()),
+    seleccion: c.seleccion ?? "varias",
+    obligatoria: c.obligatoria ?? false,
     ...(c.tipo ? { tipo: c.tipo } : {}),
   }));
   // Los máximos con los que abrió el formulario: una campaña con meta por tipo sin máximos guardados
@@ -1138,7 +1144,8 @@ function CampanaFormulario({
     // En borrador solo se revisa que los límites escritos sean números válidos.
     if (asDraft && metaPorTipo) agregar("limites", validarLimites());
     agregar("cuotaPorTipo", validarTopes());
-    agregar("inicio", errorDeInicioPasado(fechaInicioFormulario));
+    if (!fechaInicioFormulario) agregar("inicio", "Falta la fecha de inicio");
+    else if (!editingCampaign || inicioCambiado) agregar("inicio", errorDeInicioPasado(fechaInicioFormulario));
     agregar("fin", errorDeFinAntesDeInicio(fechaInicioFormulario, fechaFinFormulario));
     // El propósito se exige al enviar a revisión; en un borrador solo se revisa si se eligió "Otro".
     const propositoValido = validarProposito(proposito, propositoOtro, !asDraft);
@@ -1177,6 +1184,8 @@ function CampanaFormulario({
     const checklistSecciones = checklistsVigentes.map((c) => ({
       titulo: c.titulo.trim(),
       opciones: c.opciones.map((o) => o.texto.trim()),
+      seleccion: c.seleccion,
+      obligatoria: c.obligatoria,
       ...(c.tipo ? { tipo: c.tipo } : {}),
     }));
     const camposEditables = soloMetaYFechaCambiables && estadoPausada
@@ -1314,9 +1323,10 @@ function CampanaFormulario({
 
   // Cuándo está completo cada paso (solo informa: lo que se exige al enviar es problemasDe()).
   // En pausa el inicio que ya pasó se conserva; solo un inicio nuevo no puede ser antes de hoy.
+  const errorDeInicioEnFormulario = editingCampaign && !inicioCambiado ? null : errorDeInicioPasado(fechaInicioFormulario);
   const errorDeFechas = edicionLimitada && !inicioMovido
     ? errorDeFinAntesDeInicio(fechaInicioFormulario, fechaFinFormulario)
-    : (errorDeInicioPasado(fechaInicioFormulario) ?? errorDeFinAntesDeInicio(fechaInicioFormulario, fechaFinFormulario));
+    : (errorDeInicioEnFormulario ?? errorDeFinAntesDeInicio(fechaInicioFormulario, fechaFinFormulario));
   const pasos: Paso[] = (
     [
       { id: "paso-datos", titulo: "Datos básicos", completo: Boolean(name.trim() && description.trim() && theme) },
@@ -1986,8 +1996,8 @@ function CampanaFormulario({
               </p>
               <p className="mb-2.5 text-12 text-system-500">
                 Siempre escribe una descripción con sus palabras. Además, para cada tipo de dato que pides
-                puedes agregar características con título para que marque lo que aplique: las que necesites, o
-                ninguna. Quien aporta solo ve las del tipo de lo que manda. Para cambiar el orden de las
+                puedes agregar características con título. En cada una decides si se marca una o varias opciones
+                y si responderla es obligatorio. Quien aporta solo ve las del tipo de lo que manda. Para cambiar el orden de las
                 características y sus opciones, arrástralas desde ⠿.
               </p>
               {editaEnPausa && (
@@ -2048,6 +2058,23 @@ function CampanaFormulario({
                               >
                                 Quitar característica
                               </button>
+                            </div>
+
+                            <div className="mb-3 flex flex-wrap gap-3 text-12 text-system-700">
+                              <label className="flex items-center gap-2">
+                                Selección
+                                <select value={c.seleccion} onChange={(e) => cambiarChecklist(c.clave, { seleccion: e.target.value as ChecklistEditable["seleccion"] })} disabled={contenidoBloqueado} aria-label={`Selección de ${c.titulo || `característica ${i + 1}`}`} className="rounded border border-system-300 bg-white px-2 py-1.5 text-system-900 disabled:opacity-50">
+                                  <option value="una">Una opción</option>
+                                  <option value="varias">Varias opciones</option>
+                                </select>
+                              </label>
+                              <label className="flex items-center gap-2">
+                                Respuesta
+                                <select value={c.obligatoria ? "obligatoria" : "opcional"} onChange={(e) => cambiarChecklist(c.clave, { obligatoria: e.target.value === "obligatoria" })} disabled={contenidoBloqueado} aria-label={`Respuesta de ${c.titulo || `característica ${i + 1}`}`} className="rounded border border-system-300 bg-white px-2 py-1.5 text-system-900 disabled:opacity-50">
+                                  <option value="opcional">Opcional</option>
+                                  <option value="obligatoria">Obligatoria</option>
+                                </select>
+                              </label>
                             </div>
 
                             {c.opciones.length === 0 && (

@@ -170,10 +170,10 @@ export default async function BandejaDeAportesPage({ searchParams }: { searchPar
           ]}
           fechas={{ etiqueta: "Enviado" }}
           extra={<>
-            <CantidadPorPagina servidor nombre={elegida === "por-usuario" ? "Participantes" : "Aportes"} />
+            <CantidadPorPagina servidor nombre={elegida === "por-usuario" ? "Participantes" : "Aportes"} presentacion="barra" />
             {unoPorUno && <>
-              <OrdenEnLaUrl opciones={ORDENES_DE_LA_BANDEJA} className="w-52" />
-              <SelectorDeVistaDelPanel />
+              <OrdenEnLaUrl opciones={ORDENES_DE_LA_BANDEJA} className="w-52" compacto />
+              <SelectorDeVistaDelPanel enBarra />
             </>}
           </>}
         />

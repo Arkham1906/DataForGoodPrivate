@@ -226,6 +226,14 @@ export async function GET(request: Request) {
       // Su creador lo baneó: las listas la marcan y no la ofrecen para aportar.
       isBanned: bannedIds.has(Number(row.id)),
       isMine: user ? Number(row.creator_id) === Number(user.id) : false,
+      ...(mine && user && Number(row.creator_id) === Number(user.id) && row.custodia_root_en
+        ? {
+            custodiaRoot: {
+              en: new Date(String(row.custodia_root_en)).toISOString(),
+              motivo: String(row.custodia_root_motivo ?? ""),
+            },
+          }
+        : {}),
     });
 
     if (supervised) {
@@ -306,7 +314,14 @@ export async function GET(request: Request) {
         return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
       }
       await agregarEtiquetas(result.rows, user, await hasRootSession());
-      const campaign = conIsSaved(result.rows[0]);
+      // El detalle muestra el avance de la cuota de quien tiene sesión; la cuota cuenta todos sus envíos.
+      const myContributionsCount = user
+        ? Number((await pool.query<{ count: number }>(
+            `SELECT COUNT(*)::int AS count FROM aportes WHERE campaign_id = $1 AND user_id = $2`,
+            [campaignId, user.id],
+          )).rows[0]?.count ?? 0)
+        : undefined;
+      const campaign = { ...conIsSaved(result.rows[0]), myContributionsCount };
       const dictamenDeAceptacion = user && campaign.supervisorId === String(user.id)
         ? (await pool.query(
             `SELECT cs.accion, cs.created_at, cs.nota_para_creador, relacionada.name AS relacionada_nombre

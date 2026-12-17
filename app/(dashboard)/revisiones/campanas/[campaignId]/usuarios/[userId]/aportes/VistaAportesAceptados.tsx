@@ -84,9 +84,9 @@ export default function VistaAportesAceptados({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <Tag tone="ok">{aportes.length} aceptados</Tag>
         <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
-        <CantidadPorPagina nombre="Aportes" onCambiar={() => setPagina(1)} />
-          <OrdenDeAportes conCalificacion valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} />
-        <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaCuadricula} etiqueta="Cambiar vista de aportes aceptados" />
+          <CantidadPorPagina nombre="Aportes" presentacion="barra" onCambiar={() => setPagina(1)} />
+          <OrdenDeAportes conCalificacion valor={filtros.orden} onCambiar={(orden) => { setFiltros((actual) => ({ ...actual, orden })); setPagina(1); }} compacto />
+          <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={guardarVistaCuadricula} etiqueta="Cambiar vista de aportes aceptados" enBarra />
         </div>
       </div>
       <FiltrosDeAportes filtros={filtros} tipos={tipos} alCambiar={(cambio) => { setFiltros((actual) => ({ ...actual, ...cambio })); setPagina(1); }} />

@@ -42,6 +42,7 @@ export default async function PestanasDelRevisor({ totalDelHistorial, bandeja }:
         {
           href: rutaDeRevision,
           etiqueta: "Revisión de aportes",
+          unaLinea: true,
           tambienEn: bandejas.map(rutaDeBandejaDeRevision),
           cantidad: aportes.status === "fulfilled" ? aportes.value.todos : undefined,
           pendientes: { seccion: "revision" },

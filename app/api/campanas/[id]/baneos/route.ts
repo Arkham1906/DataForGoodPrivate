@@ -17,12 +17,15 @@ import {
 } from "@/lib/aportes/sanciones-anonimas";
 
 /** Solo quien creó la campaña administra sus baneos. Devuelve la respuesta de error, o null si puede. */
-async function exigirCreador(campaignId: string, user: SessionUser | null): Promise<NextResponse | null> {
+async function exigirCreador(campaignId: string, user: SessionUser | null, gestion = false): Promise<NextResponse | null> {
   if (!user) return NextResponse.json({ error: "Debes iniciar sesión" }, { status: 401 });
-  const result = await pool.query(`SELECT creator_id FROM campanas WHERE id = $1 LIMIT 1`, [campaignId]);
+  const result = await pool.query(`SELECT creator_id, custodia_root_en FROM campanas WHERE id = $1 LIMIT 1`, [campaignId]);
   if (!result.rowCount) return NextResponse.json({ error: "Campaña no encontrada" }, { status: 404 });
   if (Number(result.rows[0].creator_id) !== Number(user.id)) {
     return NextResponse.json({ error: "Solo el dueño de la campaña puede ver o quitar baneos" }, { status: 403 });
+  }
+  if (gestion && result.rows[0].custodia_root_en) {
+    return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
   }
   return null;
 }
@@ -62,7 +65,7 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     }
 
     const result = await pool.query(
-      `SELECT c.creator_id, c.name, a.user_id
+      `SELECT c.creator_id, c.name, c.custodia_root_en, a.user_id
        FROM campanas c
        JOIN aportes a ON a.campaign_id = c.id
        WHERE c.id = $1 AND a.id = $2
@@ -74,6 +77,9 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     const row = result.rows[0];
     if (Number(row.creator_id) !== Number(user.id)) {
       return NextResponse.json({ error: "Solo el dueño de la campaña puede banear participantes" }, { status: 403 });
+    }
+    if (row.custodia_root_en) {
+      return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
     if (row.user_id == null) {
       const bloqueado = await bloquearEnCampana({
@@ -121,7 +127,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ id: 
   try {
     const { id: campaignId } = await context.params;
     const user = await getSessionUser();
-    const denegado = await exigirCreador(campaignId, user);
+    const denegado = await exigirCreador(campaignId, user, true);
     if (denegado) return denegado;
 
     const body = await request.json().catch(() => ({}));

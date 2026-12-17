@@ -12,6 +12,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 
 import BotonBorrarAporte from "@/components/aportes/BotonBorrarAporte";
+import DecidirAporteEnCustodia from "@/components/sistema/DecidirAporteEnCustodia";
 import EstrellasDeCalificacion from "@/components/aportes/EstrellasDeCalificacion";
 import Volver from "@/components/sistema/Volver";
 import ArchivoDelAporte from "@/components/ui/ArchivoDelAporte";
@@ -55,6 +56,7 @@ type Aporte = {
   calificacion: number | null;
   reportado: boolean;
   anonimo: boolean;
+  contenido_version: number;
 };
 
 const FECHA = new Intl.DateTimeFormat("es-MX", { dateStyle: "medium", timeStyle: "short", timeZone: "America/Mazatlan" });
@@ -113,7 +115,7 @@ export default async function DetalleDelAportePage({ params }: { params: Promise
     pool.query<Aporte>(
       `SELECT a.id, a.participant_name, a.participant_email, a.description, a.file_type,
               ${columnasDeArchivo("a")}, ${columnaDeRespuestas("a")}, a.status, a.submitted_at, a.reviewed_at,
-              a.rejection_reason, a.first_pass_by, a.calificacion,
+              a.rejection_reason, a.first_pass_by, a.calificacion, a.contenido_version,
               (a.user_id IS NULL AND a.anonimo_id IS NOT NULL) AS anonimo,
               EXISTS (SELECT 1 FROM reportes r WHERE r.tipo = 'aporte' AND r.aporte_id = a.id AND r.estado = 'pendiente') AS reportado
          FROM aportes a
@@ -209,6 +211,17 @@ export default async function DetalleDelAportePage({ params }: { params: Promise
         <h2 id="datos-del-aporte" className={TITULO}>Datos del aporte</h2>
         <Datos filas={datosDelAporte} />
       </section>
+
+      {campana.custodiaRootEn && (
+        <div className="mt-5">
+          <DecidirAporteEnCustodia
+            aporteId={aporte.id}
+            contenidoVersion={Number(aporte.contenido_version)}
+            estado={aporte.status}
+            reportado={aporte.reportado}
+          />
+        </div>
+      )}
     </div>
   );
 }

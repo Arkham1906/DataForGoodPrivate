@@ -55,10 +55,10 @@ export function useVistaDeAportes(clave = CLAVE_VISTA_MIS_APORTES, vistaInicial:
   return useSyncExternalStore(suscribir, leer, () => inicial);
 }
 
-export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES, vistaInicial = "cuadricula" }: { persistKey?: string; vistaInicial?: "lista" | "cuadricula" }) {
+export function SelectorDeVistaAportes({ persistKey = CLAVE_VISTA_MIS_APORTES, vistaInicial = "cuadricula", enBarra = false }: { persistKey?: string; vistaInicial?: "lista" | "cuadricula"; enBarra?: boolean }) {
   const vistaCuadricula = useVistaDeAportes(persistKey, vistaInicial);
   return (
-    <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={(vista) => guardarVistaDeMisAportes(persistKey, vista)} etiqueta="Cambiar vista de aportes" />
+    <SelectorDeVista cuadricula={vistaCuadricula} onCambiar={(vista) => guardarVistaDeMisAportes(persistKey, vista)} etiqueta="Cambiar vista de aportes" enBarra={enBarra} />
   );
 
 }
@@ -95,7 +95,7 @@ export function ListadoDeAportes({ items, vistaDelCreador = false, vistaDelRevis
       titulo={titulo}
       descripcion={subtitulo}
       miniatura={item.archivoBorrado ? (
-        <div className={`${claseDeMiniatura} grid place-items-center rounded-lg border border-system-200 bg-system-50 text-center ${estilos.datos}`}>Archivo eliminado</div>
+        <div className={`${claseDeMiniatura} grid place-items-center rounded-lg border border-system-200 bg-system-50 text-center ${vistaCuadricula ? estilos.datos : estilos.datosLista}`}>Archivo eliminado</div>
       ) : <MiniaturaDeAporte aporteId={item.id} tipo={item.fileType} sinArchivo={item.sinArchivo} mimeType={item.fileMimeType} alt={`Vista previa de ${nombreDeTipo.toLowerCase()} en ${item.campaignName}`} className={claseDeMiniatura} />}
       estado={<Tag tone={estadoTono} className={estilos.etiqueta}>{estadoEtiqueta}</Tag>}
       detalles={<>

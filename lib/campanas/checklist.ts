@@ -14,6 +14,8 @@ const TIPOS_DE_CHECKLIST: readonly TipoDeArchivo[] = ["foto", "video", "audio", 
 export type SeccionDeChecklist = {
   titulo: string;
   opciones: string[];
+  seleccion?: "una" | "varias";
+  obligatoria?: boolean;
   /** Tipo de dato al que pertenece; sin él (campañas anteriores al 2026-10-28) vale para todos. */
   tipo?: TipoDeArchivo;
 };
@@ -85,7 +87,11 @@ export function normalizarSecciones(
     const choca = secciones.some((s) => claveDeTexto(s.titulo) === clave && (!s.tipo || !tipo || s.tipo === tipo));
     if (choca) return { ok: false, error: `Hay dos características con el título "${titulo}"` };
 
-    secciones.push(tipo ? { titulo, opciones, tipo } : { titulo, opciones });
+    const seleccionCruda = (raw as { seleccion?: unknown })?.seleccion;
+    if (seleccionCruda != null && seleccionCruda !== "una" && seleccionCruda !== "varias") return { ok: false, error: `La característica "${titulo}" tiene una selección inválida` };
+    const obligatoriaCruda = (raw as { obligatoria?: unknown })?.obligatoria;
+    if (obligatoriaCruda != null && typeof obligatoriaCruda !== "boolean") return { ok: false, error: `La característica "${titulo}" tiene una obligatoriedad inválida` };
+    secciones.push({ titulo, opciones, ...(tipo ? { tipo } : {}), seleccion: seleccionCruda === "una" ? "una" : "varias", obligatoria: obligatoriaCruda === true });
   }
   return { ok: true, secciones };
 }
@@ -110,6 +116,8 @@ export function seccionesDesdeFila(row: {
         const seccion: SeccionDeChecklist = {
           titulo: String((s as SeccionDeChecklist)?.titulo ?? ""),
           opciones: Array.isArray((s as SeccionDeChecklist)?.opciones) ? (s as SeccionDeChecklist).opciones.map(String) : [],
+          seleccion: (s as SeccionDeChecklist)?.seleccion === "una" ? "una" : "varias",
+          obligatoria: (s as SeccionDeChecklist)?.obligatoria === true,
         };
         return tipo ? { ...seccion, tipo } : seccion;
       })
@@ -129,6 +137,26 @@ export function etiquetaDeRespuesta(titulo: string, opcion: string): string {
 export function respuestasValidas(valores: string[], secciones: SeccionDeChecklist[]): string[] {
   const permitidas = new Set(secciones.flatMap((s) => s.opciones.map((o) => etiquetaDeRespuesta(s.titulo, o))));
   return Array.from(new Set(valores.filter((v) => permitidas.has(v))));
+}
+
+/** La API comprueba las reglas incluso si el formulario fue omitido. */
+export function errorDeRespuestas(valores: string[], secciones: SeccionDeChecklist[]): string | null {
+  for (const seccion of secciones) {
+    const cantidad = seccion.opciones.filter((opcion) => valores.includes(etiquetaDeRespuesta(seccion.titulo, opcion))).length;
+    if (seccion.obligatoria && cantidad === 0) return `Selecciona al menos una opción en «${seccion.titulo || "Características"}»`;
+    if (seccion.seleccion === "una" && cantidad > 1) return `Selecciona solo una opción en «${seccion.titulo || "Características"}»`;
+  }
+  return null;
+}
+
+export function alternarRespuesta(valores: string[], valor: string, secciones: SeccionDeChecklist[]): string[] {
+  const seccion = secciones.find((s) => s.opciones.some((o) => etiquetaDeRespuesta(s.titulo, o) === valor));
+  if (!seccion) return valores;
+  if (valores.includes(valor)) return seccion.obligatoria && seccion.seleccion === "una" ? valores : valores.filter((v) => v !== valor);
+  const otras = seccion.seleccion === "una"
+    ? valores.filter((v) => !seccion.opciones.some((o) => etiquetaDeRespuesta(seccion.titulo, o) === v))
+    : valores;
+  return [...otras, valor];
 }
 
 /**

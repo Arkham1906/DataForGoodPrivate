@@ -219,9 +219,10 @@ export default function ListaDeSupervision({ pestanas }: {
     <SelectorDeVistaCampanas
       vistaInicial="lista"
       toolbar={null}
+      enBarra
       orden={<>
-        <CantidadPorPagina nombre="Campañas" />
-        <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} />
+        <CantidadPorPagina nombre="Campañas" presentacion="barra" />
+        <OrdenDeCampanas valor={filtros.orden} onCambiar={(valor) => cambiarFiltro("orden", valor)} compacto />
       </>}
       persistKey={VISTA_DE_CAMPANAS_DE_SUPERVISION}
       uniformListRows
@@ -293,7 +294,6 @@ export default function ListaDeSupervision({ pestanas }: {
   return (
     <div className="mx-auto max-w-4xl lg:mx-0 lg:max-w-none">
       {pestanas}
-      <h1 className="mb-3 font-mono text-11 font-semibold uppercase tracking-[0.12em] text-brand-600">Supervisión</h1>
       <div>
         {loading ? (
           <PantallaEsqueleto tipo="tabla" etiqueta="Cargando campañas por supervisar…" />

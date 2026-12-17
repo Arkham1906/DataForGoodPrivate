@@ -50,6 +50,10 @@ export const NOTIFICACIONES_ESENCIALES: ReadonlySet<TipoDeNotificacion> = new Se
   // Invitación del SuperUsuario a supervisar (2026-12-09): como la de revisor, solo se responde desde la notificación.
   "invitacion_supervisor",
   "invitacion_supervision_campana",
+  // Una invitación o un cambio de responsable afecta la gestión de una campaña.
+  "invitacion_campana_custodia",
+  "campana_gestion_asignada",
+  "campana_gestion_transferida",
   "revisor_quitado",
   // Rechazar una organización la quita del perfil o de la campaña (2026-11-29): la persona debe saberlo y por qué.
   "organizacion_rechazada",
@@ -114,7 +118,8 @@ export type FiltroDeNotificaciones = "todas" | "no-leidas";
 
 /**
  * Condición SQL (alias `n`): es una invitación todavía sin responder, de revisor (campana_revisores) o, desde el
- * 2026-12-09, a supervisar (invitaciones_supervisor, con su id en metadata.invitacionId). No se borran: la
+ * 2026-12-09, a supervisar (invitaciones_supervisor, con su id en metadata.invitacionId), y una campaña en custodia.
+ * No se borran: la
  * notificación permite llegar a la invitación y responderla.
  */
 const INVITACION_PENDIENTE = `((n.tipo = 'invitacion_revisor' AND EXISTS (
@@ -126,9 +131,13 @@ const INVITACION_PENDIENTE = `((n.tipo = 'invitacion_revisor' AND EXISTS (
     OR (n.tipo = 'invitacion_supervision_campana' AND EXISTS (
       SELECT 1 FROM invitaciones_supervision_campana i
       WHERE i.id::text = n.metadata->>'invitacionId' AND i.campana_id = n.campana_id
-        AND i.usuario_id = n.usuario_id AND i.estado = 'invitado')))`;
+        AND i.usuario_id = n.usuario_id AND i.estado = 'invitado'))
+    OR (n.tipo = 'invitacion_campana_custodia' AND EXISTS (
+      SELECT 1 FROM invitaciones_campana_custodia i
+      WHERE i.id::text = n.metadata->>'invitacionId' AND i.campana_id = n.campana_id
+        AND i.usuario_id = n.usuario_id AND i.estado = 'invitado')))` ;
 
-/** Valor de `?invitacion=` de /notificaciones que muestra solo la invitación a supervisar (las de revisor van por id de campaña). */
+/** Valor de `?invitacion=` de /notificaciones para la invitación global a supervisar. */
 export const INVITACION_A_SUPERVISAR = "supervisor";
 
 /**
@@ -140,11 +149,14 @@ function condicionLimpiable(dias: string): string {
     AND NOT ${INVITACION_PENDIENTE}`;
 }
 
-/** Filtro de `?invitacion=` (alias `n`; `param` es el parámetro): la de revisor de esa campaña o la de supervisor. */
+/** Filtro de `?invitacion=` (alias `n`): invitación por campaña, de supervisor o de gestión en custodia. */
 function condicionDeInvitacion(param: string): string {
   return `(${param}::text IS NULL
     OR (n.tipo = 'invitacion_revisor' AND n.campana_id::text = ${param})
-    OR (${param} = '${INVITACION_A_SUPERVISAR}' AND n.tipo = 'invitacion_supervisor'))`;
+    OR (${param} = '${INVITACION_A_SUPERVISAR}' AND n.tipo = 'invitacion_supervisor')
+    OR (n.tipo = 'invitacion_campana_custodia'
+        AND n.campana_id::text = substring(${param} from 10)
+        AND ${param} LIKE 'custodia-%'))`;
 }
 
 /** Página de notificaciones de un usuario, de la más nueva a la más vieja. */
@@ -208,6 +220,8 @@ function mapearNotificacion(row: Record<string, unknown>): Notificacion {
     campaignName: row.campana_nombre ? String(row.campana_nombre) : null,
     href: row.tipo === "invitacion_revisor" && row.invitacion_pendiente === true && campaignId
       ? enlaceDeInvitacionDeRevisor(campaignId)
+      : row.tipo === "invitacion_campana_custodia" && row.invitacion_pendiente === true && campaignId
+        ? `/notificaciones?invitacion=custodia-${campaignId}`
       : typeof metadata.enlace === "string" && metadata.enlace.startsWith("/") ? metadata.enlace : null,
     relatedCampaignHref: row.relacionada_abrible_id ? `/campanas/${row.relacionada_abrible_id}` : null,
     invitationPending: row.invitacion_pendiente === true,

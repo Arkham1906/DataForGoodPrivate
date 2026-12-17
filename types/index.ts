@@ -81,7 +81,7 @@ export interface Campaign {
   checklistOpciones?: string[];
   /** Checklists con título que el participante marca, además de la descripción obligatoria. */
   /** Desde el 2026-10-28 cada uno lleva el tipo de dato al que pertenece; sin tipo, vale para todos. */
-  checklistSecciones?: { titulo: string; opciones: string[]; tipo?: DataType }[];
+  checklistSecciones?: { titulo: string; opciones: string[]; tipo?: DataType; seleccion?: "una" | "varias"; obligatoria?: boolean }[];
   goalContributions: number;
   quotaPerUser: number;
   /** Límite TOTAL de aportes por tipo de dato (2026-10-28, opcional; lib/campanas/limite-por-tipo.ts). */
@@ -113,6 +113,8 @@ export interface Campaign {
   especial?: CampanaEspecial | null;
   /** Quién la pausó y por qué (lib/campanas/pausa.ts), o null si no está pausada. */
   pausa?: PausaDeCampana | null;
+  /** Motivo y fecha de entrega al SuperUsuario; solo llega al creador en sus campañas. */
+  custodiaRoot?: { en: string; motivo: string } | null;
   /** Decisión de datos abiertos (lib/campanas/datos-abiertos.ts), o null si no ha terminado. */
   datosAbiertos?: DatosAbiertosDeCampana | null;
   /** Por qué la rechazó la supervisión (lib/campanas/rechazo.ts); solo en ?mine=true y si sigue rechazada. */
@@ -162,6 +164,8 @@ export interface Contribution {
   rejectionReason?: string;
   firstPassBy?: string; // nombre del revisor que decidió el aporte
   firstPassByUserId?: string;
+  puedeCorregirDecision?: boolean;
+  correccionCreador?: { estadoAnterior: string; estadoNuevo: string; motivo: string; corregidoEn: string } | null;
   inapropiado?: boolean; // aporte anónimo marcado como "Contenido inapropiado"
   archivoBorrado?: boolean; // el creador borró el archivo de MinIO
   // "Reportar aporte" (uno por aporte). Lo ven los revisores y el creador si lo hizo él.

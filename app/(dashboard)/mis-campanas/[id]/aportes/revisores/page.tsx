@@ -95,52 +95,51 @@ export default function RevisoresDeCampanaPage() {
   const pendientes = revisores.filter((r) => r.estado === "invitado").length;
 
   return (
-    <div className="mx-auto max-w-4xl">
-      <Link href={`/mis-campanas/${params.id}/aportes`} className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">
-        ← Volver a los aportes
+    <div className="w-full min-w-0">
+      <Link href={`/mis-campanas/${params.id}`} className="mb-4 inline-block text-13 text-system-600 hover:text-system-900">
+        ← Volver a la campaña
       </Link>
 
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
+      <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl font-extrabold text-system-900">Revisores de aportes</h1>
-          <p className="mt-1 text-13 text-system-600">
-            Las personas que invitaste a revisar los aportes, si ya aceptaron y cuántos aportes decidió cada una.
-          </p>
-          <p className="mt-1 break-words text-13 text-system-500">{nombreDeCampana}</p>
+          <h1 className="text-2xl font-extrabold text-system-900">Revisores de aportes</h1>
+          <p className="mt-1 break-words text-13 text-system-600">{nombreDeCampana}</p>
         </div>
         <ButtonLink href={`/mis-campanas/${params.id}/aportes/agregar-revisor`} variant="primary" size="sm">
           Agregar revisor
         </ButtonLink>
       </div>
 
-      <p className="mb-4 text-12 text-system-600">
-        Tú eres el revisor principal de esta campaña. Los revisores que invites te ayudan: aceptan o rechazan
-        aportes igual que tú, y la primera decisión sobre cada aporte, tuya o de un revisor, es la que vale. Puedes
-        invitar a los que necesites.
-        <span className="mt-1 block font-mono">
-          {aceptados} {aceptados === 1 ? "revisor" : "revisores"} · {pendientes} {pendientes === 1 ? "invitación pendiente" : "invitaciones pendientes"}
-        </span>
+      <p className="mb-4 text-13 text-system-600">
+        {aceptados} {aceptados === 1 ? "revisor" : "revisores"} · {pendientes} {pendientes === 1 ? "invitación pendiente" : "invitaciones pendientes"}
       </p>
 
       {revisores.length === 0 ? (
         <p className="rounded-lg border border-dashed border-system-300 p-6 text-sm text-system-600">
-          Aún no invitas a nadie: por ahora solo tú revisas los aportes de esta campaña.
+          Aún no hay revisores invitados.
         </p>
       ) : (
-        <ul className="divide-y divide-system-200 rounded-lg border border-system-200 bg-white">
-          {revisores.map((r) => (
-            <li key={r.usuarioId} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
+        <div className="overflow-hidden rounded-lg border border-system-200 bg-white">
+          <div className="hidden grid-cols-[minmax(0,1.6fr)_minmax(9rem,1fr)_minmax(8rem,0.7fr)_minmax(9rem,1fr)_auto] items-center gap-5 border-b border-system-200 bg-system-50 px-5 py-3 text-11 font-semibold uppercase tracking-wide text-system-500 lg:grid">
+            <span>Persona</span><span>Fecha</span><span>Aportes decididos</span><span>Estado</span><span className="text-right">Acción</span>
+          </div>
+          <ul className="divide-y divide-system-200">
+            {revisores.map((r) => (
+            <li key={r.usuarioId} className="grid min-w-0 items-center gap-3 px-5 py-4 text-13 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.6fr)_minmax(9rem,1fr)_minmax(8rem,0.7fr)_minmax(9rem,1fr)_auto] lg:gap-5">
               <div className="min-w-0">
-                <p className="break-words text-sm font-semibold text-system-900">{r.nombre}</p>
-                <p className="mt-0.5 font-mono text-11 text-system-500">
-                  {r.estado === "aceptado" && r.aceptadoEn
-                    ? `Revisor desde el ${fecha.format(new Date(r.aceptadoEn))}`
-                    : `Invitado el ${fecha.format(new Date(r.invitadoEn))}`}
-                  {r.estado === "aceptado" && ` · ${r.revisados} ${r.revisados === 1 ? "aporte revisado" : "aportes revisados"}`}
-                </p>
+                <p className="break-words font-semibold text-system-900">{r.nombre}</p>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="text-system-600">
+                <span className="lg:hidden">{r.estado === "aceptado" ? "Desde: " : "Invitado: "}</span>
+                {fecha.format(new Date(r.estado === "aceptado" && r.aceptadoEn ? r.aceptadoEn : r.invitadoEn))}
+              </div>
+              <div className="text-system-600">
+                <span className="lg:hidden">Aportes decididos: </span>{r.estado === "aceptado" ? r.revisados : "—"}
+              </div>
+              <div>
                 <Tag tone={ESTADO[r.estado]?.tono ?? "default"}>{ESTADO[r.estado]?.texto ?? r.estado}</Tag>
+              </div>
+              <div className="sm:justify-self-end">
                 {(r.estado === "aceptado" || r.estado === "invitado") && (
                   <Button
                     size="sm"
@@ -155,8 +154,9 @@ export default function RevisoresDeCampanaPage() {
                 )}
               </div>
             </li>
-          ))}
-        </ul>
+            ))}
+          </ul>
+        </div>
       )}
 
       <VentanaDeConfirmacion

@@ -37,7 +37,7 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
   }, "Sin ubicación");
 
   return (
-    <Card className={`flex flex-col ${compact ? "gap-2 p-3 max-md:gap-1.5 max-md:p-2.5 xl:grid xl:grid-cols-[minmax(250px,1.8fr)_minmax(165px,1.15fr)_minmax(135px,1fr)_minmax(145px,1.15fr)_minmax(135px,1fr)_auto] xl:items-center xl:gap-5 xl:p-4" : "gap-3 max-md:gap-2.5 max-md:p-3.5"} ${mobileCompact ? "max-sm:gap-2 max-sm:p-2.5" : ""} ${onAbrir || hrefAlAbrir ? "relative cursor-pointer transition-colors hover:border-brand-600" : ""}`}>
+    <Card className={`flex flex-col ${compact ? "h-40 overflow-hidden gap-0 !p-0" : "gap-3 max-md:gap-2.5 max-md:p-3.5"} ${mobileCompact ? "max-sm:gap-2 max-sm:p-2.5" : ""} ${onAbrir || hrefAlAbrir ? "relative cursor-pointer transition-colors hover:border-brand-600" : ""}`}>
       {hrefAlAbrir ? (
         <Link
           href={hrefAlAbrir}
@@ -89,11 +89,9 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
             </div>
           </div>
         </>
-      ) : (
-        <>
-      <div className={`min-w-0 ${compact ? "flex items-center gap-3" : ""}`}>
-        {compact && (
-          <div className="h-12 w-20 shrink-0 overflow-hidden rounded-md bg-system-100">
+      ) : compact ? (
+        <div className="grid min-w-0 grid-cols-[144px_minmax(0,1fr)] items-stretch gap-0">
+          <div data-campana-banner className="h-40 w-36 shrink-0 overflow-hidden rounded-l-lg bg-system-100">
             {campaign.hasBanner ? (
               // eslint-disable-next-line @next/next/no-img-element -- el banner se sirve por una API autenticada.
               <img
@@ -107,49 +105,69 @@ export default function CampaignCard({ campaign, onAbrir, hrefAlAbrir, compact =
                 }}
               />
             ) : (
-              <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">
-                Sin imagen
-              </span>
+              <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
             )}
           </div>
-        )}
-        <div className="min-w-0 flex-1">
-        <h3 className={`line-clamp-2 break-words font-bold text-system-900 ${compact ? "text-14" : "text-14"} ${mobileCompact ? "max-sm:text-14" : ""}`}>
-          {campaign.name}
-        </h3>
-        <div className="mt-1">
-          <Tag>{campaign.tematica || campaign.tag || "Sin temática"}</Tag>
+          <div className="min-w-0 p-4">
+            <div className="flex min-w-0 flex-wrap items-start gap-x-3 gap-y-1">
+              <h3 className="line-clamp-2 min-w-0 flex-1 break-words text-14 font-bold leading-5 text-system-900" title={campaign.name}>
+                {campaign.name}
+              </h3>
+              <Tag>{campaign.tematica || campaign.tag || "Sin temática"}</Tag>
+            </div>
+
+            <div className="mt-3 grid min-w-0 grid-cols-1 gap-x-5 gap-y-2 text-11 leading-[18px] text-system-600 sm:grid-cols-2 xl:grid-cols-4">
+              <p className="min-w-0" title={campaign.creatorName || "Sin especificar"}>
+                <span className="block font-semibold text-system-700">Creador:</span>
+                <span className="block truncate">{campaign.creatorName || "Sin especificar"}</span>
+              </p>
+              <p className="min-w-0">
+                <span className="block font-semibold text-system-700">{estadoDeCierre ?? "Fecha de cierre:"}</span>
+                <span className="block truncate">{closeDate}</span>
+              </p>
+              <p className="min-w-0" title={location}>
+                <span className="block font-semibold text-system-700">Ubicación:</span>
+                <span className="block truncate">{location}</span>
+              </p>
+              <p className="min-w-0">
+                <span className="block font-semibold text-system-700">Avance total:</span>
+                <span className="block font-mono">{pct}%</span>
+              </p>
+            </div>
+
+            <div className="mt-3 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 border-t border-system-200 pt-2">
+              <p className="text-11 font-semibold text-system-700">Tipo de dato:</p>
+              <div className="flex min-w-0 flex-wrap gap-1.5">
+                {campaign.dataTypes.map((type) => <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>)}
+              </div>
+            </div>
+          </div>
         </div>
-        </div>
-      </div>
-      {!compact && campaign.hasBanner && <div className="aspect-[4/3] overflow-hidden rounded-md bg-system-100"><img src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`} alt="" className="h-full w-full object-contain" style={{ objectPosition: `${campaign.bannerPositionX ?? 50}% ${campaign.bannerPositionY ?? 50}%`, transform: `scale(${campaign.bannerScale ?? 1})` }} /></div>}
-
-      <p className={`min-w-0 text-system-600 ${compact ? "flex flex-col justify-center text-11" : "truncate text-12 max-md:text-11"}`} title={campaign.creatorName || "Sin especificar"}>
-        <span className="font-semibold text-system-700">Creador:</span>
-        <span className={compact ? "truncate" : ""}>{campaign.creatorName || "Sin especificar"}</span>
-      </p>
-
-      <p className={`text-system-600 ${compact ? "flex flex-col justify-center text-11" : "text-12 max-md:text-11"}`}>
-        <span className="font-semibold text-system-700">{estadoDeCierre ?? "Fecha de cierre:"}</span>
-        <span className={compact ? "whitespace-nowrap" : ""}>{closeDate}</span>
-      </p>
-
-      <p className={`min-w-0 text-system-600 ${compact ? "flex min-w-0 flex-col justify-center text-11" : "truncate text-12 max-md:text-11"}`} title={location}>
-        <span className="font-semibold text-system-700">Ubicación:</span> {location}
-      </p>
-
-      <div className={`min-w-0 ${compact ? "xl:flex xl:flex-col xl:justify-center" : ""}`}>
-        <p className={`font-semibold text-system-700 ${compact ? "text-11" : "text-12 max-md:text-11"}`}>Tipo de dato:</p>
-        <div className="mt-1 flex flex-wrap gap-1.5">
-          {campaign.dataTypes.map((type) => (
-            <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>
-          ))}
-        </div>
-      </div>
-
-      <p className={`mt-auto whitespace-nowrap border-t border-system-200 pt-2 font-mono font-semibold text-system-700 ${compact ? "text-11 xl:my-auto xl:border-l xl:border-t-0 xl:py-2 xl:pl-4" : "text-12 max-md:text-11"}`}>
-        Avance total: {pct}%
-      </p>
+      ) : (
+        <>
+          <div className="min-w-0">
+            <h3 className="line-clamp-2 break-words text-14 font-bold text-system-900">{campaign.name}</h3>
+            <div className="mt-1"><Tag>{campaign.tematica || campaign.tag || "Sin temática"}</Tag></div>
+          </div>
+          {campaign.hasBanner && <div className="aspect-[4/3] overflow-hidden rounded-md bg-system-100"><img src={`${BASE_PATH}/api/campanas/${campaign.id}/banner?v=${encodeURIComponent(campaign.bannerVersion ?? "")}`} alt="" className="h-full w-full object-contain" style={{ objectPosition: `${campaign.bannerPositionX ?? 50}% ${campaign.bannerPositionY ?? 50}%`, transform: `scale(${campaign.bannerScale ?? 1})` }} /></div>}
+          <p className="min-w-0 truncate text-12 text-system-600 max-md:text-11" title={campaign.creatorName || "Sin especificar"}>
+            <span className="font-semibold text-system-700">Creador:</span> {campaign.creatorName || "Sin especificar"}
+          </p>
+          <p className="text-12 text-system-600 max-md:text-11">
+            <span className="font-semibold text-system-700">{estadoDeCierre ?? "Fecha de cierre:"}</span> {closeDate}
+          </p>
+          <p className="min-w-0 truncate text-12 text-system-600 max-md:text-11" title={location}>
+            <span className="font-semibold text-system-700">Ubicación:</span> {location}
+          </p>
+          <div className="min-w-0">
+            <p className="text-12 font-semibold text-system-700 max-md:text-11">Tipo de dato:</p>
+            <div className="mt-1 flex flex-wrap gap-1.5">
+              {campaign.dataTypes.map((type) => <Tag key={type}>{NOMBRE_DE_TIPO[type]}</Tag>)}
+            </div>
+          </div>
+          <p className="mt-auto whitespace-nowrap border-t border-system-200 pt-2 font-mono text-12 font-semibold text-system-700 max-md:text-11">
+            Avance total: {pct}%
+          </p>
         </>
       )}
     </Card>

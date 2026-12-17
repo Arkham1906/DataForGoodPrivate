@@ -41,7 +41,7 @@ export default async function HistorialDelSuperUsuario({ filtros }: {
         titulo="Historial de supervisión"
         descripcion="Quién supervisó cada campaña, cuándo cambió la asignación y quién quedó a cargo."
       />
-      <div className="mb-3 flex justify-end"><CantidadPorPagina servidor nombre="Campañas" /></div>
+      <div className="mb-3 flex justify-end"><CantidadPorPagina servidor nombre="Campañas" presentacion="barra" /></div>
       <FiltrosEnLaUrl
         tituloPanelMovil="Filtros del historial"
         busqueda={{ etiqueta: "Buscar en el historial", placeholder: "Buscar por campaña, supervisor o ID" }}

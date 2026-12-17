@@ -44,13 +44,15 @@ export default function HistorialDeSupervision({ historial, filtros, enCampanas 
           <SelectorDeVistaCampanas
             vistaInicial="lista"
             toolbar={null}
+            enBarra
             orden={<>
-              <CantidadPorPagina servidor nombre="Campañas" />
+              <CantidadPorPagina servidor nombre="Campañas" presentacion="barra" />
               {soloAbandonadas && (
               <div className="flex w-36 min-w-0 sm:w-40">
                 <SelectorDeOrden
                   valor={filtros.orden}
                   opciones={[...ORDENES_DEL_HISTORIAL]}
+                  compacto
                   onCambiar={(orden) => router.push(rutaDelHistorialDeSupervision(1, enCampanas, filtrosDelHistorial({ ...filtros, orden }), soloAbandonadas))}
                 />
               </div>
