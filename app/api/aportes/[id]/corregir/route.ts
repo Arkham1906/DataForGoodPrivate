@@ -1,3 +1,7 @@
+// POST /api/aportes/[id]/corregir: el creador corrige, una sola vez y con motivo, la decisión de un revisor
+// sobre un aporte ajeno. Estado, contadores y EXP se guardan juntos. Acceso: creador de la campaña con sesión;
+// no si la campaña finalizó o está en custodia del SuperUsuario.
+
 import { NextResponse } from "next/server";
 import { pool } from "@/lib/db";
 import { getSessionUser } from "@/lib/session";
@@ -14,7 +18,7 @@ type Fila = {
   id: number; campaign_id: number; user_id: number | null; status: string;
   calificacion: number | null; rejection_reason: string | null; reviewed_at: Date | null;
   updated_at: Date; contenido_version: number; first_pass_by_user_id: number | null;
-  correccion_creador: unknown; creator_id: number; campaign_status: string;
+  correccion_creador: unknown; creator_id: number; campaign_status: string; campaign_custodia_root_en: Date | null;
   campaign_name: string; submitted_at: Date;
 };
 
@@ -46,13 +50,17 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
     if (!campana.rows[0]) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 }); }
     await client.query("SELECT 1 FROM campanas WHERE id = $1 FOR NO KEY UPDATE", [campana.rows[0].campaign_id]);
     const actual = await client.query<Fila>(
-      `SELECT a.*, c.creator_id, c.status AS campaign_status, c.name AS campaign_name
+      `SELECT a.*, c.creator_id, c.status AS campaign_status, c.custodia_root_en AS campaign_custodia_root_en,
+              c.name AS campaign_name
        FROM aportes a JOIN campanas c ON c.id = a.campaign_id
        WHERE a.id = $1 FOR NO KEY UPDATE OF a`, [aporteId]);
     fila = actual.rows[0];
     if (!fila) { await client.query("ROLLBACK"); return NextResponse.json({ error: "Aporte no encontrado" }, { status: 404 }); }
     if (Number(fila.creator_id) !== Number(user.id) || Number(fila.user_id) === Number(user.id)) {
       await client.query("ROLLBACK"); return NextResponse.json({ error: "Solo el creador puede corregir la decisión de un revisor sobre aportes ajenos" }, { status: 403 });
+    }
+    if (fila.campaign_custodia_root_en != null) {
+      await client.query("ROLLBACK"); return NextResponse.json({ error: "La campaña está en custodia del SuperUsuario y ya no puedes gestionarla." }, { status: 403 });
     }
     if (fila.campaign_status === "finalizada" || fila.first_pass_by_user_id == null || fila.correccion_creador != null ||
         !["aceptado", "rechazado"].includes(fila.status) || fila.status === estado) {

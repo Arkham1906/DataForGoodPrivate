@@ -1,6 +1,6 @@
 // Lista del listado de campañas del panel, /sistema/campanas (2026-11-26, a pedido del usuario: "el tipo de lista que se
 // ve en modo supervisor"). Copia la vista de lista de las tarjetas de /supervisar (app/(panel)/supervisar/pestanas.tsx,
-// de Gerard): por campaña, una tarjeta que abre su ficha (/sistema/campanas/[id]) con banner lateral de 144 × 160 px, nombre, estado y
+// de Gerard): por campaña, una tarjeta que abre su ficha (/sistema/campanas/[id]) con banner lateral de 144 px (alto mínimo 160: crece con el contenido), nombre, estado y
 // temática; supervisa, creador y ubicación; meta, aprobados, participantes y cierre; tipos de dato.
 // Solo lista (el mismo día, a pedido del usuario): sin "Vista" ni el selector lista/cuadrícula de /supervisar.
 // «Por supervisar» (/sistema/campanas/por-supervisar, antes /supervisar) sigue con su propia copia (Gerard la cambia
@@ -17,7 +17,7 @@ import { ETIQUETA_DE_CAMPANA, NOMBRE_DE_TIPO, formatearFechaCampana, type FilaDe
 import { textoDeUbicacion } from "@/lib/campanas/ubicacion";
 
 const CLASE_TARJETA =
-  "relative grid h-40 min-w-0 grid-cols-[144px_minmax(0,1fr)] overflow-hidden rounded-lg border border-system-200 bg-white p-0 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md";
+  "relative grid min-h-40 min-w-0 grid-cols-[144px_minmax(0,1fr)] overflow-hidden rounded-lg border border-system-200 bg-white p-0 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md";
 
 function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
   const estado = ETIQUETA_DE_CAMPANA[c.estado];
@@ -30,23 +30,23 @@ function TarjetaDeCampana({ c }: { c: FilaDeCampana }) {
     <li className="grid min-w-0">
       <Link href={`/sistema/campanas/${c.id}`} className={CLASE_TARJETA}>
         <MarcaDelUsuario ruta={`/sistema/campanas/${c.id}`} enEsquina />
-        <div data-campana-banner className="h-40 w-36 shrink-0 overflow-hidden rounded-l-lg bg-system-100">
+        <div data-campana-banner className="relative min-h-40 w-36 shrink-0 overflow-hidden rounded-l-lg bg-system-100">
           {c.hasBanner ? (
             // eslint-disable-next-line @next/next/no-img-element -- el banner conserva el encuadre elegido para la campaña.
             <img
               src={`${BASE_PATH}/api/campanas/${c.id}/banner?v=${encodeURIComponent(c.bannerVersion ?? "")}`}
               alt=""
               loading="lazy"
-              className="h-full w-full object-cover"
+              className="absolute inset-0 h-full w-full object-cover"
               style={{ objectPosition: `${c.bannerPositionX}% ${c.bannerPositionY}%`, transform: `scale(${c.bannerScale})` }}
             />
           ) : (
-            <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
+            <span className="absolute inset-0 flex items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
           )}
         </div>
         <div className="grid min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2 p-4">
           <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-            <h2 className="min-w-0 flex-1 break-words text-14 font-bold leading-5 text-system-900">{c.nombre}</h2>
+            <h2 className="min-w-0 flex-1 basis-40 break-words text-14 font-bold leading-5 text-system-900">{c.nombre}</h2>
             <div className="flex flex-wrap items-center gap-1.5">
               <Tag tone={estado.tono}>{estado.texto}</Tag>
               {c.tematica && <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{c.tematica}</Tag>}

@@ -49,7 +49,7 @@ const CAMPANAS_CON_CONTEOS = `
   SELECT c.id, c.name, COALESCE(NULLIF(c.tematica, ''), c.tag, '') AS tematica, c.creator_name,
          ${columnaDeTipos("c")}, c.status, c.goal_contributions, c.start_date, c.end_date, c.created_at,
          c.banner_path, c.updated_at, c.banner_scale, c.banner_position_x, c.banner_position_y,
-         c.todo_el_pais, c.location_city, c.location_state, c.supervisado_por_root, c.supervisor_id,
+         c.todo_el_pais, c.location_city, c.location_state, c.supervisado_por_root, c.supervisor_id, c.custodia_root_en,
          sup.supervisor_nombre,
          COALESCE(a.aportes, 0)::int AS aportes,
          COALESCE(a.aprobados, 0)::int AS aprobados,

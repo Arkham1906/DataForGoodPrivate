@@ -248,7 +248,8 @@ async function ejecutarBaja(usuarioId: number): Promise<void> {
       const borradas = await client.query<{ id: number }>(
         `DELETE FROM campanas c
           WHERE c.id = ANY($1::int[]) AND c.creator_id = $2
-            AND ${sqlPuedeEliminarAlDarDeBaja("c")}`,
+            AND ${sqlPuedeEliminarAlDarDeBaja("c")}
+          RETURNING c.id`,
         [idsEliminables, usuarioId],
       );
       const idsBorradas = new Set(borradas.rows.map((fila) => Number(fila.id)));

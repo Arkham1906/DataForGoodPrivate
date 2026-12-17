@@ -55,7 +55,7 @@ export default function TarjetaDeCampanaDeSupervision({
   }, "Sin ubicación");
   const clase = vistaCuadricula
     ? "relative block rounded-lg border border-system-200 bg-white p-5 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md"
-    : "relative grid h-40 min-w-0 grid-cols-[144px_minmax(0,1fr)] items-stretch overflow-hidden rounded-lg border border-system-200 bg-white p-0 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md";
+    : "relative grid min-h-40 min-w-0 grid-cols-[144px_minmax(0,1fr)] items-stretch overflow-hidden rounded-lg border border-system-200 bg-white p-0 shadow-sm transition-shadow hover:border-brand-600 hover:shadow-md";
   const contenido = (
     <>
       {vistaCuadricula ? (
@@ -84,30 +84,30 @@ export default function TarjetaDeCampanaDeSupervision({
         </>
       ) : (
         <>
-          <div data-campana-banner className="h-40 w-36 shrink-0 overflow-hidden rounded-l-lg bg-system-100">
+          <div data-campana-banner className="relative min-h-40 w-36 shrink-0 overflow-hidden rounded-l-lg bg-system-100">
             {campana.hasBanner ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={`${BASE_PATH}/api/campanas/${campana.id}/banner?v=${encodeURIComponent(campana.bannerVersion ?? "")}`}
                 alt=""
                 loading="lazy"
-                className="h-full w-full object-cover"
+                className="absolute inset-0 h-full w-full object-cover"
                 style={{ objectPosition: `${campana.bannerPositionX ?? 50}% ${campana.bannerPositionY ?? 50}%`, transform: `scale(${campana.bannerScale ?? 1})` }}
               />
             ) : (
-              <span className="flex h-full items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
+              <span className="absolute inset-0 flex items-center justify-center text-11 font-semibold uppercase tracking-[0.06em] text-system-400">Sin imagen</span>
             )}
           </div>
           <div className="grid min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-2 p-4">
             <div className="flex min-w-0 flex-wrap items-start justify-between gap-2">
-              <h2 className="min-w-0 flex-1 break-words text-14 font-bold leading-5 text-system-900">{campana.name}</h2>
+              <h2 className="min-w-0 flex-1 basis-40 break-words text-14 font-bold leading-5 text-system-900">{campana.name}</h2>
               <div className="flex flex-wrap items-center justify-end gap-1.5">
                 {etiquetas}
                 {(campana.tag || campana.tematica) && <Tag tone="ok" className="max-w-full truncate whitespace-nowrap">{campana.tag || campana.tematica}</Tag>}
               </div>
             </div>
             {(mostrarDatos || detalle) && (
-              <div className="grid min-w-0 grid-cols-2 items-center gap-4 text-11 text-system-600">
+              <div className="grid min-w-0 grid-cols-1 items-center gap-x-4 gap-y-2 text-11 sm:grid-cols-2 text-system-600">
                 <div className="min-w-0 space-y-1">
                   {detalle}
                   {mostrarDatos && <>

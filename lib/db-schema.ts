@@ -3057,7 +3057,8 @@ function restricciones(): ReadonlyArray<[tabla: string, nombre: string, condicio
     // Estrellas de 1 a 5 (2026-10-31, lib/aportes/calificacion.ts).
     ["aportes", "aportes_calificacion_check", `calificacion BETWEEN 1 AND ${ESTRELLAS_MAXIMAS}`],
     ["reportes", "reportes_estado_check", `estado IN ('pendiente', 'descartado', 'sancionado')`],
-    ["reportes", "reportes_origen_check", `origen IN ('usuario', 'rechazo', 'supervision')`],
+    // supervisor: el supervisor reporta una campaña al SuperUsuario (lib/reportes/reportes.ts, 2026-12-15).
+    ["reportes", "reportes_origen_check", `origen IN ('usuario', 'rechazo', 'supervision', 'supervisor')`],
     ["sanciones", "sanciones_tipo_check", `tipo IN (${lista(TIPOS_DE_SANCION)})`],
     ["usuarios", "usuarios_avatar_check", `avatar IN ('masculino', 'femenino', 'otro', 'foto')`],
     // Apariencia del avatar (2026-12-06, lib/gamificacion/avatar-figura.ts): cuerpo, color de pelo, bigote y barba.
