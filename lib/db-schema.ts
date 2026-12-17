@@ -2341,6 +2341,17 @@ export async function ensureObjetosTables(): Promise<void> {
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS bigote VARCHAR(10);
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS barba VARCHAR(10);
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_tunica VARCHAR(20);
+    -- Un objeto de mano colgado y la cámara, los binoculares, la lupa o el catalejo se tapan: el objeto pasa a la mano
+    -- (CUELLO_QUE_CHOCA_AL_COLGAR en lib/gamificacion/avatar-figura.ts). Idempotente.
+    -- La lupa y el catalejo pasan de la mano al cuello (lib/datos/objetos-*.json). Quien los llevaba en la mano los
+    -- lleva ahora en el cuello si lo tenía libre; si no, se quitan de la mano y siguen en su inventario. Idempotente.
+    UPDATE usuario_avatar SET cuello_id = mano_id, mano_id = NULL
+     WHERE cuello_id IS NULL AND mano_id IN (SELECT id FROM objetos WHERE clave IN ('lupa', 'catalejo'));
+    UPDATE usuario_avatar SET mano_id = NULL
+     WHERE mano_id IN (SELECT id FROM objetos WHERE clave IN ('lupa', 'catalejo'));
+    UPDATE usuario_avatar SET mano_pose = 'mano'
+     WHERE mano_pose = 'colgado' AND mano_id IS NOT NULL
+       AND cuello_id IN (SELECT id FROM objetos WHERE clave IN ('camara', 'binoculares', 'lupa', 'catalejo'));
     ALTER TABLE usuario_avatar DROP CONSTRAINT IF EXISTS usuario_avatar_cuerpo_check;
     UPDATE usuario_avatar SET cuerpo = 'otro' WHERE cuerpo = 'hombre';
     ALTER TABLE usuario_avatar ALTER COLUMN cuerpo SET DEFAULT 'otro';

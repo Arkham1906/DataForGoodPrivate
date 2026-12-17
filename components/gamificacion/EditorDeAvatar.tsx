@@ -21,6 +21,7 @@ import {
   ANGULOS,
   BARBAS,
   BIGOTES,
+  chocaAlColgar,
   COLORES_DE_PELO,
   COLOR_DE_PELO_POR_DEFECTO,
   CUERPOS,
@@ -271,8 +272,18 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     setAviso("");
   };
   const poner = (ranura: Ranura, clave: string | null) => {
-    editar((b) => ({ ...b, equipo: { ...b.equipo, [ranura]: clave } }));
+    // Una cámara o unos binoculares tapan lo que cuelga del pecho: el objeto de mano colgado pasa a la mano y se avisa.
+    const pasaALaMano = ranura === "cuello" && chocaAlColgar(clave) && !!borrador.equipo.mano && borrador.pose === "colgado";
+    // Un objeto de mano nuevo con cámara o binoculares puestos tampoco se cuelga.
+    const enLaMano = pasaALaMano || (ranura === "mano" && !!clave && chocaAlColgar(borrador.equipo.cuello));
+    editar((b) => ({ ...b, equipo: { ...b.equipo, [ranura]: clave }, pose: enLaMano ? "mano" : b.pose }));
+    if (pasaALaMano) {
+      const nombre = datos.objetosVisibles.find((o) => o.clave === borrador.equipo.mano)?.nombre;
+      if (nombre) setAviso(T.pasaALaMano(nombre));
+    }
   };
+  /** Con cámara o binoculares en el cuello no se puede colgar el objeto de mano. */
+  const sinColgar = chocaAlColgar(borrador.equipo.cuello);
   const cambiarCuerpo = (cuerpo: Cuerpo) => editar((b) => (b.cuerpo === cuerpo ? b : { ...b, cuerpo }));
 
   const girar = (paso: number) => setIndice((i) => Math.min(ORDEN_DE_ANGULOS.length - 1, Math.max(0, i + paso)));
@@ -312,6 +323,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key) || !borrador.equipo.mano) return;
     e.preventDefault();
     const siguiente = POSES[(POSES.indexOf(borrador.pose) + 1) % POSES.length];
+    if (siguiente === "colgado" && sinColgar) return;
     editar((b) => ({ ...b, pose: siguiente }));
     document.getElementById(`avatar-pose-${siguiente}`)?.focus();
   };
@@ -508,7 +520,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                     role="radio"
                     aria-checked={borrador.pose === pose}
                     tabIndex={borrador.pose === pose ? 0 : -1}
-                    disabled={!puesto}
+                    disabled={!puesto || (pose === "colgado" && sinColgar)}
                     onClick={() => editar((b) => ({ ...b, pose }))}
                     className={`min-h-9 rounded-pill border px-3.5 text-13 font-bold disabled:cursor-not-allowed disabled:opacity-45 ${ENFOQUE} ${
                       borrador.pose === pose ? "border-brand-600 bg-brand-50 text-system-900" : "border-system-300 bg-white text-system-700 hover:border-brand-600"
@@ -519,6 +531,9 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
                 ))}
               </div>
             </div>
+          )}
+          {ranura === "mano" && puesto && sinColgar && borrador.equipo.cuello && (
+            <p className="text-12 text-system-600">{T.sinColgar[borrador.equipo.cuello]}</p>
           )}
         </div>
 

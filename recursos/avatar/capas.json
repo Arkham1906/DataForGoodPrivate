@@ -396,6 +396,42 @@
   "cuello/camara/otro/huevo": {
    "frente": "frente/cuello_camara_otro_huevo.webp"
   },
+  "cuello/catalejo/masculino/abrigo": {
+   "frente": "frente/cuello_catalejo_masculino_abrigo.webp"
+  },
+  "cuello/catalejo/masculino/huevo": {
+   "frente": "frente/cuello_catalejo_masculino_huevo.webp"
+  },
+  "cuello/catalejo/mujer/abrigo": {
+   "frente": "frente/cuello_catalejo_mujer_abrigo.webp"
+  },
+  "cuello/catalejo/mujer/huevo": {
+   "frente": "frente/cuello_catalejo_mujer_huevo.webp"
+  },
+  "cuello/catalejo/otro/abrigo": {
+   "frente": "frente/cuello_catalejo_otro_abrigo.webp"
+  },
+  "cuello/catalejo/otro/huevo": {
+   "frente": "frente/cuello_catalejo_otro_huevo.webp"
+  },
+  "cuello/lupa/masculino/abrigo": {
+   "frente": "frente/cuello_lupa_masculino_abrigo.webp"
+  },
+  "cuello/lupa/masculino/huevo": {
+   "frente": "frente/cuello_lupa_masculino_huevo.webp"
+  },
+  "cuello/lupa/mujer/abrigo": {
+   "frente": "frente/cuello_lupa_mujer_abrigo.webp"
+  },
+  "cuello/lupa/mujer/huevo": {
+   "frente": "frente/cuello_lupa_mujer_huevo.webp"
+  },
+  "cuello/lupa/otro/abrigo": {
+   "frente": "frente/cuello_lupa_otro_abrigo.webp"
+  },
+  "cuello/lupa/otro/huevo": {
+   "frente": "frente/cuello_lupa_otro_huevo.webp"
+  },
   "cuello/panuelo/masculino/abrigo": {
    "frente": "frente/cuello_panuelo_masculino_abrigo.webp"
   },
@@ -719,60 +755,6 @@
   },
   "mano/carpeta/otro/mano": {
    "frente": "frente/mano_carpeta_otro_mano.webp"
-  },
-  "mano/catalejo/masculino/colgado-abrigo": {
-   "frente": "frente/mano_catalejo_masculino_colgado-abrigo.webp"
-  },
-  "mano/catalejo/masculino/colgado-huevo": {
-   "frente": "frente/mano_catalejo_masculino_colgado-huevo.webp"
-  },
-  "mano/catalejo/masculino/mano": {
-   "frente": "frente/mano_catalejo_masculino_mano.webp"
-  },
-  "mano/catalejo/mujer/colgado-abrigo": {
-   "frente": "frente/mano_catalejo_mujer_colgado-abrigo.webp"
-  },
-  "mano/catalejo/mujer/colgado-huevo": {
-   "frente": "frente/mano_catalejo_mujer_colgado-huevo.webp"
-  },
-  "mano/catalejo/mujer/mano": {
-   "frente": "frente/mano_catalejo_mujer_mano.webp"
-  },
-  "mano/catalejo/otro/colgado-abrigo": {
-   "frente": "frente/mano_catalejo_otro_colgado-abrigo.webp"
-  },
-  "mano/catalejo/otro/colgado-huevo": {
-   "frente": "frente/mano_catalejo_otro_colgado-huevo.webp"
-  },
-  "mano/catalejo/otro/mano": {
-   "frente": "frente/mano_catalejo_otro_mano.webp"
-  },
-  "mano/lupa/masculino/colgado-abrigo": {
-   "frente": "frente/mano_lupa_masculino_colgado-abrigo.webp"
-  },
-  "mano/lupa/masculino/colgado-huevo": {
-   "frente": "frente/mano_lupa_masculino_colgado-huevo.webp"
-  },
-  "mano/lupa/masculino/mano": {
-   "frente": "frente/mano_lupa_masculino_mano.webp"
-  },
-  "mano/lupa/mujer/colgado-abrigo": {
-   "frente": "frente/mano_lupa_mujer_colgado-abrigo.webp"
-  },
-  "mano/lupa/mujer/colgado-huevo": {
-   "frente": "frente/mano_lupa_mujer_colgado-huevo.webp"
-  },
-  "mano/lupa/mujer/mano": {
-   "frente": "frente/mano_lupa_mujer_mano.webp"
-  },
-  "mano/lupa/otro/colgado-abrigo": {
-   "frente": "frente/mano_lupa_otro_colgado-abrigo.webp"
-  },
-  "mano/lupa/otro/colgado-huevo": {
-   "frente": "frente/mano_lupa_otro_colgado-huevo.webp"
-  },
-  "mano/lupa/otro/mano": {
-   "frente": "frente/mano_lupa_otro_mano.webp"
   },
   "mano/megafono/masculino/colgado-abrigo": {
    "frente": "frente/mano_megafono_masculino_colgado-abrigo.webp"

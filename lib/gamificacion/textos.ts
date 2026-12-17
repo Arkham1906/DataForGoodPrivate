@@ -351,6 +351,13 @@ export const TEXTOS = {
       unoALaVezCorto: "Uno a la vez",
       comoLoLleva: "Cómo lo lleva",
       poses: { colgado: "Colgado", mano: "En la mano" },
+      sinColgar: {
+        camara: "Con la cámara puesta, este objeto va en la mano para que no se tapen.",
+        binoculares: "Con los binoculares puestos, este objeto va en la mano para que no se tapen.",
+        lupa: "Con la lupa puesta, este objeto va en la mano para que no se tapen.",
+        catalejo: "Con el catalejo puesto, este objeto va en la mano para que no se tapen.",
+      } as Record<string, string>,
+      pasaALaMano: (objeto: string) => `${objeto} pasó a la mano para no taparse con lo del cuello.`,
       verDeEspalda: "Ver de espalda",
       verDeEspaldaDe: (nombre: string) => `Ver de espalda: ${nombre}`,
       /** Ficha de un objeto de espalda (2026-12-03; lienzo aprobado el 29 nov). */

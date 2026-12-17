@@ -26,6 +26,7 @@ import {
   type Barba,
   type Bigote,
   type ColorDePelo,
+  poseQueSeDibuja,
   type Cuerpo,
   type Manifiesto,
 } from "./avatar-capas";
@@ -273,6 +274,10 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
       }
     }
   }
+
+  // Un objeto colgado y una cámara o unos binoculares se tapan: con uno de esos en el cuello, el objeto va en la mano.
+  // Se mira el cuello que se ve (antes de reponer un objeto de rol guardado que hoy no se lleva).
+  if (equipo.mano) pose = poseQueSeDibuja(pose, equipo.cuello);
 
   for (const [r, clave] of Object.entries(deRolGuardados) as [RanuraDeObjeto, string][]) {
     if (!tocadas.has(r)) equipo[r] = clave;

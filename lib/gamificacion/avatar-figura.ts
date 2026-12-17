@@ -40,6 +40,16 @@ export const RANURAS = ["cabeza", "cuello", "espalda", "mano", "compania"] as co
 export type Ranura = (typeof RANURAS)[number];
 export type Pose = "colgado" | "mano";
 
+/**
+ * Objetos de cuello que cuelgan sobre el mismo punto del pecho que un objeto de mano colgado: juntos se tapan. Con uno de
+ * ellos puesto, el objeto de mano va en la mano. El pañuelo queda en el cuello y no choca. La lupa y el catalejo son de
+ * cuello (en la mano casi no se veían) y cuelgan en ese mismo punto.
+ */
+export const CUELLO_QUE_CHOCA_AL_COLGAR: ReadonlySet<string> = new Set(["camara", "binoculares", "lupa", "catalejo"]);
+export const chocaAlColgar = (cuello: string | null | undefined): boolean => !!cuello && CUELLO_QUE_CHOCA_AL_COLGAR.has(cuello);
+/** La pose con que se dibuja el objeto de mano: colgado se vuelve «en la mano» si el cuello lleva algo que choca. */
+export const poseQueSeDibuja = (pose: Pose, cuello: string | null | undefined): Pose => (pose === "colgado" && chocaAlColgar(cuello) ? "mano" : pose);
+
 /** Lo que la persona eligió en «Cómo te ves» y lo que lleva puesto (un objeto por ranura). */
 export type Apariencia = {
   cuerpo: Cuerpo;
@@ -106,10 +116,10 @@ export function capasDeLaFigura(apariencia: Apariencia, etapa: number, vista: "f
   }
   if (apariencia.espalda) claves.push(`espalda/${apariencia.espalda}/${cuerpo}/${f}`);
   if (vista === "frente") {
-    // La mano va antes que el cuello: la cámara (cuello) cuelga sobre el mismo punto del pecho que una brújula o un
-    // catalejo colgados, y así la cámara queda encima en vez de cruzarse con la lente de la brújula (2026-11-29).
+    // La mano va antes que el cuello. Un objeto de mano colgado y uno de cuello que cuelga del pecho (cámara, binoculares,
+    // lupa, catalejo) no van juntos: con uno de esos en el cuello, el de mano se dibuja en la mano (poseQueSeDibuja).
     if (apariencia.mano) {
-      const pose = apariencia.mano.pose === "mano" ? "mano" : `colgado-${formaCorta(etapa)}`;
+      const pose = poseQueSeDibuja(apariencia.mano.pose, apariencia.cuello) === "mano" ? "mano" : `colgado-${formaCorta(etapa)}`;
       claves.push(`mano/${apariencia.mano.objeto}/${cuerpo}/${pose}`);
     }
     if (apariencia.cuello) claves.push(`cuello/${apariencia.cuello}/${cuerpo}/${formaCorta(etapa)}`);
