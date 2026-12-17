@@ -96,7 +96,8 @@ function Mision({ mision, esReto = false }: { mision: MisionVigente; esReto?: bo
   // debajo la barra, «2/3» y un ícono de cómo cuenta (avión: al enviar; palomita: al aceptarse) con su texto para lector
   // de pantalla y al pasar el cursor. El estado del objeto (recibido, cambiado, perdido) solo con la misión completada.
   return (
-    <li className="grid grid-cols-[44px_1fr_auto] items-center gap-x-3.5 gap-y-2 border-t border-system-100 py-3.5 first:border-t-0">
+    // 2026-12-17 (pedido del Dr.): cada reto en su propia tarjeta, separada de las demás, con el mismo acomodo horizontal.
+    <li className="grid grid-cols-[44px_1fr_auto] items-center gap-x-3.5 gap-y-2 rounded-lg border border-system-200 bg-white p-3.5">
       <span className="row-span-2 self-start">
         <IconoDeMision clave={mision.clave} completada={completada} respaldo={ICONOS[mision.mide]} />
       </span>
@@ -146,7 +147,7 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
   const { completada, objetivo, progreso } = mision;
   const faltan = objetivo - progreso;
   return (
-    <li className="mt-3 list-none rounded-lg border border-brand-200 bg-brand-50 p-4">
+    <li className="list-none rounded-lg border border-brand-200 bg-brand-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className="inline-flex items-center gap-2 text-12 font-bold text-brand-800">
           <Icono trazo={TRAZOS.regalo} className="h-[18px] w-[18px]" />
@@ -260,7 +261,7 @@ export default function GrupoDeMisiones({
       {grupo.misiones.length === 0 ? (
         <p className="py-3 text-13 text-system-600">{retoSemanal ? "Por ahora no tienes retos aquí." : "Por ahora no tienes retos aquí."}</p>
       ) : (
-        <ul>
+        <ul className="flex flex-col gap-2.5">
           {grupo.misiones.filter((m) => !m.sorpresa).map((m) => (
             <Mision key={m.id} mision={m} esReto={retoSemanal} />
           ))}

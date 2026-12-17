@@ -19,7 +19,7 @@ const POR_PAGINA = 10;
 type Filtro = "todas" | Periodicidad | "sorpresa";
 
 const FILTROS: { valor: Filtro; etiqueta: string }[] = [
-  { valor: "todas", etiqueta: "Todas" },
+  { valor: "todas", etiqueta: "Todos" },
   { valor: "diaria", etiqueta: "Retos diarios" },
   { valor: "semanal", etiqueta: "Retos semanales" },
 ];
