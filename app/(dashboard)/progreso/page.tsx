@@ -1,22 +1,16 @@
-// Pantalla /progreso, pestaña Resumen de «Mi progreso» (2026-11-23; pedido del Dr., lienzo «Resumen e Inicio compacto»
-// aprobado el mismo día). Del 12 al 23 nov esta ruta redirigía a Trayectoria (hoy «Progreso»); vuelve a ser la entrada.
-// Rehecha el 2026-11-29 con las decisiones del responsable del 28 nov (lienzo «Resumen con mejoras»): el «uno más».
-// De arriba abajo: encabezado oscuro (frase del día, racha, misión lista, rango solo si un aporte lo completa y el botón
-// Aportar con la campaña sugerida) · tres tarjetas (EXP, medallas y misiones, atajos a su pestaña) · Racha · Tu impacto.
-// 2026-12-10 (pedido del Dr.): la racha subió, antes iba al final; las tarjetas muestran algo más que la cifra.
-// 2026-12-05 (pedido del Dr.: el Resumen repetía otras pestañas y no mostraba nada nuevo; lienzo «7. Tu impacto»): se
-// quitaron las secciones EXP, Misiones y Logros (el detalle sigue en Historial de EXP, Misiones y Logros) y entró «Tu
-// impacto» como sección. La racha conserva su sección completa. El rango sigue en el encabezado y en su pestaña.
-// Server Component. Acceso: sesión de usuario. Solo lectura. Datos: obtenerResumenDeProgreso(), obtenerMisiones(),
-// obtenerPantallaDeMedallas() y obtenerHistorialDeExp(), los mismos de cada pestaña (aquí solo sus cifras),
-// obtenerExtrasDelResumen() (lib/gamificacion/resumen-del-dia.ts: campaña sugerida, aportantes de hoy y minutos para
-// medianoche) y obtenerTuImpacto() (lib/gamificacion/tu-impacto.ts). Si falla uno, su bloque lo dice y los demás siguen;
-// sin el progreso no hay pantalla.
+// Pantalla /progreso, pestaña Resumen de «Mi progreso». Historia: 2026-11-23 (vuelve a ser la entrada), 2026-11-29
+// (encabezado oscuro, tarjetas y racha), 2026-12-05 («Tu impacto»), 2026-12-10 (la racha sube).
+// Rehecha el 2026-12-17 (lienzo «Resumen: Mi progreso de un vistazo», opción «B simplificada», elegida por Andrey): el
+// Resumen es la guía para explorar todo Mi progreso, con un poco de cada pestaña en su orden y sin saturar (una cifra y
+// una acción por tarjeta). Mosaico: el avatar con su rango y el anillo de avance (Avatar y Rangos) · Racha · EXP ·
+// Medallas · Retos · Clasificación · Tu impacto (fichas de lo logrado y tres gráficas). Se quitó el encabezado «Un
+// aporte más» (la racha lleva «Aportar hoy») y las tres tarjetas de cifras de antes.
+// Server Component. Acceso: sesión de usuario. Solo lectura. Si falla un dato, su tarjeta lo dice con «—» o un aviso y las
+// demás siguen; sin el progreso no hay pantalla.
 
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
 import { exigirUsuario } from "@/lib/session";
-import { hoyEnTepic } from "@/lib/fecha-de-tepic";
 import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
 import { obtenerMisiones } from "@/lib/gamificacion/misiones";
 import { obtenerPantallaDeMedallas } from "@/lib/gamificacion/medallas-pantalla";
@@ -24,11 +18,17 @@ import { obtenerHistorialDeExp } from "@/lib/gamificacion/historial-exp";
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
 import { obtenerExtrasDelResumen } from "@/lib/gamificacion/resumen-del-dia";
 import { obtenerTuImpacto } from "@/lib/gamificacion/tu-impacto";
+import { retoDeHoy } from "@/lib/gamificacion/reto-del-dia";
+import { lugarEnLaClasificacion } from "@/lib/gamificacion/clasificacion";
+import { rolesDelAvatar } from "@/lib/gamificacion/avatar-roles";
+import { aparienciaDeLaCuenta, etapaDeLaCuenta, objetosDeLaCuenta } from "@/lib/gamificacion/avatar";
+import { leerManifiesto, manifiestoVisible, proximoCambioDeEtapa } from "@/lib/gamificacion/avatar-capas";
+import { inventarioDelAvatar } from "@/lib/gamificacion/objetos-avatar-servidor";
+import { MISIONES_PARA_RECOMPENSA } from "@/lib/gamificacion/reto-tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import { zonaDetectadaDe } from "@/lib/ubicacion/zona-detectada";
-import EncabezadoDelResumen from "@/components/gamificacion/resumen/EncabezadoDelResumen";
-import CifrasDelResumen, { type MisionProxima } from "@/components/gamificacion/resumen/CifrasDelResumen";
-import { misionesPorCercania } from "@/components/gamificacion/resumen/misionesPorCercania";
+import AvatarDelResumen from "@/components/gamificacion/resumen/AvatarDelResumen";
+import { TarjetaDeClasificacion, TarjetaDeExp, TarjetaDeMedallas, TarjetaDeRetos } from "@/components/gamificacion/resumen/MosaicoDelResumen";
 import TuImpacto from "@/components/gamificacion/resumen/TuImpacto";
 import SeccionDeRacha from "@/components/gamificacion/resumen/SeccionDeRacha";
 import RefrescarAlVolver from "@/components/gamificacion/resumen/RefrescarAlVolver";
@@ -47,64 +47,104 @@ function Aviso({ que }: { que: string }) {
 
 export default async function ResumenPage() {
   const usuario = await exigirUsuario();
-  // La zona por GPS decide qué campañas «para ti» hay; el resto de los datos no la espera.
-  const extras = zonaDetectadaDe(Number(usuario.id))
+  const id = Number(usuario.id);
+  // La zona por GPS decide las campañas sugeridas de los extras; el resto de los datos no la espera.
+  const extras = zonaDetectadaDe(id)
     .catch(() => null)
     .then((zona) => obtenerExtrasDelResumen(usuario, zona));
-  const [progreso, misiones, medallas, historial, impacto, datosNuevos] = await Promise.all([
-    obtenerResumenDeProgreso(usuario.id),
-    obtenerMisiones(usuario.id),
-    obtenerPantallaDeMedallas(usuario.id),
-    obtenerHistorialDeExp(usuario.id),
-    obtenerTuImpacto(usuario.id),
-    extras,
-  ]);
+  const [progreso, misiones, medallas, historial, impacto, datosNuevos, reto, lugar, roles, etapa, apariencia, objetos, manifiesto] =
+    await Promise.all([
+      obtenerResumenDeProgreso(usuario.id),
+      obtenerMisiones(usuario.id),
+      obtenerPantallaDeMedallas(usuario.id),
+      obtenerHistorialDeExp(usuario.id),
+      obtenerTuImpacto(usuario.id),
+      extras,
+      retoDeHoy(id).catch(() => null),
+      lugarEnLaClasificacion({ categoria: "aportes", periodo: "siempre", usuarioId: id }),
+      rolesDelAvatar(usuario.id).catch(() => new Set<string>()),
+      etapaDeLaCuenta(usuario.id),
+      aparienciaDeLaCuenta(usuario.id),
+      objetosDeLaCuenta(usuario.id),
+      leerManifiesto(),
+    ]);
 
   if (!progreso) return <Aviso que="tu progreso" />;
 
-  const hoy = hoyEnTepic();
-  // La misión más próxima: en la semana de bienvenida, la de inicio; después, la diaria o semanal más avanzada. La
-  // sorpresa no entra: tiene su propia tarjeta en Misiones.
-  let proxima: MisionProxima | null = null;
-  if (misiones) {
-    const deInicio = misiones.inicio.misiones.find((m) => !m.completada);
-    const candidata = misionesPorCercania(misiones.diarias, misiones.semanales).find(({ m }) => !m.sorpresa);
-    if (deInicio) proxima = { mision: deInicio, etiqueta: TEXTOS.misionesDeInicio.titulo };
-    else if (candidata) proxima = { mision: candidata.m, etiqueta: T.misiones[candidata.periodo] };
-  }
-  const hayMisiones = !!misiones && misiones.diarias.misiones.length + misiones.semanales.misiones.length > 0;
-  const sinProxima = !misiones ? T.error("tus misiones") : hayMisiones ? T.misiones.todasCompletas : T.misiones.sinMisiones;
   const rutas = {
-    misiones: rutaDePantalla("misiones"),
+    avatar: rutaDePantalla("avatar"),
+    rangos: rutaDePantalla("trayectoria"),
+    exp: rutaDePantalla("historial"),
     medallas: rutaDePantalla("medallas"),
-    historial: rutaDePantalla("historial"),
+    retos: rutaDePantalla("misiones"),
+    clasificacion: rutaDePantalla("leaderboard"),
   };
+
+  // Avatar: la misma lectura que la pestaña Avatar (capas que ya puede ver y el conteo del inventario).
+  const poseidos = new Set(objetos.map((o) => o.clave));
+  const inventario = inventarioDelAvatar(poseidos);
+
+  // Retos diarios: sin reto hoy (sin campañas) no hay línea. Semanales: los normales (la sorpresa va aparte).
+  const diarios =
+    reto && reto.estado !== "sin_reto" && reto.estado !== "vencido"
+      ? {
+          cumplidos: reto.cumplidos,
+          total: MISIONES_PARA_RECOMPENSA,
+          estado: reto.estado,
+          reloj: reto.estado === "en_curso" && reto.segundosRestantes !== null ? TEXTOS.reto.quedan(reto.segundosRestantes) : null,
+        }
+      : null;
+  const normales = misiones ? misiones.semanales.misiones.filter((m) => !m.sorpresa) : [];
+  const semanales = normales.length > 0 ? { hechos: normales.filter((m) => m.completada).length, total: normales.length, ajolote: roles.has("semanal") } : null;
 
   return (
     <div className="space-y-4">
       <RefrescarAlVolver />
-      <EncabezadoDelResumen
-        progreso={progreso}
-        misiones={misiones}
-        campanas={datosNuevos.campanas}
-        hoy={hoy}
-        expMinimaPorAporte={datosNuevos.expMinimaPorAporte}
-      />
 
-      <CifrasDelResumen
-        expTotal={historial ? historial.total : null}
-        logrosConseguidos={medallas ? medallas.medallas.filter((m) => m.nivel > 0).length : null}
-        logrosTotal={medallas ? medallas.medallas.length : null}
-        expDeLaSemana={datosNuevos.expDeLaSemana}
-        desglose={historial ? historial.desglose : null}
-        medallasCerca={medallas ? medallas.cerca.slice(0, 2) : null}
-        misionesCompletadas={misiones ? misiones.total : null}
-        proxima={proxima}
-        sinProxima={sinProxima}
-        rutas={{ historial: rutas.historial, medallas: rutas.medallas, misiones: rutas.misiones }}
-      />
+      <div className="grid gap-4 lg:grid-cols-12">
+        {manifiesto ? (
+          <AvatarDelResumen
+            className="lg:col-span-5 lg:row-span-2"
+            datos={{
+              apariencia,
+              etapa,
+              capas: manifiestoVisible(manifiesto.manifiesto, etapa, poseidos).capas,
+              huella: manifiesto.huella,
+              rango: { numero: progreso.rangoActual, total: progreso.totalDeRangos, nombre: progreso.nombreDelRango },
+              siguiente: progreso.siguiente ? { cumplidos: progreso.siguiente.cumplidos, activos: progreso.siguiente.activos } : null,
+              objetos: { tiene: inventario.tiene, total: inventario.total },
+              proximaEtapa: proximoCambioDeEtapa(progreso.rangoActual),
+              rutas: { avatar: rutas.avatar, rangos: rutas.rangos },
+            }}
+          />
+        ) : (
+          <div className="lg:col-span-5 lg:row-span-2">
+            <Aviso que="tu avatar" />
+          </div>
+        )}
 
-      <SeccionDeRacha racha={progreso.racha} minutosParaMedianoche={datosNuevos.minutosParaMedianoche} />
+        <SeccionDeRacha className="lg:col-span-7" racha={progreso.racha} minutosParaMedianoche={datosNuevos.minutosParaMedianoche} />
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
+          <TarjetaDeExp
+            total={historial ? historial.total : null}
+            semana={datosNuevos.expDeLaSemana}
+            desglose={historial ? historial.desglose : null}
+            href={rutas.exp}
+          />
+          <TarjetaDeMedallas
+            conseguidas={medallas ? medallas.medallas.filter((m) => m.nivel > 0).length : null}
+            total={medallas ? medallas.medallas.length : null}
+            cerca={medallas?.cerca[0] ?? null}
+            href={rutas.medallas}
+          />
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2 lg:col-span-12">
+          <TarjetaDeRetos diarios={diarios} semanales={semanales} href={rutas.retos} />
+          <TarjetaDeClasificacion lugar={lugar} href={rutas.clasificacion ? `${rutas.clasificacion}#mi-lugar` : null} />
+        </div>
+      </div>
 
       {impacto ? <TuImpacto datos={impacto} /> : <Aviso que="tu impacto" />}
     </div>

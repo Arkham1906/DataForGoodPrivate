@@ -25,4 +25,8 @@ export type DatosDeImpacto = {
   /** De más a menos aceptados; a igual cuenta, alfabético. */
   porTematica: PorcionDeImpacto[];
   porTipo: PorcionDeImpacto[];
+  /** Aportes aceptados por estrellas (1 a 5), de Excepcional a Suficiente; sin calificación no cuentan (2026-12-17). */
+  porCalificacion: { estrellas: number; aportes: number }[];
+  /** Promedio de estrellas de los aceptados calificados; null si ninguno tiene calificación. */
+  promedio: number | null;
 };

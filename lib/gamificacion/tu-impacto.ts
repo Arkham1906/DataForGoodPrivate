@@ -4,6 +4,7 @@
 //   completo, por eso el texto dice «de los conjuntos donde participaste» y nunca las atribuye a tus aportes.
 // - Metas cumplidas: campañas con aportes aceptados tuyos cuyos aceptados de todas las personas llegaron a la meta.
 // - Dona: aportes aceptados por temática (misma expresión que el mapa de aportes) y por tipo de dato.
+// - Calificaciones (2026-12-17, tercera gráfica): aceptados por estrellas (aportes.calificacion, 1 a 5) y su promedio.
 // - Una temática lleva enElMapa si el mapa de Mis aportes la dibuja en su vista general (elegirParaElMapa, la misma regla),
 //   para enlazar a ella acercada. Los anónimos no llevan user_id: no aparecen (RN-GAM-26).
 
@@ -11,7 +12,7 @@ import { pool } from "@/lib/db";
 import { campanasConDestacadosDe } from "@/lib/aportes/destacados";
 import { sqlDatosPublicados } from "@/lib/campanas/datos-abiertos";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
-import type { CalificacionDeAporte } from "@/lib/aportes/calificacion";
+import { ESTRELLAS_MAXIMAS, type CalificacionDeAporte } from "@/lib/aportes/calificacion";
 import { elegirParaElMapa, ordenarTematicas } from "./mapa-de-aportes-geometria";
 import type { EstadoDelAporteEnElMapa } from "./mapa-de-aportes-tipos";
 import type { DatosDeImpacto, PorcionDeImpacto } from "./tu-impacto-tipos";
@@ -80,6 +81,14 @@ export async function obtenerTuImpacto(usuarioId: number | string): Promise<Dato
       tipos.set(tipo, (tipos.get(tipo) ?? 0) + 1);
     }
 
+    const porEstrellas = new Map<number, number>();
+    for (const f of aceptados) {
+      const e = Number(f.calificacion);
+      if (Number.isInteger(e) && e >= 1 && e <= ESTRELLAS_MAXIMAS) porEstrellas.set(e, (porEstrellas.get(e) ?? 0) + 1);
+    }
+    const calificados = [...porEstrellas.values()].reduce((suma, v) => suma + v, 0);
+    const puntos = [...porEstrellas.entries()].reduce((suma, [e, v]) => suma + e * v, 0);
+
     return {
       conjuntos: publicadosR.rows[0]?.conjuntos ?? 0,
       descargas: publicadosR.rows[0]?.descargas ?? 0,
@@ -91,6 +100,11 @@ export async function obtenerTuImpacto(usuarioId: number | string): Promise<Dato
       aceptados: aceptados.length,
       porTematica: porcionesOrdenadas(tematicas, enElMapa),
       porTipo: porcionesOrdenadas(tipos),
+      porCalificacion: Array.from({ length: ESTRELLAS_MAXIMAS }, (_, i) => ESTRELLAS_MAXIMAS - i).map((estrellas) => ({
+        estrellas,
+        aportes: porEstrellas.get(estrellas) ?? 0,
+      })),
+      promedio: calificados > 0 ? Math.round((puntos / calificados) * 10) / 10 : null,
     };
   } catch (error) {
     console.error("[tu-impacto] No se pudo leer el impacto:", error);

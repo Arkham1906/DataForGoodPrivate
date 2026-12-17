@@ -21,6 +21,19 @@ export function sorpresasPorDescubrir(poseidos: ReadonlySet<string>): Record<Ran
 }
 
 /** Cada archivo lleva solo su origen: un objeto de sorpresa en objetos-avatar.json llegaría al navegador. */
+/**
+ * Lo que cuenta el inventario (2026-12-17, compartido por Avatar y Resumen): los objetos que se ven (de rango, de rol y
+ * las sorpresas que ya tiene), cuántos tiene y el total con las sorpresas por descubrir sin decir cuáles (RNF-GAM-14).
+ */
+export function inventarioDelAvatar(poseidos: ReadonlySet<string>) {
+  const sorpresasPoseidas = [...poseidos].map(objetoDelAvatar).filter((o) => o?.origen === "sorpresa").map((o) => o!);
+  const objetosVisibles = [...OBJETOS_DE_RANGO, ...OBJETOS_DE_ROL, ...sorpresasPoseidas];
+  const porDescubrir = sorpresasPorDescubrir(poseidos);
+  const tiene = objetosVisibles.filter((o) => poseidos.has(o.clave)).length;
+  const total = objetosVisibles.length + Object.values(porDescubrir).reduce((suma, cuantos) => suma + cuantos, 0);
+  return { objetosVisibles, porDescubrir, tiene, total };
+}
+
 export function erroresDeLosArchivosDeObjetos(): string[] {
   return [
     ...OBJETOS_DE_RANGO.filter((o) => o.origen !== "rango").map((o) => `objeto «${o.clave}»: objetos-avatar.json solo lleva objetos de origen «rango».`),
