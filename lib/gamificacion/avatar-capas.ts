@@ -78,7 +78,7 @@ export function rutaDeArchivo(manifiesto: Manifiesto, relativa: string): { clave
 export function objetoDeLaCapa(clave: string): string | null {
   const [tipo, objeto] = clave.split("/");
   // pelobajo/{prenda}/…: el pelo bajo una prenda solo lo ve quien tiene la prenda (2026-12-06).
-  return ["cabeza", "cuello", "espalda", "mano", "mascota", "pelobajo"].includes(tipo) ? (objeto ?? null) : null;
+  return ["cabeza", "cuello", "espalda", "mano", "mascota", "pelobajo", "hombro"].includes(tipo) ? (objeto ?? null) : null;
 }
 
 /** ¿La persona puede ver esta capa? Etapa alcanzada (RNF-GAM-14) y, si es de un objeto, que lo tenga. */

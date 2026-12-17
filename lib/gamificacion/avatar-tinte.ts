@@ -11,6 +11,7 @@ import { readFile } from "fs/promises";
 import sharp from "sharp";
 import { MUESTRA_DE_PELO, TIPOS_DE_CAPA_CON_PELO, type ColorDePelo } from "./avatar-figura";
 import { COLORES_DE_TUNICA, type ColorDeTunica } from "./avatar-tunica";
+import { rutaDeArchivo, type Manifiesto } from "./avatar-capas";
 
 /** Luminancia media del gris del render, en la escala 0-255. */
 const LUMINANCIA_DE_REFERENCIA = 0.513 * 255;
@@ -79,13 +80,29 @@ export async function capaTintada(ruta: string, color: ColorDePelo, recorte?: Re
 const LUMINANCIA_DE_LA_TUNICA: Record<number, number> = { 1: 163, 2: 115.7, 3: 95.7, 4: 95.7, 5: 95.9, 6: 95.7 };
 
 /**
- * Tiñe en el sitio una imagen de etapa (RGBA cruda) con su máscara de túnica. El alfa de la máscara dice cuánto de cada
- * píxel es tela; ahí la luminancia de la etapa (sombras y brillos) se multiplica por el color. Lo que no es tela (franja,
- * chapas, cuello verde, capa, piernas) no cambia, y los bordes se mezclan sin halo porque el color sale del mismo píxel.
+ * Luminancia mediana de la capa (etapas 5 y 6) y del aro del pedestal en el render, medidas igual que la de la túnica.
+ * El aro de la etapa 6 es dorado (más claro).
  */
-export function tintarTunicaCrudo(etapa: Uint8Array, mascara: Uint8Array, color: ColorDeTunica, numeroDeEtapa: number): void {
+const LUMINANCIA_DE_LA_CAPA = 171.5;
+const LUMINANCIA_DEL_ARO: Record<number, number> = { 1: 192, 2: 192, 3: 190.6, 4: 190.6, 5: 190.8, 6: 214.4 };
+
+/** Qué parte de la etapa se tiñe: su máscara (capa del manifiesto), el color y la luminancia de referencia. */
+export type ParteTenida = "tunica" | "manto" | "aro";
+export const referenciaDeLaParte = (parte: ParteTenida, numeroDeEtapa: number): number =>
+  parte === "tunica"
+    ? (LUMINANCIA_DE_LA_TUNICA[numeroDeEtapa] ?? LUMINANCIA_DE_LA_TUNICA[3])
+    : parte === "manto"
+      ? LUMINANCIA_DE_LA_CAPA
+      : (LUMINANCIA_DEL_ARO[numeroDeEtapa] ?? LUMINANCIA_DEL_ARO[3]);
+export type TinteDeEtapa = { mascara: string; color: ColorDeTunica; referencia: number };
+
+/**
+ * Tiñe en el sitio una imagen de etapa (RGBA cruda) con una máscara (túnica, capa o aro del pedestal). El alfa de la
+ * máscara dice cuánto de cada píxel es esa parte; ahí la luminancia de la etapa (sombras y brillos) se multiplica por el
+ * color. Lo demás no cambia, y los bordes se mezclan sin halo porque el color sale del mismo píxel.
+ */
+export function tintarConMascara(etapa: Uint8Array, mascara: Uint8Array, color: ColorDeTunica, referencia: number): void {
   const [tr, tg, tb] = hexARgb(COLORES_DE_TUNICA[color].hex);
-  const referencia = LUMINANCIA_DE_LA_TUNICA[numeroDeEtapa] ?? LUMINANCIA_DE_LA_TUNICA[3];
   for (let i = 0; i < etapa.length; i += 4) {
     const m = mascara[i + 3];
     const a = etapa[i + 3];
@@ -102,12 +119,12 @@ export function tintarTunicaCrudo(etapa: Uint8Array, mascara: Uint8Array, color:
 export const etapaDeLaClave = (clave: string): number => Number(/\/e([1-6])$/.exec(clave)?.[1] ?? 3);
 
 /**
- * Una hoja de etapa con la túnica teñida. Con `recorte` devuelve solo ese cuadro en PNG (para apilar en el servidor); sin
- * él, la hoja completa en WebP, tal como la pide el navegador. Si la máscara no tiene el mismo tamaño, devuelve la etapa
- * sin teñir en vez de fallar.
+ * Una hoja de etapa con sus partes teñidas (túnica, capa, aro), en ese orden. Con `recorte` devuelve solo ese cuadro en
+ * PNG (para apilar en el servidor); sin él, la hoja completa en WebP, tal como la pide el navegador. Una máscara que no
+ * tiene el mismo tamaño que la etapa se salta en vez de fallar.
  */
-export async function etapaTintada(rutaDeLaEtapa: string, rutaDeLaMascara: string, color: ColorDeTunica, numeroDeEtapa: number, recorte?: Recorte): Promise<Buffer> {
-  const clave = recorte ? "" : `${rutaDeLaEtapa}|${color}`;
+export async function etapaTintada(rutaDeLaEtapa: string, tintes: TinteDeEtapa[], recorte?: Recorte): Promise<Buffer> {
+  const clave = recorte ? "" : `${rutaDeLaEtapa}|${tintes.map((t) => `${t.mascara}:${t.color}`).join("|")}`;
   if (clave) {
     const guardada = hojas.get(clave);
     if (guardada) return guardada;
@@ -117,14 +134,40 @@ export async function etapaTintada(rutaDeLaEtapa: string, rutaDeLaMascara: strin
     if (recorte) imagen = imagen.extract(recorte);
     return imagen.ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   };
-  const [etapa, mascara] = await Promise.all([leer(rutaDeLaEtapa), leer(rutaDeLaMascara)]);
-  const mismoTamano = etapa.info.width === mascara.info.width && etapa.info.height === mascara.info.height;
-  if (mismoTamano) tintarTunicaCrudo(etapa.data, mascara.data, color, numeroDeEtapa);
+  const [etapa, ...mascaras] = await Promise.all([leer(rutaDeLaEtapa), ...tintes.map((t) => leer(t.mascara))]);
+  mascaras.forEach((mascara, i) => {
+    if (etapa.info.width === mascara.info.width && etapa.info.height === mascara.info.height) {
+      tintarConMascara(etapa.data, mascara.data, tintes[i].color, tintes[i].referencia);
+    }
+  });
   const imagen = sharp(etapa.data, { raw: { width: etapa.info.width, height: etapa.info.height, channels: 4 } });
   const salida = recorte ? await imagen.png().toBuffer() : await imagen.webp({ quality: 92, alphaQuality: 100 }).toBuffer();
-  if (clave && mismoTamano) {
+  if (clave) {
     if (hojas.size >= HOJAS_EN_MEMORIA) hojas.delete(hojas.keys().next().value as string);
     hojas.set(clave, salida);
   }
   return salida;
+}
+
+/**
+ * Los tintes de una capa de etapa para unos colores: la túnica con su color, y la capa (etapas 5 y 6) y el aro del
+ * pedestal con el color de capa. Solo las máscaras que existen en el manifiesto. Sin colores, ninguno.
+ */
+export function tintesDeLaEtapa(
+  manifiesto: Manifiesto,
+  claveDeLaEtapa: string,
+  vista: "frente" | "espalda",
+  colores: { tunica?: ColorDeTunica | null; capa?: ColorDeTunica | null },
+): TinteDeEtapa[] {
+  if (!claveDeLaEtapa.startsWith("etapa/")) return [];
+  const n = etapaDeLaClave(claveDeLaEtapa);
+  const partes: [ParteTenida, ColorDeTunica | null | undefined][] = [["tunica", colores.tunica], ["manto", colores.capa], ["aro", colores.capa]];
+  const tintes: TinteDeEtapa[] = [];
+  for (const [parte, color] of partes) {
+    if (!color) continue;
+    const relativa = manifiesto.capas[claveDeLaEtapa.replace(/^etapa\//, `${parte}/`)]?.[vista];
+    const archivo = relativa ? rutaDeArchivo(manifiesto, relativa) : null;
+    if (archivo) tintes.push({ mascara: archivo.ruta, color, referencia: referenciaDeLaParte(parte, n) });
+  }
+  return tintes;
 }

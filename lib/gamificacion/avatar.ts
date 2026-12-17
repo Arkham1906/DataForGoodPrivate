@@ -26,11 +26,12 @@ import {
   type Barba,
   type Bigote,
   type ColorDePelo,
+  companiaEnElHombro,
   poseQueSeDibuja,
   type Cuerpo,
   type Manifiesto,
 } from "./avatar-capas";
-import { capaConPelo, capaTintada, etapaDeLaClave, etapaTintada } from "./avatar-tinte";
+import { capaConPelo, capaTintada, etapaTintada, tintesDeLaEtapa } from "./avatar-tinte";
 import { colorDeTunicaEfectivo, esColorDeTunica, rolDelColorDeTunica, type ColorDeTunica } from "./avatar-tunica";
 import type { AvatarDeProgreso } from "./progreso-tipos";
 import { OBJETOS_DE_ROL, POSES_DE_MANO, RANURAS_DE_OBJETO, type OrigenDeObjeto, type PoseDeMano, type RanuraDeObjeto } from "./objetos-avatar";
@@ -109,11 +110,13 @@ type FilaDeAvatar = {
   mano: string | null;
   compania: string | null;
   color_tunica: string | null;
+  color_capa: string | null;
+  compania_hombro: boolean;
 };
 
 async function filaDeAvatar(usuarioId: number | string): Promise<FilaDeAvatar | null> {
   const { rows } = await pool.query<FilaDeAvatar>(
-    `SELECT a.cuerpo, a.piel, a.peinado, a.color_pelo, a.bigote, a.barba, a.mano_pose, a.color_tunica,
+    `SELECT a.cuerpo, a.piel, a.peinado, a.color_pelo, a.bigote, a.barba, a.mano_pose, a.color_tunica, a.color_capa, a.compania_hombro,
             c.clave AS cabeza, cu.clave AS cuello, e.clave AS espalda, m.clave AS mano, co.clave AS compania
        FROM usuario_avatar a
        LEFT JOIN objetos c ON c.id = a.cabeza_id
@@ -152,6 +155,8 @@ export async function aparienciaDeLaCuenta(usuarioId: number | string): Promise<
     mano: mano ? { objeto: mano, pose: fila.mano_pose } : null,
     compania: si(fila.compania),
     colorTunica: colorDeTunicaEfectivo(fila.color_tunica, roles),
+    colorCapa: colorDeTunicaEfectivo(fila.color_capa, roles),
+    companiaEnHombro: !!fila.compania_hombro,
   };
 }
 
@@ -162,6 +167,15 @@ export async function aparienciaDeLaCuenta(usuarioId: number | string): Promise<
 export async function colorDeTunicaGuardado(usuarioId: number | string): Promise<ColorDeTunica | null> {
   const fila = await filaDeAvatar(usuarioId);
   return esColorDeTunica(fila?.color_tunica) ? fila.color_tunica : null;
+}
+
+/** Los colores de túnica y de capa que eligió, aunque hoy no tenga el rol que los da (se conservan). */
+export async function coloresGuardados(usuarioId: number | string): Promise<{ tunica: ColorDeTunica | null; capa: ColorDeTunica | null }> {
+  const fila = await filaDeAvatar(usuarioId);
+  return {
+    tunica: esColorDeTunica(fila?.color_tunica) ? fila.color_tunica : null,
+    capa: esColorDeTunica(fila?.color_capa) ? fila.color_capa : null,
+  };
 }
 
 /** Cambios de «Cómo te ves» y de lo equipado. Todo es opcional; lo que no viene se queda igual. */
@@ -177,6 +191,10 @@ export type CambiosDelAvatar = {
   barba?: unknown;
   /** Un color de COLORES_DE_TUNICA de un rol que la persona tiene hoy, o null para el color de su etapa. */
   colorTunica?: unknown;
+  /** Color de la capa y del aro del pedestal: misma paleta y regla que la túnica; null para los de siempre. */
+  colorCapa?: unknown;
+  /** true: el ave de compañía (guacamaya, águila o búho) va en el hombro; false: al lado. */
+  companiaEnHombro?: unknown;
   /**
    * Una ranura, o varias en una lista (2026-12-03): el objeto (su clave) o null para quitarlo; en «mano», también la
    * pose. Todo se valida antes de guardar y se guarda de una vez: o queda todo o no queda nada.
@@ -252,6 +270,21 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
     }
     colorTunica = cambios.colorTunica;
   }
+  // El color de capa sigue la misma regla.
+  let colorCapa: ColorDeTunica | null = esColorDeTunica(guardada?.color_capa) ? guardada.color_capa : null;
+  if (cambios.colorCapa !== undefined) {
+    if (cambios.colorCapa !== null && !esColorDeTunica(cambios.colorCapa)) return { error: T.colorCapa };
+    if (cambios.colorCapa !== null && cambios.colorCapa !== colorCapa) {
+      const roles = await rolesDelAvatar(usuarioId);
+      if (!roles.has(rolDelColorDeTunica(cambios.colorCapa))) return { error: T.colorCapaSinRol };
+    }
+    colorCapa = cambios.colorCapa;
+  }
+  let companiaEnHombro = !!guardada?.compania_hombro;
+  if (cambios.companiaEnHombro !== undefined) {
+    if (typeof cambios.companiaEnHombro !== "boolean") return { error: T.hombro };
+    companiaEnHombro = cambios.companiaEnHombro;
+  }
 
   const tocadas = new Set<RanuraDeObjeto>();
   let pose: PoseDeMano = actual.mano?.pose ?? guardada?.mano_pose ?? "colgado";
@@ -290,18 +323,19 @@ export async function guardarAvatar(usuarioId: number | string, cambios: Cambios
 
   await pool.query(
     `INSERT INTO usuario_avatar (usuario_id, cuerpo, piel, peinado, color_pelo, bigote, barba, cabeza_id, cuello_id,
-                                 espalda_id, mano_id, mano_pose, compania_id, color_tunica, actualizado_en)
+                                 espalda_id, mano_id, mano_pose, compania_id, color_tunica, color_capa, compania_hombro, actualizado_en)
      VALUES ($1, $2, $3, $4, $11, $12, $13,
              (SELECT id FROM objetos WHERE clave = $5), (SELECT id FROM objetos WHERE clave = $6),
              (SELECT id FROM objetos WHERE clave = $7), (SELECT id FROM objetos WHERE clave = $8), $9,
-             (SELECT id FROM objetos WHERE clave = $10), $14, NOW())
+             (SELECT id FROM objetos WHERE clave = $10), $14, $15, $16, NOW())
      ON CONFLICT (usuario_id) DO UPDATE SET
        cuerpo = EXCLUDED.cuerpo, piel = EXCLUDED.piel, peinado = EXCLUDED.peinado,
        color_pelo = EXCLUDED.color_pelo, bigote = EXCLUDED.bigote, barba = EXCLUDED.barba,
        cabeza_id = EXCLUDED.cabeza_id, cuello_id = EXCLUDED.cuello_id, espalda_id = EXCLUDED.espalda_id,
        mano_id = EXCLUDED.mano_id, mano_pose = EXCLUDED.mano_pose, compania_id = EXCLUDED.compania_id,
-       color_tunica = EXCLUDED.color_tunica, actualizado_en = NOW()`,
-    [usuarioId, cuerpo, piel, peinado, equipo.cabeza, equipo.cuello, equipo.espalda, equipo.mano, pose, equipo.compania, colorPelo, bigote, barba, colorTunica],
+       color_tunica = EXCLUDED.color_tunica, color_capa = EXCLUDED.color_capa, compania_hombro = EXCLUDED.compania_hombro,
+       actualizado_en = NOW()`,
+    [usuarioId, cuerpo, piel, peinado, equipo.cabeza, equipo.cuello, equipo.espalda, equipo.mano, pose, equipo.compania, colorPelo, bigote, barba, colorTunica, colorCapa, companiaEnHombro],
   );
   return null;
 }
@@ -311,7 +345,8 @@ export function versionDelAvatar(huella: string, etapa: number, apariencia: Apar
   const partes = [huella, etapa, apariencia.cuerpo, apariencia.piel, apariencia.peinado, apariencia.colorPelo ?? "",
     apariencia.bigote ?? "", apariencia.barba ?? "", apariencia.rostro ?? "",
     apariencia.cabeza ?? "", apariencia.cuello ?? "", apariencia.espalda ?? "",
-    apariencia.mano ? `${apariencia.mano.objeto}:${apariencia.mano.pose}` : "", apariencia.colorTunica ?? ""];
+    apariencia.mano ? `${apariencia.mano.objeto}:${apariencia.mano.pose}` : "", apariencia.colorTunica ?? "", apariencia.colorCapa ?? "",
+    companiaEnElHombro(apariencia) ? `h${apariencia.compania}` : ""];
   return partes.join(".").replace(/[^a-z0-9.:]/gi, "");
 }
 
@@ -339,11 +374,8 @@ async function recorteDeLaCapa(
   cuadro: { left: number; top: number; width: number; height: number },
 ): Promise<Buffer> {
   if (capaConPelo(clave)) return capaTintada(ruta, apariencia.colorPelo ?? COLOR_DE_PELO_POR_DEFECTO, cuadro);
-  if (apariencia.colorTunica && clave.startsWith("etapa/")) {
-    const relativa = manifiesto.capas[clave.replace(/^etapa\//, "tunica/")]?.frente;
-    const mascara = relativa ? rutaDeArchivo(manifiesto, relativa) : null;
-    if (mascara) return etapaTintada(ruta, mascara.ruta, apariencia.colorTunica, etapaDeLaClave(clave), cuadro);
-  }
+  const tintes = tintesDeLaEtapa(manifiesto, clave, "frente", { tunica: apariencia.colorTunica, capa: apariencia.colorCapa });
+  if (tintes.length > 0) return etapaTintada(ruta, tintes, cuadro);
   return sharp(await readFile(ruta)).extract(cuadro).png().toBuffer();
 }
 
@@ -428,7 +460,8 @@ export async function componerFiguraDeParticipante(etapa: number, apariencia: Ap
     capas.push({ input: await recorteDeLaCapa(datos.manifiesto, clave, archivo.ruta, apariencia, cuadro) });
   }
   if (capas.length === 0) return null;
-  if (apariencia.compania) {
+  // El ave en el hombro ya va en las capas de la figura; si no, la compañía va al lado.
+  if (apariencia.compania && !companiaEnElHombro(apariencia)) {
     const relativa = datos.manifiesto.capas[`mascota/${apariencia.compania}`]?.reposo;
     const archivo = relativa ? rutaDeArchivo(datos.manifiesto, relativa) : null;
     if (archivo) {

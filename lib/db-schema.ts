@@ -2341,6 +2341,8 @@ export async function ensureObjetosTables(): Promise<void> {
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS bigote VARCHAR(10);
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS barba VARCHAR(10);
     ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_tunica VARCHAR(20);
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS color_capa VARCHAR(20);
+    ALTER TABLE usuario_avatar ADD COLUMN IF NOT EXISTS compania_hombro BOOLEAN NOT NULL DEFAULT false;
     -- Un objeto de mano colgado y la cámara, los binoculares, la lupa o el catalejo se tapan: el objeto pasa a la mano
     -- (CUELLO_QUE_CHOCA_AL_COLGAR en lib/gamificacion/avatar-figura.ts). Idempotente.
     -- La lupa y el catalejo pasan de la mano al cuello (lib/datos/objetos-*.json). Quien los llevaba en la mano los
@@ -3048,6 +3050,8 @@ function restricciones(): ReadonlyArray<[tabla: string, nombre: string, condicio
     ["usuario_avatar", "usuario_avatar_barba_check", `barba IS NULL OR barba IN (${lista(BARBAS)})`],
     // Color de túnica: el que eligió con un rol (lib/gamificacion/avatar-tunica.ts); null, el color de su etapa.
     ["usuario_avatar", "usuario_avatar_color_tunica_check", `color_tunica IS NULL OR color_tunica IN (${lista(LISTA_DE_COLORES_DE_TUNICA)})`],
+    // Color de la capa y del aro del pedestal: la misma paleta que la túnica.
+    ["usuario_avatar", "usuario_avatar_color_capa_check", `color_capa IS NULL OR color_capa IN (${lista(LISTA_DE_COLORES_DE_TUNICA)})`],
     // racha_recuperada (2026-11-09): un aporte reavivó la racha después de perderla (medalla Fénix, lib/gamificacion/racha.ts).
     // Sin los eventos de la ventana de 72 horas desde el 2026-11-16 (ensureRachaTables los borra).
     ["racha_eventos", "racha_eventos_tipo_check", `tipo IN ('protector_consumido', 'racha_interrumpida', 'racha_recuperada')`],

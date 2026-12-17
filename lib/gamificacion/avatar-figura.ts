@@ -68,7 +68,17 @@ export type Apariencia = {
   compania?: string | null;
   /** Color de túnica que se dibuja (el de un rol que la persona tiene hoy). Sin él, el color de su etapa. */
   colorTunica?: ColorDeTunica | null;
+  /** Color de la capa (etapas 5 y 6) y del aro del pedestal, con la misma regla de roles. Sin él, los de siempre. */
+  colorCapa?: ColorDeTunica | null;
+  /** Un ave de AVES_DEL_HOMBRO va posada en el hombro (capa de la figura) en lugar de al lado. */
+  companiaEnHombro?: boolean;
 };
+
+/** Aves que pueden ir posadas en el hombro de la figura en lugar de al lado (la persona elige). */
+export const AVES_DEL_HOMBRO: readonly string[] = ["guacamaya", "aguila", "buho"];
+/** ¿La compañía se dibuja en el hombro (capa de la figura) y no al lado? */
+export const companiaEnElHombro = (a: Pick<Apariencia, "compania" | "companiaEnHombro">): boolean =>
+  !!a.compania && !!a.companiaEnHombro && AVES_DEL_HOMBRO.includes(a.compania);
 
 /** Mientras no exista «Cómo te ves» (datos pendientes), todas las cuentas usan esta apariencia. */
 export const APARIENCIA_POR_DEFECTO: Apariencia = { cuerpo: "otro", piel: 1, peinado: "lienzo", colorPelo: COLOR_DE_PELO_POR_DEFECTO, bigote: null, barba: null };
@@ -123,6 +133,10 @@ export function capasDeLaFigura(apariencia: Apariencia, etapa: number, vista: "f
       claves.push(`mano/${apariencia.mano.objeto}/${cuerpo}/${pose}`);
     }
     if (apariencia.cuello) claves.push(`cuello/${apariencia.cuello}/${cuerpo}/${formaCorta(etapa)}`);
+  }
+  // El ave en el hombro es parte de la figura: gira con ella y tiene vista de espalda.
+  if (companiaEnElHombro(apariencia)) claves.push(`hombro/${apariencia.compania}/${cuerpo}/${f}`);
+  if (vista === "frente") {
     // La prenda que cubre no depende del peinado; las demás (laurel, lentes, audífonos) se recortan contra él.
     if (apariencia.cabeza) claves.push(cubre ? `cabeza/${apariencia.cabeza}/${cuerpo}` : `cabeza/${apariencia.cabeza}/${cuerpo}/${apariencia.peinado}`);
   }

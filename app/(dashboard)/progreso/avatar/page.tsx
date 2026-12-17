@@ -8,7 +8,7 @@ import Card from "@/components/ui/Card";
 import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import EditorDeAvatar from "@/components/gamificacion/EditorDeAvatar";
 import { exigirUsuario } from "@/lib/session";
-import { aparienciaDeLaCuenta, colorDeTunicaGuardado, etapaDeLaCuenta, objetosDeLaCuenta, objetosDeRolSinRol } from "@/lib/gamificacion/avatar";
+import { aparienciaDeLaCuenta, coloresGuardados, etapaDeLaCuenta, objetosDeLaCuenta, objetosDeRolSinRol } from "@/lib/gamificacion/avatar";
 import { rolesDelAvatar } from "@/lib/gamificacion/avatar-roles";
 import { ETAPAS_VISUALES, leerManifiesto, manifiestoVisible, proximoCambioDeEtapa } from "@/lib/gamificacion/avatar-capas";
 import { inventarioDelAvatar } from "@/lib/gamificacion/objetos-avatar-servidor";
@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: TEXTOS.avatar.pantalla.titulo };
 
 export default async function AvatarPage() {
   const usuario = await exigirUsuario();
-  const [rango, etapa, apariencia, objetos, manifiesto, { sinRol, escapados }, roles, colorTunica] = await Promise.all([
+  const [rango, etapa, apariencia, objetos, manifiesto, { sinRol, escapados }, roles, colores] = await Promise.all([
     obtenerRangoDeCuenta(usuario.id),
     etapaDeLaCuenta(usuario.id),
     aparienciaDeLaCuenta(usuario.id),
@@ -29,7 +29,7 @@ export default async function AvatarPage() {
     leerManifiesto(),
     objetosDeRolSinRol(usuario.id),
     rolesDelAvatar(usuario.id),
-    colorDeTunicaGuardado(usuario.id),
+    coloresGuardados(usuario.id),
   ]);
 
   if (!rango || !manifiesto) {
@@ -75,7 +75,8 @@ export default async function AvatarPage() {
           sinRol,
           escapados,
           rolesVigentes: [...roles],
-          colorTunicaGuardado: colorTunica,
+          colorTunicaGuardado: colores.tunica,
+          colorCapaGuardado: colores.capa,
           huella: manifiesto.huella,
           capas: visible.capas,
         }}

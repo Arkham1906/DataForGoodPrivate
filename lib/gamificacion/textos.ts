@@ -317,6 +317,9 @@ export const TEXTOS = {
       colorPelo: "Elige uno de los colores de pelo de la lista.",
       colorTunica: "Elige uno de los colores de túnica de la lista.",
       colorTunicaSinRol: "Ese color de túnica es de un rol que hoy no tienes.",
+      colorCapa: "Elige uno de los colores de capa de la lista.",
+      colorCapaSinRol: "Ese color de capa es de un rol que hoy no tienes.",
+      hombro: "Elige si tu ave va al lado o en el hombro.",
       bigote: "Elige uno de los bigotes de la lista, o ninguno.",
       barba: "Elige una de las barbas de la lista, o ninguna.",
       ranura: "Ese lugar del avatar no existe.",
@@ -430,6 +433,21 @@ export const TEXTOS = {
       tunicaSinRol: (rol: string) => `Rol ${rol}`,
       tunicaEnUso: "En uso",
       tunicaNota: "Cada rol da sus colores. Si pierdes el rol, la túnica vuelve al color de tu etapa y tu color se guarda para cuando lo recuperes.",
+      colorDeCapa: "Color de capa y pedestal",
+      coloresDelAtuendo: "Colores de tu atuendo",
+      pestanaTunica: "Túnica",
+      pestanaCapa: "Capa y pedestal",
+      colorElegido: (nombre: string) => `Elegido: ${nombre}.`,
+      capaBase: "Los de siempre",
+      capaNota: (conCapa: boolean) =>
+        conCapa
+          ? "Cambia la capa y el aro del pedestal. Cada rol da sus colores, como en la túnica."
+          : "Cambia el aro del pedestal. Desde la etapa 5 también tiñe tu capa. Cada rol da sus colores, como en la túnica.",
+      capaAviso: (color: string, rol: string) =>
+        `Tu color ${color.toLowerCase()} de capa es del rol ${rol}. Mientras no lo tengas se ven los colores de siempre; vuelve cuando recuperes el rol.`,
+      dondeVa: "Dónde va",
+      alLado: "Al lado",
+      enElHombro: "En el hombro",
       tunicaAviso: (color: string, rol: string) =>
         `Tu color ${color.toLowerCase()} es del rol ${rol}. Mientras no lo tengas se ve el color de tu etapa; vuelve cuando recuperes el rol.`,
       bigote: "Bigote",

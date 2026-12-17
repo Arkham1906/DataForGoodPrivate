@@ -20,6 +20,7 @@ import { buttonClasses } from "@/components/ui/Button";
 import {
   ANGULOS,
   BARBAS,
+  AVES_DEL_HOMBRO,
   BIGOTES,
   chocaAlColgar,
   COLORES_DE_PELO,
@@ -69,6 +70,8 @@ export type DatosDelEditor = {
   rolesVigentes: RolDelAvatar[];
   /** Color de túnica que eligió, aunque hoy no tenga el rol que lo da (se conserva para cuando lo recupere). */
   colorTunicaGuardado: ColorDeTunica | null;
+  /** Color de capa (y del aro del pedestal) que eligió, con la misma regla que el de túnica. */
+  colorCapaGuardado: ColorDeTunica | null;
   huella: string;
   capas: CapasDelManifiesto;
 };
@@ -82,11 +85,15 @@ type Borrador = {
   barba: Barba | null;
   /** El color elegido, aunque hoy no se vea (su rol se perdió); null, el color de la etapa. */
   colorTunica: ColorDeTunica | null;
+  /** Igual que colorTunica, para la capa y el aro del pedestal. */
+  colorCapa: ColorDeTunica | null;
+  /** Guacamaya, águila o búho: en el hombro en vez de al lado. */
+  companiaEnHombro: boolean;
   equipo: Record<Ranura, string | null>;
   pose: Pose;
 };
 
-const aBorrador = (a: Apariencia, colorTunica: ColorDeTunica | null): Borrador => ({
+const aBorrador = (a: Apariencia, colorTunica: ColorDeTunica | null, colorCapa: ColorDeTunica | null): Borrador => ({
   cuerpo: a.cuerpo,
   piel: a.piel,
   peinado: a.peinado,
@@ -94,6 +101,8 @@ const aBorrador = (a: Apariencia, colorTunica: ColorDeTunica | null): Borrador =
   bigote: a.bigote ?? null,
   barba: a.barba ?? null,
   colorTunica,
+  colorCapa,
+  companiaEnHombro: !!a.companiaEnHombro,
   equipo: { cabeza: a.cabeza ?? null, cuello: a.cuello ?? null, espalda: a.espalda ?? null, mano: a.mano?.objeto ?? null, compania: a.compania ?? null },
   pose: a.mano?.pose ?? "colgado",
 });
@@ -106,6 +115,8 @@ const aApariencia = (b: Borrador, roles: ReadonlySet<RolDelAvatar>): Apariencia 
   bigote: b.bigote,
   barba: b.barba,
   colorTunica: colorDeTunicaEfectivo(b.colorTunica, roles),
+  colorCapa: colorDeTunicaEfectivo(b.colorCapa, roles),
+  companiaEnHombro: b.companiaEnHombro,
   cabeza: b.equipo.cabeza,
   cuello: b.equipo.cuello,
   espalda: b.equipo.espalda,
@@ -115,7 +126,7 @@ const aApariencia = (b: Borrador, roles: ReadonlySet<RolDelAvatar>): Apariencia 
 
 /** ¿Cambió «Cómo te ves»? (cuerpo, piel, peinado, color de pelo, color de túnica, bigote o barba) */
 const cambioElAspecto = (a: Borrador, b: Borrador) =>
-  a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado || a.colorPelo !== b.colorPelo || a.bigote !== b.bigote || a.barba !== b.barba || a.colorTunica !== b.colorTunica;
+  a.cuerpo !== b.cuerpo || a.piel !== b.piel || a.peinado !== b.peinado || a.colorPelo !== b.colorPelo || a.bigote !== b.bigote || a.barba !== b.barba || a.colorTunica !== b.colorTunica || a.colorCapa !== b.colorCapa;
 const cambioLaRanura = (a: Borrador, b: Borrador, r: Ranura) => a.equipo[r] !== b.equipo[r] || (r === "mano" && !!b.equipo.mano && a.pose !== b.pose);
 
 /** Color del tono de piel, tomado de la propia figura (promedio de la capa de piel de frente). */
@@ -227,9 +238,11 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const roles = useMemo(() => new Set<RolDelAvatar>(datos.rolesVigentes), [datos.rolesVigentes]);
   const poseidos = useMemo(() => new Set(datos.poseidos), [datos.poseidos]);
 
-  const [guardado, setGuardado] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado));
-  const [borrador, setBorrador] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado));
+  const [guardado, setGuardado] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado, datos.colorCapaGuardado));
+  const [borrador, setBorrador] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado, datos.colorCapaGuardado));
   const [pestana, setPestana] = useState<"objetos" | "aspecto">("aspecto");
+  /** Pestaña de la sección de colores del atuendo. */
+  const [parteDeColor, setParteDeColor] = useState<"tunica" | "capa">("tunica");
   const [indice, setIndice] = useState(INDICE_DE_FRENTE);
   /** Objeto de espalda cuya ficha está abierta (frente y espalda lado a lado). */
   const [fichaDe, setFichaDe] = useState<string | null>(null);
@@ -243,10 +256,12 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
   const finDelFestejo = useRef<number | null>(null);
   const arrastre = useRef<{ x: number; indice: number } | null>(null);
 
-  const hayCambios = cambioElAspecto(guardado, borrador) || RANURAS.some((r) => cambioLaRanura(guardado, borrador, r));
+  const hayCambios =
+    cambioElAspecto(guardado, borrador) || RANURAS.some((r) => cambioLaRanura(guardado, borrador, r)) || guardado.companiaEnHombro !== borrador.companiaEnHombro;
   const sinObjetos = poseidos.size === 0;
   /** El color de túnica que se ve ahora (el elegido solo cuenta si tiene el rol que lo da). */
   const efectivoDeLaTunica = colorDeTunicaEfectivo(borrador.colorTunica, roles);
+  const efectivoDeLaCapa = colorDeTunicaEfectivo(borrador.colorCapa, roles);
 
   // Avisa si se intenta salir con cambios sin guardar.
   useEffect(() => {
@@ -329,6 +344,14 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     editar((b) => ({ ...b, pose: siguiente }));
     document.getElementById(`avatar-pose-${siguiente}`)?.focus();
   };
+  /** Grupo «Al lado / En el hombro»: las flechas alternan entre las dos opciones (patrón radiogroup de WAI-ARIA). */
+  const alTeclearHombro = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(e.key)) return;
+    e.preventDefault();
+    const siguiente = !borrador.companiaEnHombro;
+    editar((b) => ({ ...b, companiaEnHombro: siguiente }));
+    document.getElementById(`avatar-hombro-${siguiente ? "si" : "no"}`)?.focus();
+  };
   const cerrarFicha = () => {
     setFichaDe(null);
     const volver = origenDeLaFicha.current;
@@ -362,6 +385,8 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
       });
     // El color de túnica va aparte y solo si cambió: así no se manda un color guardado de un rol que hoy no se tiene.
     if (guardado.colorTunica !== borrador.colorTunica) cambios.colorTunica = borrador.colorTunica;
+    if (guardado.colorCapa !== borrador.colorCapa) cambios.colorCapa = borrador.colorCapa;
+    if (guardado.companiaEnHombro !== borrador.companiaEnHombro) cambios.companiaEnHombro = borrador.companiaEnHombro;
     const equipar = RANURAS.filter((r) => cambioLaRanura(guardado, borrador, r)).map((ranura) => ({
       ranura,
       objeto: borrador.equipo[ranura],
@@ -535,6 +560,31 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
               </div>
             </div>
           )}
+          {ranura === "compania" && puesto && AVES_DEL_HOMBRO.includes(puesto) && (
+            <div className="flex items-center gap-2 text-12 text-system-600">
+              <span id="avatar-hombro" className="max-md:sr-only">
+                {T.dondeVa}
+              </span>
+              <div role="radiogroup" aria-labelledby="avatar-hombro" onKeyDown={alTeclearHombro} className="flex gap-1.5">
+                {([false, true] as const).map((enHombro) => (
+                  <button
+                    key={String(enHombro)}
+                    id={`avatar-hombro-${enHombro ? "si" : "no"}`}
+                    type="button"
+                    role="radio"
+                    aria-checked={borrador.companiaEnHombro === enHombro}
+                    tabIndex={borrador.companiaEnHombro === enHombro ? 0 : -1}
+                    onClick={() => editar((b) => ({ ...b, companiaEnHombro: enHombro }))}
+                    className={`min-h-9 rounded-pill border px-3.5 text-13 font-bold ${ENFOQUE} ${
+                      borrador.companiaEnHombro === enHombro ? "border-brand-600 bg-brand-50 text-system-900" : "border-system-300 bg-white text-system-700 hover:border-brand-600"
+                    }`}
+                  >
+                    {enHombro ? T.enElHombro : T.alLado}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {ranura === "mano" && puesto && sinColgar && borrador.equipo.cuello && (
             <p className="text-12 text-system-600">{T.sinColgar[borrador.equipo.cuello]}</p>
           )}
@@ -670,6 +720,106 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
     </section>
   );
 
+  /**
+   * Colores del atuendo en una sola sección compacta: dos pestañas (túnica / capa y pedestal) y la paleta en filas, una por
+   * rol, con muestras redondas. Así «Cómo te ves» no crece con dos cuadrículas largas.
+   */
+  const coloresDelAtuendo = () => {
+    const parte = parteDeColor;
+    const elegido = parte === "tunica" ? borrador.colorTunica : borrador.colorCapa;
+    const efectivo = parte === "tunica" ? efectivoDeLaTunica : efectivoDeLaCapa;
+    const poner = (color: ColorDeTunica | null) => editar((b) => (parte === "tunica" ? { ...b, colorTunica: color } : { ...b, colorCapa: color }));
+    const base = parte === "tunica" ? T.tunicaBase : T.capaBase;
+    const muestraBase = parte === "tunica" ? "linear-gradient(135deg, #4f8cc6 50%, #1f4a8c 50%)" : "linear-gradient(135deg, #22a58c 50%, #2ab09a 50%)";
+    const muestra = (marcada: boolean) =>
+      `grid h-10 w-10 shrink-0 place-items-center rounded-full border transition-[box-shadow] motion-reduce:transition-none ${ENFOQUE} ${
+        marcada ? "border-white shadow-[0_0_0_2px_var(--color-brand-600)]" : "border-system-300 hover:shadow-[0_0_0_2px_var(--color-system-300)]"
+      }`;
+    const filas: { clave: string; titulo: string; colores: (ColorDeTunica | null)[]; tieneElRol: boolean; rol?: "creador" | "revisor" | "supervisor" }[] = [
+      { clave: "base", titulo: base, colores: [null], tieneElRol: true },
+      ...(["creador", "revisor", "supervisor"] as const).map((rol) => ({
+        clave: rol,
+        titulo: T.gruposDeTunica[rol],
+        colores: coloresDeTunicaDelRol(rol),
+        tieneElRol: roles.has(rol),
+        rol,
+      })),
+    ];
+    return (
+      <section aria-labelledby="aspecto-colores" className="space-y-3">
+        <h3 id="aspecto-colores" className="text-[15px] font-extrabold text-system-900">
+          {T.coloresDelAtuendo}
+        </h3>
+        <div role="tablist" aria-label={T.coloresDelAtuendo} onKeyDown={alTeclearColores} className="inline-flex rounded-pill bg-system-100 p-1">
+          {(["tunica", "capa"] as const).map((p) => (
+            <button
+              key={p}
+              id={`avatar-colores-${p}`}
+              type="button"
+              role="tab"
+              aria-selected={parteDeColor === p}
+              aria-controls="avatar-colores-panel"
+              tabIndex={parteDeColor === p ? 0 : -1}
+              onClick={() => setParteDeColor(p)}
+              className={`min-h-10 rounded-pill px-4 text-13 font-bold transition-[background-color,box-shadow] motion-reduce:transition-none ${ENFOQUE} ${
+                parteDeColor === p ? "bg-white text-system-900 shadow-sm" : "text-system-600 hover:text-system-900"
+              }`}
+            >
+              {p === "tunica" ? T.pestanaTunica : T.pestanaCapa}
+            </button>
+          ))}
+        </div>
+        <div id="avatar-colores-panel" role="tabpanel" aria-labelledby={`avatar-colores-${parteDeColor}`} className="space-y-2.5">
+          {elegido && !roles.has(rolDelColorDeTunica(elegido)) && (
+            <p role="status" className="max-w-sm rounded-lg bg-system-100 px-3 py-2 text-[12.5px] text-system-700">
+              {(parte === "tunica" ? T.tunicaAviso : T.capaAviso)(T.coloresDeTunica[elegido], T.tunicaDelRol[rolDelColorDeTunica(elegido)])}
+            </p>
+          )}
+          <ul className="max-w-sm divide-y divide-system-100 rounded-xl border border-system-200">
+            {filas.map((fila) => (
+              <li key={fila.clave} className="flex items-center justify-between gap-3 px-3 py-2">
+                <span className="min-w-0 text-13 font-semibold text-system-800">
+                  {fila.titulo}
+                  {!fila.tieneElRol && fila.rol && <span className="block text-11 font-medium text-system-500">{T.tunicaSinRol(T.tunicaDelRol[fila.rol])}</span>}
+                </span>
+                <span className="flex gap-2">
+                  {fila.colores.map((color) => {
+                    const nombre = color ? T.coloresDeTunica[color] : base;
+                    const fondo = color ? { backgroundColor: COLORES_DE_TUNICA[color].hex } : { background: muestraBase };
+                    if (!fila.tieneElRol) {
+                      return (
+                        <span key={nombre} role="img" aria-label={`${nombre}. ${T.tunicaSinRol(T.tunicaDelRol[fila.rol ?? "creador"])}`} className="grid h-10 w-10 place-items-center rounded-full border border-dashed border-system-300 opacity-60" style={fondo}>
+                          <Icono trazo={TRAZOS.candado} className="h-4 w-4 text-white drop-shadow" />
+                        </span>
+                      );
+                    }
+                    return (
+                      <button key={nombre} type="button" aria-pressed={efectivo === color} aria-label={nombre} title={nombre} onClick={() => poner(color)} className={muestra(efectivo === color)} style={fondo}>
+                        {efectivo === color && <Icono trazo={TRAZOS.palomita} className="h-4 w-4 text-white drop-shadow" grosor={2.4} />}
+                      </button>
+                    );
+                  })}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="max-w-sm text-[12.5px] text-system-600">
+            <span className="font-semibold text-system-800">{T.colorElegido(efectivo ? T.coloresDeTunica[efectivo] : base)}</span>{" "}
+            {parte === "tunica" ? T.tunicaNota : T.capaNota(etapa >= 5)}
+          </p>
+        </div>
+      </section>
+    );
+  };
+  /** Pestañas de colores: las flechas cambian de pestaña y mueven el foco. */
+  const alTeclearColores = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const siguiente = parteDeColor === "tunica" ? "capa" : "tunica";
+    setParteDeColor(siguiente);
+    document.getElementById(`avatar-colores-${siguiente}`)?.focus();
+  };
+
   const aspecto = (
     <div className="space-y-6">
       <section aria-labelledby="aspecto-cuerpo" className="space-y-2.5">
@@ -741,51 +891,9 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
         </ul>
         <p className="max-w-sm text-12 text-system-600">{T.colorDePeloNota}</p>
       </section>
-      <section aria-labelledby="aspecto-color-tunica" className="space-y-3">
-        <h3 id="aspecto-color-tunica" className="text-[15px] font-extrabold text-system-900">
-          {T.colorDeTunica}
-        </h3>
-        {borrador.colorTunica && !roles.has(rolDelColorDeTunica(borrador.colorTunica)) && (
-          <p role="status" className="max-w-sm rounded-lg bg-system-100 px-3 py-2 text-[12.5px] text-system-700">
-            {T.tunicaAviso(T.coloresDeTunica[borrador.colorTunica], T.tunicaDelRol[rolDelColorDeTunica(borrador.colorTunica)])}
-          </p>
-        )}
-        <ul className="grid max-w-sm grid-cols-3 gap-2">
-          <li>
-            <Casilla marcada={efectivoDeLaTunica === null} etiqueta={T.tunicaBase} alPulsar={() => editar((b) => ({ ...b, colorTunica: null }))}>
-              <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300" style={{ background: "linear-gradient(135deg, #4f8cc6 50%, #1f4a8c 50%)" }} />
-              <span>{T.tunicaBase}</span>
-            </Casilla>
-          </li>
-        </ul>
-        {(["creador", "revisor", "supervisor"] as const).map((rol) => (
-          <div key={rol} className="space-y-1.5">
-            <h4 className="text-[13px] font-bold text-system-700">{T.gruposDeTunica[rol]}</h4>
-            <ul className="grid max-w-sm grid-cols-3 gap-2">
-              {coloresDeTunicaDelRol(rol).map((color) =>
-                roles.has(rol) ? (
-                  <li key={color}>
-                    <Casilla marcada={efectivoDeLaTunica === color} etiqueta={T.coloresDeTunica[color]} alPulsar={() => editar((b) => ({ ...b, colorTunica: color }))}>
-                      <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300" style={{ backgroundColor: COLORES_DE_TUNICA[color].hex }} />
-                      <span>{T.coloresDeTunica[color]}</span>
-                    </Casilla>
-                  </li>
-                ) : (
-                  <li key={color}>
-                    <Casilla bloqueada etiqueta={`${T.coloresDeTunica[color]}. ${T.tunicaSinRol(T.tunicaDelRol[rol])}`}>
-                      <span aria-hidden="true" className="block h-8 w-8 rounded-full border border-system-300 opacity-50" style={{ backgroundColor: COLORES_DE_TUNICA[color].hex }} />
-                      <span>{T.tunicaSinRol(T.tunicaDelRol[rol])}</span>
-                    </Casilla>
-                  </li>
-                ),
-              )}
-            </ul>
-          </div>
-        ))}
-        <p className="max-w-sm text-[12.5px] text-system-600">{T.tunicaNota}</p>
-      </section>
       {vello("bigote", T.bigote, T.bigotes, BIGOTES, "ninguno", borrador.bigote, (tipo) => editar((b) => ({ ...b, bigote: tipo })))}
       {vello("barba", T.barba, T.barbas, BARBAS, "ninguna", borrador.barba, (tipo) => editar((b) => ({ ...b, barba: tipo })))}
+      {coloresDelAtuendo()}
     </div>
   );
 

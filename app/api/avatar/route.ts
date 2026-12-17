@@ -1,6 +1,6 @@
 // /api/avatar — el avatar de la cuenta propia (2026-11-29): «Cómo te ves» y lo que lleva puesto.
 //   GET: etapa, apariencia, opciones (cuerpos, tonos, peinados por cuerpo, colores de pelo, bigotes y barbas), objetos que tiene y URL del retrato.
-//   PUT: { cuerpo?, piel?, peinado?, colorPelo?, colorTunica? (o null), bigote? (o null), barba? (o null), equipar?: { ranura, objeto: clave | null, pose? } | [ese objeto, uno por ranura] };
+//   PUT: { cuerpo?, piel?, peinado?, colorPelo?, colorTunica? (o null), colorCapa? (o null), companiaEnHombro?, bigote? (o null), barba? (o null), equipar?: { ranura, objeto: clave | null, pose? } | [ese objeto, uno por ranura] };
 //        todo se valida antes y se guarda de una vez. Responde lo mismo que GET; si no, 400 con { error, ranura? }.
 // Solo la persona cambia su avatar. Lo ven también quienes abren su perfil de participante (decisión de reunión, dic. 2026). Lógica en lib/gamificacion/avatar.ts.
 
