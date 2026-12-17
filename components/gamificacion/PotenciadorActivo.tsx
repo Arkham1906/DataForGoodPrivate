@@ -87,7 +87,7 @@ export default function PotenciadorActivo({ potenciadores }: { potenciadores: Re
             No tienes potenciadores.
             {enEspera > 0
               ? ` ${enEspera === 1 ? "Tienes 1 en espera" : `Tienes ${enEspera} en espera`}: se activa solo en cuanto puede.`
-              : " Se ganan en algunas misiones difíciles de la semana y suman a lo que envíes mientras duran."}
+              : " Se ganan en algunos retos difíciles de la semana y suman a lo que envíes mientras duran."}
           </p>
         </div>
       )}

@@ -23,7 +23,7 @@ import { GlifoDeObjeto } from "../ObjetoDeInventario";
 
 const T = TEXTOS.resumen.racha;
 
-function claseDelDia(estado: EstadoDeDiaDeRacha): string {
+export function claseDelDia(estado: EstadoDeDiaDeRacha): string {
   switch (estado) {
     case "confirmado":
       return "bg-system-700";
@@ -36,7 +36,7 @@ function claseDelDia(estado: EstadoDeDiaDeRacha): string {
   }
 }
 
-const TEXTO_DEL_DIA: Record<EstadoDeDiaDeRacha, string> = {
+export const TEXTO_DEL_DIA: Record<EstadoDeDiaDeRacha, string> = {
   confirmado: "con actividad",
   protegido: "cubierto con protector",
   sin_actividad: "sin actividad",

@@ -81,7 +81,7 @@ export default async function MisionesPage() {
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         {reto.estado === "sin_reto" ? <TarjetaDeSeccion aria-labelledby="reto-sin-campanas" className="flex flex-col gap-1.5">
-            <TituloDeSeccion id="reto-sin-campanas">Reto del día</TituloDeSeccion>
+            <TituloDeSeccion id="reto-sin-campanas">{TEXTOS.reto.nombre}</TituloDeSeccion>
             <p className="text-sm text-system-600">Por ahora no hay campañas disponibles para ti.</p>
           </TarjetaDeSeccion> : <TarjetaDelReto inicial={reto} />}
         <GrupoDeMisiones

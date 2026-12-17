@@ -10,7 +10,8 @@
 // lista campañas, pero el título sigue, con el aviso debajo (2026-11-04, a pedido del usuario; igual que en /campanas).
 // La sección solo trae campañas de sus temáticas o de su ubicación, sin las "populares" de otras temáticas. Sin
 // temáticas sale además el recuadro campanas/AvisoSinTematicas, con el mismo texto que en /campanas.
-// Reto del día (2026-12-04): su tarjeta va debajo del rango (TarjetaDelReto); sin reto para la persona no se pinta.
+// «Para hoy» (2026-12-16): racha y retos diarios en tarjetas, debajo de las cifras de aportes (ParaHoyDeInicio).
+// La tarjeta de rango lleva EXP, medallas y lugar en la clasificación (cifrasDeInicio).
 // Solo lectura: cada bloque enlaza a la pantalla donde se actúa. Se actualiza solo con ActualizacionEnVivo.
 // Desde el 2026-11-12 (decisión del responsable) Inicio es la entrada a Mi progreso: «Ver tu trayectoria» del resumen
 // de rango. Recibe del Resumen eliminado de /progreso el calendario de la racha (en «Hoy») y las medallas cerca de
@@ -32,10 +33,12 @@ import BotonCrearCampana from "@/components/campanas/BotonCrearCampana";
 import AvisoSinTematicas from "@/components/campanas/AvisoSinTematicas"; 
 import { rutaDePantalla } from "@/lib/gamificacion/pantallas-de-progreso";
 import RangoCompacto from "@/components/gamificacion/RangoCompacto";
+import { cifrasDeInicio } from "@/lib/gamificacion/cifras-de-inicio";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import { retoDeHoy } from "@/lib/gamificacion/reto-del-dia";
 import { lineaDelPodio } from "@/lib/gamificacion/reto-podio";
-import TarjetaDelReto from "@/components/gamificacion/reto/TarjetaDelReto";
+import ParaHoyDeInicio from "@/components/gamificacion/inicio/ParaHoyDeInicio";
+import TarjetaDeRacha from "@/components/gamificacion/inicio/TarjetaDeRacha";
 import FranjaDeBienvenida from "@/components/gamificacion/bienvenida/FranjaDeBienvenida";
 import { obtenerSemanaDeBienvenida } from "@/lib/gamificacion/bienvenida";
 
@@ -53,12 +56,13 @@ export default async function InicioPage() {
   const usuario = await exigirUsuario();
   const primeraVisita = !usuario.bienvenida_vista && (await marcarBienvenidaVista(usuario.id));
   const zona = await zonaDetectadaDe(Number(usuario.id)).catch(() => null);
-  const [resumen, progreso, reto, podioDelReto, semanaDeBienvenida] = await Promise.all([
+  const [resumen, progreso, reto, podioDelReto, semanaDeBienvenida, cifras] = await Promise.all([
     obtenerResumenDeInicio(usuario, zona),
     obtenerResumenDeProgreso(usuario.id),
     retoDeHoy(Number(usuario.id)),
     lineaDelPodio(Number(usuario.id)),
     obtenerSemanaDeBienvenida(usuario.id),
+    cifrasDeInicio(Number(usuario.id)).catch(() => null),
   ]);
   // Con la celebración de la semana de bienvenida por ver, ella da la bienvenida y el título saluda normal (2026-12-05).
   const mostrarBienvenida = primeraVisita && !(semanaDeBienvenida && !semanaDeBienvenida.celebrada);
@@ -104,6 +108,7 @@ export default async function InicioPage() {
           idDelTitulo="inicio-rango"
           conAyuda
           avatar={progreso.avatar}
+          cifras={cifras}
         />
       ) : (
         <Card className="flex flex-wrap items-center justify-between gap-3">
@@ -116,8 +121,6 @@ export default async function InicioPage() {
           </ButtonLink>
         </Card>
       )}
-
-      <TarjetaDelReto inicial={reto} podio={podioDelReto} enInicio />
 
       <section aria-labelledby="inicio-resumen">
         <h2 id="inicio-resumen" className="sr-only">
@@ -143,6 +146,21 @@ export default async function InicioPage() {
         )}
       </section>
 
+
+      {/* «Para hoy» (2026-12-16, pedido del Dr.): racha y retos diarios en tarjetas con su acción, debajo de las cifras de aportes. */}
+      <ParaHoyDeInicio
+        inicial={reto}
+        podio={podioDelReto}
+        racha={
+          progreso ? (
+            <TarjetaDeRacha
+              racha={progreso.racha}
+              primerAporte={progreso.sinAportesAceptados && progreso.racha.actual === 0 && progreso.racha.maxima === 0}
+              hrefDeLaRacha={miProgreso}
+            />
+          ) : null
+        }
+      />
 
       <CampanasParaTi
         renderTarjeta={(c) => c.tarjeta ? <TarjetaDeCampanaPublica campana={c.tarjeta} indice={resumen.paraTi.indexOf(c)} nivel="h3" compacta /> : null}

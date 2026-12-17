@@ -27,7 +27,7 @@ export type CategoriaDeLaTabla = CategoriaDeClasificacion | "reto" | "retos_segu
 
 export const CATEGORIAS_DE_LA_CLASIFICACION: { valor: CategoriaDeLaTabla; etiqueta: string }[] = [
   ...CATEGORIAS_DE_CLASIFICACION,
-  { valor: "reto", etiqueta: "Reto del día" },
+  { valor: "reto", etiqueta: "Retos diarios" },
 ];
 
 /** Valida el `?categoria=` de la pestaña Líderes: cualquier otro valor cae en «aportes» (el viejo «nivel» lleva a «rango»). */
@@ -123,10 +123,10 @@ export type ClasificacionDeLaPortada = {
 /** Texto del valor de un líder en cada categoría ("12 aportes", "Rango 5", "12:34 min"). */
 export function textoDelValor(categoria: CategoriaDeLaTabla, valor: number): string {
   // «Reto del día»: el valor son los segundos que tardó («12:34 min»).
-  // «Retos seguidos» (patch 15): la racha de retos, en días.
-  if (categoria === "retos_seguidos") return `${new Intl.NumberFormat("es-MX").format(valor)} ${valor === 1 ? "reto seguido" : "retos seguidos"}`;
+  // «Días de reto seguidos» (patch 15; nombre del 2026-12-16): la racha de retos, en días.
+  if (categoria === "retos_seguidos") return `${new Intl.NumberFormat("es-MX").format(valor)} ${valor === 1 ? "día seguido" : "días seguidos"}`;
   // Reto del día v2 (2026-12-06): misiones con aporte aceptado.
-  if (categoria === "reto") return `${valor.toLocaleString("es-MX")} ${valor === 1 ? "misión" : "misiones"}`;
+  if (categoria === "reto") return `${valor.toLocaleString("es-MX")} ${valor === 1 ? "reto" : "retos"}`;
   const n = new Intl.NumberFormat("es-MX").format(valor);
   if (categoria === "rango") return `Rango ${n}`;
   return `${n} ${valor === 1 ? "aporte" : "aportes"}`;

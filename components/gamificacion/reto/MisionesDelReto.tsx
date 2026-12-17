@@ -14,11 +14,9 @@ import { RUTA_DEL_RETO, avisarCambioDelReto } from "./useReto";
 
 const T = TEXTOS.reto;
 
-export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelReto[]; alCambiar?: () => void }) {
+/** «Cambiar» una misión del reto (la lista y las tarjetas de «Para hoy» en Inicio). `cual`: su índice entre las por hacer. */
+export function useCambiarMision(alCambiar?: () => void) {
   const [cambiando, setCambiando] = useState<number | null>(null);
-  const porHacer = pasos.filter((p) => !p.cumplidoEn);
-  if (porHacer.length === 0) return null;
-
   const cambiar = async (cual: number) => {
     setCambiando(cual);
     try {
@@ -33,6 +31,13 @@ export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelRe
       setCambiando(null);
     }
   };
+  return { cambiando, cambiar };
+}
+
+export default function MisionesDelReto({ pasos, alCambiar }: { pasos: PasoDelReto[]; alCambiar?: () => void }) {
+  const { cambiando, cambiar } = useCambiarMision(alCambiar);
+  const porHacer = pasos.filter((p) => !p.cumplidoEn);
+  if (porHacer.length === 0) return null;
 
   return (
     <ul className="flex flex-col">

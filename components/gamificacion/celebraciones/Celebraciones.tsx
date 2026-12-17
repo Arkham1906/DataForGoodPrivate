@@ -179,7 +179,7 @@ const NOMBRE_EN_EL_CHIP: Record<Paso["tipo"], string | null> = {
   sorpresa: "sorpresas",
   sorpresaNueva: "sorpresas",
   objeto: "objetos",
-  reto: "Reto del día",
+  reto: "Retos diarios",
 };
 
 /** El <dialog> de un paso: se abre como modal antes de pintarse (sin parpadeo entre pasos) y enfoca su botón principal. */

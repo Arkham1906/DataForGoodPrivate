@@ -373,7 +373,7 @@ export default async function LandingPage() {
                 id="tabla-de-lideres"
                 etiqueta="Clasificación global"
                 titulo="Quienes más aportan a la comunidad"
-                texto="Por aportes, por rango, por temática o en el Reto del día. Mira quién más aportó hoy, este mes, este año o desde siempre."
+                texto="Por aportes, por rango, por temática o en los retos diarios. Mira quién más aportó hoy, este mes, este año o desde siempre."
                 enlace={{ href: "/progreso/leaderboard", texto: "Ver tabla completa" }}
               />
               <div className="landing-revelar">

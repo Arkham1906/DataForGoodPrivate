@@ -85,7 +85,7 @@ function recompensaCompletada(mision: MisionVigente): { tipo: "exp" | "potenciad
   return { tipo, texto: T.recibiste(mision.recompensa), clase: recibida };
 }
 
-function Mision({ mision }: { mision: MisionVigente }) {
+function Mision({ mision, esReto = false }: { mision: MisionVigente; esReto?: boolean }) {
   const { completada, objetivo, progreso } = mision;
   const hecha = completada ? recompensaCompletada(mision) : null;
   const recompensa =
@@ -114,7 +114,7 @@ function Mision({ mision }: { mision: MisionVigente }) {
       <div className="col-span-2 col-start-2 flex items-center gap-2.5">
         <BarraDeAvance progreso={progreso} objetivo={objetivo} completada={completada} />
         {completada ? (
-          <span className="whitespace-nowrap text-12 font-bold text-success-800">{T.completada}</span>
+          <span className="whitespace-nowrap text-12 font-bold text-success-800">{esReto ? T.completado : T.completada}</span>
         ) : (
           <span className="whitespace-nowrap font-mono text-12 font-extrabold text-system-700">
             <span className="sr-only">{T.avance(progreso, objetivo)}</span>
@@ -150,7 +150,7 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className="inline-flex items-center gap-2 text-12 font-bold text-brand-800">
           <Icono trazo={TRAZOS.regalo} className="h-[18px] w-[18px]" />
-          {completada ? `${S.etiqueta} · ${T.completada.toLowerCase()}` : S.etiqueta}
+          {completada ? `${S.etiqueta} · ${T.completado.toLowerCase()}` : S.etiqueta}
         </p>
         {!completada && quedan && <span className="rounded-pill bg-white px-2.5 py-0.5 text-12 font-bold text-brand-800">{S.quedan(quedan)}</span>}
       </div>
@@ -258,11 +258,11 @@ export default function GrupoDeMisiones({
       </div>
       {retoSemanal && normales.length > 0 && <FranjaDelRetoSemanal hechas={hechas} total={normales.length} />}
       {grupo.misiones.length === 0 ? (
-        <p className="py-3 text-13 text-system-600">Por ahora no tienes misiones aquí.</p>
+        <p className="py-3 text-13 text-system-600">{retoSemanal ? "Por ahora no tienes retos aquí." : "Por ahora no tienes misiones aquí."}</p>
       ) : (
         <ul>
           {grupo.misiones.filter((m) => !m.sorpresa).map((m) => (
-            <Mision key={m.id} mision={m} />
+            <Mision key={m.id} mision={m} esReto={retoSemanal} />
           ))}
           {grupo.misiones.filter((m) => m.sorpresa).map((m) => (
             <Sorpresa key={m.id} mision={m} quedan={grupo.seRenuevanEn} />

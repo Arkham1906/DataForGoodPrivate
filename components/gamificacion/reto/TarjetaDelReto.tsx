@@ -1,6 +1,6 @@
 "use client";
 
-// Tarjeta del Reto del día en Inicio. v2 (2026-12-06; lienzo «14. Reto del día v2», con poco texto a pedido del
+// Tarjeta del Reto del día en Misiones (en Inicio, desde el 2026-12-16, van las tarjetas de «Para hoy»). v2 (2026-12-06; lienzo «14. Reto del día v2», con poco texto a pedido del
 // responsable):
 //   disponible: «¿Cuántas misiones logras en 6 horas?», «Hoy, hasta las 22:15.», los 3 puntos y «Empezar».
 //   en curso: «Quedan 3 h 42 min», cuántas lleva, los 3 puntos y la misión de ahora y la siguiente.
@@ -20,8 +20,6 @@ import { EVENTO_TARJETA_VISIBLE, RUTA_DEL_RETO, avisarCambioDelReto, useReto } f
 import { HORAS_DEL_RETO, type LineaDelPodio, type RetoDeHoy } from "@/lib/gamificacion/reto-tipos";
 
 const T = TEXTOS.reto;
-/** Tamaño del mensaje principal de la tarjeta según la pantalla. */
-const MENSAJE = { inicio: "text-base", misiones: "text-20" } as const;
 
 /** La línea sobre el podio (patch 14): revisión, cierre o lugar. Sin cuánto falta (RF-GAM-93). */
 function textoDeLaLinea(linea: LineaDelPodio): string {
@@ -39,16 +37,7 @@ function textoDeLaLinea(linea: LineaDelPodio): string {
   }
 }
 
-export default function TarjetaDelReto({
-  inicial,
-  podio = null,
-  enInicio = false,
-}: {
-  inicial: RetoDeHoy;
-  podio?: LineaDelPodio | null;
-  /** En Inicio (2026-12-15, pedido del Dr.) el título y los mensajes siguen la escala de esa pantalla: 16 px, como «Campañas para ti». */
-  enInicio?: boolean;
-}) {
+export default function TarjetaDelReto({ inicial, podio = null }: { inicial: RetoDeHoy; podio?: LineaDelPodio | null }) {
   const { reto, segundos, recargar } = useReto(inicial);
   const [enviando, setEnviando] = useState(false);
   const [nodo, setNodo] = useState<HTMLElement | null>(null);
@@ -83,9 +72,7 @@ export default function TarjetaDelReto({
   return (
     <TarjetaDeSeccion ref={setNodo} aria-label={T.nombre} className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <TituloDeSeccion ayuda={<AyudaDelReto />} className={enInicio ? "!text-base" : ""}>
-          {T.nombre}
-        </TituloDeSeccion>
+        <TituloDeSeccion ayuda={<AyudaDelReto />}>{T.nombre}</TituloDeSeccion>
         {reto.estado === "en_curso" && segundos !== null && (
           <span className="rounded-pill border border-system-200 bg-system-100 px-3 py-1 text-12 font-bold tabular-nums text-system-700">
             {T.quedan(segundos)}
@@ -96,7 +83,7 @@ export default function TarjetaDelReto({
       {reto.estado === "disponible" && (
         <>
           <div>
-            <h3 className={`${MENSAJE[enInicio ? "inicio" : "misiones"]} font-extrabold leading-tight text-system-900`}>{T.ayuda(HORAS_DEL_RETO)}</h3>
+            <h3 className="text-20 font-extrabold leading-tight text-system-900">{T.ayuda(HORAS_DEL_RETO)}</h3>
             {reto.hasta && <p className="mt-1 text-13 text-system-600">{T.hasta(reto.hasta)}</p>}
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
@@ -123,7 +110,7 @@ export default function TarjetaDelReto({
 
       {reto.estado === "terminado" && (
         <div>
-          <h3 className={`${MENSAJE[enInicio ? "inicio" : "misiones"]} font-extrabold text-system-900`}>{T.terminado.titulo(reto.cumplidos)}</h3>
+          <h3 className="text-20 font-extrabold text-system-900">{T.terminado.titulo(reto.cumplidos)}</h3>
           <p className="mt-1 text-13 text-system-600">{T.terminado.texto(T.podio.hora)}</p>
         </div>
       )}

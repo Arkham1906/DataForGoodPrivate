@@ -82,7 +82,7 @@ export const AVISOS_DE_PROGRESO: {
   {
     clave: "misiones",
     titulo: "Misiones",
-    detalle: "Misiones completadas y la misión sorpresa de la semana.",
+    detalle: "Misiones completadas y el reto sorpresa de la semana.",
     tipos: ["mision_completada", "mision_sorpresa"],
   },
   {
@@ -91,7 +91,7 @@ export const AVISOS_DE_PROGRESO: {
     detalle: "Si tu racha está en riesgo o terminó, y cuando un protector la cuida.",
     tipos: ["racha_en_riesgo", "racha_por_empezar", "racha_interrumpida", "protector_consumido"],
   },
-  { clave: "reto", titulo: "Reto del día", detalle: "Tu lugar en el podio y los aportes del reto que no se aceptaron.", tipos: ["reto_podio", "reto_no_confirmado"] },
+  { clave: "reto", titulo: "Retos diarios", detalle: "Tu lugar en el podio y los aportes de tus retos que no se aceptaron.", tipos: ["reto_podio", "reto_no_confirmado"] },
   {
     clave: "objetos",
     titulo: "Objetos",

@@ -202,6 +202,36 @@ export const TEXTOS = {
   /** Bloque de progreso de Inicio cuando no hay datos. */
   inicio: {
     sinProgreso: "Tu rango, tus misiones y tu racha están en Mi progreso.",
+    /** Tarjeta de rango simplificada (2026-12-16, pedido del Dr.): sin conteos ni rango siguiente; invita a Mi progreso. */
+    rango: {
+      animo: {
+        aPunto: "Estás a un paso de subir de rango.",
+        nueva: "Tu primer aporte aceptado empieza tu camino.",
+        normal: "Descubre cómo subir de rango y todo lo que ya lograste.",
+        ultimo: "Llegaste al último rango. Tus medallas siguen subiendo de nivel.",
+      },
+      explora: "Explora",
+      cifras: "Tus cifras",
+      exp: "EXP",
+      medallas: "Medallas",
+      clasificacion: "Clasificación",
+      lugar: (lugar: number) => `#${n(lugar)}`,
+      anillo: (cumplidos: number, total: number) => `Avance al siguiente rango: ${n(cumplidos)} de ${n(total)} requisitos.`,
+      anilloCompleto: "Completaste todos los rangos.",
+    },
+    /** «Para hoy» (2026-12-16, pedido del Dr.): racha y misiones del reto en tarjetas, cada una con su acción. */
+    paraHoy: {
+      titulo: "Para hoy",
+      racha: "Racha",
+      aportarHoy: "Aportar hoy",
+      verRacha: "Ver tu racha",
+      reto: (i: number) => `Reto ${n(i)}`,
+      retos: "Retos diarios",
+      cambiar: (i: number) => `Cambiar el reto ${n(i)} por otro`,
+      seApaga: (horas: number) => `Se apaga en ${n(horas)} h`,
+      porRevelar: "Se revela al empezar",
+      deCuantos: (hechos: number, total: number) => `${n(hechos)} de ${n(total)}`,
+    },
     /** Tarjeta de rango de Inicio (2026-12-03, propuesta C del lienzo «TarjetaRango»). */
     tarjeta: {
       ultimoRango: (total: number) => `Rango ${n(total)} de ${n(total)} · el último`,
@@ -320,12 +350,12 @@ export const TEXTOS = {
         comoFunciona: "Cómo se ganan",
         etiquetaDeLaAyuda: "Cómo se ganan los objetos",
         ayuda: [
-          "Los ganas al subir de rango o en una misión sorpresa. Un objeto por lugar.",
+          "Los ganas al subir de rango o en un reto sorpresa. Un objeto por lugar.",
           "Los objetos de sorpresa no se ven hasta que los ganas.",
           "Los de rol los llevas mientras tengas ese rol: tener una campaña aceptada, activa o en pausa, revisar en una campaña que no ha terminado, o ser supervisor.",
         ] as readonly string[],
       },
-      introObjetos: "Un objeto por lugar. Los ganas al subir de rango, en una misión sorpresa o con un rol.",
+      introObjetos: "Un objeto por lugar. Los ganas al subir de rango, en un reto sorpresa o con un rol.",
       introComoTeVes: "Elige cómo se ve tu figura. Puedes cambiarlo cuando quieras.",
       redibujando: "Dibujando tu avatar…",
       ranuras: { cabeza: "Cabeza", cuello: "Cuello", espalda: "Espalda", mano: "Mano", compania: "Compañía" },
@@ -338,14 +368,14 @@ export const TEXTOS = {
       bloqueadoPorRango: (nombre: string, numero: number) => `${nombre}, se gana en el rango ${n(numero)}`,
       /** Etiqueta corta del rol que da un objeto (esquina de la casilla y pie de la casilla bloqueada). */
       roles: { creador: "Creador", revisor: "Revisor", supervisor: "Supervisor", semanal: "Semanal" } as Record<string, string>,
-      rolDe: { creador: "Rol creador", revisor: "Rol revisor", supervisor: "Rol supervisor", semanal: "Reto semanal" } as Record<string, string>,
+      rolDe: { creador: "Rol creador", revisor: "Rol revisor", supervisor: "Rol supervisor", semanal: "Retos semanales" } as Record<string, string>,
       bloqueadoPorRol: (nombre: string, rol: string) =>
         rol === "semanal"
-          ? `${nombre}, se lleva la semana en que completas el reto semanal`
+          ? `${nombre}, se lleva la semana en que completas los retos semanales`
           : `${nombre}, se lleva con el rol de ${rol === "creador" ? "creador de campañas" : rol === "revisor" ? "revisor de aportes" : "supervisor"}`,
       sinRolTitulo: (nombres: readonly string[]) => `Ya no llevas puesto: ${nombres.join(", ")}.`,
       sinRolTexto: "Se guarda en tu inventario y vuelve en cuanto recuperes el rol.",
-      bloqueadoPorSorpresa: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "objeto", "objetos")} por descubrir en una misión sorpresa`,
+      bloqueadoPorSorpresa: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "objeto", "objetos")} por descubrir en un reto sorpresa`,
       puesto: "Puesto",
       unoALaVez: (nombres: readonly string[]) => `${nombres.join(" o ")}: uno a la vez.`,
       unoALaVezCorto: "Uno a la vez",
@@ -363,7 +393,7 @@ export const TEXTOS = {
       /** Ficha de un objeto de espalda (2026-12-03; lienzo aprobado el 29 nov). */
       ficha: {
         origen: (origen: string) => `Espalda · ${origen}`,
-        sorpresa: "Misión sorpresa",
+        sorpresa: "Reto sorpresa",
         deFrente: "De frente",
         deEspalda: "De espalda",
         ponermela: "Ponérmela",
@@ -967,7 +997,7 @@ export const TEXTOS = {
           ? `Incluye +${pct(bonificacion)} de tu potenciador`
           : `Incluye +${pct(bonificacion)} de bienvenida`,
     racha: (dia: number, crecio: boolean) => (crecio ? `Día ${n(dia)} de tu racha.` : "Ya contaste hoy en tu racha."),
-    reto: "Completaste 3 misiones del reto: elige tu recompensa.",
+    reto: "Completaste 3 retos diarios: elige tu recompensa.",
     mision: (nombre: string) => `Completaste «${nombre}».`,
   },
   guia: {
@@ -1025,18 +1055,18 @@ export const TEXTOS = {
         : `Completar tu rango ${n(rango)} pide ${n(meta)}: ${faltan === 1 ? "te falta 1" : `te faltan ${n(faltan)}`}.`,
     error: "Todavía no podemos mostrar tus misiones. Intenta de nuevo en unos minutos.",
     diarias: "Diarias",
-    /** Desde el 2026-12-15 («reto semanal»: al completar las 3, el ajolote para el avatar esa semana). */
-    semanales: "Reto semanal",
+    /** «Retos semanales» desde el 2026-12-16 (antes «Reto semanal», 2026-12-15): al completar los 3, el ajolote esa semana. */
+    semanales: "Retos semanales",
     /** Ventana ⓘ del reto semanal (2026-12-15): cuándo cambian las misiones y qué da completarlas. */
     ayudaDelRetoSemanal: {
-      titulo: "Reto semanal",
-      cuando: "Las misiones semanales cambian cada lunes a medianoche.",
-      premioTitulo: "Qué ganas al completar las 3",
+      titulo: "Retos semanales",
+      cuando: "Los retos semanales cambian cada lunes a medianoche.",
+      premioTitulo: "Qué ganas al completar los 3",
       premio: "Tu avatar puede llevar al ajolote durante esa semana, hasta el domingo.",
       ejemplo: "Ejemplo",
-      alt: "Ajolote, la mascota del reto semanal",
-      pie: "El ajolote se queda guardado en tu avatar. El lunes deja de poder llevarse y vuelve cuando completes las 3 misiones de una semana.",
-      exp: "Cada misión sigue dando su EXP, completes o no las 3.",
+      alt: "Ajolote, la mascota de los retos semanales",
+      pie: "El ajolote se queda guardado en tu avatar. El lunes deja de poder llevarse y vuelve cuando completes los 3 retos de una semana.",
+      exp: "Cada reto sigue dando su EXP, completes o no los 3.",
     },
     /** Fechas en que vale el grupo de misiones. */
     vigencia: (fechas: string) => `Válidas: ${fechas}`,
@@ -1044,6 +1074,8 @@ export const TEXTOS = {
     /** Botón de la franja que abre «Cómo cuentan» (2026-12-03: sustituye al recuadro azul cielo). */
     comoCuentanEtiqueta: "Cómo cuentan las misiones",
     completada: "Completada",
+    /** Retos semanales y sorpresa (2026-12-16: se llaman «retos»). */
+    completado: "Completado",
     /** Para lector de pantalla junto a «2/3». */
     avance: (progreso: number, objetivo: number) => `${n(progreso)} de ${n(objetivo)}`,
     historialTitulo: "Misiones completadas",
@@ -1060,12 +1092,12 @@ export const TEXTOS = {
     comoCuentan: [
       "«Cuenta al enviar»: avanza en cuanto envías el aporte.",
       "«Cuenta cuando lo aceptan»: avanza cuando lo aceptan, aunque sea días después, y cuenta para el día en que lo enviaste.",
-      "Reto semanal: si completas las 3 misiones de la semana, tu avatar puede llevar al ajolote hasta el domingo. El lunes se guarda y vuelve cuando completes las de la nueva semana. Sigues recibiendo la EXP de cada misión.",
-      "Algunas semanas sale una misión sorpresa: en lugar de EXP, te da un objeto para tu avatar. La tarjeta no dice cuál; lo descubres al completarla.",
+      "Retos semanales: si completas los 3 retos de la semana, tu avatar puede llevar al ajolote hasta el domingo. El lunes se guarda y vuelve cuando completes los de la nueva semana. Sigues recibiendo la EXP de cada reto.",
+      "Algunas semanas sale un reto sorpresa: en lugar de EXP, te da un objeto para tu avatar. La tarjeta no dice cuál; lo descubres al completarlo.",
     ] as readonly string[],
     /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
     sorpresa: {
-      etiqueta: "Misión sorpresa",
+      etiqueta: "Reto sorpresa",
       pistaDelObjeto: "Pista del objeto",
       /** Chip de la tarjeta: lo que queda de la semana. */
       quedan: (tiempo: string) => `Quedan ${tiempo}`,
@@ -1083,23 +1115,23 @@ export const TEXTOS = {
       verEnAvatar: "Ver en mi avatar",
       vencida: "La sorpresa se fue sin abrir",
       vencidaDetalle: (nombre: string, progreso: number, objetivo: number) => `${nombre} · ${n(progreso)}/${n(objetivo)}. Puede volver otra semana.`,
-      filtro: "Sorpresa",
+      filtro: "Retos sorpresa",
       /** Notificaciones. */
-      avisoTitulo: "Misión sorpresa",
-      aviso: "Esta semana tienes una misión sorpresa.",
-      completadaTitulo: "Misión sorpresa completada",
+      avisoTitulo: "Reto sorpresa",
+      aviso: "Esta semana tienes un reto sorpresa.",
+      completadaTitulo: "Reto sorpresa completado",
       completada: (quien: string) => `Descubriste ${quien}. Ya está en tu avatar.`,
       /** Celebración al aparecer (2026-12-04). El título lleva el único signo de exclamación (RNF-GAM-15). */
       aparicion: {
-        eyebrow: "Misión sorpresa",
+        eyebrow: "Reto sorpresa",
         titulo: "¡Esta semana tienes una sorpresa!",
-        texto: "Completa la misión para ganar un objeto para tu avatar.",
-        ver: "Ver la misión",
+        texto: "Completa el reto para ganar un objeto para tu avatar.",
+        ver: "Ver el reto",
         mastarde: "Más tarde",
       },
       /** Celebración al completarla. */
       celebracion: {
-        eyebrow: "Misión sorpresa completada",
+        eyebrow: "Reto sorpresa completado",
         titulo: (quien: string) => `¡Era yo, ${quien}!`,
         descubiertas: (lugar: string, tienes: number, total: number) => `${lugar} · ${n(tienes)} de ${n(total)} sorpresas descubiertas`,
         ponermelo: "Ponérmelo",
@@ -1119,7 +1151,7 @@ export const TEXTOS = {
     nombre: (objeto: "protector" | "potenciador") => `1 ${objeto}`,
     completada: (mision: string) => `Misión completada: ${mision}`,
     /** El premio del Reto del día que no cupo usa la misma ventana (2026-12-04). */
-    retoTerminado: "Reto del día terminado",
+    retoTerminado: "Retos diarios terminados",
     tituloLleno: (objeto: "protector" | "potenciador") => (objeto === "protector" ? "Ya tienes 3 protectores" : "Ya tienes 4 potenciadores"),
     tituloAmbos: "Tu inventario está lleno",
     tienes: (objeto: "protector" | "potenciador", protectores: number, activo: boolean, enEspera: number) =>
@@ -1299,9 +1331,9 @@ export const TEXTOS = {
       cuenta: (hoy: number, totalHoy: number, semana: number, totalSemana: number) =>
         `Hoy ${n(hoy)} de ${n(totalHoy)} · Esta semana ${n(semana)} de ${n(totalSemana)}`,
       verTodas: "Todas tus misiones →",
-      diaria: "Diaria",
-      semanal: "Semanal",
-      sorpresa: "Sorpresa",
+      diaria: "Reto diario",
+      semanal: "Reto semanal",
+      sorpresa: "Reto sorpresa",
       sinMisiones: "Por ahora no tienes misiones.",
       todasCompletas: "Completaste todas tus misiones de hoy y de esta semana.",
       /** Tarjeta punteada: las que no caben en las dos tarjetas. «1 misión más hoy · Envía un audio». */
@@ -1393,14 +1425,14 @@ export const TEXTOS = {
       ganado: {
         eyebrow: "Nuevo rol",
         eyebrowVarios: "Nuevos roles",
-        eyebrowSemanal: "Reto semanal",
-        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor", semanal: "Completaste el reto semanal" } as Record<string, string>,
+        eyebrowSemanal: "Retos semanales",
+        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor", semanal: "Completaste los retos semanales" } as Record<string, string>,
         tituloVarios: "Tienes nuevos roles",
         motivo: {
           creador: (campana: string | null) => (campana ? `El supervisor aceptó «${campana}». Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica.` : "Tu campaña fue aceptada. Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica."),
           revisor: (campana: string | null) => (campana ? `Aceptaste revisar «${campana}». Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica.` : "Aceptaste revisar una campaña. Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica."),
           supervisor: () => "Te asignaron como supervisor. Mientras lo seas, tu avatar puede llevar objetos de supervisor y cambiar el color de su túnica.",
-          semanal: () => "Completaste las misiones de la semana. Hasta el domingo, tu avatar puede llevar al ajolote.",
+          semanal: () => "Completaste los retos de la semana. Hasta el domingo, tu avatar puede llevar al ajolote.",
         } as Record<string, (campana: string | null) => string>,
         chipDeLaTunica: "Color de túnica",
         ver: "Ver mis objetos",
@@ -1408,7 +1440,7 @@ export const TEXTOS = {
       },
       perdido: {
         eyebrow: "Tu avatar",
-        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor", semanal: "Terminó la semana del reto semanal" } as Record<string, string>,
+        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor", semanal: "Terminó la semana de tus retos semanales" } as Record<string, string>,
         tituloVarios: "Cambiaron tus roles",
         guardados: {
           creador: "Tus objetos de creador se quedan guardados, pero ya no los llevas puestos.",
@@ -1420,13 +1452,13 @@ export const TEXTOS = {
           creador: "Vuelven cuando el supervisor acepte otra campaña tuya.",
           revisor: "Vuelven cuando aceptes revisar otra campaña.",
           supervisor: "Vuelven cuando seas supervisor otra vez.",
-          semanal: "Vuelve cuando completes las misiones de una semana.",
+          semanal: "Vuelve cuando completes los retos de una semana.",
         } as Record<string, string>,
         soloTunica: {
           creador: "Tu color de túnica de creador se queda guardado y vuelve cuando el supervisor acepte otra campaña tuya.",
           revisor: "Tu color de túnica de revisor se queda guardado y vuelve cuando aceptes revisar otra campaña.",
           supervisor: "Tu color de túnica de supervisor se queda guardado y vuelve cuando seas supervisor otra vez.",
-          semanal: "Tu ajolote se queda guardado y vuelve cuando completes las misiones de una semana.",
+          semanal: "Tu ajolote se queda guardado y vuelve cuando completes los retos de una semana.",
         } as Record<string, string>,
         tunica: "Tu túnica vuelve al color de tu etapa.",
         medallas: "Tus medallas se quedan contigo.",
@@ -1504,7 +1536,7 @@ export const TEXTOS = {
    * se acaba el tiempo. Cada pantalla lleva a lo más un signo de exclamación (RNF-GAM-15).
    */
   reto: {
-    nombre: "Reto del día",
+    nombre: "Retos diarios",
     campanasSegunTusTematicas: "Damos prioridad a las campañas de tus temáticas.",
     cuentaParaElRango: (exp: number) => `Cuenta para tu rango · +${exp} EXP`,
     soloPodio: "Cuenta para el podio",
@@ -1514,40 +1546,40 @@ export const TEXTOS = {
     avance: (hechos: number, total: number) => `Avance: ${hechos} de ${total} aportes`,
     botonAportar: "Aportar",
     aportarEn: (campana: string) => `Aportar en ${campana}`,
-    completadas: (cuantas: number) => (cuantas === 1 ? "completada" : "completadas"),
-    sinMas: "Por ahora no hay más misiones disponibles.",
+    completadas: (cuantas: number) => (cuantas === 1 ? "completado" : "completados"),
+    sinMas: "Por ahora no hay más retos disponibles.",
     confirmadas: (cuantas: number) => `${n(cuantas)} ${cuantas === 1 ? "confirmada" : "confirmadas"}`,
     enRevision: (cuantas: number) => `${n(cuantas)} en revisión`,
     verPodio: "Ver podio",
     /** Ventana de ayuda del reto (2026-12-09). */
     comoFunciona: {
       boton: "Cómo funciona",
-      titulo: "Cómo funciona el reto del día",
-      intro: (horas: number) => `Completa las misiones que puedas en ${n(horas)} horas. El reto termina antes si llega la medianoche.`,
+      titulo: "Cómo funcionan los retos diarios",
+      intro: (horas: number) => `Completa los retos que puedas en ${n(horas)} horas. El tiempo termina antes si llega la medianoche.`,
       pasosTitulo: "Paso a paso",
       pasos: [
         "Pulsa «Empezar»: desde ahí corre tu tiempo.",
-        "Elige una de las misiones a la vista y envía lo que pide en su campaña.",
-        "Al completarla aparece otra en su lugar.",
-        "Con «Cambiar» pides otra misión; se pierde el avance de la que quitas.",
+        "Elige uno de los retos a la vista y envía lo que pide en su campaña.",
+        "Al completarlo aparece otro en su lugar.",
+        "Con «Cambiar» pides otro reto; se pierde el avance del que quitas.",
       ],
       ejemplo: "Ejemplo",
       ejemploMision: "Envía 3 aportes",
-      ejemploPie: "Con un aporte enviado vas 1 de 3. La misión se completa con el tercero.",
-      daTitulo: "Qué da cada misión",
+      ejemploPie: "Con un aporte enviado vas 1 de 3. El reto se completa con el tercero.",
+      daTitulo: "Qué da cada reto",
       daExp: (cuantas: number) => `Da EXP y cuenta para tu rango al completarla. Hay ${n(cuantas)} así al día.`,
       daPodio: (hora: number) => `No da EXP. Cuenta para el podio cuando aceptan tus aportes; el podio cierra al día siguiente a las ${hora}:00.`,
       recompensaTitulo: "Recompensa",
-      recompensa: (cuantas: number) => `Al completar ${n(cuantas)} misiones eliges un potenciador o un protector.`,
+      recompensa: (cuantas: number) => `Al completar ${n(cuantas)} retos eliges un potenciador o un protector.`,
     },
     /** v2 (2026-12-06, lienzo «14»): «¿Cuántas misiones logras en 6 horas?». */
-    ayuda: (horas: number) => `¿Cuántas misiones logras en ${n(horas)} horas?`,
+    ayuda: (horas: number) => `¿Cuántos retos logras en ${n(horas)} horas?`,
     hasta: (hora: string) => `Hoy, hasta las ${hora}.`,
     /** Una misión: «Envía una foto a «Árboles de Tepic»». */
     mision: (tipo: string, campana: string) => `Envía ${TIPOS_DE_PASO[tipo] ?? "un dato"} a «${campana}»`,
     cambiar: "Cambiar",
-    cambiarAria: "Cambiar esta misión por otra",
-    misiones: (cuantas: number) => (cuantas === 1 ? "misión completada" : "misiones completadas"),
+    cambiarAria: "Cambiar este reto por otro",
+    misiones: (cuantas: number) => (cuantas === 1 ? "reto completado" : "retos completados"),
     recompensaA: (cuantas: number) => `Recompensa a las ${n(cuantas)}`,
     recompensaLista: "Recompensa lista",
     /** «Quedan 3 h 42 min». */
@@ -1557,7 +1589,7 @@ export const TEXTOS = {
       return h > 0 ? `Quedan ${n(h)} h ${n(m)} min` : m > 0 ? `Quedan ${n(m)} min` : `Quedan ${n(segundos)} s`;
     },
     recompensa: {
-      titulo: (cuantas: number) => `Completaste ${n(cuantas)} misiones del reto`,
+      titulo: (cuantas: number) => `Completaste ${n(cuantas)} retos`,
       texto: "Elige tu recompensa y sigue sumando.",
       potenciador: { titulo: "Potenciador", detalle: "+50 % de EXP, 15 min" },
       protector: { titulo: "Protector", detalle: "Cuida un día de tu racha" },
@@ -1586,22 +1618,22 @@ export const TEXTOS = {
       mastarde: "Más tarde",
     },
     chip: {
-      etiqueta: "Reto del día",
-      paso: (cumplidos: number) => `${n(cumplidos)} ${cumplidos === 1 ? "misión" : "misiones"}`,
-      abrir: "Ver las misiones del reto",
+      etiqueta: "Retos diarios",
+      paso: (cumplidos: number) => `${n(cumplidos)} ${cumplidos === 1 ? "reto" : "retos"}`,
+      abrir: "Ver los retos diarios",
       panelTitulo: "Tu reto de hoy",
       restante: (reloj: string) => `Te quedan ${reloj}`,
     },
     /** Tarjeta del reto en el menú lateral de escritorio (2026-12-15). */
     menu: {
-      titulo: "Reto del día",
-      verMisiones: "Ver misiones",
-      ocultarMisiones: "Ocultar misiones",
+      titulo: "Retos diarios",
+      verMisiones: "Ver retos",
+      ocultarMisiones: "Ocultar retos",
       cerrar: "Cerrar",
-      completadas: (cumplidas: number) => `${n(cumplidas)} ${cumplidas === 1 ? "completada" : "completadas"}`,
+      completadas: (cumplidas: number) => `${n(cumplidas)} ${cumplidas === 1 ? "completado" : "completados"}`,
     },
     terminado: {
-      titulo: (cuantas: number) => `Completaste ${n(cuantas)} ${cuantas === 1 ? "misión" : "misiones"}`,
+      titulo: (cuantas: number) => `Completaste ${n(cuantas)} ${cuantas === 1 ? "reto" : "retos"}`,
       texto: (hora: string) => `El podio sale mañana a las ${hora}.`,
       /** Qué pasó con el potenciador. Pendiente: no cupo y en la siguiente ventana eliges qué hacer. */
       premio: {
@@ -1614,7 +1646,7 @@ export const TEXTOS = {
     },
     vencido: {
       titulo: "Se acabó tu tiempo",
-      texto: "Esta vez no salió ninguna misión.",
+      texto: "Esta vez no salió ningún reto.",
       manana: "Mañana hay otro reto.",
       cerrar: "Entendido",
     },
@@ -1654,40 +1686,40 @@ export const TEXTOS = {
         },
       },
       tabla: {
-        ayuda: "Gana quien completa más misiones con aportes aceptados; si empatan, el mejor promedio de estrellas.",
+        ayuda: "Gana quien completa más retos con aportes aceptados; si empatan, el mejor promedio de estrellas.",
         resultados: (fecha: string, cierre: string, hora: string) => `Resultados del ${fecha} · cerrado el ${cierre} a las ${hora}`,
         siguiente: (hora: string) => `El siguiente podio se cierra a las ${hora}.`,
         vacio: (hora: string) => `Todavía no se cierra ningún podio del reto. Cada uno se cierra a las ${hora} del día siguiente.`,
         sinNadie: "Nadie quedó en el podio de ese día.",
         tuLugar: (lugar: number) => `Quedaste ${n(lugar)}.º en este reto.`,
-        aria: "Reto del día",
+        aria: "Retos diarios",
         /** Periodos propios de la categoría (patch 15). */
         periodo: "Periodo",
         ayer: "Ayer",
-        seguidos: "Retos seguidos",
-        ayudaSeguidos: "Días seguidos con al menos 3 misiones del reto aceptadas. Hay racha desde dos días.",
+        seguidos: "Días de reto seguidos",
+        ayudaSeguidos: "Días seguidos con al menos 3 retos diarios aceptados. Hay racha desde dos días.",
         tuRacha: (dias: number) => `Tu racha de retos: ${n(dias)} ${dias === 1 ? "día" : "días"}.`,
-        sinRachas: "Todavía nadie tiene una racha viva de retos. 3 misiones aceptadas cada día la empiezan.",
+        sinRachas: "Todavía nadie tiene una racha viva de retos. 3 retos aceptados cada día la empiezan.",
       },
       linea: {
         en_revision: (cierraHoy: boolean, hora: string) =>
-          `Tus misiones del reto están en revisión: las que se acepten antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"} cuentan para el podio.`,
+          `Tus retos están en revisión: los que se acepten antes de las ${hora} de ${cierraHoy ? "hoy" : "mañana"} cuentan para el podio.`,
         espera_cierre: (cierraHoy: boolean, hora: string) =>
-          `Tus misiones aceptadas ya cuentan. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
-        rechazado: "Ninguna misión de tu reto se aceptó, así que no entra al podio.",
+          `Tus retos aceptados ya cuentan. El podio de ${cierraHoy ? "ayer sale hoy" : "hoy sale mañana"} a las ${hora}.`,
+        rechazado: "No se aceptó ninguno de tus retos, así que no entras al podio.",
         en_podio: (lugar: number) => `Ayer quedaste ${n(lugar)}.º en el reto.`,
         /** Top 3: la corona dura hasta que se cierra el siguiente podio. */
         con_corona: (lugar: number, hora: string) => `Ayer quedaste ${n(lugar)}.º. Tu corona dura hasta las ${hora} de mañana.`,
-        tarde: "Tus misiones se aceptaron después del cierre: no cuentan para el podio de ese día.",
-        no_alcanzo: "Tus misiones no alcanzaron a revisarse antes del cierre, así que no entran al podio de ese día.",
+        tarde: "Tus retos se aceptaron después del cierre: no cuentan para el podio de ese día.",
+        no_alcanzo: "Tus retos no alcanzaron a revisarse antes del cierre, así que no entran al podio de ese día.",
         ver: "Ver clasificación",
       },
       aviso: {
         podioTitulo: "Salió el podio del reto",
         podioMensaje: (lugar: number, de: number) => `Quedaste ${n(lugar)}.º entre ${n(de)} ${de === 1 ? "persona" : "personas"} en el reto de ayer.`,
         podioCorona: (lugar: number, hora: string) => `Quedaste ${n(lugar)}.º en el reto de ayer. Tu corona dura hasta las ${hora} de mañana.`,
-        rechazadoTitulo: "Una misión del reto no se aceptó",
-        rechazadoMensaje: "Ese aporte no cuenta para el podio. Tus demás misiones siguen contando.",
+        rechazadoTitulo: "No se aceptó un reto",
+        rechazadoMensaje: "Ese aporte no cuenta para el podio. Tus demás retos siguen contando.",
       },
     },
     tarjeta: {
