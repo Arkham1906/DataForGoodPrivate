@@ -226,7 +226,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
 
   const [guardado, setGuardado] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado));
   const [borrador, setBorrador] = useState<Borrador>(() => aBorrador(inicial, datos.colorTunicaGuardado));
-  const [pestana, setPestana] = useState<"objetos" | "aspecto">("objetos");
+  const [pestana, setPestana] = useState<"objetos" | "aspecto">("aspecto");
   const [indice, setIndice] = useState(INDICE_DE_FRENTE);
   /** Objeto de espalda cuya ficha está abierta (frente y espalda lado a lado). */
   const [fichaDe, setFichaDe] = useState<string | null>(null);
@@ -829,7 +829,7 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
       <section className="min-w-0 overflow-hidden rounded-lg border border-system-200 bg-white shadow-sm">
         <div className="space-y-5 p-5 max-md:p-4">
           <div role="tablist" aria-label={T.pestanas.etiqueta} onKeyDown={alTeclearPestanas} className="inline-flex rounded-pill bg-system-100 p-1 max-md:flex">
-            {(["objetos", "aspecto"] as const).map((clave) => (
+            {(["aspecto", "objetos"] as const).map((clave) => (
               <button
                 key={clave}
                 id={`avatar-pestana-${clave}`}

@@ -363,7 +363,7 @@ export const TEXTOS = {
         cerrar: "Cerrar",
       },
       cuerpo: "Cuerpo",
-      cuerpos: { masculino: "Masculino", mujer: "Mujer", otro: "Otro" } as Record<string, string>,
+      cuerpos: { masculino: "Masculino", mujer: "Mujer", otro: "Neutro" } as Record<string, string>,
       piel: "Tono de piel",
       tono: (numero: number) => `Tono ${n(numero)}`,
       peinado: "Peinado",
