@@ -125,6 +125,18 @@
    },
    "pista": "Bato las alas tan rápido que casi no me ves. Yo voy de flor en flor; tú, de temática en temática.",
    "revelacion": "Seguimos explorando juntos."
+  },
+  {
+   "clave": "sorpresa_ajolote",
+   "objeto": "ajolote",
+   "quien": "el Ajolote",
+   "nombre": "Completa la cuota de una campaña con aportes aceptados",
+   "condicion": {
+    "mide": "cuotas_completadas",
+    "objetivo": 1
+   },
+   "pista": "Siempre sonrío, respiro bajo el agua y soy de por aquí. Completa una cuota y nado contigo.",
+   "revelacion": "Qué bueno que terminaste lo que empezaste."
   }
  ]
 }

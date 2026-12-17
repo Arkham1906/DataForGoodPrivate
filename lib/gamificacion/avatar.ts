@@ -75,13 +75,18 @@ export async function objetosDeLaCuenta(usuarioId: number | string): Promise<Obj
 
 /**
  * Nombres de los objetos de rol que la persona dejó puestos y hoy no puede llevar porque perdió el rol (2026-12-11).
- * Siguen guardados: guardarAvatar no los suelta y vuelven en cuanto recupera el rol.
+ * Siguen guardados: guardarAvatar no los suelta y vuelven en cuanto recupera el rol. Los del rol «semanal» (el dragón)
+ * van aparte, en `escapados`: de ellos no se dice que se quitaron, sino que se escaparon y hay que encontrarlos.
  */
-export async function objetosDeRolSinRol(usuarioId: number | string): Promise<string[]> {
+export async function objetosDeRolSinRol(usuarioId: number | string): Promise<{ sinRol: string[]; escapados: string[] }> {
   const [fila, roles] = await Promise.all([filaDeAvatar(usuarioId), rolesDelAvatar(usuarioId)]);
-  if (!fila) return [];
+  if (!fila) return { sinRol: [], escapados: [] };
   const puestos = new Set([fila.cabeza, fila.cuello, fila.espalda, fila.mano, fila.compania].filter((c): c is string => !!c));
-  return OBJETOS_DE_ROL.filter((o) => puestos.has(o.clave) && !(o.rol && roles.has(o.rol))).map((o) => o.nombre);
+  const sinElRol = OBJETOS_DE_ROL.filter((o) => puestos.has(o.clave) && !(o.rol && roles.has(o.rol)));
+  return {
+    sinRol: sinElRol.filter((o) => o.rol !== "semanal").map((o) => o.nombre),
+    escapados: sinElRol.filter((o) => o.rol === "semanal").map((o) => o.nombre),
+  };
 }
 
 /** Claves de lo que la cuenta tiene puesto ahora, en las cinco ranuras. */

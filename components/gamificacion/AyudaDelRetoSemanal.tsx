@@ -1,4 +1,4 @@
-// Ventana ⓘ del reto semanal (2026-12-15): cuándo cambian las misiones y qué da completarlas, con el ajolote de ejemplo.
+// Ventana ⓘ del reto semanal (2026-12-15): cuándo cambian las misiones y qué da completarlas, con el dragón de ejemplo.
 // Sin estado: sirve en servidor y cliente.
 
 import VentanaDeAyuda from "@/components/ui/VentanaDeAyuda";
@@ -18,7 +18,7 @@ export default function AyudaDelRetoSemanal() {
         <EjemploDeAyuda etiqueta={T.ejemplo} pie={T.pie}>
           <div className="flex justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element -- imagen fija y pequeña, como las de misiones y medallas */}
-            <img src="/api/avatar/iconos/ajolote" alt={T.alt} width={144} height={144} className="h-36 w-36" draggable={false} />
+            <img src="/api/avatar/iconos/dragon" alt={T.alt} width={144} height={144} className="h-36 w-36" draggable={false} />
           </div>
         </EjemploDeAyuda>
         <p>{T.exp}</p>

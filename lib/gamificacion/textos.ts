@@ -371,10 +371,13 @@ export const TEXTOS = {
       rolDe: { creador: "Rol creador", revisor: "Rol revisor", supervisor: "Rol supervisor", semanal: "Retos semanales" } as Record<string, string>,
       bloqueadoPorRol: (nombre: string, rol: string) =>
         rol === "semanal"
-          ? `${nombre}, se lleva la semana en que completas los retos semanales`
+          ? `${nombre}, anda escondido: completa los retos semanales para encontrarlo`
           : `${nombre}, se lleva con el rol de ${rol === "creador" ? "creador de campañas" : rol === "revisor" ? "revisor de aportes" : "supervisor"}`,
       sinRolTitulo: (nombres: readonly string[]) => `Ya no llevas puesto: ${nombres.join(", ")}.`,
       sinRolTexto: "Se guarda en tu inventario y vuelve en cuanto recuperes el rol.",
+      /** El dragón de los retos semanales no «se quita»: se escapa y hay que encontrarlo. */
+      escapadoTitulo: (nombre: string) => `El ${nombre.toLowerCase()} se escapó`,
+      escapadoTexto: "Salió a buscar nuevos retos. Completa los retos semanales y vuelve a volar con tu avatar.",
       bloqueadoPorSorpresa: (cuantos: number) => `${n(cuantos)} ${plural(cuantos, "objeto", "objetos")} por descubrir en un reto sorpresa`,
       puesto: "Puesto",
       unoALaVez: (nombres: readonly string[]) => `${nombres.join(" o ")}: uno a la vez.`,
@@ -1055,17 +1058,17 @@ export const TEXTOS = {
         : `Completar tu rango ${n(rango)} pide ${n(meta)}: ${faltan === 1 ? "te falta 1" : `te faltan ${n(faltan)}`}.`,
     error: "Todavía no podemos mostrar tus misiones. Intenta de nuevo en unos minutos.",
     diarias: "Diarias",
-    /** «Retos semanales» desde el 2026-12-16 (antes «Reto semanal», 2026-12-15): al completar los 3, el ajolote esa semana. */
+    /** «Retos semanales»: al completar los 3 se encuentra al dragón, que vuela con el avatar esa semana. */
     semanales: "Retos semanales",
     /** Ventana ⓘ del reto semanal (2026-12-15): cuándo cambian las misiones y qué da completarlas. */
     ayudaDelRetoSemanal: {
       titulo: "Retos semanales",
       cuando: "Los retos semanales cambian cada lunes a medianoche.",
       premioTitulo: "Qué ganas al completar los 3",
-      premio: "Tu avatar puede llevar al ajolote durante esa semana, hasta el domingo.",
+      premio: "Encuentras al dragón y vuela con tu avatar hasta el domingo.",
       ejemplo: "Ejemplo",
-      alt: "Ajolote, la mascota de los retos semanales",
-      pie: "El ajolote se queda guardado en tu avatar. El lunes deja de poder llevarse y vuelve cuando completes los 3 retos de una semana.",
+      alt: "Dragón, la mascota de los retos semanales",
+      pie: "Cada lunes el dragón se escapa a buscar nuevos retos. Complétalos otra vez y lo vuelves a encontrar.",
       exp: "Cada reto sigue dando su EXP, completes o no los 3.",
     },
     /** Fechas en que vale el grupo de misiones. */
@@ -1092,7 +1095,7 @@ export const TEXTOS = {
     comoCuentan: [
       "«Cuenta al enviar»: avanza en cuanto envías el aporte.",
       "«Cuenta cuando lo aceptan»: avanza cuando lo aceptan, aunque sea días después, y cuenta para el día en que lo enviaste.",
-      "Retos semanales: si completas los 3 retos de la semana, tu avatar puede llevar al ajolote hasta el domingo. El lunes se guarda y vuelve cuando completes los de la nueva semana. Sigues recibiendo la EXP de cada reto.",
+      "Retos semanales: si completas los 3 retos de la semana, encuentras al dragón y vuela con tu avatar hasta el domingo. El lunes se escapa; completa los de la nueva semana para encontrarlo otra vez. Sigues recibiendo la EXP de cada reto.",
       "Algunas semanas sale un reto sorpresa: en lugar de EXP, te da un objeto para tu avatar. La tarjeta no dice cuál; lo descubres al completarlo.",
     ] as readonly string[],
     /** Misión sorpresa (2026-12-04; lienzo «4. Misiones»): el objeto nunca se nombra antes de ganarlo (RNF-GAM-14). */
@@ -1441,7 +1444,7 @@ export const TEXTOS = {
       diarios: "Diarios:",
       semanales: "Semanales:",
       deCuantos: (hechos: number, total: number) => `${n(hechos)} de ${n(total)}`,
-      ajolote: "ajolote activo",
+      dragon: "el dragón vuela contigo",
       sinEmpezar: "sin empezar",
       terminados: "terminados por hoy",
       verRetos: "Ver tus retos",
@@ -1473,13 +1476,13 @@ export const TEXTOS = {
         eyebrow: "Nuevo rol",
         eyebrowVarios: "Nuevos roles",
         eyebrowSemanal: "Retos semanales",
-        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor", semanal: "Completaste los retos semanales" } as Record<string, string>,
+        titulo: { creador: "Ahora eres creador de campañas", revisor: "Ahora eres revisor", supervisor: "Ahora eres supervisor", semanal: "¡Encontraste al dragón!" } as Record<string, string>,
         tituloVarios: "Tienes nuevos roles",
         motivo: {
           creador: (campana: string | null) => (campana ? `El supervisor aceptó «${campana}». Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica.` : "Tu campaña fue aceptada. Mientras tengas una campaña en curso, tu avatar puede llevar objetos de creador y cambiar el color de su túnica."),
           revisor: (campana: string | null) => (campana ? `Aceptaste revisar «${campana}». Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica.` : "Aceptaste revisar una campaña. Mientras revises una campaña en curso, tu avatar puede llevar objetos de revisor y cambiar el color de su túnica."),
           supervisor: () => "Te asignaron como supervisor. Mientras lo seas, tu avatar puede llevar objetos de supervisor y cambiar el color de su túnica.",
-          semanal: () => "Completaste los retos de la semana. Hasta el domingo, tu avatar puede llevar al ajolote.",
+          semanal: () => "Completaste los retos de la semana. El dragón vuela con tu avatar hasta el domingo.",
         } as Record<string, (campana: string | null) => string>,
         chipDeLaTunica: "Color de túnica",
         ver: "Ver mis objetos",
@@ -1487,25 +1490,25 @@ export const TEXTOS = {
       },
       perdido: {
         eyebrow: "Tu avatar",
-        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor", semanal: "Terminó la semana de tus retos semanales" } as Record<string, string>,
+        titulo: { creador: "Ya no tienes una campaña en curso", revisor: "Ya no revisas una campaña en curso", supervisor: "Ya no eres supervisor", semanal: "El dragón se escapó" } as Record<string, string>,
         tituloVarios: "Cambiaron tus roles",
         guardados: {
           creador: "Tus objetos de creador se quedan guardados, pero ya no los llevas puestos.",
           revisor: "Tus objetos de revisor se quedan guardados, pero ya no los llevas puestos.",
           supervisor: "Tus objetos de supervisor se quedan guardados, pero ya no los llevas puestos.",
-          semanal: "Tu ajolote se queda guardado, pero ya no lo llevas puesto.",
+          semanal: "Salió a buscar nuevos retos.",
         } as Record<string, string>,
         vuelven: {
           creador: "Vuelven cuando el supervisor acepte otra campaña tuya.",
           revisor: "Vuelven cuando aceptes revisar otra campaña.",
           supervisor: "Vuelven cuando seas supervisor otra vez.",
-          semanal: "Vuelve cuando completes los retos de una semana.",
+          semanal: "Completa los retos de esta semana para encontrarlo otra vez.",
         } as Record<string, string>,
         soloTunica: {
           creador: "Tu color de túnica de creador se queda guardado y vuelve cuando el supervisor acepte otra campaña tuya.",
           revisor: "Tu color de túnica de revisor se queda guardado y vuelve cuando aceptes revisar otra campaña.",
           supervisor: "Tu color de túnica de supervisor se queda guardado y vuelve cuando seas supervisor otra vez.",
-          semanal: "Tu ajolote se queda guardado y vuelve cuando completes los retos de una semana.",
+          semanal: "El dragón salió a buscar nuevos retos. Completa los de esta semana para encontrarlo otra vez.",
         } as Record<string, string>,
         tunica: "Tu túnica vuelve al color de tu etapa.",
         medallas: "Tus medallas se quedan contigo.",

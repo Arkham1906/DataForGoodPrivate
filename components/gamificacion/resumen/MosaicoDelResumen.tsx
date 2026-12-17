@@ -146,7 +146,7 @@ export function TarjetaDeRetos({
   /** null si hoy no hay reto (sin campañas); `reloj` solo con el reto en curso. */
   diarios: { cumplidos: number; total: number; estado: "disponible" | "en_curso" | "terminado"; reloj: string | null } | null;
   /** null sin retos semanales esta semana. */
-  semanales: { hechos: number; total: number; ajolote: boolean } | null;
+  semanales: { hechos: number; total: number; dragon: boolean } | null;
   href: string | null;
 }) {
   const punto = (lleno: boolean, i: number) => (
@@ -174,9 +174,9 @@ export function TarjetaDeRetos({
         )}
         {semanales && (
           <li className="flex items-center gap-2.5">
-            {semanales.ajolote ? (
+            {semanales.dragon ? (
               // eslint-disable-next-line @next/next/no-img-element -- icono del objeto, el mismo de la ayuda de los retos semanales
-              <img src={`${BASE_PATH}/api/avatar/iconos/ajolote`} alt="" width={32} height={32} className="-my-1.5 h-8 w-8 shrink-0" />
+              <img src={`${BASE_PATH}/api/avatar/iconos/dragon`} alt="" width={32} height={32} className="-my-1.5 h-8 w-8 shrink-0" />
             ) : (
               <span aria-hidden="true" className="flex gap-1">
                 {Array.from({ length: semanales.total }, (_, i) => punto(i < semanales.hechos, i))}
@@ -184,7 +184,7 @@ export function TarjetaDeRetos({
             )}
             <span className="min-w-0 flex-1">
               <strong>{M.semanales}</strong> {M.deCuantos(semanales.hechos, semanales.total)}
-              {semanales.ajolote && ` · ${M.ajolote}`}
+              {semanales.dragon && ` · ${M.dragon}`}
             </span>
           </li>
         )}

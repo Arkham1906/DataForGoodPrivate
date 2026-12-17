@@ -826,6 +826,10 @@
    "contenta": "mascotas/colibri-contenta.webp",
    "reposo": "mascotas/colibri-reposo.webp"
   },
+  "mascota/dragon": {
+   "contenta": "mascotas/dragon-contenta.webp",
+   "reposo": "mascotas/dragon-reposo.webp"
+  },
   "mascota/dron": {
    "contenta": "mascotas/dron-contenta.webp",
    "reposo": "mascotas/dron-reposo.webp"

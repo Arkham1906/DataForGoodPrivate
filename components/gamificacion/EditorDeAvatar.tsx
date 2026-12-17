@@ -63,6 +63,8 @@ export type DatosDelEditor = {
   sorpresasPorDescubrir: Record<Ranura, number>;
   /** Nombres de los objetos de rol que dejó puestos y hoy no puede llevar por haber perdido el rol (siguen guardados). */
   sinRol: string[];
+  /** Objetos de los retos semanales (el dragón) que dejó puestos y hoy no lleva: se escaparon y hay que encontrarlos. */
+  escapados: string[];
   /** Roles que la persona tiene hoy: cada uno da tres colores de túnica. */
   rolesVigentes: RolDelAvatar[];
   /** Color de túnica que eligió, aunque hoy no tenga el rol que lo da (se conserva para cuando lo recupere). */
@@ -618,6 +620,12 @@ export default function EditorDeAvatar({ datos }: { datos: DatosDelEditor }) {
           <p className="mt-0.5 text-[13.5px] text-system-600">{T.sinRolTexto}</p>
         </div>
       )}
+      {datos.escapados.map((nombre) => (
+        <div key={nombre} role="status" className="rounded-xl bg-brand-50 px-4 py-3">
+          <p className="text-[14px] font-extrabold text-system-900">{T.escapadoTitulo(nombre)}</p>
+          <p className="mt-0.5 text-[13.5px] text-system-600">{T.escapadoTexto}</p>
+        </div>
+      ))}
       {RANURAS.map((r) => (
         <div key={r}>{ranuraDelInventario(r)}</div>
       ))}

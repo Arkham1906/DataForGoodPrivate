@@ -95,7 +95,7 @@ export default async function ResumenPage() {
         }
       : null;
   const normales = misiones ? misiones.semanales.misiones.filter((m) => !m.sorpresa) : [];
-  const semanales = normales.length > 0 ? { hechos: normales.filter((m) => m.completada).length, total: normales.length, ajolote: roles.has("semanal") } : null;
+  const semanales = normales.length > 0 ? { hechos: normales.filter((m) => m.completada).length, total: normales.length, dragon: roles.has("semanal") } : null;
 
   return (
     <div className="space-y-4">

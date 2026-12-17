@@ -2357,6 +2357,15 @@ export async function ensureObjetosTables(): Promise<void> {
     ALTER TABLE usuario_avatar ALTER COLUMN cuerpo SET DEFAULT 'otro';
   `);
   await sincronizarObjetosDelAvatar();
+  // El ajolote vuelve a ser de misión sorpresa y el dragón es la mascota de los retos semanales. Quien llevaba el ajolote
+  // sin tenerlo en su inventario lo llevaba por los retos semanales: pasa a llevar al dragón (que aparece cuando completa
+  // los de la semana). Quien lo ganó en la misión sorpresa lo conserva. Va después de sincronizar: el dragón ya existe.
+  await pool.query(`
+    UPDATE usuario_avatar a SET compania_id = d.id
+      FROM objetos d, objetos j
+     WHERE d.clave = 'dragon' AND j.clave = 'ajolote' AND a.compania_id = j.id
+       AND NOT EXISTS (SELECT 1 FROM usuario_objetos uo WHERE uo.usuario_id = a.usuario_id AND uo.objeto_id = j.id)
+  `);
 }
 
 /**

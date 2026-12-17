@@ -54,6 +54,12 @@
       "nombre": "Colibrí",
       "ranura": "compania",
       "origen": "sorpresa"
+    },
+    {
+      "clave": "ajolote",
+      "nombre": "Ajolote",
+      "ranura": "compania",
+      "origen": "sorpresa"
     }
   ]
 }

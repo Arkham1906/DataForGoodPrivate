@@ -21,7 +21,7 @@ export const metadata: Metadata = { title: TEXTOS.avatar.pantalla.titulo };
 
 export default async function AvatarPage() {
   const usuario = await exigirUsuario();
-  const [rango, etapa, apariencia, objetos, manifiesto, sinRol, roles, colorTunica] = await Promise.all([
+  const [rango, etapa, apariencia, objetos, manifiesto, { sinRol, escapados }, roles, colorTunica] = await Promise.all([
     obtenerRangoDeCuenta(usuario.id),
     etapaDeLaCuenta(usuario.id),
     aparienciaDeLaCuenta(usuario.id),
@@ -73,6 +73,7 @@ export default async function AvatarPage() {
           objetosVisibles,
           sorpresasPorDescubrir: porDescubrir,
           sinRol,
+          escapados,
           rolesVigentes: [...roles],
           colorTunicaGuardado: colorTunica,
           huella: manifiesto.huella,
