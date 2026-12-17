@@ -3,6 +3,10 @@
 // Pestaña Medallas (2026-11-15; lienzo aprobado el mismo día; RF-GAM-46 a 49), en /progreso/medallas: encabezado con
 // el resumen y «Más cerca de subir», y las medallas por grupo del catálogo, en el orden del catálogo (decisión del
 // 2026-11-15). Cada tarjeta y cada medalla de «Más cerca de subir» abren FichaDeMedalla.
+// 2026-12-17 (pedido del Dr.; lienzo «Medallas: tablero por categoría», opción A, elegida por Andrey): debajo de la franja,
+// un tablero con una tarjeta por categoría: cuántas medallas tiene conseguidas, una barra y sus ilustraciones (a color
+// las conseguidas, en gris las que faltan). «Ver» baja a la sección de esa categoría. Solo cuenta medallas (no niveles)
+// y deja fuera «Tu papel en la comunidad» (rol), que sigue apareciendo abajo como hasta ahora.
 // Tarjeta: ilustración del nivel visible con su listón detrás (2026-12-05; sin nivel, la del nivel 1 en gris), estado,
 // una marca por nivel, qué mide y
 // el avance hacia el siguiente nivel. Movimiento: la tarjeta sube 2 px al pasar el puntero (solo con puntero fino) y se
@@ -88,6 +92,7 @@ export default function MedallasDeUsuario({ medallas, cerca }: { medallas: Medal
   return (
     <>
       <Encabezado medallas={medallas} />
+      <TableroPorCategoria grupos={grupos.filter((g) => g.clave !== "rol")} />
       {cercaDeSubir.length > 0 && (
         <section aria-labelledby="medallas-cerca" className="flex flex-col gap-3">
           <div className="flex items-baseline justify-between gap-3 px-1">
@@ -107,7 +112,7 @@ export default function MedallasDeUsuario({ medallas, cerca }: { medallas: Medal
       {grupos.map((g) => {
         const con = g.medallas.filter((m) => m.nivel > 0).length;
         return (
-          <section key={g.clave} aria-labelledby={`medallas-${g.clave}`} className="flex flex-col gap-3">
+          <section key={g.clave} id={`grupo-${g.clave}`} aria-labelledby={`medallas-${g.clave}`} className="flex scroll-mt-6 flex-col gap-3">
             <div className="flex items-baseline justify-between gap-3 px-1">
               <h2 id={`medallas-${g.clave}`} className="text-xl font-extrabold text-system-900 max-md:text-base">
                 {T.grupos[g.clave] ?? g.clave}
@@ -126,6 +131,70 @@ export default function MedallasDeUsuario({ medallas, cerca }: { medallas: Medal
       })}
       <FichaDeMedalla medallas={medallas} abierta={abierta} onIr={setAbierta} onCerrar={() => setAbierta(null)} />
     </>
+  );
+}
+
+/** Color de cada categoría en el tablero: la cifra y la barra (texto sobre blanco con contraste ≥ 4.5:1). */
+const COLOR_DE_GRUPO: Record<string, { texto: string; barra: string }> = {
+  aportes: { texto: "text-brand-700", barra: "bg-brand-600" },
+  calidad: { texto: "text-warning-700", barra: "bg-warning-500" },
+  constancia: { texto: "text-fuego-700", barra: "bg-fuego-600" },
+  campanas: { texto: "text-success-700", barra: "bg-success-700" },
+};
+
+function TableroPorCategoria({ grupos }: { grupos: { clave: string; medallas: MedallaEnPantalla[] }[] }) {
+  if (grupos.length === 0) return null;
+  return (
+    <section aria-labelledby="medallas-tablero" className="flex flex-col gap-3">
+      <h2 id="medallas-tablero" className="px-1 text-xl font-extrabold text-system-900 max-md:text-base">
+        {T.tablero.titulo}
+      </h2>
+      <ul className="grid grid-cols-4 gap-3 max-lg:grid-cols-2 max-md:gap-2.5">
+        {grupos.map((g) => {
+          const nombre = T.grupos[g.clave] ?? g.clave;
+          const con = g.medallas.filter((m) => m.nivel > 0).length;
+          const total = g.medallas.length;
+          const color = COLOR_DE_GRUPO[g.clave] ?? COLOR_DE_GRUPO.aportes;
+          return (
+            <li key={g.clave} className="flex">
+              <a
+                href={`#grupo-${g.clave}`}
+                aria-label={`${T.tablero.aria(nombre, con, total)}. ${T.tablero.verAria(nombre)}`}
+                className="flex w-full flex-col gap-2.5 rounded-lg border border-system-200 bg-white p-4 transition-[border-color,box-shadow] duration-150 hover:border-brand-200 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 max-md:gap-2 max-md:p-3"
+              >
+                <span className="flex items-baseline justify-between gap-2">
+                  <span className="text-16 font-extrabold text-system-900 max-md:text-13">{nombre}</span>
+                  <span aria-hidden="true" className="shrink-0 text-12 font-semibold text-system-600 max-md:hidden">
+                    {T.tablero.ver} ›
+                  </span>
+                </span>
+                <span aria-hidden="true" className="flex items-baseline gap-1.5">
+                  <span className={`text-28 leading-none font-extrabold max-md:text-20 ${color.texto}`}>{con}</span>
+                  <span className="text-13 font-semibold text-system-700 max-md:text-12">{T.tablero.conseguidas(total)}</span>
+                </span>
+                <span aria-hidden="true" className="block h-2 overflow-hidden rounded-pill bg-system-100 max-md:h-1.5">
+                  <span className={`block h-full rounded-pill ${color.barra}`} style={{ width: `${total ? Math.round((con / total) * 100) : 0}%` }} />
+                </span>
+                <span aria-hidden="true" className="flex flex-wrap gap-1">
+                  {g.medallas.map((m) => (
+                    // eslint-disable-next-line @next/next/no-img-element -- WebP ya optimizado en public/
+                    <img
+                      key={m.clave}
+                      src={imagenVisible(m, 128)}
+                      alt=""
+                      title={m.nombre}
+                      width={34}
+                      height={34}
+                      className={`size-[34px] max-md:size-6 ${m.nivel === 0 ? "opacity-40 grayscale" : ""}`}
+                    />
+                  ))}
+                </span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }
 

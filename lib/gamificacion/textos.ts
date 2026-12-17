@@ -941,6 +941,14 @@ export const TEXTOS = {
     },
     deTotal: (total: number) => ` de ${n(total)}`,
     cerca: "Más cerca de subir",
+    /** Tablero por categoría (2026-12-17, pedido del Dr.; lienzo «Medallas: tablero por categoría», opción A). */
+    tablero: {
+      titulo: "Por categoría",
+      conseguidas: (total: number) => `de ${n(total)} conseguidas`,
+      ver: "Ver",
+      verAria: (grupo: string) => `Ver las medallas de ${grupo}`,
+      aria: (grupo: string, con: number, total: number) => `${grupo}: ${n(con)} de ${n(total)} medallas conseguidas`,
+    },
     /** «Faltan 2 aportes aceptados para Brote»; sin unidad conocida, «Faltan 2 para Brote». */
     faltanPara: (faltan: number, nivel: string, unidad = "") =>
       `${plural(faltan, "Falta", "Faltan")} ${n(faltan)}${unidad ? ` ${unidad}` : ""} para ${/^nivel \d+$/i.test(nivel.trim()) ? nivel.trim().toLowerCase() : nivel}`,
