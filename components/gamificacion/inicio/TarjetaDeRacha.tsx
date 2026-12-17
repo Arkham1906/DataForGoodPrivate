@@ -1,17 +1,32 @@
 // Tarjeta de racha de «Para hoy» en Inicio (2026-12-16, pedido del Dr.: racha y retos diarios como llamadas a la
-// acción; lienzo «Inicio: rango y Para hoy», opción B). Días de racha, los últimos 7 días (los mismos grises que en el
-// Resumen: la racha sigue sin color hasta que el Dr. decida), cuándo se apaga y una sola acción: «Aportar hoy» si hoy
-// aún no cuenta, «Ver tu racha» si ya. Server Component: la hora de Tepic para «se apaga en N h».
+// acción; lienzo «Inicio: rango y Para hoy», opción B). Días de racha, los últimos 7 días (en azul en Inicio, decisión
+// de Andrey del 2026-12-16; en el Resumen siguen grises), cuándo se apaga y una sola acción: «Aportar hoy» si hoy aún no
+// cuenta, «Ver tu racha» si ya. Server Component: la hora de Tepic para «se apaga en N h».
 
 import Link from "next/link";
 import ButtonLink from "@/components/ui/ButtonLink";
 import { ahoraEnZona } from "@/lib/fecha-de-tepic";
 import type { ResumenDeRacha } from "@/lib/gamificacion/progreso-tipos";
 import { TEXTOS } from "@/lib/gamificacion/textos";
-import { TEXTO_DEL_DIA, claseDelDia } from "../resumen/SeccionDeRacha";
+import type { EstadoDeDiaDeRacha } from "@/lib/gamificacion/progreso-tipos";
+import { TEXTO_DEL_DIA } from "../resumen/SeccionDeRacha";
 
 const TR = TEXTOS.inicio.tarjeta.racha;
 const T = TEXTOS.inicio.paraHoy;
+
+/** Cada día se distingue también por su forma (lleno, con borde, punteado), no solo por el color. */
+function claseDelDia(estado: EstadoDeDiaDeRacha): string {
+  switch (estado) {
+    case "confirmado":
+      return "bg-brand-600";
+    case "protegido":
+      return "border border-brand-300 bg-brand-100";
+    case "sin_actividad":
+      return "border border-dashed border-system-300 bg-white";
+    default:
+      return "bg-system-300";
+  }
+}
 
 function horasParaMedianoche(): number {
   const { hour, minute } = ahoraEnZona();

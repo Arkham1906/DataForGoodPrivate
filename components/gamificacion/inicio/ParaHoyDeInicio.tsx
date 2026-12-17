@@ -10,7 +10,7 @@
 //   terminado / vencido / sin más retos: la tarjeta ancha con su mensaje.
 // Arriba, «Retos diarios» con su ayuda, el reloj, cuántos lleva y «Ver podio». La racha llega armada desde el servidor.
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode, type UIEvent } from "react";
 import Link from "next/link";
 import Button from "@/components/ui/Button";
 import ButtonLink from "@/components/ui/ButtonLink";
@@ -108,6 +108,12 @@ export default function ParaHoyDeInicio({ inicial, podio = null, racha }: { inic
   const { cambiando, cambiar } = useCambiarMision(() => void recargar());
   const [enviando, setEnviando] = useState(false);
   const [nodo, setNodo] = useState<HTMLElement | null>(null);
+  const [vista, setVista] = useState(0);
+  const alDesplazar = (e: UIEvent<HTMLDivElement>) => {
+    const caja = e.currentTarget;
+    const paso = (caja.firstElementChild as HTMLElement | null)?.offsetWidth ?? caja.clientWidth;
+    setVista(Math.round(caja.scrollLeft / Math.max(1, paso + 12)));
+  };
   // Con las tarjetas a la vista, el contador flotante (teléfono) sobra: se le avisa, como hacía TarjetaDelReto.
   useEffect(() => {
     if (!nodo) return;
@@ -135,6 +141,8 @@ export default function ParaHoyDeInicio({ inicial, podio = null, racha }: { inic
   };
 
   const porHacer = reto?.estado === "en_curso" ? reto.pasos.filter((p) => !p.cumplidoEn) : [];
+  // Tarjetas del carrusel de teléfono: la racha y lo que se muestre del reto (una por reto, o una tarjeta ancha).
+  const tarjetas = (racha ? 1 : 0) + (porHacer.length > 0 ? porHacer.length : reto && reto.estado !== "sin_reto" ? 1 : 0);
 
   return (
     <section aria-labelledby="inicio-para-hoy">
@@ -174,7 +182,13 @@ export default function ParaHoyDeInicio({ inicial, podio = null, racha }: { inic
       </div>
       {podio && <p className="-mt-1 mb-3 text-12 text-system-600">{textoDeLaLinea(podio)}</p>}
 
-      <div ref={setNodo} className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* En teléfono, carrusel horizontal (2026-12-16, decisión de Andrey): cada tarjeta ocupa casi todo el ancho y se ve
+          el borde de la siguiente; desde sm vuelve a la rejilla. Los puntos de abajo dicen cuál está a la vista. */}
+      <div
+        ref={setNodo}
+        onScroll={alDesplazar}
+        className="flex snap-x snap-mandatory gap-3 overflow-x-auto [scrollbar-width:none] max-sm:-mx-4 max-sm:scroll-px-4 max-sm:px-4 max-sm:pb-1 max-sm:[&>*]:w-[85%] max-sm:[&>*]:shrink-0 max-sm:[&>*]:snap-start sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-4"
+      >
         {racha}
 
         {reto?.estado === "disponible" && (
@@ -233,6 +247,13 @@ export default function ParaHoyDeInicio({ inicial, podio = null, racha }: { inic
           </article>
         )}
       </div>
+      {tarjetas > 1 && (
+        <div aria-hidden="true" className="mt-2 flex justify-center gap-1.5 sm:hidden">
+          {Array.from({ length: tarjetas }, (_, i) => (
+            <span key={i} className={`h-1.5 rounded-full transition-[width] ${i === vista ? "w-4 bg-brand-700" : "w-1.5 bg-system-300"}`} />
+          ))}
+        </div>
+      )}
     </section>
   );
 }
