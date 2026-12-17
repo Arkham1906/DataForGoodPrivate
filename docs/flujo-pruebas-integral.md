@@ -156,6 +156,7 @@ Sobre la campaña principal, mientras no esté finalizada:
 ### Fase H — Reportes, supervisión y sanciones
 
 - [ ] Desde una cuenta que no sea creadora, reporta una campaña con motivo y/o descripción. La campaña no debe cambiar de estado.
+- [ ] Desde una cuenta supervisora, en una campaña a su cargo, usa «Reportar campaña» en `/supervision/[id]`. Debe aparecer en Amonestaciones › «Enviadas al SuperUsuario» y en `/reportes-y-apelaciones`, sin cambiar el estado de la campaña.
 - [ ] Desde `QA-REVISOR`, usa “Reportar al creador” en un aporte. El creador recibe aviso; el reporte no decide ni banea automáticamente.
 - [ ] Como `QA-SUP`, abre `/supervision/reportes`, consulta el caso y descártalo con una nota o sigue al flujo de sanción.
 - [ ] Como `QA-SUP`, abre `/supervision/sanciones`; revisa el detalle de una persona QA y aplica una sanción solo a `QA-DESCARTABLE`.
@@ -203,7 +204,7 @@ Como `QA-ROOT`, completa al final:
 Haz esta fase **al final**, exclusivamente en `QA-DESCARTABLE` y después de revisar qué campañas posee:
 
 - [ ] Solicita la baja con el destino de aportes elegido y las confirmaciones requeridas. Comprueba el cierre de sesión y `/baja-solicitada`.
-- [ ] Confirma que la baja entra en el periodo de gracia de 30 días. Inicia sesión antes de que venza para comprobar la cancelación.
+- [ ] Confirma que la baja entra en el periodo de gracia de 7 días. Inicia sesión antes de que venza para comprobar la cancelación.
 - [ ] Ten presente que pedir la baja puede finalizar o borrar campañas propias inmediatamente; cancelar la baja no revierte esos cambios. No uses esta prueba con `QA-CREADOR` si su campaña principal todavía es necesaria.
 
 Al terminar, cierra las sesiones de prueba y elimina los fixtures de QA solo mediante el procedimiento autorizado para el entorno aislado. Revisa también los objetos de MinIO creados para QA. No ejecutes un borrado amplio de la base o del bucket compartidos.

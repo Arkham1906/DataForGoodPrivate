@@ -2,7 +2,7 @@
 -- PostgreSQL database dump
 --
 
-\restrict knaC1pGjAP5DBosHMeCbw5aPWCKuWGwbz85klxhNdu6pz0GUUstfAPH1ybur1LE
+\restrict 89MEsu17erBQxUI4LbdX6VNqAOMVjznNOq6A7HO5emjFjvAazgCh4XNXeT6JhND
 
 -- Dumped from database version 16.15
 -- Dumped by pg_dump version 16.15
@@ -291,6 +291,7 @@ CREATE TABLE public.aportes (
     revisiones jsonb DEFAULT '[]'::jsonb NOT NULL,
     contenido_version integer DEFAULT 1 NOT NULL,
     caracteres_texto integer,
+    correccion_creador jsonb,
     CONSTRAINT aportes_calificacion_check CHECK (((calificacion >= 1) AND (calificacion <= 5))),
     CONSTRAINT aportes_status_check CHECK (((status)::text = ANY ((ARRAY['pendiente'::character varying, 'espera_final'::character varying, 'aceptado'::character varying, 'rechazado'::character varying])::text[])))
 );
@@ -499,6 +500,8 @@ CREATE TABLE public.campana_checklists (
     tipo character varying(20),
     orden smallint DEFAULT 1 NOT NULL,
     retirado_en timestamp with time zone,
+    seleccion character varying(10) DEFAULT 'varias'::character varying NOT NULL,
+    obligatoria boolean DEFAULT false NOT NULL,
     CONSTRAINT campana_checklists_tipo_check CHECK (((tipo)::text = ANY (ARRAY[('texto'::character varying)::text, ('foto'::character varying)::text, ('video'::character varying)::text, ('audio'::character varying)::text, ('documento'::character varying)::text])))
 );
 
@@ -806,8 +809,12 @@ CREATE TABLE public.campanas (
     banner_position_y numeric(5,2) DEFAULT 50 NOT NULL,
     en_revision_desde timestamp with time zone,
     porcentaje_anonimos smallint,
+    custodia_root_en timestamp with time zone,
+    custodia_root_motivo text,
+    creator_original_id integer,
+    creator_assigned_root_at timestamp with time zone,
     CONSTRAINT campanas_collection_mode_check CHECK (((collection_mode)::text = ANY ((ARRAY['checklist'::character varying, 'texto_libre'::character varying])::text[]))),
-    CONSTRAINT campanas_pausa_por_check CHECK (((pausa_por)::text = ANY ((ARRAY['creador'::character varying, 'supervision'::character varying])::text[]))),
+    CONSTRAINT campanas_pausa_por_check CHECK (((pausa_por)::text = ANY ((ARRAY['creador'::character varying, 'supervision'::character varying, 'custodia'::character varying])::text[]))),
     CONSTRAINT campanas_porcentaje_anonimos_check CHECK (((porcentaje_anonimos IS NULL) OR ((porcentaje_anonimos >= 1) AND (porcentaje_anonimos <= 100)))),
     CONSTRAINT campanas_proposito_check CHECK (((proposito)::text = ANY ((ARRAY['investigacion_cientifica'::character varying, 'desarrollo_ia'::character varying, 'monitoreo'::character varying, 'prevencion'::character varying, 'diagnostico'::character varying, 'educacion'::character varying, 'planeacion'::character varying, 'toma_de_decisiones'::character varying, 'concientizacion'::character varying, 'desarrollo_tecnologico'::character varying, 'politicas_publicas'::character varying, 'otro'::character varying])::text[]))),
     CONSTRAINT campanas_status_check CHECK (((status)::text = ANY ((ARRAY['borrador'::character varying, 'en_revision'::character varying, 'aceptada'::character varying, 'activa'::character varying, 'pausada'::character varying, 'rechazada'::character varying, 'finalizada'::character varying])::text[])))
@@ -1145,6 +1152,41 @@ CREATE SEQUENCE public.exp_movimientos_id_seq
 --
 
 ALTER SEQUENCE public.exp_movimientos_id_seq OWNED BY public.exp_movimientos.id;
+
+
+--
+-- Name: invitaciones_campana_custodia; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.invitaciones_campana_custodia (
+    id integer NOT NULL,
+    campana_id integer NOT NULL,
+    usuario_id integer NOT NULL,
+    estado character varying(20) DEFAULT 'invitado'::character varying NOT NULL,
+    invitado_en timestamp with time zone DEFAULT now() NOT NULL,
+    respondido_en timestamp with time zone,
+    CONSTRAINT invitaciones_campana_custodia_estado_check CHECK (((estado)::text = ANY ((ARRAY['invitado'::character varying, 'aceptado'::character varying, 'rechazado'::character varying, 'cancelado'::character varying])::text[])))
+);
+
+
+--
+-- Name: invitaciones_campana_custodia_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.invitaciones_campana_custodia_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: invitaciones_campana_custodia_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.invitaciones_campana_custodia_id_seq OWNED BY public.invitaciones_campana_custodia.id;
 
 
 --
@@ -1841,7 +1883,7 @@ CREATE TABLE public.reportes (
     CONSTRAINT reportes_check CHECK (((motivo IS NOT NULL) OR (descripcion IS NOT NULL))),
     CONSTRAINT reportes_check1 CHECK ((((tipo)::text = 'aporte'::text) OR (aporte_id IS NULL))),
     CONSTRAINT reportes_estado_check CHECK (((estado)::text = ANY ((ARRAY['pendiente'::character varying, 'descartado'::character varying, 'sancionado'::character varying])::text[]))),
-    CONSTRAINT reportes_origen_check CHECK (((origen)::text = ANY ((ARRAY['usuario'::character varying, 'rechazo'::character varying, 'supervision'::character varying])::text[]))),
+    CONSTRAINT reportes_origen_check CHECK (((origen)::text = ANY ((ARRAY['usuario'::character varying, 'rechazo'::character varying, 'supervision'::character varying, 'supervisor'::character varying])::text[]))),
     CONSTRAINT reportes_tipo_check CHECK (((tipo)::text = ANY (ARRAY[('campana'::character varying)::text, ('aporte'::character varying)::text])))
 );
 
@@ -1953,6 +1995,42 @@ CREATE TABLE public.reto_podio_cierres (
     cerrado_en timestamp with time zone DEFAULT now() NOT NULL,
     participantes integer DEFAULT 0 NOT NULL
 );
+
+
+--
+-- Name: rol_avisos; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.rol_avisos (
+    id integer NOT NULL,
+    usuario_id integer NOT NULL,
+    rol character varying(20) NOT NULL,
+    tipo character varying(10) NOT NULL,
+    creado_en timestamp with time zone DEFAULT now() NOT NULL,
+    celebracion_vista_en timestamp with time zone,
+    CONSTRAINT rol_avisos_rol_check CHECK (((rol)::text = ANY ((ARRAY['creador'::character varying, 'revisor'::character varying, 'supervisor'::character varying, 'semanal'::character varying])::text[]))),
+    CONSTRAINT rol_avisos_tipo_check CHECK (((tipo)::text = ANY ((ARRAY['ganado'::character varying, 'perdido'::character varying])::text[])))
+);
+
+
+--
+-- Name: rol_avisos_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.rol_avisos_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: rol_avisos_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.rol_avisos_id_seq OWNED BY public.rol_avisos.id;
 
 
 --
@@ -2157,9 +2235,11 @@ CREATE TABLE public.usuario_avatar (
     color_pelo character varying(20) DEFAULT 'castano-oscuro'::character varying NOT NULL,
     bigote character varying(10),
     barba character varying(10),
+    color_tunica character varying(20),
     CONSTRAINT usuario_avatar_barba_check CHECK (((barba IS NULL) OR ((barba)::text = ANY ((ARRAY['perilla'::character varying, 'corta'::character varying, 'larga'::character varying])::text[])))),
     CONSTRAINT usuario_avatar_bigote_check CHECK (((bigote IS NULL) OR ((bigote)::text = ANY ((ARRAY['clasico'::character varying, 'manubrio'::character varying, 'morsa'::character varying])::text[])))),
     CONSTRAINT usuario_avatar_color_pelo_check CHECK (((color_pelo)::text = ANY ((ARRAY['negro'::character varying, 'castano-oscuro'::character varying, 'castano-claro'::character varying, 'rubio'::character varying, 'pelirrojo'::character varying, 'canoso'::character varying])::text[]))),
+    CONSTRAINT usuario_avatar_color_tunica_check CHECK (((color_tunica IS NULL) OR ((color_tunica)::text = ANY ((ARRAY['naranja'::character varying, 'rojo'::character varying, 'rosa'::character varying, 'verde'::character varying, 'turquesa'::character varying, 'gris'::character varying, 'azul'::character varying, 'morado'::character varying, 'mostaza'::character varying])::text[])))),
     CONSTRAINT usuario_avatar_cuerpo_check CHECK (((cuerpo)::text = ANY ((ARRAY['masculino'::character varying, 'mujer'::character varying, 'otro'::character varying])::text[]))),
     CONSTRAINT usuario_avatar_mano_pose_check CHECK (((mano_pose)::text = ANY ((ARRAY['colgado'::character varying, 'mano'::character varying])::text[]))),
     CONSTRAINT usuario_avatar_piel_check CHECK (((piel >= 1) AND (piel <= 3)))
@@ -2545,6 +2625,13 @@ ALTER TABLE ONLY public.exp_movimientos ALTER COLUMN id SET DEFAULT nextval('pub
 
 
 --
+-- Name: invitaciones_campana_custodia id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_campana_custodia ALTER COLUMN id SET DEFAULT nextval('public.invitaciones_campana_custodia_id_seq'::regclass);
+
+
+--
 -- Name: invitaciones_supervision_campana id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -2661,6 +2748,13 @@ ALTER TABLE ONLY public.reportes ALTER COLUMN id SET DEFAULT nextval('public.rep
 --
 
 ALTER TABLE ONLY public.reto_participaciones ALTER COLUMN id SET DEFAULT nextval('public.reto_participaciones_id_seq'::regclass);
+
+
+--
+-- Name: rol_avisos id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rol_avisos ALTER COLUMN id SET DEFAULT nextval('public.rol_avisos_id_seq'::regclass);
 
 
 --
@@ -3017,6 +3111,14 @@ ALTER TABLE ONLY public.exp_movimientos
 
 
 --
+-- Name: invitaciones_campana_custodia invitaciones_campana_custodia_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_campana_custodia
+    ADD CONSTRAINT invitaciones_campana_custodia_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: invitaciones_supervision_campana invitaciones_supervision_campana_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3358,6 +3460,14 @@ ALTER TABLE ONLY public.reto_podio
 
 ALTER TABLE ONLY public.reto_podio
     ADD CONSTRAINT reto_podio_pkey PRIMARY KEY (fecha, usuario_id);
+
+
+--
+-- Name: rol_avisos rol_avisos_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rol_avisos
+    ADD CONSTRAINT rol_avisos_pkey PRIMARY KEY (id);
 
 
 --
@@ -3950,6 +4060,27 @@ CREATE INDEX invitacion_supervision_campana_usuario_idx ON public.invitaciones_s
 
 
 --
+-- Name: invitaciones_campana_custodia_historial_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX invitaciones_campana_custodia_historial_idx ON public.invitaciones_campana_custodia USING btree (campana_id, id DESC);
+
+
+--
+-- Name: invitaciones_campana_custodia_pendiente_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX invitaciones_campana_custodia_pendiente_idx ON public.invitaciones_campana_custodia USING btree (campana_id) WHERE ((estado)::text = 'invitado'::text);
+
+
+--
+-- Name: invitaciones_campana_custodia_usuario_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX invitaciones_campana_custodia_usuario_idx ON public.invitaciones_campana_custodia USING btree (usuario_id, invitado_en DESC);
+
+
+--
 -- Name: invitaciones_supervisor_pendiente_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -4178,6 +4309,20 @@ CREATE INDEX reportes_ticket_id_idx ON public.reportes USING btree (ticket_id);
 --
 
 CREATE INDEX reto_participaciones_usuario_idx ON public.reto_participaciones USING btree (usuario_id, fecha DESC);
+
+
+--
+-- Name: rol_avisos_pendientes_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX rol_avisos_pendientes_idx ON public.rol_avisos USING btree (usuario_id) WHERE (celebracion_vista_en IS NULL);
+
+
+--
+-- Name: rol_avisos_usuario_rol_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX rol_avisos_usuario_rol_idx ON public.rol_avisos USING btree (usuario_id, rol, id DESC);
 
 
 --
@@ -4451,6 +4596,13 @@ CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.espe
 --
 
 CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.etiquetas FOR EACH ROW EXECUTE FUNCTION public.dfg_avisar_cambio();
+
+
+--
+-- Name: invitaciones_campana_custodia dfg_avisar_cambio; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER dfg_avisar_cambio AFTER INSERT OR DELETE OR UPDATE ON public.invitaciones_campana_custodia FOR EACH ROW EXECUTE FUNCTION public.dfg_avisar_cambio();
 
 
 --
@@ -4998,6 +5150,14 @@ ALTER TABLE ONLY public.campanas
 
 
 --
+-- Name: campanas campanas_creator_original_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.campanas
+    ADD CONSTRAINT campanas_creator_original_id_fkey FOREIGN KEY (creator_original_id) REFERENCES public.usuarios(id) ON DELETE SET NULL;
+
+
+--
 -- Name: campanas_guardadas campanas_guardadas_campana_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5179,6 +5339,22 @@ ALTER TABLE ONLY public.exp_movimientos
 
 ALTER TABLE ONLY public.exp_movimientos
     ADD CONSTRAINT exp_movimientos_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE SET NULL;
+
+
+--
+-- Name: invitaciones_campana_custodia invitaciones_campana_custodia_campana_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_campana_custodia
+    ADD CONSTRAINT invitaciones_campana_custodia_campana_id_fkey FOREIGN KEY (campana_id) REFERENCES public.campanas(id) ON DELETE CASCADE;
+
+
+--
+-- Name: invitaciones_campana_custodia invitaciones_campana_custodia_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.invitaciones_campana_custodia
+    ADD CONSTRAINT invitaciones_campana_custodia_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
 
 
 --
@@ -5502,6 +5678,14 @@ ALTER TABLE ONLY public.reto_podio
 
 
 --
+-- Name: rol_avisos rol_avisos_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.rol_avisos
+    ADD CONSTRAINT rol_avisos_usuario_id_fkey FOREIGN KEY (usuario_id) REFERENCES public.usuarios(id) ON DELETE CASCADE;
+
+
+--
 -- Name: sanciones sanciones_usuario_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -5697,5 +5881,5 @@ ALTER TABLE ONLY public.usuarios
 -- PostgreSQL database dump complete
 --
 
-\unrestrict knaC1pGjAP5DBosHMeCbw5aPWCKuWGwbz85klxhNdu6pz0GUUstfAPH1ybur1LE
+\unrestrict 89MEsu17erBQxUI4LbdX6VNqAOMVjznNOq6A7HO5emjFjvAazgCh4XNXeT6JhND
 
