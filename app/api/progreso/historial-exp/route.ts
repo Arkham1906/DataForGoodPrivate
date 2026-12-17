@@ -5,20 +5,20 @@
 import { NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/session";
 import { obtenerPaginaDeMovimientos } from "@/lib/gamificacion/historial-exp";
-import { FILTROS_DE_MOVIMIENTOS, type FiltroDeMovimientos } from "@/lib/gamificacion/historial-exp-tipos";
+import { opcionesDesde } from "@/lib/gamificacion/historial-exp-tipos";
 
 // GET ?filtro=aporte|mision|bono|descuento (sin filtro: todos) &pagina=<1…> &ir=<id de un movimiento: devuelve su página>
+// Desde el 2026-12-17 también &periodo= (o &desde=&hasta=) &campana= &calificacion=altos|excepcional &dato= &potenciador=1
+// &orden=antiguos|exp: los mismos parámetros que la URL de /progreso/historial (historial-exp-tipos: opcionesDesde).
 export async function GET(request: Request) {
   try {
     const user = await getSessionUser();
     if (!user) return NextResponse.json({ error: "Debes iniciar sesion" }, { status: 401 });
 
     const parametros = new URL(request.url).searchParams;
-    const pedido = parametros.get("filtro") ?? "todos";
-    const filtro = (FILTROS_DE_MOVIMIENTOS as readonly string[]).includes(pedido) ? (pedido as FiltroDeMovimientos) : "todos";
     const pagina = Number(parametros.get("pagina") ?? 1);
     const irA = parametros.get("ir");
-    return NextResponse.json(await obtenerPaginaDeMovimientos(user.id, filtro, pagina, irA));
+    return NextResponse.json(await obtenerPaginaDeMovimientos(user.id, opcionesDesde(parametros), pagina, irA));
   } catch (error) {
     console.error("Error leyendo una página del historial de EXP", error);
     return NextResponse.json({ error: "No se pudo cargar el historial" }, { status: 500 });

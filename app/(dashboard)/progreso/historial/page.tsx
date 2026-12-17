@@ -5,6 +5,8 @@
 // y «Cómo se calcula» con los parámetros vigentes (2026-12-03), y los movimientos (HistorialDeExp). El título y las
 // pestañas están en ../layout.tsx.
 // Server Component. Acceso: sesión de usuario. Datos: obtenerHistorialDeExp().
+// 2026-12-17 (pedido del Dr., lienzo «EXP: más opciones de filtro», opción A): los filtros y el orden de la lista viven
+// en la URL (?filtro=&periodo=&campana=&calificacion=&dato=&potenciador=&orden=) y la primera página ya llega filtrada.
 
 import type { Metadata } from "next";
 import Card from "@/components/ui/Card";
@@ -14,7 +16,7 @@ import FranjaDeLaPestana from "@/components/gamificacion/FranjaDeLaPestana";
 import HistorialDeExp from "@/components/gamificacion/HistorialDeExp";
 import { exigirUsuario } from "@/lib/session";
 import { obtenerHistorialDeExp } from "@/lib/gamificacion/historial-exp";
-import type { ReglasDeExp } from "@/lib/gamificacion/historial-exp-tipos";
+import { opcionesDesde, type ReglasDeExp } from "@/lib/gamificacion/historial-exp-tipos";
 import { calificacionDesde } from "@/lib/aportes/calificacion";
 import CalificacionConNombre from "@/components/gamificacion/CalificacionConNombre";
 import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
@@ -104,9 +106,9 @@ function ComoSeCalcula({ reglas, hayDescuentos }: { reglas: ReglasDeExp; hayDesc
   );
 }
 
-export default async function HistorialDeExpPage() {
+export default async function HistorialDeExpPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const usuario = await exigirUsuario();
-  const datos = await obtenerHistorialDeExp(usuario.id);
+  const datos = await obtenerHistorialDeExp(usuario.id, opcionesDesde(await searchParams));
 
   if (!datos) {
     return (
@@ -150,7 +152,7 @@ export default async function HistorialDeExpPage() {
       )}
 
       {datos.hayMovimientos ? (
-        <HistorialDeExp inicial={datos.pagina} hayDescuentos={datos.hayDescuentos} />
+        <HistorialDeExp inicial={datos.pagina} opcionesIniciales={datos.opciones} campanas={datos.campanas} hayDescuentos={datos.hayDescuentos} />
       ) : (
         <Card>
           <div className="flex flex-col items-center gap-3 py-6 text-center">

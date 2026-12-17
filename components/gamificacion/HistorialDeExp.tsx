@@ -10,10 +10,15 @@
 //   pide esa página (en «Todos»). El enlace abre el otro movimiento, lo resalta y le pasa el foco.
 // - Páginas numeradas de 10 (decisión del 2026-11-14), en lugar de una lista que crece hacia abajo: «‹ 1 2 3 … ›». Al
 //   cambiar de página, el foco pasa al título «Movimientos» y la vista sube hasta él si había quedado arriba.
+// - 2026-12-17 (pedido del Dr.: más opciones de filtro; lienzo «EXP: más opciones de filtro», opción A): debajo de los
+//   chips, periodo, campaña y orden y, con «Aportes», calificación, potenciador y tipo de dato (FiltrosDeMovimientos).
+//   Las opciones se escriben en la URL (history.replaceState, sin volver a pedir la página) para recargar y compartir.
+//   Ordenado por EXP, la lista no se agrupa por día y cada fila lleva su fecha.
 // Movimiento: el detalle entra con opacidad y 4 px (200 ms, curva de salida) y la flecha gira; con movimiento reducido,
 // nada se mueve. Textos en TEXTOS.historialDeExp.
 
 import Paginacion from "./Paginacion";
+import FiltrosDeMovimientos from "./FiltrosDeMovimientos";
 import Ayuda from "./Ayuda";
 import Link from "next/link";
 import { useCallback, useMemo, useRef, useState } from "react";
@@ -25,7 +30,12 @@ import { NOMBRE_DE_TIPO } from "@/lib/campanas/sistema-opciones";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import {
   MOVIMIENTOS_POR_PAGINA,
+  OPCIONES_POR_DEFECTO,
+  hayFiltrosExtra,
+  normalizarOpciones,
+  parametrosDe,
   type FiltroDeMovimientos,
+  type OpcionesDeMovimientos,
   type MovimientoDeExp,
   type PaginaDeMovimientos,
   type TipoDeMovimiento,
@@ -173,25 +183,43 @@ function vistaDe(m: MovimientoDeExp): Vista {
 }
 
 type Estado = {
-  filtro: FiltroDeMovimientos;
+  opciones: OpcionesDeMovimientos;
   movimientos: MovimientoDeExp[];
   totales: Record<string, number>;
   pagina: number;
   paginas: number;
   total: number;
+  sumaExp: number;
 };
 
-type Pedido = { filtro: FiltroDeMovimientos; pagina: number; irA?: string };
+type Pedido = { opciones: OpcionesDeMovimientos; pagina: number; irA?: string };
 
-export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: PaginaDeMovimientos; hayDescuentos: boolean }) {
+/** Cuántos filtros de más hay activos, para el botón «Más filtros» del teléfono. */
+function cuantosActivos(o: OpcionesDeMovimientos): number {
+  return [o.periodo.clave !== "historico", o.campana !== null, o.orden !== "recientes", o.calificacion !== null, o.potenciador, o.tipoDeDato !== null].filter(Boolean).length;
+}
+
+export default function HistorialDeExp({
+  inicial,
+  opcionesIniciales = OPCIONES_POR_DEFECTO,
+  campanas = [],
+  hayDescuentos,
+}: {
+  inicial: PaginaDeMovimientos;
+  opcionesIniciales?: OpcionesDeMovimientos;
+  campanas?: { id: number; nombre: string }[];
+  hayDescuentos: boolean;
+}) {
   const [estado, setEstado] = useState<Estado>({
-    filtro: "todos",
+    opciones: opcionesIniciales,
     movimientos: inicial.movimientos,
     totales: inicial.totalesPorDia,
     pagina: inicial.pagina,
     paginas: inicial.paginas,
     total: inicial.total,
+    sumaExp: inicial.sumaExp,
   });
+  const [filtrosAbiertos, setFiltrosAbiertos] = useState(() => cuantosActivos(opcionesIniciales) > 0);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<Pedido | null>(null);
   const [abiertos, setAbiertos] = useState<ReadonlySet<string>>(new Set());
@@ -222,38 +250,58 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
     });
   };
 
-  const pedir = useCallback(async ({ filtro, pagina, irA }: Pedido, alTerminar?: (pagina: PaginaDeMovimientos) => void) => {
+  const pedir = useCallback(async ({ opciones, pagina, irA }: Pedido, alTerminar?: (pagina: PaginaDeMovimientos) => void) => {
     const numero = ++pedido.current;
     setCargando(true);
     setError(null);
     try {
-      const params = new URLSearchParams({ filtro, pagina: String(pagina) });
+      const params = parametrosDe(opciones);
+      params.set("pagina", String(pagina));
       if (irA) params.set("ir", irA);
       const respuesta = await fetch(`${BASE_PATH}/api/progreso/historial-exp?${params}`, { cache: "no-store" });
       if (!respuesta.ok) throw new Error(String(respuesta.status));
       const datos = (await respuesta.json()) as PaginaDeMovimientos;
       if (numero !== pedido.current) return; // Llegó tarde: ya se pidió otra página.
-      setEstado({ filtro, movimientos: datos.movimientos, totales: datos.totalesPorDia, pagina: datos.pagina, paginas: datos.paginas, total: datos.total });
+      setEstado({
+        opciones,
+        movimientos: datos.movimientos,
+        totales: datos.totalesPorDia,
+        pagina: datos.pagina,
+        paginas: datos.paginas,
+        total: datos.total,
+        sumaExp: datos.sumaExp,
+      });
+      // Las opciones quedan en la URL (sin la página) para recargar o compartir la vista; no se vuelve a pedir la página.
+      const consulta = parametrosDe(opciones).toString();
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${consulta ? `?${consulta}` : ""}`);
       setAbiertos(irA ? new Set([irA]) : new Set());
       setResaltado(irA ?? null);
       alTerminar?.(datos);
     } catch {
-      if (numero === pedido.current) setError({ filtro, pagina, irA });
+      if (numero === pedido.current) setError({ opciones, pagina, irA });
     } finally {
       if (numero === pedido.current) setCargando(false);
     }
   }, []);
 
-  const elegirFiltro = (filtro: FiltroDeMovimientos) => {
-    if (filtro === estado.filtro && !error) return;
+  const cambiar = (parcial: Partial<OpcionesDeMovimientos>) => {
+    const opciones = normalizarOpciones({ ...estado.opciones, ...parcial });
     setResaltado(null);
-    setEstado((anterior) => ({ ...anterior, filtro }));
-    void pedir({ filtro, pagina: 1 });
+    setEstado((anterior) => ({ ...anterior, opciones }));
+    void pedir({ opciones, pagina: 1 });
   };
+
+  const elegirFiltro = (filtro: FiltroDeMovimientos) => {
+    if (filtro === estado.opciones.filtro && !error) return;
+    cambiar({ filtro });
+  };
+
+  /** «Quitar filtros»: vuelve todo a lo de siempre salvo el tipo elegido en los chips. */
+  const quitarFiltros = () => cambiar({ ...OPCIONES_POR_DEFECTO, filtro: estado.opciones.filtro });
 
   const irAPagina = (pagina: number) => {
     if (pagina === estado.pagina || pagina < 1 || pagina > estado.paginas) return;
-    void pedir({ filtro: estado.filtro, pagina }, enfocarTitulo);
+    void pedir({ opciones: estado.opciones, pagina }, enfocarTitulo);
   };
 
   const alternar = (id: string) => {
@@ -276,11 +324,18 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
       enfocarFila(id);
       return;
     }
-    void pedir({ filtro: "todos", pagina: 1, irA: id }, () => enfocarFila(id));
+    // En «Todos», sin filtros y por fecha: el único orden donde se sabe en qué página está.
+    void pedir({ opciones: OPCIONES_POR_DEFECTO, pagina: 1, irA: id }, () => enfocarFila(id));
   };
+
+  const porExp = estado.opciones.orden === "exp";
+  const extra = hayFiltrosExtra(estado.opciones);
+  const activos = cuantosActivos(estado.opciones);
 
   const dias = useMemo(() => {
     const lista: { clave: string; etiqueta: string; movimientos: MovimientoDeExp[] }[] = [];
+    // Ordenada por EXP los días se mezclan: una sola lista sin encabezados (cada fila lleva su fecha).
+    if (porExp) return estado.movimientos.length ? [{ clave: "por-exp", etiqueta: "", movimientos: estado.movimientos }] : lista;
     for (const m of estado.movimientos) {
       const clave = claveDeDia(new Date(m.creadoEn));
       const ultimo = lista[lista.length - 1];
@@ -288,7 +343,7 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
       else lista.push({ clave, etiqueta: etiquetaDeDia(clave, m.creadoEn), movimientos: [m] });
     }
     return lista;
-  }, [estado.movimientos]);
+  }, [estado.movimientos, porExp]);
 
   const desde = (estado.pagina - 1) * MOVIMIENTOS_POR_PAGINA + 1;
   const hasta = desde + estado.movimientos.length - 1;
@@ -300,9 +355,10 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
           {T.movimientos}
           <Ayuda concepto="movimientos" />
         </h2>
-        <div role="group" aria-label={T.filtrosEtiqueta} className="flex gap-1.5 overflow-x-auto max-md:-mx-1 max-md:w-full max-md:px-1 max-md:pb-1">
+        <div className="flex min-w-0 items-center gap-2 max-md:w-full">
+        <div role="group" aria-label={T.filtrosEtiqueta} className="flex min-w-0 gap-1.5 overflow-x-auto max-md:-mx-1 max-md:flex-1 max-md:px-1 max-md:pb-1">
           {filtros.map((f) => {
-            const activo = estado.filtro === f;
+            const activo = estado.opciones.filtro === f;
             return (
               <button
                 key={f}
@@ -318,19 +374,60 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
             );
           })}
         </div>
+          {/* Teléfono: los filtros de más se pliegan tras este botón, con cuántos hay activos. */}
+          <button
+            type="button"
+            aria-expanded={filtrosAbiertos}
+            aria-controls="historial-filtros"
+            aria-label={activos ? `${T.mas.abrir} (${activos} activos)` : T.mas.abrir}
+            onClick={() => setFiltrosAbiertos((a) => !a)}
+            className={`relative grid size-11 shrink-0 place-items-center rounded-[10px] border md:hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 ${
+              filtrosAbiertos || activos ? "border-brand-600 bg-brand-50 text-brand-700" : "border-system-300 bg-white text-system-600"
+            }`}
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" className="size-5">
+              <path d="M4 7h9m4 0h3M4 17h3m4 0h9M13 5v4M7 15v4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+            {activos > 0 && (
+              <span aria-hidden="true" className="absolute -top-1.5 -right-1.5 rounded-pill bg-brand-600 px-1.5 text-11 font-bold text-white">
+                {activos}
+              </span>
+            )}
+          </button>
+        </div>
       </div>
+
+      <div id="historial-filtros">
+        <FiltrosDeMovimientos opciones={estado.opciones} campanas={campanas} cambiar={cambiar} activos={activos} abiertoEnMovil={filtrosAbiertos} />
+      </div>
+
+      {extra && (
+        <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-13 text-system-700">
+          <p role="status">
+            {T.mas.resumen(estado.total, estado.sumaExp)}
+          </p>
+          <button
+            type="button"
+            onClick={quitarFiltros}
+            className="min-h-9 rounded-pill px-2 text-13 font-bold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600"
+          >
+            {T.mas.quitar}
+          </button>
+        </div>
+      )}
 
       <div aria-busy={cargando} className={`flex flex-col transition-opacity duration-150 ${cargando ? "opacity-60" : ""}`}>
         {cargando && <span className="sr-only" role="status">{T.cargando}</span>}
 
         {estado.movimientos.length === 0 && !cargando && !error && (
-          <p className="my-2 rounded-lg border border-dashed border-system-300 px-4 py-6 text-center text-13 text-system-600">{T.vacioFiltro}</p>
+          <p className="my-2 rounded-lg border border-dashed border-system-300 px-4 py-6 text-center text-13 text-system-600">{extra ? T.mas.vacio : T.vacioFiltro}</p>
         )}
 
         {dias.map((dia) => {
           const total = estado.totales[dia.clave] ?? dia.movimientos.reduce((s, m) => s + m.exp, 0);
           return (
-            <section key={dia.clave} aria-labelledby={`historial-dia-${dia.clave}`} className="flex flex-col">
+            <section key={dia.clave} aria-labelledby={porExp ? undefined : `historial-dia-${dia.clave}`} className="flex flex-col">
+              {!porExp && (
               <h3 id={`historial-dia-${dia.clave}`} className="mt-2 mb-1 flex justify-between gap-3 px-2 text-13 font-extrabold text-system-700 max-md:px-1">
                 <span>{dia.etiqueta}</span>
                 <span className={`font-mono font-bold ${total < 0 ? "text-error-700" : "text-success-800"}`}>
@@ -338,9 +435,10 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
                   <span className="sr-only">{T.totalDelDiaAria(total)}</span>
                 </span>
               </h3>
+              )}
               <ul>
                 {dia.movimientos.map((m) => (
-                  <FilaDeMovimiento key={m.id} m={m} abierto={abiertos.has(m.id)} resaltado={resaltado === m.id} alternar={() => alternar(m.id)} saltarA={saltarA} />
+                  <FilaDeMovimiento key={m.id} m={m} conFecha={porExp} abierto={abiertos.has(m.id)} resaltado={resaltado === m.id} alternar={() => alternar(m.id)} saltarA={saltarA} />
                 ))}
               </ul>
             </section>
@@ -360,7 +458,7 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
           </div>
         )}
 
-        {estado.filtro === "todos" && estado.pagina === estado.paginas && estado.movimientos.length > 0 && !cargando && (
+        {estado.opciones.filtro === "todos" && !extra && estado.pagina === estado.paginas && estado.movimientos.length > 0 && !cargando && (
           <p className="mt-3 text-center text-12 text-system-500">{T.primerMovimiento}</p>
         )}
       </div>
@@ -382,12 +480,15 @@ export default function HistorialDeExp({ inicial, hayDescuentos }: { inicial: Pa
 
 function FilaDeMovimiento({
   m,
+  conFecha = false,
   abierto,
   resaltado,
   alternar,
   saltarA,
 }: {
   m: MovimientoDeExp;
+  /** Ordenada por EXP no hay encabezados de día: la fila lleva fecha y hora. */
+  conFecha?: boolean;
   abierto: boolean;
   resaltado: boolean;
   alternar: () => void;
@@ -418,10 +519,10 @@ function FilaDeMovimiento({
           </span>
           <span className="truncate text-12 text-system-600 max-md:text-xs">
             {/* En teléfono la hora va primero: un nombre de campaña largo la cortaba. */}
-            <span className="md:hidden">{HORA.format(new Date(m.creadoEn))} · </span>
+            <span className="md:hidden">{conFecha ? fechaYHora(m.creadoEn) : HORA.format(new Date(m.creadoEn))} · </span>
             <span className="max-md:hidden">{T.tipos[m.tipo]} · </span>
             {v.origen}
-            <span className="max-md:hidden"> · {HORA.format(new Date(m.creadoEn))}</span>
+            <span className="max-md:hidden"> · {conFecha ? fechaYHora(m.creadoEn) : HORA.format(new Date(m.creadoEn))}</span>
           </span>
           {v.marca && (
             <span className="self-start rounded-[6px] bg-error-50 px-2 text-11 font-bold text-error-800">{v.marca}</span>

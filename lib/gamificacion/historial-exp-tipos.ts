@@ -3,6 +3,7 @@
 // y components/gamificacion/HistorialDeExp.tsx. Sin imports de servidor.
 
 import type { TipoDeAporte } from "./exp-reglas";
+import { OPCIONES_DE_PERIODO, periodoDesde, type ClaveDePeriodo, type Periodo } from "../periodo";
 
 /** Tipos que ve la persona. «ajuste» reúne los ajustes administrativos (ajuste_admin y el retirado ajuste_calidad). */
 export type TipoDeMovimiento = "aporte" | "mision" | "bono" | "descuento" | "ajuste";
@@ -11,6 +12,106 @@ export type TipoDeMovimiento = "aporte" | "mision" | "bono" | "descuento" | "aju
 export type FiltroDeMovimientos = "todos" | "aporte" | "mision" | "bono" | "descuento";
 
 export const FILTROS_DE_MOVIMIENTOS: readonly FiltroDeMovimientos[] = ["todos", "aporte", "mision", "bono", "descuento"];
+
+/** Orden de la lista (2026-12-17, pedido del Dr.: más opciones de filtro). */
+export type OrdenDeMovimientos = "recientes" | "antiguos" | "exp";
+export const ORDENES_DE_MOVIMIENTOS: { valor: OrdenDeMovimientos; etiqueta: string }[] = [
+  { valor: "recientes", etiqueta: "Más recientes" },
+  { valor: "antiguos", etiqueta: "Más antiguos" },
+  { valor: "exp", etiqueta: "Más EXP" },
+];
+
+/** Calificación mínima del aporte: «altos» = Sobresaliente (4) o más; «excepcional» = solo Excepcional (5). */
+export type CalificacionDeFiltro = "altos" | "excepcional";
+
+/** Periodos que se ofrecen en el historial (de lib/periodo; sin «Hoy», que casi nunca tiene más de un movimiento). */
+export const PERIODOS_DEL_HISTORIAL: { clave: ClaveDePeriodo; etiqueta: string }[] = OPCIONES_DE_PERIODO.filter((o) =>
+  (["semana", "30d", "mes", "90d", "anio", "historico", "personalizado"] as ClaveDePeriodo[]).includes(o.clave),
+);
+
+/**
+ * Todo lo que filtra y ordena la lista (2026-12-17, lienzo «EXP: más opciones de filtro», opción A). Vive en la URL
+ * de /progreso/historial para que se pueda recargar y compartir; lo que vale lo que hay por defecto no se escribe.
+ * Calificación, tipo de dato y potenciador son solo de aportes: con otro tipo se descartan.
+ */
+export type OpcionesDeMovimientos = {
+  filtro: FiltroDeMovimientos;
+  periodo: Periodo;
+  campana: number | null;
+  calificacion: CalificacionDeFiltro | null;
+  tipoDeDato: TipoDeAporte | null;
+  potenciador: boolean;
+  orden: OrdenDeMovimientos;
+};
+
+export const OPCIONES_POR_DEFECTO: OpcionesDeMovimientos = {
+  filtro: "todos",
+  periodo: { clave: "historico", desde: null, hasta: null },
+  campana: null,
+  calificacion: null,
+  tipoDeDato: null,
+  potenciador: false,
+  orden: "recientes",
+};
+
+const TIPOS_DE_DATO_DEL_FILTRO = new Set<string>(["foto", "video", "audio", "documento", "texto"]);
+type Lectura = Record<string, string | string[] | undefined> | URLSearchParams;
+function leer(parametros: Lectura, clave: string): string | undefined {
+  if (parametros instanceof URLSearchParams) return parametros.get(clave) ?? undefined;
+  const valor = parametros[clave];
+  return Array.isArray(valor) ? valor[0] : valor;
+}
+
+/** Deja solo lo que tiene sentido junto: los filtros de aportes se quitan con otro tipo. */
+export function normalizarOpciones(o: OpcionesDeMovimientos): OpcionesDeMovimientos {
+  return o.filtro === "aporte" ? o : { ...o, calificacion: null, tipoDeDato: null, potenciador: false };
+}
+
+/** Las opciones pedidas en la URL; lo que no se reconoce cae en su valor por defecto. */
+export function opcionesDesde(parametros: Lectura): OpcionesDeMovimientos {
+  const filtro = leer(parametros, "filtro");
+  const campana = Number(leer(parametros, "campana"));
+  const calificacion = leer(parametros, "calificacion");
+  const dato = leer(parametros, "dato");
+  const orden = leer(parametros, "orden");
+  const periodoPedido = periodoDesde(
+    { periodo: leer(parametros, "periodo"), desde: leer(parametros, "desde"), hasta: leer(parametros, "hasta") },
+    "historico",
+  );
+  const periodo = PERIODOS_DEL_HISTORIAL.some((p) => p.clave === periodoPedido.clave) ? periodoPedido : OPCIONES_POR_DEFECTO.periodo;
+  return normalizarOpciones({
+    filtro: filtro && (FILTROS_DE_MOVIMIENTOS as readonly string[]).includes(filtro) ? (filtro as FiltroDeMovimientos) : "todos",
+    periodo,
+    campana: Number.isSafeInteger(campana) && campana > 0 ? campana : null,
+    calificacion: calificacion === "altos" || calificacion === "excepcional" ? calificacion : null,
+    tipoDeDato: dato && TIPOS_DE_DATO_DEL_FILTRO.has(dato) ? (dato as TipoDeAporte) : null,
+    potenciador: leer(parametros, "potenciador") === "1",
+    orden: ORDENES_DE_MOVIMIENTOS.some((x) => x.valor === orden) ? (orden as OrdenDeMovimientos) : "recientes",
+  });
+}
+
+/** Las opciones como parámetros de URL, sin los valores por defecto. */
+export function parametrosDe(o: OpcionesDeMovimientos): URLSearchParams {
+  const p = new URLSearchParams();
+  if (o.filtro !== "todos") p.set("filtro", o.filtro);
+  if (o.periodo.clave === "personalizado" && o.periodo.desde && o.periodo.hasta) {
+    p.set("desde", o.periodo.desde);
+    p.set("hasta", o.periodo.hasta);
+  } else if (o.periodo.clave !== "historico") p.set("periodo", o.periodo.clave);
+  if (o.campana !== null) p.set("campana", String(o.campana));
+  if (o.calificacion) p.set("calificacion", o.calificacion);
+  if (o.tipoDeDato) p.set("dato", o.tipoDeDato);
+  if (o.potenciador) p.set("potenciador", "1");
+  if (o.orden !== "recientes") p.set("orden", o.orden);
+  return p;
+}
+
+/** Hay algo más que el tipo: periodo, campaña, filtros de aportes u otro orden. */
+export function hayFiltrosExtra(o: OpcionesDeMovimientos): boolean {
+  return (
+    o.periodo.clave !== "historico" || o.campana !== null || o.calificacion !== null || o.tipoDeDato !== null || o.potenciador || o.orden !== "recientes"
+  );
+}
 
 /** Movimientos por página. Decisión del 2026-11-14: páginas numeradas de 10 (1 = los 10 más recientes, 2 = los 10
  *  anteriores…), en lugar de una lista que crece hacia abajo. */
@@ -59,6 +160,8 @@ export type PaginaDeMovimientos = {
   paginas: number;
   /** Movimientos del filtro en total, en todas las páginas. */
   total: number;
+  /** EXP de todos los movimientos del filtro (2026-12-17: «N movimientos · +X EXP con estos filtros»). */
+  sumaExp: number;
 };
 
 export type ReglasDeExp = {
@@ -82,6 +185,10 @@ export type HistorialDeExp = {
   /** Aportes aceptados cuya EXP todavía no se registra (exp_otorgada NULL; la da el barrido de recompensas.ts). */
   enCamino: number;
   pagina: PaginaDeMovimientos;
+  /** Opciones con que se pidió la primera página (las de la URL). */
+  opciones: OpcionesDeMovimientos;
+  /** Campañas donde la persona tiene movimientos, para el filtro de campaña. */
+  campanas: { id: number; nombre: string }[];
   /** null si no hay parámetros vigentes: la página omite «Cómo se calcula». */
   reglas: ReglasDeExp | null;
 };

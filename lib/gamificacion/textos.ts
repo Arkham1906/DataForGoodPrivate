@@ -876,6 +876,27 @@ export const TEXTOS = {
     rangoDePagina: (desde: number, hasta: number, total: number) =>
       `${n(desde)}–${n(hasta)} de ${n(total)} ${plural(total, "movimiento", "movimientos")}`,
     vacioFiltro: "Todavía no tienes movimientos de este tipo.",
+    /** Filtros de la lista (2026-12-17, pedido del Dr.: más opciones; lienzo «EXP: más opciones de filtro», opción A). */
+    mas: {
+      periodo: "Periodo",
+      campana: "Campaña",
+      todasLasCampanas: "Todas las campañas",
+      orden: "Ordenar por",
+      soloAportes: "Solo aportes:",
+      soloAportesEtiqueta: "Filtros de aportes",
+      altos: "Sobresaliente o más",
+      excepcional: "Excepcional",
+      potenciador: "Con potenciador",
+      tipoDeDatoEtiqueta: "Tipo de dato",
+      desde: "Desde",
+      hasta: "Hasta",
+      aplicar: "Aplicar",
+      quitar: "Quitar filtros",
+      abrir: "Más filtros",
+      resumen: (cuantos: number, exp: number) =>
+        `${n(cuantos)} ${plural(cuantos, "movimiento", "movimientos")} · ${exp < 0 ? "−" : "+"}${n(Math.abs(exp))} EXP con estos filtros`,
+      vacio: "No hay movimientos con estos filtros.",
+    },
     errorPagina: "No se pudieron cargar los movimientos.",
     reintentar: "Intentar de nuevo",
 

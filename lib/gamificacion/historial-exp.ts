@@ -3,8 +3,10 @@
 // se muestra con lo que guardó esa fila (exp_base, mult_calidad, factor…), nunca recalculado con los parámetros de hoy.
 //
 //   - obtenerHistorialDeExp(usuarioId): resumen, primera página y reglas vigentes, para la página /progreso/historial.
-//   - obtenerPaginaDeMovimientos(usuarioId, filtro, pagina, irA): una página numerada; la pide
+//   - obtenerPaginaDeMovimientos(usuarioId, opciones, pagina, irA): una página numerada; la pide
 //     GET /api/progreso/historial-exp al cambiar de filtro o de página, o al saltar de un descuento a su original.
+//     Desde el 2026-12-17 (pedido del Dr.) además del tipo filtra por periodo, campaña y, en aportes, calificación,
+//     tipo de dato y potenciador, y ordena por fecha o por EXP (historial-exp-tipos: OpcionesDeMovimientos).
 //
 // Páginas numeradas de 10 (decisión del 2026-11-14): la 1 son los 10 más recientes, la 2 los 10 anteriores, y así.
 // Orden por creado_en e id. `irA` (el id de un movimiento) devuelve la página donde está, para que el salto entre un
@@ -15,10 +17,14 @@
 import { pool } from "@/lib/db";
 import { ZONA_DE_CAMPANAS } from "@/lib/fecha-de-tepic";
 import { leerParametros } from "./parametros";
+import { limitesDelPeriodo } from "@/lib/periodo";
 import type { TipoDeAporte } from "./exp-reglas";
 import {
   MOVIMIENTOS_POR_PAGINA,
+  OPCIONES_POR_DEFECTO,
+  normalizarOpciones,
   type FiltroDeMovimientos,
+  type OpcionesDeMovimientos,
   type HistorialDeExp,
   type MovimientoDeExp,
   type PaginaDeMovimientos,
@@ -132,27 +138,62 @@ function aMovimiento(f: Fila): MovimientoDeExp {
   };
 }
 
+/** Condiciones de las opciones sobre exp_movimientos `m`. Los parámetros empiezan en $1 = usuario. */
+function condicionesDe(usuarioId: number | string, opciones: OpcionesDeMovimientos): { donde: string; params: unknown[] } {
+  const o = normalizarOpciones(opciones);
+  const params: unknown[] = [usuarioId];
+  const condiciones = ["m.usuario_id = $1"];
+  const agregar = (valor: unknown) => {
+    params.push(valor);
+    return `$${params.length}`;
+  };
+  const tipos = TIPOS_POR_FILTRO[o.filtro] ?? null;
+  if (tipos) condiciones.push(`m.tipo = ANY(${agregar(tipos)}::text[])`);
+  // Días completos en la zona de la app, como los totales por día.
+  const { desde, hasta } = limitesDelPeriodo(o.periodo);
+  if (desde || o.periodo.clave !== "historico") {
+    const zona = agregar(ZONA_DE_CAMPANAS);
+    if (desde) condiciones.push(`(m.creado_en AT TIME ZONE ${zona})::date >= ${agregar(desde)}::date`);
+    condiciones.push(`(m.creado_en AT TIME ZONE ${zona})::date <= ${agregar(hasta)}::date`);
+  }
+  if (o.campana !== null) condiciones.push(`m.campana_id = ${agregar(o.campana)}`);
+  if (o.calificacion === "altos") condiciones.push("m.calificacion >= 4");
+  if (o.calificacion === "excepcional") condiciones.push("m.calificacion = 5");
+  if (o.potenciador) condiciones.push("COALESCE(m.bonificacion_potenciador, 0) > 0");
+  // El tipo de dato no está en exp_movimientos: sale del aporte (si se borró, el movimiento no entra).
+  if (o.tipoDeDato) condiciones.push(`EXISTS (SELECT 1 FROM aportes ad WHERE ad.id = m.aporte_id AND ad.file_type = ${agregar(o.tipoDeDato)})`);
+  return { donde: condiciones.join(" AND "), params };
+}
+
+const ORDEN_SQL: Record<OpcionesDeMovimientos["orden"], string> = {
+  recientes: "m.creado_en DESC, m.id DESC",
+  antiguos: "m.creado_en ASC, m.id ASC",
+  exp: "m.exp DESC, m.creado_en DESC, m.id DESC",
+};
+
 /**
- * Una página de movimientos, del más reciente al más antiguo. `pagina` empieza en 1 y se ajusta al rango válido.
- * `irA`: id de un movimiento de la persona; si está en el filtro, manda sobre `pagina` y devuelve la página donde está.
+ * Una página de movimientos según `opciones` (por defecto, todos del más reciente al más antiguo). `pagina` empieza en
+ * 1 y se ajusta al rango válido. `irA`: id de un movimiento de la persona; si está en el filtro y el orden es por
+ * fecha reciente, manda sobre `pagina` y devuelve la página donde está.
  */
 export async function obtenerPaginaDeMovimientos(
   usuarioId: number | string,
-  filtro: FiltroDeMovimientos = "todos",
+  opciones: OpcionesDeMovimientos = OPCIONES_POR_DEFECTO,
   pagina = 1,
   irA: string | null = null,
 ): Promise<PaginaDeMovimientos> {
-  const tipos = TIPOS_POR_FILTRO[filtro] ?? null;
-  const objetivo = irA && /^\d{1,19}$/.test(irA) ? irA : null;
-  const conteo = await pool.query<{ total: string; antes: string | null }>(
-    `SELECT COUNT(*)::text AS total,
-            CASE WHEN $3::bigint IS NULL THEN NULL ELSE
+  const { donde, params } = condicionesDe(usuarioId, opciones);
+  const objetivo = irA && /^\d{1,19}$/.test(irA) && opciones.orden === "recientes" ? irA : null;
+  const pObjetivo = `$${params.length + 1}`;
+  const conteo = await pool.query<{ total: string; suma: string | null; antes: string | null }>(
+    `SELECT COUNT(*)::text AS total, COALESCE(SUM(m.exp), 0)::text AS suma,
+            CASE WHEN ${pObjetivo}::bigint IS NULL THEN NULL ELSE
               (COUNT(*) FILTER (WHERE (m.creado_en, m.id) > (SELECT y.creado_en, y.id FROM exp_movimientos y
-                                                            WHERE y.id = $3::bigint AND y.usuario_id = $1)))::text
+                                                            WHERE y.id = ${pObjetivo}::bigint AND y.usuario_id = $1)))::text
             END AS antes
        FROM exp_movimientos m
-      WHERE m.usuario_id = $1 AND ($2::text[] IS NULL OR m.tipo = ANY($2::text[]))`,
-    [usuarioId, tipos, objetivo],
+      WHERE ${donde}`,
+    [...params, objetivo],
   );
   const total = Number(conteo.rows[0]?.total ?? 0);
   const paginas = Math.max(1, Math.ceil(total / MOVIMIENTOS_POR_PAGINA));
@@ -161,9 +202,10 @@ export async function obtenerPaginaDeMovimientos(
     : Number.isFinite(pagina) ? Math.trunc(pagina) : 1;
   const actual = Math.min(Math.max(1, pedida), paginas);
 
+  const n = params.length;
   const { rows } = await pool.query<Fila>(
     `SELECT m.id::text AS id, m.tipo, m.exp, m.motivo, m.creado_en,
-            to_char(m.creado_en AT TIME ZONE $4, 'YYYY-MM-DD') AS dia,
+            to_char(m.creado_en AT TIME ZONE $${n + 2}, 'YYYY-MM-DD') AS dia,
             m.aporte_id, m.campana_id, c.name AS campana_nombre,
             m.exp_base, m.calificacion, m.mult_calidad::float8 AS mult_calidad, m.mult_campana::float8 AS mult_campana,
             m.bonificacion_potenciador::float8 AS bonificacion_potenciador,
@@ -186,24 +228,24 @@ export async function obtenerPaginaDeMovimientos(
        LEFT JOIN misiones mis ON mis.id = mi.mision_id
        LEFT JOIN campana_cuota_bonos b ON b.exp_movimiento_id = m.id
        LEFT JOIN parametros_gamificacion pg ON pg.version = m.parametros_version AND m.tipo = 'bono_campana'
-      WHERE m.usuario_id = $1
-        AND ($2::text[] IS NULL OR m.tipo = ANY($2::text[]))
-      ORDER BY m.creado_en DESC, m.id DESC
-      LIMIT ${MOVIMIENTOS_POR_PAGINA} OFFSET $3`,
-    [usuarioId, tipos, (actual - 1) * MOVIMIENTOS_POR_PAGINA, ZONA_DE_CAMPANAS],
+      WHERE ${donde}
+      ORDER BY ${ORDEN_SQL[opciones.orden] ?? ORDEN_SQL.recientes}
+      LIMIT ${MOVIMIENTOS_POR_PAGINA} OFFSET $${n + 1}`,
+    [...params, (actual - 1) * MOVIMIENTOS_POR_PAGINA, ZONA_DE_CAMPANAS],
   );
 
   const visibles = rows;
   const dias = [...new Set(visibles.map((f) => f.dia))];
   const totalesPorDia: Record<string, number> = {};
   if (dias.length > 0) {
+    // Del día completo con los mismos filtros, para que la suma no cambie cuando una página corta el día.
     const totales = await pool.query<{ dia: string; exp: string }>(
-      `SELECT to_char(creado_en AT TIME ZONE $3, 'YYYY-MM-DD') AS dia, SUM(exp)::text AS exp
-         FROM exp_movimientos
-        WHERE usuario_id = $1 AND ($2::text[] IS NULL OR tipo = ANY($2::text[]))
-          AND to_char(creado_en AT TIME ZONE $3, 'YYYY-MM-DD') = ANY($4::text[])
+      `SELECT to_char(m.creado_en AT TIME ZONE $${n + 1}, 'YYYY-MM-DD') AS dia, SUM(m.exp)::text AS exp
+         FROM exp_movimientos m
+        WHERE ${donde}
+          AND to_char(m.creado_en AT TIME ZONE $${n + 1}, 'YYYY-MM-DD') = ANY($${n + 2}::text[])
         GROUP BY 1`,
-      [usuarioId, tipos, ZONA_DE_CAMPANAS, dias],
+      [...params, ZONA_DE_CAMPANAS, dias],
     );
     for (const t of totales.rows) totalesPorDia[t.dia] = Number(t.exp);
   }
@@ -214,6 +256,7 @@ export async function obtenerPaginaDeMovimientos(
     pagina: actual,
     paginas,
     total,
+    sumaExp: Number(conteo.rows[0]?.suma ?? 0),
   };
 }
 
@@ -231,10 +274,16 @@ function reglasDesde(valores: NonNullable<Awaited<ReturnType<typeof leerParametr
   };
 }
 
-/** Resumen, primera página (todos los tipos) y reglas vigentes. null si la consulta falla (la página muestra el error). */
-export async function obtenerHistorialDeExp(usuarioId: number | string): Promise<HistorialDeExp | null> {
+/**
+ * Resumen, primera página con las `opciones` de la URL, campañas para el filtro y reglas vigentes. El resumen (franja)
+ * es siempre de todo. null si la consulta falla (la página muestra el error).
+ */
+export async function obtenerHistorialDeExp(
+  usuarioId: number | string,
+  opciones: OpcionesDeMovimientos = OPCIONES_POR_DEFECTO,
+): Promise<HistorialDeExp | null> {
   try {
-    const [progresoR, desgloseR, enCaminoR, parametros, pagina] = await Promise.all([
+    const [progresoR, desgloseR, enCaminoR, parametros, pagina, campanasR] = await Promise.all([
       pool.query<{ exp_total: number }>(`SELECT exp_total FROM usuario_progreso WHERE usuario_id = $1`, [usuarioId]),
       pool.query<{ tipo: string; exp: string; cuantos: string }>(
         `SELECT tipo, SUM(exp)::text AS exp, COUNT(*)::text AS cuantos FROM exp_movimientos WHERE usuario_id = $1 GROUP BY tipo`,
@@ -247,7 +296,12 @@ export async function obtenerHistorialDeExp(usuarioId: number | string): Promise
         [usuarioId],
       ),
       leerParametros(pool),
-      obtenerPaginaDeMovimientos(usuarioId),
+      obtenerPaginaDeMovimientos(usuarioId, opciones),
+      pool.query<{ id: number; nombre: string }>(
+        `SELECT DISTINCT c.id, c.name AS nombre FROM exp_movimientos m JOIN campanas c ON c.id = m.campana_id
+          WHERE m.usuario_id = $1 ORDER BY c.name`,
+        [usuarioId],
+      ),
     ]);
 
     const desglose = { aportes: 0, misiones: 0, bonos: 0, descuentos: 0, ajustes: 0 };
@@ -279,6 +333,8 @@ export async function obtenerHistorialDeExp(usuarioId: number | string): Promise
       hayMovimientos: movimientos > 0,
       enCamino: Number(enCaminoR.rows[0]?.cuantos ?? 0),
       pagina,
+      opciones: normalizarOpciones(opciones),
+      campanas: campanasR.rows.map((c) => ({ id: c.id, nombre: c.nombre })),
       reglas: parametros ? reglasDesde(parametros.valores) : null,
     };
   } catch (error) {
