@@ -23,7 +23,7 @@ const SECCIONES: { titulo: string; botones: Boton[] }[] = [
       { accion: "rangoSubir", texto: "Subir un rango", atajo: true },
       { accion: "avatarEtapa", texto: "Siguiente etapa del avatar", atajo: true },
       { accion: "rangoReiniciar", texto: "Volver al rango 1" },
-      { accion: "objetosTodos", texto: "Desbloquear todos los objetos" },
+      { accion: "objetosTodos", texto: "Desbloquear todos los objetos (con los de rol)" },
       { accion: "objetosQuitar", texto: "Quitar objetos" },
     ],
   },
@@ -49,11 +49,12 @@ const SECCIONES: { titulo: string; botones: Boton[] }[] = [
     ],
   },
   {
-    titulo: "Retos",
+    titulo: "Retos semanales",
     botones: [
-      { accion: "reiniciar", texto: "Reiniciar las de hoy y la semana" },
-      { accion: "sorpresa", texto: "Poner una sorpresa" },
-      { accion: "quitarSorpresas", texto: "Borrar sorpresas" },
+      { accion: "semanalesCompletar", texto: "Completar los de la semana (dragón)", atajo: true },
+      { accion: "reiniciar", texto: "Reiniciar los de hoy y la semana" },
+      { accion: "sorpresa", texto: "Poner un reto sorpresa" },
+      { accion: "quitarSorpresas", texto: "Borrar retos sorpresa" },
     ],
   },
   {

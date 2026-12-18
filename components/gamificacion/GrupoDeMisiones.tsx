@@ -16,6 +16,7 @@ import Tag from "@/components/ui/Tag";
 import type { GrupoDeMisiones as DatosDelGrupo, MisionVigente } from "@/lib/gamificacion/misiones";
 import type { MedidaDeMision } from "@/lib/gamificacion/misiones-reglas";
 import { TEXTOS } from "@/lib/gamificacion/textos";
+import { BASE_PATH } from "@/lib/base-path";
 import { Icono, TRAZOS } from "./celebraciones/piezas";
 import BarraDeAvance from "./BarraDeAvance";
 import IconoDeMision from "./IconoDeMision";
@@ -201,7 +202,8 @@ function Sorpresa({ mision, quedan }: { mision: MisionVigente; quedan: string | 
 }
 
 /** Avance del reto semanal (los círculos de la tarjeta del Reto del día) y lo que da completarlo. */
-function FranjaDelRetoSemanal({ hechas, total }: { hechas: number; total: number }) {
+/** Con `dragon` (rol semanal vigente, 2026-12-17) la franja muestra al dragón que ya vuela con el avatar. */
+function FranjaDelRetoSemanal({ hechas, total, dragon = false }: { hechas: number; total: number; dragon?: boolean }) {
   return (
     <div className="mt-1.5 rounded-lg bg-system-50 px-3 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
@@ -216,8 +218,15 @@ function FranjaDelRetoSemanal({ hechas, total }: { hechas: number; total: number
             </span>
           ))}
         </div>
-        <p className="text-12 text-system-700">
-          <strong className="text-base text-system-900">{hechas}</strong> de {total} completados esta semana
+        <p className="flex items-center gap-2 text-12 text-system-700">
+          {dragon && (
+            // eslint-disable-next-line @next/next/no-img-element -- icono del objeto, el mismo de la ayuda de los retos semanales
+            <img src={`${BASE_PATH}/api/avatar/iconos/dragon`} alt="" width={32} height={32} className="-my-1.5 h-8 w-8 shrink-0" />
+          )}
+          <span>
+            <strong className="text-base text-system-900">{hechas}</strong> de {total} completados esta semana
+            {dragon && ` · ${T.dragonVuela}`}
+          </span>
         </p>
       </div>
     </div>
@@ -231,6 +240,7 @@ export default function GrupoDeMisiones({
   etiquetaDelPlazo = "Se renuevan en",
   ayuda,
   retoSemanal = false,
+  dragon = false,
 }: {
   id: string;
   titulo: string;
@@ -241,6 +251,8 @@ export default function GrupoDeMisiones({
   ayuda?: ReactNode;
   /** Reto semanal (2026-12-15): franja de avance y de recompensa bajo el título. */
   retoSemanal?: boolean;
+  /** Rol semanal vigente: el dragón vuela con el avatar (se muestra en la franja). */
+  dragon?: boolean;
 }) {
   const normales = grupo.misiones.filter((m) => !m.sorpresa);
   const hechas = normales.filter((m) => m.completada).length;
@@ -257,7 +269,7 @@ export default function GrupoDeMisiones({
           </Tag>
         )}
       </div>
-      {retoSemanal && normales.length > 0 && <FranjaDelRetoSemanal hechas={hechas} total={normales.length} />}
+      {retoSemanal && normales.length > 0 && <FranjaDelRetoSemanal hechas={hechas} total={normales.length} dragon={dragon} />}
       {grupo.misiones.length === 0 ? (
         <p className="py-3 text-13 text-system-600">{retoSemanal ? "Por ahora no tienes retos aquí." : "Por ahora no tienes retos aquí."}</p>
       ) : (

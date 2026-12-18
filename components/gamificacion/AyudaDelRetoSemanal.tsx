@@ -2,6 +2,7 @@
 // Sin estado: sirve en servidor y cliente.
 
 import VentanaDeAyuda from "@/components/ui/VentanaDeAyuda";
+import { BASE_PATH } from "@/lib/base-path";
 import { EjemploDeAyuda, SeccionDeAyuda } from "@/components/ui/partes-de-ayuda";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 
@@ -18,7 +19,7 @@ export default function AyudaDelRetoSemanal() {
         <EjemploDeAyuda etiqueta={T.ejemplo} pie={T.pie}>
           <div className="flex justify-center">
             {/* eslint-disable-next-line @next/next/no-img-element -- imagen fija y pequeña, como las de misiones y medallas */}
-            <img src="/api/avatar/iconos/dragon" alt={T.alt} width={144} height={144} className="h-36 w-36" draggable={false} />
+            <img src={`${BASE_PATH}/api/avatar/iconos/dragon`} alt={T.alt} width={144} height={144} className="h-36 w-36" draggable={false} />
           </div>
         </EjemploDeAyuda>
         <p>{T.exp}</p>

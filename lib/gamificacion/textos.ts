@@ -1107,6 +1107,8 @@ export const TEXTOS = {
     irAPagina: (pagina: number) => `Página ${n(pagina)}`,
   },
   misiones: {
+    /** Franja de los retos semanales con el dragón (2026-12-17). */
+    dragonVuela: "el dragón vuela contigo",
     titulo: "Retos",
     intro: "Retos que cambian cada día y cada semana. Cada uno que completas te da EXP y te acerca al siguiente rango.",
     completadas: (total: number) => `${plural(total, "reto completado", "retos completados")} en total`,

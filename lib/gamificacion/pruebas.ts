@@ -31,7 +31,7 @@ import type { CambioDeRacha } from "./celebraciones-tipos";
 // por debajo de lo que piden (con «Restablecer» se vuelve a un estado limpio).
 
 export const ACCIONES_DE_PRUEBA = [
-  "reiniciar", "sorpresa", "quitarSorpresas",
+  "reiniciar", "semanalesCompletar", "sorpresa", "quitarSorpresas",
   "retoReiniciar", "retoPaso", "retoVencer", "retoConfirmar", "retoCerrarPodio",
   "rangoSubir", "rangoReiniciar", "avatarEtapa",
   "expSumar",
@@ -105,6 +105,18 @@ async function pruebaDeMisiones(usuarioId: number, accion: AccionDePrueba): Prom
   if (accion === "quitarSorpresas") {
     await borrarInstancias(pool, usuarioId, `m.grupo = $2`, [GRUPO_DE_LA_SORPRESA]);
     return "Sorpresas y objetos de sorpresa borrados.";
+  }
+  if (accion === "semanalesCompletar") {
+    // Atajo (2026-12-17): completa los retos semanales de esta semana sin la sorpresa, para ver el dragón. No da su EXP.
+    await actualizarMisiones(usuarioId);
+    const { rowCount } = await pool.query(
+      `UPDATE mision_instancias i SET progreso = i.objetivo, completada_en = NOW()
+         FROM misiones m
+        WHERE m.id = i.mision_id AND i.usuario_id = $1 AND m.periodicidad = 'semanal' AND m.grupo IS DISTINCT FROM $2
+          AND i.periodo_inicio <= NOW() AND i.periodo_fin > NOW() AND i.completada_en IS NULL`,
+      [usuarioId, GRUPO_DE_LA_SORPRESA],
+    );
+    return rowCount ? `Atajo: ${rowCount} ${rowCount === 1 ? "reto semanal completado" : "retos semanales completados"}. El dragón ya vuela contigo.` : "Los retos semanales de esta semana ya estaban completos.";
   }
   if (accion === "reiniciar") {
     await borrarInstancias(pool, usuarioId, `m.periodicidad IN ('diaria', 'semanal') AND i.periodo_inicio <= NOW() AND i.periodo_fin > NOW()`);
@@ -364,8 +376,10 @@ async function pruebaDelPanel(usuarioId: number, accion: AccionDePrueba, opcione
     case "objetosTodos": {
       const { rowCount } = await pool.query(
         `INSERT INTO usuario_objetos (usuario_id, objeto_id, clave_idempotencia)
-         SELECT $1, o.id, 'prueba:objeto:' || o.id FROM objetos o
-          WHERE o.activo AND NOT EXISTS (SELECT 1 FROM usuario_objetos u WHERE u.usuario_id = $1 AND u.objeto_id = o.id)
+         -- La clave lleva la cuenta (2026-12-17): clave_idempotencia es única en toda la tabla, así que sin ella solo
+         -- la primera cuenta que usaba el panel recibía los objetos y las demás se quedaban con «0 objetos».
+         SELECT $1::int, o.id, 'prueba:objeto:' || $1::int || ':' || o.id FROM objetos o
+          WHERE o.activo AND NOT EXISTS (SELECT 1 FROM usuario_objetos u WHERE u.usuario_id = $1::int AND u.objeto_id = o.id)
          ON CONFLICT DO NOTHING`,
         [usuarioId],
       );

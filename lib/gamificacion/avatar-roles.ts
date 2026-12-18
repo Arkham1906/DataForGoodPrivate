@@ -11,7 +11,7 @@
 
 import { pool } from "@/lib/db";
 import { GRUPO_DE_LA_SORPRESA } from "./misiones-sorpresa";
-import type { RolDelAvatar } from "./objetos-avatar";
+import { OBJETOS_DE_ROL, type RolDelAvatar } from "./objetos-avatar";
 
 const ESTADOS_VIGENTES = ["aceptada", "activa", "pausada"];
 
@@ -27,8 +27,24 @@ export async function retoSemanalCompleto(usuarioId: number | string): Promise<b
   return rows[0]?.completo === true;
 }
 
+/**
+ * Roles que dio el panel de pruebas (2026-12-17): «Desbloquear todos los objetos» también guarda los objetos de rol
+ * (clave de idempotencia «prueba:…»), y aquí cuentan como si la cuenta tuviera ese rol, para que se vean, se puedan
+ * poner y den sus colores de túnica. Sin el panel (PRUEBAS_DE_GAMIFICACION) nadie tiene esas filas; «Quitar objetos»
+ * las borra y todo vuelve a depender de los roles reales.
+ */
+async function rolesDePrueba(usuarioId: number | string): Promise<RolDelAvatar[]> {
+  const { rows } = await pool.query<{ clave: string }>(
+    `SELECT o.clave FROM usuario_objetos uo JOIN objetos o ON o.id = uo.objeto_id
+      WHERE uo.usuario_id = $1 AND o.origen = 'rol' AND uo.clave_idempotencia LIKE 'prueba:%'`,
+    [usuarioId],
+  );
+  const claves = new Set(rows.map((r) => r.clave));
+  return OBJETOS_DE_ROL.flatMap((o) => (o.rol && claves.has(o.clave) ? [o.rol] : []));
+}
+
 export async function rolesDelAvatar(usuarioId: number | string): Promise<Set<RolDelAvatar>> {
-  const [{ rows }, semanal] = await Promise.all([
+  const [{ rows }, semanal, deprueba] = await Promise.all([
     pool.query<{ creador: boolean; revisor: boolean; supervisor: boolean }>(
       `SELECT
         EXISTS (SELECT 1 FROM campanas c WHERE c.creator_id = $1 AND c.status = ANY($2::text[])) AS creador,
@@ -38,6 +54,7 @@ export async function rolesDelAvatar(usuarioId: number | string): Promise<Set<Ro
       [usuarioId, ESTADOS_VIGENTES],
     ),
     retoSemanalCompleto(usuarioId),
+    rolesDePrueba(usuarioId),
   ]);
   const fila = rows[0];
   const roles = new Set<RolDelAvatar>();
@@ -45,5 +62,6 @@ export async function rolesDelAvatar(usuarioId: number | string): Promise<Set<Ro
   if (fila?.revisor) roles.add("revisor");
   if (fila?.supervisor) roles.add("supervisor");
   if (semanal) roles.add("semanal");
+  for (const rol of deprueba) roles.add(rol);
   return roles;
 }

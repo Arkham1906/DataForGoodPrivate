@@ -18,6 +18,7 @@ import GrupoDeMisiones from "@/components/gamificacion/GrupoDeMisiones";
 import HistorialDeMisiones from "@/components/gamificacion/HistorialDeMisiones";
 import { exigirUsuario } from "@/lib/session";
 import { obtenerMisiones } from "@/lib/gamificacion/misiones";
+import { rolesDelAvatar } from "@/lib/gamificacion/avatar-roles";
 import { obtenerResumenDeProgreso } from "@/lib/gamificacion/progreso";
 import { TEXTOS } from "@/lib/gamificacion/textos";
 import type { FichaDeRangoActual } from "@/lib/gamificacion/rangos";
@@ -28,7 +29,12 @@ const T = TEXTOS.misiones;
 
 export default async function MisionesPage() {
   const usuario = await exigirUsuario();
-  const [datos, progreso, reto] = await Promise.all([obtenerMisiones(usuario.id), obtenerResumenDeProgreso(usuario.id), retoDeHoy(usuario.id)]);
+  const [datos, progreso, reto, roles] = await Promise.all([
+    obtenerMisiones(usuario.id),
+    obtenerResumenDeProgreso(usuario.id),
+    retoDeHoy(usuario.id),
+    rolesDelAvatar(usuario.id).catch(() => new Set<string>()),
+  ]);
 
   if (!datos) {
     return (
@@ -90,6 +96,7 @@ export default async function MisionesPage() {
           grupo={datos.semanales}
           ayuda={<AyudaDelRetoSemanal />}
           retoSemanal
+          dragon={roles.has("semanal")}
         />
       </div>
 
